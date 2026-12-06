@@ -12,6 +12,14 @@ interface ComboboxProps extends InputProps {
   options: readonly string[];
   /** Most suggestions listed at once (the list scrolls beyond). */
   limit?: number;
+  /**
+   * The options already match `value` (they come from a server search that
+   * may match on other fields, such as a user's display name): list them as
+   * given instead of filtering them by the text.
+   */
+  prefiltered?: boolean;
+  /** Second line under an option, such as a user's display name. */
+  hint?: (option: string) => string | undefined;
 }
 
 /**
@@ -20,7 +28,7 @@ interface ComboboxProps extends InputProps {
  * stays allowed. Keyboard: Down/Up move through the suggestions (opening
  * them), Enter picks the highlighted one, Escape closes the list.
  */
-export function Combobox({ value, onChange, options, limit, className, onKeyDown, onBlur, onFocus, ...input }: ComboboxProps) {
+export function Combobox({ value, onChange, options, limit, prefiltered, hint, className, onKeyDown, onBlur, onFocus, ...input }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [inModal, setInModal] = useState(false);
@@ -28,7 +36,7 @@ export function Combobox({ value, onChange, options, limit, className, onKeyDown
   const layerRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const optionId = (i: number) => `${listId}-o${i}`;
-  const items = matchSuggestions(options, value, limit);
+  const items = prefiltered ? listAsGiven(options, value, limit) : matchSuggestions(options, value, limit);
   const shown = open && items.length > 0;
   useAnchoredLayer(inputRef, layerRef, shown, 280);
   const mono = !!className?.includes('input--mono');
@@ -126,7 +134,10 @@ export function Combobox({ value, onChange, options, limit, className, onKeyDown
                   onMouseMove={() => i !== active && setActive(i)}
                   onClick={() => pick(o)}
                 >
-                  <span className="select-option__label">{o}</span>
+                  <span className="select-option__text">
+                    <span className="select-option__label">{o}</span>
+                    {hint?.(o) && <span className="select-option__hint">{hint(o)}</span>}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -135,4 +146,10 @@ export function Combobox({ value, onChange, options, limit, className, onKeyDown
         )}
     </>
   );
+}
+
+/** Options a server already matched; like matchSuggestions, an exact match alone is no popup. */
+function listAsGiven(options: readonly string[], text: string, limit = 50): string[] {
+  const t = text.trim().toLowerCase();
+  return options.length === 1 && options[0]!.toLowerCase() === t ? [] : options.slice(0, limit);
 }

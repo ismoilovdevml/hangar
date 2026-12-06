@@ -9696,6 +9696,7 @@ export interface operations {
     listAuditEvents: {
         parameters: {
             query?: {
+                /** @description Username or prefix with `*` (`j.do*`), matched ignoring case */
                 actor?: string;
                 /** @description Exact action or prefix with `*` (`repository.*`) */
                 action?: string;

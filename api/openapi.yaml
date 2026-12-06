@@ -3394,6 +3394,7 @@ paths:
       parameters:
         - name: actor
           in: query
+          description: Username or prefix with `*` (`j.do*`), matched ignoring case
           schema: { type: string }
         - name: action
           in: query

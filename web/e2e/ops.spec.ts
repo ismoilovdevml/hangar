@@ -130,6 +130,34 @@ test('audit log filters through the URL at desktop and phone width', async ({ pa
   await expect(page).toHaveURL(/outcome=denied/);
   await expect(page.getByRole('cell', { name: 'Success' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Export CSV' })).toHaveAttribute('href', /outcome=denied/);
+
+  // Actor: usernames are suggested from part of the name; a prefix matches ignoring case.
+  await page.goto('/audit');
+  const actor = page.getByLabel('Actor');
+  await actor.fill('ismo');
+  await page.getByRole('option', { name: 'd.ismoilov' }).click();
+  await expect(actor).toHaveValue('d.ismoilov');
+  await actor.fill('D.ISM*');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page).toHaveURL(/actor=D\.ISM(\*|%2A)/);
+  await expect(page.getByRole('cell', { name: 'd.ismoilov', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'gitea-runner' })).toHaveCount(0);
+
+  // Actor: a display name finds the username.
+  await actor.fill('Dilshod');
+  await page.getByRole('option', { name: /d\.ismoilov/ }).click();
+  await expect(actor).toHaveValue('d.ismoilov');
+
+  // Target: part of a repository name suggests the repository.
+  await page.goto('/audit');
+  const target = page.getByLabel('Target');
+  await target.fill('docker-pr');
+  await page.getByRole('option', { name: /^repo:docker-prod\b/ }).click();
+  await expect(target).toHaveValue('repo:docker-prod');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page).toHaveURL(/target=repo(:|%3A)docker-prod/);
+  await expect(page.getByRole('cell', { name: 'repo:docker-prod' }).first()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'repo:helm-charts' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

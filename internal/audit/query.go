@@ -18,6 +18,8 @@ import (
 
 // Query filters List and Export. Empty fields match everything.
 type Query struct {
+	// Actor is a username or a prefix ending in "*" ("j.do*"), either
+	// matched ignoring case.
 	Actor string
 	// Action is an exact action or a prefix ending in "*" ("repository.*").
 	Action string
@@ -176,8 +178,16 @@ func (q Query) where() ([]string, []any, error) {
 		args = append(args, v)
 		where = append(where, fmt.Sprintf(cond, len(args)))
 	}
-	if q.Actor != "" {
-		add("actor = $%d", q.Actor)
+	// Usernames are case-sensitive, but people type them from memory, and
+	// directory users carry a domain ("j.doe@corp.local"): the actor
+	// matches ignoring case, exactly or by a prefix ending in "*".
+	// audit_events_actor_lower_idx serves both.
+	switch {
+	case q.Actor == "" || q.Actor == "*":
+	case strings.HasSuffix(q.Actor, "*"):
+		add(`lower(actor) LIKE lower($%d) ESCAPE '\'`, likeEscape(strings.TrimSuffix(q.Actor, "*"))+"%")
+	default:
+		add("lower(actor) = lower($%d)", q.Actor)
 	}
 	for _, f := range []struct{ col, v string }{{"action", q.Action}, {"target", q.Target}} {
 		switch {

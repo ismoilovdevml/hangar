@@ -800,7 +800,8 @@ function filterAudit(p: URLSearchParams): AuditEvent[] {
   return state.audit.filter((e) => {
     const at = Date.parse(e.at);
     return (
-      (!p.get('actor') || e.actor === p.get('actor')) &&
+      // Like the server: the actor ignores case.
+      prefixMatch(p.get('actor')?.toLowerCase() ?? null, e.actor.toLowerCase()) &&
       prefixMatch(p.get('action'), e.action) &&
       prefixMatch(p.get('target'), e.target) &&
       (!p.get('outcome') || e.outcome === p.get('outcome')) &&

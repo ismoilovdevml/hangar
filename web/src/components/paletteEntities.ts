@@ -3,26 +3,17 @@
  * and users that match what was typed. Each source is asked only when the
  * caller may read it; a failed source just shows nothing.
  */
-import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../api/client';
 import type { FindingList, RepositoryList, SearchResult } from '../api/types';
 import type { MemberPage } from '../pages/access/api';
+import { useDebounced } from '../lib/useDebounced';
 
 /** Advisory ids people paste: CVE-2021-44228, GHSA-jfh8-c2jp-5v3q, PYSEC-…, RUSTSEC-…. */
 export const ADVISORY_RE = /^(cve-\d{4}-\d{4,}|ghsa(-[23456789cfghjmpqrvwx]{4}){3}|pysec-\d{4}-\d+|rustsec-\d{4}-\d{4})$/i;
 
 export const ENTITY_LIMIT = 5;
 const MIN_LENGTH = 2;
-
-function useDebounced(value: string, ms: number): string {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
 
 const quiet = { retry: false, staleTime: 30_000 } as const;
 

@@ -1,7 +1,8 @@
 import { Fragment, useId, useMemo, useState, type FormEvent } from 'react';
 import { getRouteApi, Link, useRouterState } from '@tanstack/react-router';
-import { ApiRequestError } from '../../api/client';
-import { useAuditEvents } from '../../api/ops';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { apiFetch, ApiRequestError } from '../../api/client';
+import { useAuditEvents, useCanSystem } from '../../api/ops';
 import type { AuditEvent } from '../../api/opsTypes';
 import { ErrorNote } from '../../components/ErrorNote';
 import { IconChevronRight, IconDownload } from '../../components/opsIcons';
@@ -31,6 +32,9 @@ import {
 import { relativeTime, zoneLabel } from '../../lib/format';
 import { Time } from '../../components/Time';
 import { Combobox } from '../../components/Combobox';
+import { useDebounced } from '../../lib/useDebounced';
+import type { MemberPage } from '../access/api';
+import type { RepositoryList } from '../../api/types';
 
 const route = getRouteApi('/app/audit');
 
@@ -41,6 +45,77 @@ interface TextDraft {
   target: string;
   from: string;
   to: string;
+}
+
+/** Suggestions from a server search, with a second line for each. */
+interface Suggestions {
+  options: string[];
+  hint: (option: string) => string | undefined;
+}
+
+const quiet = { placeholderData: keepPreviousData, retry: false, staleTime: 30_000 } as const;
+
+function suggestions(rows: [string, string | undefined][]): Suggestions {
+  const hints = new Map(rows);
+  return { options: rows.map(([o]) => o), hint: (o) => hints.get(o) };
+}
+
+/**
+ * Usernames for the Actor field from the server's user search, which matches
+ * the username, display name and email anywhere: "doe" and "Jane" both
+ * find "j.doe@corp.local". Nothing without system:users:read; the
+ * field then takes free text only.
+ */
+function useActorSuggestions(text: string): Suggestions {
+  const canList = useCanSystem('users', 'read');
+  const q = useDebounced(text.trim().replace(/\*$/, ''), 200);
+  const users = useQuery({
+    queryKey: ['audit', 'actors', q],
+    queryFn: ({ signal }) => apiFetch<MemberPage>('/users', { query: { q, limit: 20 }, signal }),
+    enabled: canList,
+    ...quiet,
+  });
+  return useMemo(
+    () => suggestions((users.data?.items ?? []).map((u) => [u.username, u.display_name && u.display_name !== u.username ? u.display_name : undefined])),
+    [users.data],
+  );
+}
+
+/**
+ * Targets for the Target field: repositories ("nuget" suggests "repo:nuget*"
+ * and each matching "repo:nuget-proxy") and, for viewers who may list users,
+ * users. Text with another kind ("token:…") gets no suggestions.
+ */
+function useTargetSuggestions(text: string): Suggestions {
+  const canListUsers = useCanSystem('users', 'read');
+  const t = useDebounced(text.trim().replace(/\*$/, ''), 200);
+  const colon = t.indexOf(':');
+  const kind = colon < 0 ? '' : t.slice(0, colon);
+  const q = colon < 0 ? t : t.slice(colon + 1);
+  const repos = useQuery({
+    queryKey: ['audit', 'target-repos', q],
+    queryFn: ({ signal }) => apiFetch<RepositoryList>('/repositories', { query: { q, limit: 10 }, signal }),
+    enabled: kind === '' || kind === 'repo',
+    ...quiet,
+  });
+  const users = useQuery({
+    queryKey: ['audit', 'target-users', q],
+    queryFn: ({ signal }) => apiFetch<MemberPage>('/users', { query: { q, limit: 5 }, signal }),
+    enabled: canListUsers && (kind === '' || kind === 'user'),
+    ...quiet,
+  });
+  return useMemo(() => {
+    const rows: [string, string | undefined][] = [];
+    if (kind === '' || kind === 'repo') {
+      const found = repos.data?.items ?? [];
+      if (q && found.length > 1) rows.push([`repo:${q}*`, 'Every repository starting with this']);
+      for (const r of found) rows.push([`repo:${r.name}`, `${r.format} · ${r.type}`]);
+    }
+    if (kind === '' || kind === 'user') {
+      for (const u of users.data?.items ?? []) rows.push([`user:${u.username}`, u.display_name && u.display_name !== u.username ? u.display_name : 'User']);
+    }
+    return suggestions(rows);
+  }, [kind, q, repos.data, users.data]);
 }
 
 const toDraft = (s: AuditSearch): TextDraft => ({
@@ -151,6 +226,8 @@ export function AuditPage() {
   const ids = { actor: useId(), action: useId(), target: useId(), outcome: useId(), range: useId(), from: useId(), to: useId() };
 
   const [draft, setDraft] = useState<TextDraft>(() => toDraft(search));
+  const actorSuggestions = useActorSuggestions(draft.actor);
+  const targetSuggestions = useTargetSuggestions(draft.target);
   const [synced, setSynced] = useState(filterKey);
   if (synced !== filterKey) {
     // The URL changed (applied filters, back button, shared link): adopt it.
@@ -210,15 +287,21 @@ export function AuditPage() {
         <form className="audit-filters__form" onSubmit={apply} role="search" aria-label="Filter audit events">
           <div className="field">
             <label htmlFor={ids.actor}>Actor</label>
-            <input
+            <Combobox
               id={ids.actor}
               className="input"
+              options={actorSuggestions.options}
+              hint={actorSuggestions.hint}
+              prefiltered
               value={draft.actor}
-              onChange={(e) => setDraft({ ...draft, actor: e.target.value })}
+              onChange={(actor) => setDraft({ ...draft, actor })}
               placeholder="username or service account"
-              autoComplete="off"
               spellCheck={false}
+              aria-describedby={`${ids.actor}-hint`}
             />
+            <span className="field__hint" id={`${ids.actor}-hint`}>
+              Exact, or a prefix ending in *
+            </span>
           </div>
           <div className="field">
             <label htmlFor={ids.action}>Action</label>
@@ -238,13 +321,15 @@ export function AuditPage() {
           </div>
           <div className="field">
             <label htmlFor={ids.target}>Target</label>
-            <input
+            <Combobox
               id={ids.target}
               className="input input--mono"
+              options={targetSuggestions.options}
+              hint={targetSuggestions.hint}
+              prefiltered
               value={draft.target}
-              onChange={(e) => setDraft({ ...draft, target: e.target.value })}
+              onChange={(target) => setDraft({ ...draft, target })}
               placeholder="repo:npm-*"
-              autoComplete="off"
               spellCheck={false}
               aria-describedby={`${ids.target}-hint`}
             />

@@ -61,7 +61,9 @@ func TestQueryWhere(t *testing.T) {
 		err   bool
 	}{
 		{"empty", Query{}, "", 0, false},
-		{"actor", Query{Actor: "alice"}, "actor = $1", 1, false},
+		{"actor", Query{Actor: "alice"}, "lower(actor) = lower($1)", 1, false},
+		{"actor prefix", Query{Actor: "j.do*"}, `lower(actor) LIKE lower($1) ESCAPE '\'`, 1, false},
+		{"actor star alone", Query{Actor: "*"}, "", 0, false},
 		{"action prefix", Query{Action: "repository.*"}, `action LIKE $1 ESCAPE '\'`, 1, false},
 		{"star alone", Query{Action: "*"}, "", 0, false},
 		{"target exact", Query{Target: "repo:npm_x"}, "target = $1", 1, false},
@@ -199,6 +201,17 @@ func TestLogIntegration(t *testing.T) {
 	}
 	if len(p.Items) != 14 {
 		t.Errorf("user0 repository.* = %d", len(p.Items))
+	}
+	// The actor matches ignoring case, exactly or by prefix; "_" in a
+	// prefix is a literal, not a LIKE wildcard.
+	for actor, want := range map[string]int{"USER0": 14, "User*": 40, "user1*": 13, "use_*": 0, "user": 0} {
+		p, err := l.List(ctx, Query{Actor: actor, Limit: 100})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(p.Items) != want {
+			t.Errorf("actor %q = %d events, want %d", actor, len(p.Items), want)
+		}
 	}
 	p, _ = l.List(ctx, Query{From: base.Add(10 * time.Minute), To: base.Add(20 * time.Minute)})
 	if len(p.Items) != 10 {
