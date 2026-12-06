@@ -1,6 +1,6 @@
 # Contributing
 
-Requirements: Go (see `go.mod`), PostgreSQL 16 or newer, Node 22 (`web/.nvmrc`)
+Requirements: Go (see `go.mod`), PostgreSQL 16 or newer, Node 26 (`web/.nvmrc`)
 for the web UI, and for the acceptance tests Docker on Linux.
 
 ```bash

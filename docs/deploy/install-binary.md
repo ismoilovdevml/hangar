@@ -5,7 +5,7 @@ unit file is `deploy/systemd/hangar.service`.
 
 ## Build or download
 
-Build a release binary with the web UI embedded (Go and Node 22 required):
+Build a release binary with the web UI embedded (Go and Node 26 required):
 
 ```bash
 make build-embed VERSION=1.0.0      # bin/hangar for this machine

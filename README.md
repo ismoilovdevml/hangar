@@ -155,7 +155,7 @@ What is done, partial and planned: [roadmap](docs/ROADMAP.md).
 
 ## Development
 
-Requires Go (see `go.mod`) and PostgreSQL 16 or newer; Node 22 or newer for the web UI in `web/`.
+Requires Go (see `go.mod`) and PostgreSQL 16 or newer; Node 26 or newer for the web UI in `web/`.
 
 ```bash
 make dev     # start dependencies, the server and the web dev server

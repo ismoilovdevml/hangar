@@ -80,7 +80,7 @@ docker-push:
     - docker push "$HANGAR_HOST/docker-hosted/team/app:$CI_COMMIT_SHORT_SHA"
 
 npm-publish:
-  image: node:22
+  image: node:26
   script:
     # npm expands ${HANGAR_TOKEN} itself; the secret never lands in the file
     - echo "//$HANGAR_HOST/repository/npm-group/:_authToken=\${HANGAR_TOKEN}" > .npmrc

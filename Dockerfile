@@ -12,7 +12,7 @@
 # SOURCE_DATE_EPOCH). Pin the base images by digest (NODE_IMAGE, GO_IMAGE,
 # RUNTIME_IMAGE) for byte-identical layers.
 
-ARG NODE_IMAGE=node:22-alpine
+ARG NODE_IMAGE=node:26-alpine
 ARG GO_IMAGE=golang:1.27-alpine
 ARG RUNTIME_IMAGE=gcr.io/distroless/static-debian12:nonroot
 

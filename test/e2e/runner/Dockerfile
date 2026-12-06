@@ -12,7 +12,7 @@
 # Versions are pinned by build argument; bump them together with the tests.
 
 ARG GO_IMAGE=golang:1.27-bookworm
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:26-bookworm-slim
 ARG DOCKER_CLI_IMAGE=docker:28-cli
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.9.5
 
