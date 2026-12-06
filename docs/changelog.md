@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **The web UI builds with Node 26** (the active LTS), in the image, the
+  release workflow and `web/.nvmrc`; building from source needs Node 26.
+  Node only builds the UI: the server image carries no Node.
+- **Vulnerabilities: the fix plan keeps its Action column on screen at
+  1024 px.** With the low-priority columns hidden the plan still did not
+  fit beside the sidebar, and Copy upgrade and Waive ran past the panel;
+  they now stack.
+- Dependency updates: Go modules (pgx 5.13, goose 3.30, go-jose 4.1.9,
+  golang.org/x/*), web runtime and tooling (TanStack Query, Vite, Vitest,
+  Playwright 1.65, jsdom 31, @types/node 26) and GitHub Actions.
+
 ## v0.2.2 (2026-12-06)
 
 Audit log filters that find people and repositories from part of a name.
