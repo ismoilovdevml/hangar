@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## v0.2.2 (2026-12-06)
+
+Audit log filters that find people and repositories from part of a name.
+One migration (00390, an index); no configuration changes.
+
+- **Audit log: Actor and Target are found by part of a name.** Both took
+  only the exact value, so directory users (`j.doe@corp.local`) and
+  repositories (`repo:nuget-proxy`) had to be typed in full. Now:
+  - The Actor field suggests users as you type, matching the username,
+    display name or email ("Jane" finds `j.doe@corp.local`), for viewers
+    who may list users.
+  - The Target field suggests repositories from part of their name
+    (`nuget` offers `repo:nuget*` and each `repo:nuget-…`), and users.
+  - The actor filter ignores case and takes a prefix ending in `*`
+    (`j.do*`), in the UI and in `GET /api/v1/audit?actor=`.
+
+### Upgrade notes
+
+- Migration 00390 replaces the audit log's actor index with one on
+  `lower(actor)`. It runs at startup (or with `hangar migrate up`); on a
+  large audit log building the index takes a while, and audit writes wait
+  for it.
+
 ## v0.2.1 (2026-11-22)
 
 Fixes found by running v0.2.0 as a three-node cluster. No upgrade steps
