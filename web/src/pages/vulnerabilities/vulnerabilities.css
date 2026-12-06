@@ -97,6 +97,9 @@
 .vplan__owner--btn:hover, .vplan__assign:hover { background: var(--surface-muted); }
 /* Row actions sit on one line: a quiet secondary copy and a ghost waive, so the rows read before their buttons. */
 .vplan__actions { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; justify-content: flex-end; }
+/* Once TableScroll has hidden columns and the plan still does not fit, the
+   buttons stack, so Action stays on screen (1024 px with the sidebar). */
+.table-scroll[data-hide='2'] .vplan__actions { flex-wrap: wrap; }
 .vplan__actions .button--sm { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
 .vplan__detail > td { padding: 0 18px 12px 50px; border-top: 0; background: var(--glass-bg-strong); }
 .vplan__findings { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-radius: 12px; overflow: hidden; border: 1px solid var(--hairline); }
