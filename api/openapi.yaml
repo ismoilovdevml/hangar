@@ -847,7 +847,8 @@ paths:
         Patterns use `*` and `?` on the format's package identity (NuGet ids
         and PyPI names case-insensitive and normalized, npm `@scope/name`,
         Maven `groupId:artifactId` or a bare groupId, Go module path
-        prefixes in GOPRIVATE syntax, Cargo crates, Docker image paths, Helm
+        prefixes in GOPRIVATE syntax, Cargo crates, Ansible collections as
+        `namespace.name` (case-insensitive), Docker image paths, Helm
         charts, APT/RPM package names, raw paths). Empty rules clear them
         (204). Requires repository administration; audited as
         `repository.routing.update` with the rules before and after.
@@ -3689,7 +3690,7 @@ components:
       description: Cursor for the next page; null or absent on the last page
     Format:
       type: string
-      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, apt, rpm, raw]
+      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, ansible, apt, rpm, raw]
     SigningKey:
       type: object
       required: [repository, key, algorithm, fingerprint, key_id, public_key]
@@ -4465,13 +4466,14 @@ components:
           description: |
             Format-specific settings. The keys depend on the repository's
             `format`; each format's keys are described by its own schema:
-            apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker
+            ansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker
             `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,
             maven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget
             `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
             rpm `RpmFormatConfig` (also listed in `x-format-schemas`). Absent keys
             take the defaults shown there.
           x-format-schemas:
+            ansible: "#/components/schemas/AnsibleFormatConfig"
             apt: "#/components/schemas/AptFormatConfig"
             cargo: "#/components/schemas/CargoFormatConfig"
             docker: "#/components/schemas/DockerFormatConfig"
@@ -4484,6 +4486,7 @@ components:
             raw: "#/components/schemas/RawFormatConfig"
             rpm: "#/components/schemas/RpmFormatConfig"
           anyOf:
+            - $ref: "#/components/schemas/AnsibleFormatConfig"
             - $ref: "#/components/schemas/AptFormatConfig"
             - $ref: "#/components/schemas/CargoFormatConfig"
             - $ref: "#/components/schemas/DockerFormatConfig"
@@ -4495,6 +4498,13 @@ components:
             - $ref: "#/components/schemas/PypiFormatConfig"
             - $ref: "#/components/schemas/RawFormatConfig"
             - $ref: "#/components/schemas/RpmFormatConfig"
+    AnsibleFormatConfig:
+      type: object
+      description: "`config.format` of ansible repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Galaxy server or its API root, e.g. `https://galaxy.ansible.com/api/`."
+      x-format: ansible
+      additionalProperties: true
+      maxProperties: 0
+      properties: {}
     AptFormatConfig:
       type: object
       description: "`config.format` of apt repositories. `architectures` and `signing_key` apply to hosted and group repositories (a proxy serves the remote's metadata); `remote_keys` applies to proxies."

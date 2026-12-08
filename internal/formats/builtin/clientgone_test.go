@@ -52,17 +52,18 @@ func (a failingAuth) Authenticate(context.Context, core.Credentials) (*core.Prin
 
 // clientPaths is one authenticated read per format.
 var clientPaths = map[string]string{
-	"apt":    "/repository/apt-hosted/dists/stable/Release",
-	"cargo":  "/repository/cargo-hosted/index/se/rd/serde",
-	"docker": "/v2/docker-hosted/app/manifests/latest",
-	"go":     "/repository/go-hosted/example.com/m/@v/list",
-	"helm":   "/repository/helm-hosted/index.yaml",
-	"maven":  "/repository/maven-hosted/org/example/a/1.0/a-1.0.jar",
-	"npm":    "/repository/npm-hosted/left-pad",
-	"nuget":  "/repository/nuget-hosted/v3-flatcontainer/microsoft.net.workload.mono.toolchain.current.manifest-10.0.100/index.json",
-	"pypi":   "/repository/pypi-hosted/simple/requests/",
-	"raw":    "/repository/raw-hosted/files/a.txt",
-	"rpm":    "/repository/rpm-hosted/repodata/repomd.xml",
+	"ansible": "/repository/ansible-hosted/v3/collections/acme/tools/versions/",
+	"apt":     "/repository/apt-hosted/dists/stable/Release",
+	"cargo":   "/repository/cargo-hosted/index/se/rd/serde",
+	"docker":  "/v2/docker-hosted/app/manifests/latest",
+	"go":      "/repository/go-hosted/example.com/m/@v/list",
+	"helm":    "/repository/helm-hosted/index.yaml",
+	"maven":   "/repository/maven-hosted/org/example/a/1.0/a-1.0.jar",
+	"npm":     "/repository/npm-hosted/left-pad",
+	"nuget":   "/repository/nuget-hosted/v3-flatcontainer/microsoft.net.workload.mono.toolchain.current.manifest-10.0.100/index.json",
+	"pypi":    "/repository/pypi-hosted/simple/requests/",
+	"raw":     "/repository/raw-hosted/files/a.txt",
+	"rpm":     "/repository/rpm-hosted/repodata/repomd.xml",
 }
 
 func clientGoneEnv(t *testing.T, authErr error) (http.Handler, *levelLog) {

@@ -5,6 +5,7 @@ package builtin
 import (
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats"
+	"github.com/ismoilovdevml/hangar/internal/formats/ansible"
 	"github.com/ismoilovdevml/hangar/internal/formats/apt"
 	"github.com/ismoilovdevml/hangar/internal/formats/cargo"
 	"github.com/ismoilovdevml/hangar/internal/formats/docker"
@@ -32,6 +33,7 @@ func Formats() []core.Format { return FormatsWith(Options{}) }
 // FormatsWith returns a new instance of every built-in format configured by o.
 func FormatsWith(o Options) []core.Format {
 	return []core.Format{
+		ansible.New(),
 		apt.New(o.Signing),
 		cargo.New(),
 		docker.NewWithOptions(o.Docker),

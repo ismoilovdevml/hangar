@@ -21,6 +21,7 @@ func TestSuggest(t *testing.T) {
 		{"pypi", []string{"edcom-utils", "edcom_core", "solo"}, "edcom-*:1 edcom_*:1 solo:1"},
 		{"docker", []string{"team/app", "team/api", "nginx"}, "team/*:2 nginx:1"},
 		{"helm", []string{"edcom-api", "edcom-web"}, "edcom-*:2"},
+		{"ansible", []string{"edcom_it.tools", "edcom_it.net", "community.general"}, "edcom_it.*:2 community.*:1"},
 	} {
 		got := ""
 		for _, s := range routing.Suggest(c.format, c.names) {
@@ -58,6 +59,7 @@ func TestComponentName(t *testing.T) {
 		{"maven", core.Component{Namespace: "com.edcom", Name: "utils"}, "com.edcom:utils"},
 		{"docker", core.Component{Namespace: "team", Name: "app"}, "team/app"},
 		{"nuget", core.Component{Name: "edcom.x"}, "edcom.x"},
+		{"ansible", core.Component{Namespace: "edcom", Name: "tools"}, "edcom.tools"},
 	} {
 		if got := routing.ComponentName(c.format, &c.comp); got != c.want {
 			t.Errorf("ComponentName(%s) = %q, want %q", c.format, got, c.want)
