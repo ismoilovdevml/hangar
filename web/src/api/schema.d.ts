@@ -2604,7 +2604,7 @@ export interface components {
         /** @description Cursor for the next page; null or absent on the last page */
         NextCursor: string | null;
         /** @enum {string} */
-        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "apt" | "rpm" | "raw";
+        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "apt" | "rpm" | "raw" | "ansible";
         SigningKey: {
             repository: string;
             /**

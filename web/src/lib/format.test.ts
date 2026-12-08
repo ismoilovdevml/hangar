@@ -197,5 +197,14 @@ describe('format helpers', () => {
       ]),
     );
     expect(text(rpmHosted.publish)).toEqual(['curl -u <username>:<token> --upload-file ./<package>.rpm https://hangar.example.com/repository/rpm-hosted/<package>.rpm']);
+
+    const galaxy = clientSetup({ format: 'ansible', repository: 'galaxy-proxy', url: 'https://hangar.example.com/repository/galaxy-proxy/', type: 'proxy' });
+    expect(text(galaxy.setup)).toEqual(
+      expect.arrayContaining(['server_list = galaxy_proxy', '[galaxy_server.galaxy_proxy]', 'url = https://hangar.example.com/repository/galaxy-proxy/', 'token = <token>']),
+    );
+    expect(text(galaxy.setup).join('\n')).not.toContain('release_galaxy');
+    expect(galaxy.publish).toEqual([]);
+    const collections = clientSetup({ format: 'ansible', repository: 'ansible-hosted', url: 'https://hangar.example.com/repository/ansible-hosted/', type: 'hosted', publishes: true });
+    expect(text(collections.publish)).toContain('ansible-galaxy collection publish ./<namespace>-<name>-<version>.tar.gz --server ansible_hosted');
   });
 });

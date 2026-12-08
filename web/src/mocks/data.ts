@@ -277,12 +277,13 @@ export const clientEndpoints: ClientEndpoint[] = [
   { format: 'raw', endpoint: 'https://pkg.acme.io/repository/raw-artifacts/', repository: 'raw-artifacts', type: 'hosted', publishes: true, anonymous_read: false },
   { format: 'apt', endpoint: 'https://pkg.acme.io/repository/internal-apt/', repository: 'internal-apt', type: 'hosted', publishes: true, anonymous_read: false },
   { format: 'rpm', endpoint: 'https://pkg.acme.io/repository/internal-rpm/', repository: 'internal-rpm', type: 'hosted', publishes: true, anonymous_read: false },
+  { format: 'ansible', endpoint: 'https://pkg.acme.io/repository/playbooks-all/', repository: 'playbooks-all', type: 'group', publishes: true, anonymous_read: false },
 ];
 
 /* ---------- repositories, blob stores, cleanup policies ---------- */
 
 /** Formats the mock server speaks (the same set a default build serves). */
-export const formats: Format[] = ['apt', 'cargo', 'docker', 'go', 'helm', 'maven', 'npm', 'nuget', 'pypi', 'raw', 'rpm'];
+export const formats: Format[] = ['ansible', 'apt', 'cargo', 'docker', 'go', 'helm', 'maven', 'npm', 'nuget', 'pypi', 'raw', 'rpm'];
 
 const BASE_URL = 'https://pkg.acme.io';
 const REGISTRY_HOST = 'cr.acme.io';
@@ -321,6 +322,9 @@ const REPO_SEEDS: RepoSeed[] = [
   ['internal-apt', 'apt', 'hosted', 'Internal Debian packages', 2.4 * GB],
   ['internal-rpm', 'rpm', 'hosted', 'EL8 and EL9 packages', 3.6 * GB, 'online', { format: { repodata_depth: 2, signing_key: 'shared' } }],
   ['go-proxy', 'go', 'proxy', '', 14 * GB, 'online', { proxy: { remote_url: 'https://proxy.golang.org', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['platform-collections', 'ansible', 'hosted', 'Ansible collections of the platform team', 0.5 * GB],
+  ['public-galaxy', 'ansible', 'proxy', '', 2 * GB, 'online', { proxy: { remote_url: 'https://galaxy.ansible.com/api/', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['playbooks-all', 'ansible', 'group', 'Platform collections and Galaxy', 0, 'online', { group: { members: ['platform-collections', 'public-galaxy'], write_member: 'platform-collections' } }],
 ];
 
 /** The blob store of each hosted or proxy repository: the large ones on S3, the archive on its own store, the rest on disk. */
@@ -333,7 +337,7 @@ const ACTIVITY_MINUTES: Record<string, number> = {
   'docker-prod': 3, 'dockerhub-proxy': 1, 'npm-internal': 12, 'npmjs-proxy': 2, 'maven-releases': 95, 'maven-snapshots': 240,
   'pypi-internal': 9, 'ghcr-proxy': 3 * 1440, 'maven-central': 30, 'pypi-proxy': 55, 'nuget-internal': 2 * 1440,
   'raw-artifacts': 600, 'raw-legacy': 200 * 1440, 'docker-dev': 45, 'docker-staging': 26 * 60, 'maven-thirdparty': 40 * 1440,
-  'pypi-ml': 7 * 1440, 'helm-charts': 9 * 1440, 'nuget-proxy': 18,
+  'pypi-ml': 7 * 1440, 'helm-charts': 9 * 1440, 'nuget-proxy': 18, 'platform-collections': 3 * 1440, 'public-galaxy': 35,
 };
 
 export function repositories(): Repository[] {

@@ -103,6 +103,7 @@ describe('packages', () => {
     expect(packageTreePath('pypi', '', 'Acme_ML.utils')).toBe('acme-ml-utils/');
     expect(packageTreePath('nuget', '', 'Acme.Core')).toBe('acme.core/');
     expect(packageTreePath('docker', 'team', 'app')).toBe('team/app/');
+    expect(packageTreePath('ansible', 'acme', 'tools')).toBe('collections/acme/tools/');
     expect(packageTreePath('raw', 'releases/1.4.0', 'app.tgz')).toBe('releases/1.4.0/app.tgz');
   });
 

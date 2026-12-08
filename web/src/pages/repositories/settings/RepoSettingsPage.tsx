@@ -20,6 +20,7 @@ import { Pill, StatusDot } from '../../../components/Pill';
 import { UnsavedChangesDialog } from '../../../components/UnsavedChangesDialog';
 import { PHONE_QUERY, useMediaQuery } from '../../../lib/useMediaQuery';
 import { FORMAT_META, formatBytes } from '../../../lib/format';
+import { importsFormat } from '../../../lib/imports';
 import { toast } from '../../../lib/toast';
 import { useUnsavedChangesGuard } from '../../../lib/unsavedChanges';
 import { isDirty, repoClientTarget, repoToForm, storedInput, toRepositoryUpdate } from '../../../lib/repoSettings';
@@ -82,8 +83,8 @@ function SettingsForm({ repo }: { repo: Repository }) {
   const navigate = useNavigate();
   const perms = usePermissions();
   const canAdmin = perms.canAdminRepo(repo.name);
-  // Import (hosted) and pre-warm (proxy, group) tasks need tasks and repository write.
-  const canImport = perms.can('write', 'system', 'tasks') && perms.can('write', 'repo', repo.name);
+  // Import (hosted) and pre-warm (proxy, group) tasks need a format the importer knows, tasks and repository write.
+  const canImport = importsFormat(repo.format) && perms.can('write', 'system', 'tasks') && perms.can('write', 'repo', repo.name);
   const [form, setForm] = useState<RepoForm>(() => repoToForm(repo));
   const [blurred, setBlurred] = useState<Partial<Record<RepoFormField, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);

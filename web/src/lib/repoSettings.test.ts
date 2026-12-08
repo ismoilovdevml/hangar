@@ -227,6 +227,9 @@ describe('package helpers', () => {
     );
     const crate = installCommands({ format: 'cargo', url: 'https://pkg/repository/cargo-hosted/', repository: 'cargo-hosted' }, { name: 'serde', version: '1.0.0' });
     expect(crate.map((o) => o.lines.at(-1)!.text)).toEqual(['cargo add serde@1.0.0 --registry cargo-hosted', 'serde = { version = "1.0.0", registry = "cargo-hosted" }']);
+    const collection = installCommands({ format: 'ansible', url: 'https://pkg/repository/ansible-all/', repository: 'ansible-all' }, { namespace: 'community', name: 'general', version: '9.5.0' });
+    expect(collection.map((o) => o.label)).toEqual(['ansible-galaxy', 'requirements.yml']);
+    expect(collection[0]!.lines[0]!.text).toBe('ansible-galaxy collection install community.general:==9.5.0');
     expect(installCommands({ format: 'npm' }, d)).toEqual([]);
   });
 

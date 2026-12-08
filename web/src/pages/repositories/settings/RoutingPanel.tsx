@@ -182,6 +182,7 @@ export function RoutingPanel({ repo, memberTypes }: { repo: Repository; memberTy
         Comma-separated patterns; <code className="inline-code">*</code> matches anything.
         {repo.format === 'go' && ' Module path prefixes, as in GOPRIVATE.'}
         {repo.format === 'maven' && ' groupId, or groupId:artifactId.'}
+        {repo.format === 'ansible' && ' Collection names, namespace.name.'}
       </p>
 
       {save.isError && (

@@ -253,6 +253,7 @@ export const FORMAT_META: Record<Format, { label: string; code: string; tone: To
   helm: { label: 'Helm', code: 'HELM', tone: 'info', bar: 'var(--fmt-helm)' },
   nuget: { label: 'NuGet', code: 'NUGET', tone: 'violet', bar: 'var(--fmt-nuget)' },
   cargo: { label: 'Cargo', code: 'CRATE', tone: 'peach', bar: 'var(--fmt-cargo)' },
+  ansible: { label: 'Ansible', code: 'ANSIBLE', tone: 'neutral', bar: 'var(--fmt-ansible)' },
   apt: { label: 'APT', code: 'APT', tone: 'neutral', bar: 'var(--fmt-apt)' },
   rpm: { label: 'RPM', code: 'RPM', tone: 'neutral', bar: 'var(--fmt-rpm)' },
   raw: { label: 'Raw', code: 'RAW', tone: 'neutral', bar: 'var(--fmt-raw)' },

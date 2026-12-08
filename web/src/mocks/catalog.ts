@@ -30,6 +30,8 @@ const clean: ScanSummary = { state: 'clean', critical: 0, high: 0, medium: 0, lo
 const pending: ScanSummary = { state: 'pending', critical: 0, high: 0, medium: 0, low: 0 };
 /** What the server reports for images: not scanned, never "clean". */
 const imageNotScanned: ScanSummary = { state: 'unsupported', critical: 0, high: 0, medium: 0, low: 0, scan_error: 'image scanning not configured' };
+/** Formats OSV has no ecosystem for. */
+const noAdvisories = (format: string): ScanSummary => ({ state: 'unsupported', critical: 0, high: 0, medium: 0, low: 0, scan_error: `no advisory database for ${format} packages` });
 const BASE_URL = 'https://pkg.acme.io';
 const HOST = 'cr.acme.io';
 
@@ -76,6 +78,11 @@ const SEEDS: Seed[] = [
     scan: { state: 'findings', critical: 0, high: 0, medium: 1, low: 0 } },
   { id: 'c_1207', repo: 'pypi-internal', format: 'pypi', name: 'acme-ml-utils', version: '0.9.4', daysAgo: 1, size: 88_000, downloads: 310, by: ci(1207), scan: { state: 'findings', critical: 0, high: 0, medium: 0, low: 1 } },
   { id: 'c_nuget', repo: 'nuget-internal', format: 'nuget', name: 'acme.core', version: '1.2.0', daysAgo: 6, size: 240_000, downloads: 75, by: ci(1501), scan: pending },
+  { id: 'c_ans_tools', repo: 'platform-collections', format: 'ansible', ns: 'acme', name: 'tools', version: '1.2.0', daysAgo: 3, size: 48_000, downloads: 140, by: ci(2210),
+    scan: noAdvisories('ansible'), extra: { license: 'Apache-2.0', attributes: { description: 'Roles and modules for Acme hosts', license: ['Apache-2.0'], requires_ansible: '>=2.15.0' } } },
+  { id: 'c_ans_tools_p', repo: 'platform-collections', format: 'ansible', ns: 'acme', name: 'tools', version: '1.1.0', daysAgo: 21, size: 46_000, downloads: 380, by: ci(2104), scan: noAdvisories('ansible') },
+  { id: 'c_ans_general', repo: 'public-galaxy', format: 'ansible', ns: 'community', name: 'general', version: '9.5.0', daysAgo: 12, size: 1.9e6, downloads: 610,
+    by: { kind: 'service_account', display_name: 'proxy' }, scan: noAdvisories('ansible') },
   { id: 'c_raw', repo: 'raw-artifacts', format: 'raw', ns: 'releases/1.4.0', name: 'app-linux-amd64.tar.gz', version: '', daysAgo: 4, size: 48e6, downloads: 52, by: ci(1400) },
 ];
 
@@ -95,6 +102,8 @@ function installCommand(s: Seed): string {
       return `docker pull ${url}/${full}:${s.version}`;
     case 'nuget':
       return `dotnet add package ${s.name} --version ${s.version} --source ${url}index.json`;
+    case 'ansible':
+      return `ansible-galaxy collection install ${s.ns}.${s.name}:==${s.version} --server ${url}`;
     default:
       return `curl -fLO ${url}${full}`;
   }
@@ -164,7 +173,9 @@ function assetsFor(c: ComponentDetail): Asset[] {
           ? `packages/${c.name}/${c.name.replace(/-/g, '_')}-${c.version}-py3-none-any.whl`
           : c.format === 'nuget'
             ? `v3-flatcontainer/${c.name}/${c.version}/${c.name}.${c.version}.nupkg`
-            : full;
+            : c.format === 'ansible'
+              ? `collections/${c.namespace}/${c.name}/${c.namespace}-${c.name}-${c.version}.tar.gz`
+              : full;
   const sha = c.checksums.sha256 ?? hex(c.id);
   return [
     {
@@ -450,6 +461,7 @@ function browse(repos: readonly Repository[], name: string, tree: string, params
 /** The tree folder of c's package ("" when the format has none). */
 function packageFolder(format: string, c: ComponentDetail): string {
   const full = c.namespace ? `${c.namespace}/${c.name}` : c.name;
+  if (format === 'ansible') return `collections/${full}/`;
   return format === 'maven' ? `${(c.namespace ?? '').replace(/\./g, '/')}/${c.name}/` : format === 'npm' || format === 'docker' || format === 'nuget' || format === 'pypi' ? `${full}/` : '';
 }
 

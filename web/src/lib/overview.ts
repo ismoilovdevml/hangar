@@ -95,7 +95,8 @@ export function coverageNote(m: OverviewMetrics, now: Date = new Date()): string
 export function componentName(c: { format: string; namespace?: string; name: string }): string {
   const ns = c.namespace?.trim();
   if (!ns || c.name.startsWith(ns)) return c.name;
-  return c.format === 'maven' ? `${ns}:${c.name}` : `${ns}/${c.name}`;
+  if (c.format === 'maven') return `${ns}:${c.name}`;
+  return c.format === 'ansible' ? `${ns}.${c.name}` : `${ns}/${c.name}`;
 }
 
 /* ---------------------------------------------------------------- overview cards */

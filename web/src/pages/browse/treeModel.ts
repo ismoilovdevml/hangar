@@ -185,6 +185,9 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
     case 'apt':
     case 'rpm':
       return `${name}/`;
+    case 'ansible':
+      // collections/{namespace}/{name}/{namespace}-{name}-{version}.tar.gz
+      return ns ? `collections/${ns}/${name}/` : undefined;
     case 'raw':
       return full.replace(/^\/+/, '');
     default:

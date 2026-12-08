@@ -13,7 +13,7 @@ import type {
 import { formatBytes, type Tone } from './format';
 import { toYaml, YamlComment, type YamlValue } from './yaml';
 
-export const ALL_FORMATS: Format[] = ['docker', 'npm', 'maven', 'pypi', 'go', 'helm', 'nuget', 'cargo', 'apt', 'rpm', 'raw'];
+export const ALL_FORMATS: Format[] = ['docker', 'npm', 'maven', 'pypi', 'go', 'helm', 'nuget', 'cargo', 'ansible', 'apt', 'rpm', 'raw'];
 export const REPO_TYPES: RepositoryType[] = ['hosted', 'proxy', 'group'];
 
 export const isFormat = (v: unknown): v is Format => ALL_FORMATS.includes(v as Format);
@@ -35,6 +35,7 @@ export const FORMAT_HINT: Record<Format, string> = {
   helm: 'Charts',
   nuget: '.NET',
   cargo: 'Rust',
+  ansible: 'Collections',
   apt: 'Debian, Ubuntu',
   rpm: 'RHEL, Rocky, Fedora',
   raw: 'Any file',
@@ -50,13 +51,14 @@ export const DEFAULT_REMOTE: Record<Format, string> = {
   helm: '',
   nuget: 'https://api.nuget.org',
   cargo: 'https://index.crates.io',
+  ansible: 'https://galaxy.ansible.com/api/',
   apt: 'http://deb.debian.org/debian',
   rpm: 'https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/',
   raw: '',
 };
 
 /** Formats whose clients can publish through a group (it forwards writes to one hosted member). */
-export const GROUP_WRITE_FORMATS: Format[] = ['docker', 'npm', 'cargo'];
+export const GROUP_WRITE_FORMATS: Format[] = ['docker', 'npm', 'cargo', 'ansible'];
 
 export const TYPE_META: Record<RepositoryType, { label: string; tone: Tone; explain: string; card: string }> = {
   hosted: {
