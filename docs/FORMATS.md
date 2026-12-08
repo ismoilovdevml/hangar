@@ -65,6 +65,24 @@ proxy and group repositories.
   Proxy: crates.io index (TTL) and `.crate` (forever, cksum-verified), `dl` rewritten to Hangar.
 - Acceptance: `cargo publish`, `cargo build` with sparse index.
 
+## Ansible (`ansible`)
+- Galaxy v3 API as ansible-core's `ansible-galaxy` uses it (`lib/ansible/galaxy/api.py`): discovery
+  (`available_versions` at the server URL or `<url>/api/`), collection summary, paginated version list
+  (`links.next` as absolute paths), version document (`download_url`, `artifact.sha256`,
+  `metadata.dependencies`, `signatures`, `requires_ansible`), multipart publish
+  (`POST v3/artifacts/collections/`) and the import task it returns. Collections only; roles (API v1) are
+  not served.
+- `Authorization: Token <token>` (what `ansible-galaxy` sends), `Bearer` and Basic.
+- Supports: hosted publish of `ansible-galaxy collection build` archives (`MANIFEST.json`, `FILES.json`,
+  name and version checked against the file name, write-once versions), version lists generated from the
+  stored versions, quarantine.
+- Proxy: remote API root discovered, version lists and documents cached for `metadata_ttl`, archives
+  downloaded through the remote's redirects, sha256-verified and cached forever; `download_url` rewritten to
+  Hangar; signatures and `requires_ansible` passed through.
+- Group: version lists merged, first member wins per version; publish goes to `write_member`.
+- Acceptance: `ansible-galaxy collection publish`, `ansible-galaxy collection install` (with a dependency
+  only the galaxy.ansible.com proxy has) through a group, refusal without a token.
+
 ## APT (`apt`) — M3
 - Debian repository format: https://wiki.debian.org/DebianRepository/Format — Release/InRelease (GPG-signed), Packages(.gz).
 - Must support: `.deb` upload (control from `control.tar.{gz,xz,zst}`), pool layout, Packages/.gz/.xz per

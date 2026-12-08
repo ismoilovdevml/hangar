@@ -132,7 +132,7 @@ not requested and count as skipped, with the rule, rather than failed.
 Point each client at the Hangar group of its format (see the format guides):
 `.npmrc` `registry=`, `nuget.config`, Maven `settings.xml` mirror,
 `pip.conf` `index-url`, `GOPROXY`, `.cargo/config.toml`, `helm repo add`,
-Docker image names, APT `.sources` and RPM `.repo` files. CI systems take the
+`ansible.cfg` Galaxy servers, Docker image names, APT `.sources` and RPM `.repo` files. CI systems take the
 same settings with a service account token ([CI integration](ci.md)).
 
 ## 4. Verify

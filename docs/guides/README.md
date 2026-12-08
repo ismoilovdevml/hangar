@@ -14,6 +14,7 @@ Practical, copy-paste guides for running Hangar and connecting package clients t
 | [NuGet](nuget.md) | `dotnet nuget`, `nuget.config`, push, restore through a group |
 | [Helm](helm.md) | `helm repo add`, `helm install`, `helm cm-push` and curl uploads, chart provenance |
 | [Cargo](cargo.md) | Sparse registry: `.cargo/config.toml`, `cargo login`, publish, yank, crates.io proxy |
+| [Ansible](ansible.md) | Collections: `ansible.cfg` Galaxy servers, `ansible-galaxy collection install` and `publish`, galaxy.ansible.com proxy |
 | [APT](apt.md) | Debian and Ubuntu: signed `InRelease`, deb822 `.sources` with `Signed-By`, `auth.conf.d`, `.deb` upload, Debian/Ubuntu mirror proxy |
 | [RPM](rpm.md) | RHEL, Rocky, AlmaLinux, Fedora: `.repo` files with `repo_gpgcheck`, `.rpm` upload, per-directory repodata, Rocky/EPEL mirror proxy |
 | [Raw](raw.md) | Arbitrary files with curl and wget, directory listings |
@@ -31,7 +32,7 @@ Operators also need [docs/security.md](../security.md) (secret key, hardening,
 rate limits) and [docs/operations/monitoring.md](../operations/monitoring.md)
 (metrics, logs, tracing).
 
-Formats compiled into the server today: `apt`, `cargo`, `docker`, `go`, `helm`, `maven`, `npm`, `nuget`, `pypi`, `raw` and `rpm`
+Formats compiled into the server today: `ansible`, `apt`, `cargo`, `docker`, `go`, `helm`, `maven`, `npm`, `nuget`, `pypi`, `raw` and `rpm`
 (`GET /api/v1/formats` lists them). Other formats are not supported yet.
 
 ## Concepts in one minute
@@ -111,6 +112,7 @@ folder in client paths:
 | PyPI | project, files |
 | Go | module path segments, module, `@v`, version, `.info` / `.mod` / `.zip` |
 | Cargo | crate, version, `.crate` |
+| Ansible | `collections`, namespace, collection, `.tar.gz` |
 | Docker | image path, then `manifests` (tags and digests) and `blobs` |
 | Helm | chart, version, `.tgz` / `.prov` |
 | raw | directories and files |

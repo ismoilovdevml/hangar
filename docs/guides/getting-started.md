@@ -198,7 +198,7 @@ Repository fields:
 | Field | Notes |
 |---|---|
 | `name` | `^[a-z0-9][a-z0-9-]{1,62}$`, immutable |
-| `format` | `docker` (Docker/OCI), `npm`, `maven`, `pypi`, `nuget`, `go`, `cargo`, `helm`, `apt`, `rpm` or `raw`, immutable |
+| `format` | `docker` (Docker/OCI), `npm`, `maven`, `pypi`, `nuget`, `go`, `cargo`, `ansible`, `helm`, `apt`, `rpm` or `raw`, immutable |
 | `type` | `hosted`, `proxy` or `group`, immutable |
 | `blob_store` | required for hosted and proxy (the store created on first start is `default`); ignored for groups, which store nothing |
 | `online` | default `true`; offline repositories answer 503 |
@@ -229,7 +229,7 @@ With a token as the password, the username is not checked; any value works.
 
 - Connect a package client: [Docker/OCI](docker.md), [npm](npm.md),
   [Maven/Gradle](maven.md), [PyPI](pypi.md), [NuGet](nuget.md),
-  [Go modules](go.md), [Cargo](cargo.md), [Helm](helm.md), [APT](apt.md),
+  [Go modules](go.md), [Cargo](cargo.md), [Ansible](ansible.md), [Helm](helm.md), [APT](apt.md),
   [RPM](rpm.md), [raw files](raw.md).
 - Keep internal package names off public remotes: [routing rules](routing-rules.md).
 - Publish from pipelines with a service account: [CI integration](ci.md).
