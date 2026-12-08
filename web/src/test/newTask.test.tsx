@@ -85,6 +85,23 @@ describe('new import and pre-warm tasks', () => {
     expect(await screen.findByRole('link', { name: 'Pre-warm' })).toHaveAttribute('href', '/tasks/new?kind=prewarm&repository=npmjs-proxy');
   });
 
+  it('offers no import or pre-warm for a format the importer does not know', async () => {
+    const user = userEvent.setup();
+    const settings = renderApp('/repositories/platform-collections/settings');
+    await screen.findByRole('link', { name: /Browse packages/ });
+    expect(screen.queryByRole('link', { name: 'Import' })).not.toBeInTheDocument();
+    settings.unmount();
+    renderApp('/tasks/new?kind=prewarm');
+    const form = await screen.findByRole('form', { name: 'New task' });
+    const picker = within(form).getByLabelText('Proxy or group repository');
+    await user.click(picker);
+    const list = document.getElementById(picker.getAttribute('aria-controls') ?? '')!;
+    const offered = [...list.querySelectorAll<HTMLElement>('[role="option"]')].map((o) => o.dataset.value);
+    expect(offered).toContain('npmjs-proxy');
+    expect(offered).not.toContain('public-galaxy');
+    expect(offered).not.toContain('playbooks-all');
+  });
+
   it('adds a scheduled Docker garbage collection for one repository', async () => {
     let sent: TaskInput | undefined;
     server.events.on('request:start', async ({ request }) => {

@@ -11,7 +11,7 @@ import { Panel } from '../../components/Panel';
 import { Segmented } from '../../components/Segmented';
 import { Select } from '../../components/Select';
 import { cronToSchedule, scheduleToCron, type ScheduleDraft } from '../../lib/cron';
-import { importHints, splitList, TASK_NAME_RE, type ImportKind, type MaintenanceType, type NewTaskKind } from '../../lib/imports';
+import { importHints, importsFormat, splitList, TASK_NAME_RE, type ImportKind, type MaintenanceType, type NewTaskKind } from '../../lib/imports';
 import { useDetailsOpen } from '../../lib/useDetailsOpen';
 import { ScheduleField } from '../cleanup/ScheduleField';
 
@@ -211,7 +211,9 @@ export function NewTaskPage() {
   const candidates = useMemo(
     () =>
       (repos.data?.items ?? []).filter((r: Repository) =>
-        kind === 'maintenance' ? r.format === 'docker' && r.type !== 'group' : kind === 'import' ? r.type === 'hosted' : r.type === 'proxy' || r.type === 'group',
+        kind === 'maintenance'
+          ? r.format === 'docker' && r.type !== 'group'
+          : importsFormat(r.format) && (kind === 'import' ? r.type === 'hosted' : r.type === 'proxy' || r.type === 'group'),
       ),
     [repos.data, kind],
   );

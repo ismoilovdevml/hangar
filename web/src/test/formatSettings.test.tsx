@@ -39,6 +39,8 @@ describe('format settings in the repository form', () => {
     ['cargo', 'hosted', []],
     ['helm', 'proxy', ['Chart hosts']],
     ['helm', 'hosted', []],
+    ['ansible', 'proxy', []],
+    ['ansible', 'hosted', []],
     ['npm', 'proxy', []],
   ])('%s %s shows %j', async (format, type, labels) => {
     renderApp(`/repositories/new?format=${format}&type=${type}`);

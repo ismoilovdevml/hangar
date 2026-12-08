@@ -715,10 +715,11 @@ export function findingsHandlers(guard: Guard, readableRepos: () => string[], re
 
 const DOCKER_IDS = new Set(['c_8812', 'c_8790_p', 'c_8701_p', 'c_8790']);
 
-/** Docker images are scanned only with image scanning on, raw files never; c_312 waits for its first scan; the rest were scanned an hour ago. */
+/** Docker images are scanned only with image scanning on, raw files and Ansible collections never; c_312 waits for its first scan; the rest were scanned an hour ago. */
 function scanFor(componentId: string) {
   if (DOCKER_IDS.has(componentId) && !state.images) return { status: 'unsupported' as const, error: 'image scanning not configured', scanned_at: null };
   if (componentId === 'c_raw') return { status: 'unsupported' as const, error: 'no advisory database for raw packages', scanned_at: null };
+  if (componentId.startsWith('c_ans_')) return { status: 'unsupported' as const, error: 'no advisory database for ansible packages', scanned_at: null };
   if (componentId === 'c_312') return { status: 'never' as const, scanned_at: null };
   return { status: 'ok' as const, scanned_at: new Date(Date.now() - 3_600_000).toISOString() };
 }

@@ -16,6 +16,16 @@ export function isNewTaskKind(v: unknown): v is NewTaskKind {
 /** Maintenance task types an administrator can add (POST /tasks). */
 export type MaintenanceType = 'blob_compaction' | 'docker_gc';
 
+/**
+ * Formats the importer can fill (internal/tasks/importer adapters and
+ * warmers): imports go into their hosted repositories, pre-warms into their
+ * proxies and groups. Ansible has neither.
+ */
+const IMPORT_FORMATS: readonly string[] = ['apt', 'cargo', 'docker', 'go', 'helm', 'maven', 'npm', 'nuget', 'pypi', 'raw', 'rpm'];
+
+/** Whether repositories of `format` can be imported into or pre-warmed. */
+export const importsFormat = (format: string) => IMPORT_FORMATS.includes(format);
+
 /** Task names, as the server checks them. */
 export const TASK_NAME_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
 

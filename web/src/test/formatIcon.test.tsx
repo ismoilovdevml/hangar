@@ -24,6 +24,7 @@ describe('FormatIcon', () => {
 
   it.each([
     ['cargo', 'Cargo', '#000000'],
+    ['ansible', 'Ansible', '#EE0000'],
     ['apt', 'APT', '#A81D33'],
     ['rpm', 'RPM', '#EE0000'],
   ])('draws %s with its brand mark', (format, name, color) => {

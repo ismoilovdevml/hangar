@@ -20,6 +20,7 @@ export function routingName(format: string, name: string): string {
   if (format === 'nuget') return name.toLowerCase();
   if (format === 'pypi') return name.toLowerCase().replace(/[-_.]+/g, '-');
   if (format === 'cargo') return name.toLowerCase().replace(/_/g, '-');
+  if (format === 'ansible') return name.toLowerCase();
   return name;
 }
 

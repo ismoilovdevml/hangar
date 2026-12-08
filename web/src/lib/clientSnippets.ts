@@ -52,6 +52,12 @@ const plainHttp = (url: string) => url.startsWith('http://');
 const remoteHttp = (url: string) => plainHttp(url) && !LOOPBACK.test(dockerHost(url));
 /** The registry name cargo knows a repository by: `crates-io` is cargo's own source name. */
 const cargoRegistry = (repo: string) => (repo === 'crates-io' ? 'hangar-crates-io' : repo);
+/**
+ * The server id ansible-galaxy knows a repository by. ansible-core reads
+ * `ANSIBLE_GALAXY_SERVER_<ID>_URL` with the id upper-cased as written, so the
+ * id keeps to letters, digits and underscores.
+ */
+const galaxyServer = (repo: string) => repo.replace(/[^A-Za-z0-9_]/g, '_');
 /** A repository that stands in for a public one: proxies and groups (not hosted, nor unknown). */
 const mirrors = (t: ClientTarget) => t.type === 'proxy' || t.type === 'group';
 
@@ -198,6 +204,27 @@ export function clientSetup(t: ClientTarget): ClientSetup {
           l(`echo '${tok}' | cargo login --registry ${reg}`),
         ],
         publish: t.publishes ? [l(`cargo publish --registry ${reg}`)] : [],
+      };
+    }
+    case 'ansible': {
+      // Proxies and groups stand in for Galaxy; a hosted repository holds only your own
+      // collections, so Galaxy stays on the list after it.
+      const id = galaxyServer(repo);
+      const env = `ANSIBLE_GALAXY_SERVER_${id.toUpperCase()}`;
+      return {
+        setup: [
+          c('# ansible.cfg in the project (or ~/.ansible.cfg)'),
+          l('[galaxy]'),
+          l(`server_list = ${mirrors(t) ? id : `${id}, release_galaxy`}`),
+          l(`[galaxy_server.${id}]`),
+          l(`url = ${url}`),
+          l(`token = ${tok}`),
+          ...(mirrors(t) ? [] : [l('[galaxy_server.release_galaxy]'), l('url = https://galaxy.ansible.com/')]),
+          c(`# Or in the environment: ANSIBLE_GALAXY_SERVER_LIST=${id}, ${env}_URL, ${env}_TOKEN`),
+        ],
+        publish: t.publishes
+          ? [l('ansible-galaxy collection build'), l(`ansible-galaxy collection publish ./<namespace>-<name>-<version>.tar.gz --server ${id}`)]
+          : [],
       };
     }
     case 'apt': {
@@ -356,6 +383,23 @@ export function installCommands(t: Pick<ClientTarget, 'format' | 'url' | 'userna
       return [
         { id: 'cargo', label: 'cargo add', lines: [l(`cargo add ${p.name}@${v} --registry ${reg}`)] },
         { id: 'toml', label: 'Cargo.toml', lines: [c('# [dependencies]'), l(`${p.name} = { version = "${v}", registry = "${reg}" }`)] },
+      ];
+    }
+    case 'ansible': {
+      // Collections are named namespace.name; ansible.cfg (see the set-up snippet) points ansible-galaxy at Hangar.
+      const fqcn = p.namespace ? `${p.namespace}.${p.name}` : p.name;
+      return [
+        { id: 'ansible-galaxy', label: 'ansible-galaxy', lines: [l(`ansible-galaxy collection install ${fqcn}:==${v}`)] },
+        {
+          id: 'requirements',
+          label: 'requirements.yml',
+          lines: [
+            c('# requirements.yml; then: ansible-galaxy collection install -r requirements.yml'),
+            l('collections:'),
+            l(`  - name: ${fqcn}`),
+            l(`    version: "==${v}"`),
+          ],
+        },
       ];
     }
     case 'apt':

@@ -54,6 +54,36 @@ describe('client snippets follow the repository type', () => {
     );
   });
 
+  it('Ansible: ansible.cfg names the repository as a Galaxy server; a hosted one keeps Galaxy after it', () => {
+    const group = clientSetup({ format: 'ansible', repository: 'ansible-all', url: 'https://h/repository/ansible-all', type: 'group', publishes: true });
+    expect(text(group.setup)).toEqual([
+      '# ansible.cfg in the project (or ~/.ansible.cfg)',
+      '[galaxy]',
+      'server_list = ansible_all',
+      '[galaxy_server.ansible_all]',
+      'url = https://h/repository/ansible-all/',
+      'token = <token>',
+      '# Or in the environment: ANSIBLE_GALAXY_SERVER_LIST=ansible_all, ANSIBLE_GALAXY_SERVER_ANSIBLE_ALL_URL, ANSIBLE_GALAXY_SERVER_ANSIBLE_ALL_TOKEN',
+    ]);
+    expect(text(group.publish)).toEqual([
+      'ansible-galaxy collection build',
+      'ansible-galaxy collection publish ./<namespace>-<name>-<version>.tar.gz --server ansible_all',
+    ]);
+
+    const hosted = clientSetup({ format: 'ansible', repository: 'ansible-hosted', url: 'https://h/repository/ansible-hosted/', type: 'hosted', token: 'hgr_x' });
+    expect(code(hosted.setup)).toEqual(
+      expect.arrayContaining(['server_list = ansible_hosted, release_galaxy', 'token = hgr_x', '[galaxy_server.release_galaxy]', 'url = https://galaxy.ansible.com/']),
+    );
+    expect(hosted.publish).toEqual([]);
+    // Collections only: Hangar serves no legacy roles.
+    expect(text(clientLines({ format: 'ansible', repository: 'galaxy-proxy', url: 'https://h/repository/galaxy-proxy/', type: 'proxy' })).join('\n')).not.toMatch(/role/);
+
+    const install = installCommands({ format: 'ansible', url: 'https://h/repository/ansible-all/', repository: 'ansible-all' }, { namespace: 'acme', name: 'tools', version: '1.2.0' });
+    expect(install.map((o) => o.id)).toEqual(['ansible-galaxy', 'requirements']);
+    expect(install[0]!.lines[0]!.text).toBe('ansible-galaxy collection install acme.tools:==1.2.0');
+    expect(code(install[1]!.lines)).toEqual(['collections:', '  - name: acme.tools', '    version: "==1.2.0"']);
+  });
+
   it('opts in to plain http where clients require it', () => {
     const nuget = clientSetup({ format: 'nuget', repository: 'n', url: 'http://localhost:8080/repository/n/' });
     expect(text(nuget.setup).join('\n')).toContain('--allow-insecure-connections');
