@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **New format: Ansible collections** (`ansible`). Hosted, proxy and group
+  repositories speak the Galaxy v3 API that `ansible-galaxy collection
+  install`, `download` and `publish` use, so a group can replace
+  galaxy.ansible.com or a private Automation Hub: hosted publishes of
+  `ansible-galaxy collection build` archives (write-once versions), a
+  galaxy.ansible.com proxy that caches version lists for `metadata_ttl` and
+  archives forever (sha256-checked), and groups that merge version lists.
+  `ansible-galaxy` sends `Authorization: Token <token>`; Bearer and Basic
+  work too. Roles (Galaxy API v1) are not served. Guide:
+  [docs/guides/ansible.md](guides/ansible.md).
 - **The web UI builds with Node 26** (the active LTS), in the image, the
   release workflow and `web/.nvmrc`; building from source needs Node 26.
   Node only builds the UI: the server image carries no Node.

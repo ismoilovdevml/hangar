@@ -57,7 +57,7 @@ After changing `api/openapi.yaml`, regenerate the web types with
 ## Real-client acceptance tests (`test/e2e`)
 
 The e2e suite drives the real clients (docker, npm, pnpm, yarn, mvn, gradle,
-pip, twine, uv, poetry, go, helm, dotnet, cargo, curl, wget, crane, cosign)
+pip, twine, uv, poetry, ansible-galaxy, go, helm, dotnet, cargo, curl, wget, crane, cosign)
 against a running server. Its build tag is `e2e`.
 
 All in containers, on a Linux host with Docker (what CI runs):
