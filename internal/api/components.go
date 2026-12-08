@@ -121,6 +121,8 @@ func (a *API) installCommand(repo *core.Repository, c *catalog.ComponentRow) str
 		return fmt.Sprintf("dotnet add package %s --version %s --source %sindex.json", c.Name, c.Version, url)
 	case "cargo":
 		return fmt.Sprintf("cargo add %s@%s --registry %s", c.Name, c.Version, repo.Name)
+	case "ansible":
+		return fmt.Sprintf("ansible-galaxy collection install %s.%s:==%s -s %s", c.Namespace, c.Name, c.Version, url)
 	case "apt":
 		return fmt.Sprintf("apt-get install %s=%s", c.Name, c.Version)
 	default:

@@ -171,6 +171,7 @@ func AsRoutingBlock(err error) (*RoutingBlock, bool) {
 //	nuget   package id, case-insensitive
 //	pypi    project name, PEP 503 normalized (lowercase, runs of -_. become -)
 //	cargo   crate name, case-insensitive, '_' and '-' equivalent
+//	ansible collection "namespace.name", case-insensitive
 //	npm     package name with scope (@scope/name)
 //	maven   groupId:artifactId
 //	go      module path
@@ -183,7 +184,7 @@ func AsRoutingBlock(err error) (*RoutingBlock, bool) {
 // Other formats use the name unchanged.
 func RoutingName(format, name string) string {
 	switch format {
-	case "nuget":
+	case "nuget", "ansible":
 		return strings.ToLower(name)
 	case "pypi":
 		return pep503(name)

@@ -23,8 +23,8 @@ type Suggestion struct {
 }
 
 // ComponentName is the routing identity of a stored component of format:
-// "@scope/name" for npm, "groupId:artifactId" for Maven, "namespace/name"
-// for Docker, the name otherwise.
+// "@scope/name" for npm, "groupId:artifactId" for Maven, "namespace.name"
+// for Ansible, "namespace/name" for Docker, the name otherwise.
 func ComponentName(format string, c *core.Component) string {
 	if c.Namespace == "" {
 		return c.Name
@@ -32,6 +32,8 @@ func ComponentName(format string, c *core.Component) string {
 	switch format {
 	case "maven":
 		return c.Namespace + ":" + c.Name
+	case "ansible":
+		return c.Namespace + "." + c.Name
 	case "npm":
 		ns := c.Namespace
 		if !strings.HasPrefix(ns, "@") {
@@ -102,7 +104,7 @@ func suggestPattern(format, name string) string {
 			return strings.Join(elems[:2], "/")
 		}
 		return name
-	case "nuget":
+	case "nuget", "ansible":
 		if first, _, ok := strings.Cut(name, "."); ok && first != "" {
 			return first + ".*"
 		}

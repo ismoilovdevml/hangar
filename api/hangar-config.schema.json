@@ -1,5 +1,13 @@
 {
   "$defs": {
+    "AnsibleFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of ansible repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Galaxy server or its API root, e.g. `https://galaxy.ansible.com/api/`.",
+      "maxProperties": 0,
+      "properties": {},
+      "type": "object",
+      "x-format": "ansible"
+    },
     "AptFormatConfig": {
       "additionalProperties": true,
       "description": "`config.format` of apt repositories. `architectures` and `signing_key` apply to hosted and group repositories (a proxy serves the remote's metadata); `remote_keys` applies to proxies.",
@@ -393,6 +401,7 @@
             "helm",
             "nuget",
             "cargo",
+            "ansible",
             "apt",
             "rpm",
             "raw"
@@ -878,6 +887,9 @@
           "additionalProperties": true,
           "anyOf": [
             {
+              "$ref": "#/$defs/AnsibleFormatConfig"
+            },
+            {
               "$ref": "#/$defs/AptFormatConfig"
             },
             {
@@ -911,9 +923,10 @@
               "$ref": "#/$defs/RpmFormatConfig"
             }
           ],
-          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\napt `AptFormatConfig`, cargo `CargoFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig` (also listed in `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
+          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig` (also listed in `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
           "type": "object",
           "x-format-schemas": {
+            "ansible": "#/$defs/AnsibleFormatConfig",
             "apt": "#/$defs/AptFormatConfig",
             "cargo": "#/$defs/CargoFormatConfig",
             "docker": "#/$defs/DockerFormatConfig",

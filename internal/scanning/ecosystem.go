@@ -6,6 +6,8 @@ import (
 )
 
 // ecosystems maps the formats the scanner covers to OSV ecosystem names.
+// OSV has none for Helm charts or Ansible collections: their components are
+// reported unsupported (UnsupportedReason).
 var ecosystems = map[string]string{
 	"npm":   "npm",
 	"maven": "Maven",

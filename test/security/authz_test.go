@@ -605,6 +605,26 @@ var formatRequests = map[string][]formatRequest{
 		{Method: "PUT", Path: "/repository/R/api/v2/symbolpackage", Body: "x", Write: true},
 		{Method: "PUT", Path: "/repository/R/api/v2/symbolpackage/", Body: "x", Write: true},
 	},
+	"ansible": {
+		// Discovery answers anonymous clients of private repositories 401, so
+		// ansible-galaxy sends its token.
+		{Method: "GET", Path: "/repository/R/"},
+		{Method: "GET", Path: "/repository/R/api/"},
+		{Method: "GET", Path: "/repository/R/download/acme-tools-1.0.0.tar.gz"},
+		{Method: "HEAD", Path: "/repository/R/download/acme-tools-1.0.0.tar.gz"},
+		{Method: "GET", Path: "/repository/R/v3/"},
+		{Method: "GET", Path: "/repository/R/v3/collections/acme/tools/"},
+		{Method: "GET", Path: "/repository/R/v3/collections/acme/tools/versions/?limit=100"},
+		{Method: "GET", Path: "/repository/R/v3/collections/acme/tools/versions/1.0.0/"},
+		{Method: "GET", Path: "/repository/R/v3/imports/collections/0b6ef0c4-9d1e-4f43-a8a2-6f5f1d2c3e4f/"},
+		{Method: "POST", Path: "/repository/R/v3/artifacts/collections/", Body: "x", Write: true},
+		{Method: "GET", Path: "/repository/R/api/v3/"},
+		{Method: "GET", Path: "/repository/R/api/v3/collections/acme/tools/"},
+		{Method: "GET", Path: "/repository/R/api/v3/collections/acme/tools/versions/?limit=100"},
+		{Method: "GET", Path: "/repository/R/api/v3/collections/acme/tools/versions/1.0.0/"},
+		{Method: "GET", Path: "/repository/R/api/v3/imports/collections/0b6ef0c4-9d1e-4f43-a8a2-6f5f1d2c3e4f/"},
+		{Method: "POST", Path: "/repository/R/api/v3/artifacts/collections/", Body: "x", Write: true},
+	},
 	"cargo": {
 		// config.json challenges anonymous clients of private repositories.
 		{Method: "GET", Path: "/repository/R/index/config.json"},

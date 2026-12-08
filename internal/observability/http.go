@@ -160,7 +160,7 @@ func HTTPMiddleware(o HTTPOptions) func(http.Handler) http.Handler {
 }
 
 // credentialHeaders carry credentials: HTTP authentication (Basic, Bearer,
-// a raw cargo token) and NuGet's API key.
+// a raw cargo token, a Galaxy "Token") and NuGet's API key.
 var credentialHeaders = []string{"Authorization", "X-NuGet-ApiKey"}
 
 // presentsCredentials reports whether r carries credentials in its headers:
