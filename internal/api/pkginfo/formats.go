@@ -632,3 +632,99 @@ func (x *extraction) cargo(ctx context.Context) {
 		}
 	}
 }
+
+// ---------------------------------------------------------------- Ansible
+
+// ansibleManifest is the collection_info of an Ansible collection's
+// MANIFEST.json (ansible-galaxy collection build writes it at the archive
+// root, with the README path from galaxy.yml).
+type ansibleManifest struct {
+	CollectionInfo struct {
+		Description   string   `json:"description"`
+		License       []string `json:"license"`
+		LicenseFile   string   `json:"license_file"`
+		Tags          []string `json:"tags"`
+		Homepage      string   `json:"homepage"`
+		Repository    string   `json:"repository"`
+		Documentation string   `json:"documentation"`
+		Readme        string   `json:"readme"`
+	} `json:"collection_info"`
+}
+
+func (x *extraction) ansible(ctx context.Context) {
+	tgz := x.assetBySuffix(ctx, ".tar.gz")
+	if tgz == nil {
+		return
+	}
+	var (
+		manifest []byte
+		top      = map[string][]byte{} // README candidates in the archive root
+	)
+	scan := func(visit func(name string, r io.Reader) bool) bool {
+		rc, ok := x.open(ctx, tgz)
+		if !ok {
+			return false
+		}
+		defer rc.Close()
+		x.scanTarGz(ctx, rc, visit)
+		return true
+	}
+	if !scan(func(name string, r io.Reader) bool {
+		switch {
+		case name == "MANIFEST.json" && manifest == nil:
+			manifest, _ = io.ReadAll(io.LimitReader(r, maxMember))
+		case !strings.Contains(name, "/") && isReadme(name) && len(top) < 8:
+			top[name], _ = io.ReadAll(io.LimitReader(r, MaxReadme+1))
+		}
+		return false
+	}) || manifest == nil {
+		return
+	}
+	var m ansibleManifest
+	if err := json.Unmarshal(manifest, &m); err != nil {
+		x.s.log.WarnContext(ctx, "extract package info: MANIFEST.json", "component", x.c.ID, "error", err)
+		return
+	}
+	ci := m.CollectionInfo
+	x.setDescription(ci.Description)
+	for _, l := range ci.License {
+		x.addLicense(l)
+	}
+	if len(ci.License) == 0 && ci.LicenseFile != "" {
+		x.addLicense("see " + ci.LicenseFile)
+	}
+	x.setHomepage(ci.Homepage)
+	x.setSource(ci.Repository, "", "")
+	if x.info.Homepage == "" {
+		x.setHomepage(ci.Repository)
+	}
+	if x.info.Homepage == "" {
+		x.setHomepage(ci.Documentation)
+	}
+	x.addKeywords(ci.Tags...)
+
+	rel := "README.md"
+	if ci.Readme != "" {
+		rel = path.Clean("/" + ci.Readme)[1:]
+		if rel == "" {
+			return
+		}
+	}
+	body, ok := top[rel]
+	if !ok {
+		scan(func(name string, r io.Reader) bool {
+			if name != rel {
+				return false
+			}
+			body, _ = io.ReadAll(io.LimitReader(r, MaxReadme+1))
+			ok = true
+			return true
+		})
+	}
+	if ok {
+		x.setReadme(string(body), readmeFormat(rel), rel+" in the collection artifact")
+		if d := path.Dir(rel); d != "." {
+			x.readmeDir = d + "/"
+		}
+	}
+}

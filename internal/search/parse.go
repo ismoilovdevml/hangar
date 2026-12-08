@@ -198,6 +198,11 @@ func Coordinates(format, namespace, name, version string) string {
 		return join(full, ":", version)
 	case "docker", "helm":
 		return join(full, ":", version)
+	case "ansible": // a requirement as ansible-galaxy takes it
+		if namespace != "" {
+			full = namespace + "." + name
+		}
+		return join(full, ":", version)
 	case "pypi":
 		return join(full, "==", version)
 	case "nuget", "apt":

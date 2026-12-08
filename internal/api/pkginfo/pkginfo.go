@@ -2,7 +2,7 @@
 // version's stored files: README, description, licences, keywords and home
 // page. Each format keeps them in its own place (npm manifests and tarballs,
 // the .nuspec inside a .nupkg, PyPI core metadata, the Maven POM, Cargo.toml
-// inside a .crate), so the
+// inside a .crate, MANIFEST.json inside an Ansible collection), so the
 // extraction runs lazily on first view and its result is cached in the
 // component_info table until the version is deleted.
 package pkginfo
@@ -169,6 +169,8 @@ func (x *extraction) run(ctx context.Context) {
 		x.gomod(ctx)
 	case "cargo":
 		x.cargo(ctx)
+	case "ansible":
+		x.ansible(ctx)
 	case "apt", "rpm":
 		x.linuxPackage(ctx)
 	}
@@ -392,7 +394,7 @@ func (s *Service) Member(ctx context.Context, repo *core.Repository, c *core.Com
 				break
 			}
 		}
-	case "npm", "helm", "cargo":
+	case "npm", "helm", "cargo", "ansible":
 		tgz := x.assetBySuffix(ctx, tarballSuffix(repo.Format))
 		if tgz == nil {
 			return nil, notFound
@@ -422,8 +424,11 @@ func (s *Service) Member(ctx context.Context, repo *core.Repository, c *core.Com
 
 // tarballSuffix is the file suffix of a tarball-packaged format's package archive.
 func tarballSuffix(format string) string {
-	if format == "cargo" {
+	switch format {
+	case "cargo":
 		return ".crate"
+	case "ansible":
+		return ".tar.gz"
 	}
 	return ".tgz"
 }

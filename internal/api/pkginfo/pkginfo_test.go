@@ -348,6 +348,45 @@ func TestCargoCrate(t *testing.T) {
 	}
 }
 
+func TestAnsibleCollection(t *testing.T) {
+	e := newEnv(t)
+	r := repo("ansible-hosted", "ansible", core.RepoHosted)
+	// MANIFEST.json names the README; images resolve inside the tarball.
+	manifest := `{"collection_info":{"namespace":"acme","name":"tools","version":"1.0.0","description":"Acme tools",` +
+		`"license":["MIT"],"license_file":null,"tags":["infra","tools"],"repository":"https://github.com/acme/tools",` +
+		`"homepage":null,"documentation":"https://docs.acme.example","readme":"docs/README.md"},"format":1}`
+	c := e.publish(r, &core.Component{Namespace: "acme", Name: "tools", Version: "1.0.0"},
+		file{"collections/acme/tools/acme-tools-1.0.0.tar.gz", tgz(t, map[string]string{
+			"MANIFEST.json":        manifest,
+			"FILES.json":           `{"files":[],"format":1}`,
+			"README.md":            "# root readme, not chosen",
+			"docs/README.md":       "# Tools\n\n![logo](logo.png)\n",
+			"docs/logo.png":        "png",
+			"plugins/modules/x.py": "",
+		})})
+	i := e.info(r, c)
+	if i.Description != "Acme tools" || !reflect.DeepEqual(i.Licenses, []string{"MIT"}) || !reflect.DeepEqual(i.Keywords, []string{"infra", "tools"}) ||
+		i.Homepage != "https://github.com/acme/tools" || i.Readme == nil || i.Readme.Content != "# Tools\n\n![logo](logo.png)" ||
+		i.Readme.Format != FormatMarkdown || i.Readme.Source != "docs/README.md in the collection artifact" {
+		t.Fatalf("info = %+v (%+v)", i, i.Readme)
+	}
+	if img := i.Readme.Images["logo.png"]; img.Member != "docs/logo.png" {
+		t.Errorf("image = %+v", i.Readme.Images)
+	}
+	if b, err := e.svc.Member(context.Background(), r, c, "docs/logo.png", 1024); err != nil || string(b) != "png" {
+		t.Errorf("member = %q %v", b, err)
+	}
+	// Without a readme field: README.md at the root; license_file when no license.
+	c2 := e.publish(r, &core.Component{Namespace: "acme", Name: "plain", Version: "1.0.0"},
+		file{"collections/acme/plain/acme-plain-1.0.0.tar.gz", tgz(t, map[string]string{
+			"MANIFEST.json": `{"collection_info":{"namespace":"acme","name":"plain","version":"1.0.0","license":[],"license_file":"LICENSE"}}`,
+			"README.md":     "plain readme",
+		})})
+	if i := e.info(r, c2); i.Readme == nil || i.Readme.Content != "plain readme" || !reflect.DeepEqual(i.Licenses, []string{"see LICENSE"}) {
+		t.Errorf("default readme = %+v (%+v)", i, i.Readme)
+	}
+}
+
 func TestLinuxPackages(t *testing.T) {
 	e := newEnv(t)
 	deb := repo("apt-hosted", "apt", core.RepoHosted)

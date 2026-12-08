@@ -281,11 +281,12 @@ func (x *extraction) member(name string) (string, bool) {
 	return "", false
 }
 
-// listMembers lists the files of the package archive (npm tarballs and
-// .crate files; the .nupkg is listed while it is read).
+// listMembers lists the files of the package archive (npm tarballs, .crate
+// files and Ansible collections, whose files sit at the archive root; the
+// .nupkg is listed while it is read).
 func (x *extraction) listMembers(ctx context.Context) {
 	x.membersListed = true
-	if x.repo.Format != "npm" && x.repo.Format != "cargo" {
+	if x.repo.Format != "npm" && x.repo.Format != "cargo" && x.repo.Format != "ansible" {
 		return
 	}
 	manifest := "package.json"

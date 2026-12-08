@@ -89,6 +89,7 @@ func TestCoordinates(t *testing.T) {
 		{"pypi", "", "requests", "2.32.0", "requests==2.32.0"},
 		{"go", "", "github.com/acme/x", "v1.2.0", "github.com/acme/x@v1.2.0"},
 		{"raw", "", "file.bin", "", "file.bin"},
+		{"ansible", "acme", "tools", "1.2.3", "acme.tools:1.2.3"},
 	}
 	for _, tt := range tests {
 		if got := Coordinates(tt.f, tt.ns, tt.n, tt.v); got != tt.want {
