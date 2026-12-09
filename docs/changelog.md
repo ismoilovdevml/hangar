@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Dependency updates: React 19, ESLint 10, jest-dom 8, OpenTelemetry 1.48,
+  go-oidc 3.22, goose 3.30.2.
+
 ## v0.3.0 (2026-12-09)
 
 A twelfth format, Ansible collections, and the web UI built with Node 26.
