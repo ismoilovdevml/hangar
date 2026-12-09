@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.3.0 (2026-12-09)
+
+A twelfth format, Ansible collections, and the web UI built with Node 26.
+No migrations and no configuration changes: replace the image or chart.
+
 - **New format: Ansible collections** (`ansible`). Hosted, proxy and group
   repositories speak the Galaxy v3 API that `ansible-galaxy collection
   install`, `download` and `publish` use, so a group can replace
