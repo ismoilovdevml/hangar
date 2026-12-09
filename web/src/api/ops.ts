@@ -151,7 +151,7 @@ export async function fetchPreviewCsv(body: CleanupPolicyInput): Promise<Blob> {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    let err: { code: string; message: string } | null = null;
+    let err: { code: string; message: string } | null;
     try {
       err = (await res.json()) as { code: string; message: string };
     } catch {

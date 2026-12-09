@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type JSX } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { errorText } from '../../lib/apiError';
 import { useCreateBlobStore } from '../../api/catalog';

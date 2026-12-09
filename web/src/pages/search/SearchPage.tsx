@@ -189,7 +189,7 @@ function ResultList({
 }: {
   hits: SearchHit[];
   q: string;
-  listRef: React.RefObject<HTMLOListElement>;
+  listRef: React.RefObject<HTMLOListElement | null>;
   onEscape: () => void;
   busy: boolean;
 }) {

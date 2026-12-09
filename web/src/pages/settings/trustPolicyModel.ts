@@ -152,7 +152,7 @@ export function validatePolicy(f: PolicyForm): PolicyErrors {
   if (!NAME_RE.test(f.name.trim())) e.name = 'Use 1 to 64 letters, digits, ".", "_" or "-", starting with a letter or digit.';
   if (f.description.trim().length > 500) e.description = 'Keep it to 500 characters.';
   const issuer = f.issuer.trim();
-  let issuerUrl: URL | null = null;
+  let issuerUrl: URL | null;
   try {
     issuerUrl = new URL(issuer);
   } catch {

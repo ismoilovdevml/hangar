@@ -6,6 +6,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiRequestError, apiFetch, buildUrl } from './client';
 import type {
+  ApiError,
   Assignee,
   Finding,
   FindingList,
@@ -61,9 +62,9 @@ export async function downloadFixPlanCsv(q: FixPlanQuery): Promise<void> {
     headers: { Accept: 'text/csv' },
   });
   if (!res.ok) {
-    let body = null;
+    let body: ApiError | null;
     try {
-      body = await res.json();
+      body = (await res.json()) as ApiError;
     } catch {
       body = null;
     }

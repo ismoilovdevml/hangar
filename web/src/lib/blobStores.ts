@@ -112,7 +112,7 @@ export function validateBlobStoreForm(f: BlobStoreForm): BlobStoreErrors {
     if (!f.bucket.trim()) e.bucket = 'Enter the bucket name.';
     const ep = f.endpoint.trim();
     if (ep) {
-      let ok = false;
+      let ok: boolean;
       try {
         const u = new URL(ep);
         ok = (u.protocol === 'http:' || u.protocol === 'https:') && !!u.host && !u.username && !u.password;

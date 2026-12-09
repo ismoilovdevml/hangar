@@ -155,7 +155,7 @@ async function send(path: string, init: ApiFetchInit): Promise<Response> {
 }
 
 async function toError(res: Response): Promise<ApiRequestError> {
-  let body: ApiError | null = null;
+  let body: ApiError | null;
   try {
     body = (await res.json()) as ApiError;
   } catch {
