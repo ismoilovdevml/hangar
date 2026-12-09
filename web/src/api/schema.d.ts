@@ -617,7 +617,7 @@ export interface paths {
         };
         /** @description Routing rules of a proxy or group repository, the guard against dependency confusion (an internal package name published with a higher version on a public registry). The same rules are `config.routing` of the repository. Requires read access. */
         get: operations["getRepositoryRouting"];
-        /** @description Replaces the routing rules. Proxy repositories take `allow` and `block`; groups take `members` (rules for direct members only). Patterns use `*` and `?` on the format's package identity (NuGet ids and PyPI names case-insensitive and normalized, npm `@scope/name`, Maven `groupId:artifactId` or a bare groupId, Go module path prefixes in GOPRIVATE syntax, Cargo crates, Docker image paths, Helm charts, APT/RPM package names, raw paths). Empty rules clear them (204). Requires repository administration; audited as `repository.routing.update` with the rules before and after. */
+        /** @description Replaces the routing rules. Proxy repositories take `allow` and `block`; groups take `members` (rules for direct members only). Patterns use `*` and `?` on the format's package identity (NuGet ids and PyPI names case-insensitive and normalized, npm `@scope/name`, Maven `groupId:artifactId` or a bare groupId, Go module path prefixes in GOPRIVATE syntax, Cargo crates, Ansible collections as `namespace.name` (case-insensitive), Docker image paths, Helm charts, APT/RPM package names, raw paths). Empty rules clear them (204). Requires repository administration; audited as `repository.routing.update` with the rules before and after. */
         put: operations["putRepositoryRouting"];
         post?: never;
         /** @description Clears the routing rules. Requires repository administration; audited as `repository.routing.update`. */
@@ -2604,7 +2604,7 @@ export interface components {
         /** @description Cursor for the next page; null or absent on the last page */
         NextCursor: string | null;
         /** @enum {string} */
-        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "apt" | "rpm" | "raw" | "ansible";
+        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "ansible" | "apt" | "rpm" | "raw";
         SigningKey: {
             repository: string;
             /**
@@ -3184,7 +3184,7 @@ export interface components {
             /**
              * @description Format-specific settings. The keys depend on the repository's
              *     `format`; each format's keys are described by its own schema:
-             *     apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker
+             *     ansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker
              *     `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,
              *     maven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget
              *     `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
@@ -3193,7 +3193,11 @@ export interface components {
              */
             format?: {
                 [key: string]: unknown;
-            } | components["schemas"]["AptFormatConfig"] | components["schemas"]["CargoFormatConfig"] | components["schemas"]["DockerFormatConfig"] | components["schemas"]["GoFormatConfig"] | components["schemas"]["HelmFormatConfig"] | components["schemas"]["MavenFormatConfig"] | components["schemas"]["NpmFormatConfig"] | components["schemas"]["NugetFormatConfig"] | components["schemas"]["PypiFormatConfig"] | components["schemas"]["RawFormatConfig"] | components["schemas"]["RpmFormatConfig"];
+            } | components["schemas"]["AnsibleFormatConfig"] | components["schemas"]["AptFormatConfig"] | components["schemas"]["CargoFormatConfig"] | components["schemas"]["DockerFormatConfig"] | components["schemas"]["GoFormatConfig"] | components["schemas"]["HelmFormatConfig"] | components["schemas"]["MavenFormatConfig"] | components["schemas"]["NpmFormatConfig"] | components["schemas"]["NugetFormatConfig"] | components["schemas"]["PypiFormatConfig"] | components["schemas"]["RawFormatConfig"] | components["schemas"]["RpmFormatConfig"];
+        };
+        /** @description `config.format` of ansible repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Galaxy server or its API root, e.g. `https://galaxy.ansible.com/api/`. */
+        AnsibleFormatConfig: {
+            [key: string]: unknown;
         };
         /** @description `config.format` of apt repositories. `architectures` and `signing_key` apply to hosted and group repositories (a proxy serves the remote's metadata); `remote_keys` applies to proxies. */
         AptFormatConfig: {

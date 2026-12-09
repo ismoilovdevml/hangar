@@ -103,7 +103,7 @@ function installCommand(s: Seed): string {
     case 'nuget':
       return `dotnet add package ${s.name} --version ${s.version} --source ${url}index.json`;
     case 'ansible':
-      return `ansible-galaxy collection install ${s.ns}.${s.name}:==${s.version} --server ${url}`;
+      return `ansible-galaxy collection install ${s.ns}.${s.name}:==${s.version} -s ${url}`;
     default:
       return `curl -fLO ${url}${full}`;
   }

@@ -208,7 +208,7 @@ under `x-format-schemas`):
 |---|---|
 | apt | `architectures`, `signing_key` |
 | cargo | `download_url` (proxy) |
-| docker, helm, raw | none (host and port connectors are `config.connector`) |
+| ansible, docker, helm, raw | none (host and port connectors are `config.connector`) |
 | go | `sumdbs`, `sumdb_via` (proxy) |
 | maven | `version_policy`, `layout_policy` |
 | npm | `unpublish_window`, `login_token_ttl`, `reuse_unpublished_versions` |
