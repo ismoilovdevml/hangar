@@ -4995,10 +4995,14 @@ export interface components {
          * @description `generic`: the JSON envelope (`WebhookPayload`). `slack`: a Slack
          *     incoming-webhook message (`text` and blocks). `teams`: a Microsoft
          *     Teams message with an Adaptive Card (Workflows or incoming webhook).
+         *     `discord`: a Discord webhook message (`content`, no mentions).
+         *     `mattermost`: a Mattermost incoming-webhook message (`text`).
+         *     `telegram`: a Telegram Bot API `sendMessage` body (HTML); the URL is
+         *     `https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>`.
          * @default generic
          * @enum {string}
          */
-        WebhookFormat: "generic" | "slack" | "teams";
+        WebhookFormat: "generic" | "slack" | "teams" | "discord" | "mattermost" | "telegram";
         /** @enum {string} */
         WebhookEvent: "component.published" | "component.deleted" | "component.quarantined" | "component.released" | "repository.created" | "repository.deleted" | "scan.finding";
         WebhookDelivery: {

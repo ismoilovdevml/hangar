@@ -3,8 +3,8 @@
 Hangar can tell other systems when something happens: a package is published
 or deleted, a component is quarantined, a scan finds new vulnerabilities, a
 repository is created or deleted. A webhook is an HTTP endpoint that receives
-these events as `POST` requests, as plain JSON or as a Slack or Microsoft
-Teams message.
+these events as `POST` requests, as plain JSON or as a chat message for
+Slack, Microsoft Teams, Discord, Mattermost or Telegram.
 
 ## Events
 
@@ -44,15 +44,25 @@ curl -sS -X POST "$HANGAR/api/v1/webhooks" -H "Authorization: Bearer $TOKEN" \
   }'
 ```
 
-- `format`: `generic` (the JSON below), `slack` (a Slack incoming webhook URL)
-  or `teams` (a Teams Workflows or incoming webhook URL; the message is an
-  Adaptive Card).
+- `format`: `generic` (the JSON below), or a chat message:
+  - `slack`: a Slack incoming webhook URL;
+  - `teams`: a Teams Workflows or incoming webhook URL (the message is an
+    Adaptive Card);
+  - `discord`: a Discord channel webhook URL (mentions such as `@everyone`
+    in package names never ping anyone);
+  - `mattermost`: a Mattermost incoming webhook URL;
+  - `telegram`: the Bot API method with the chat in the query,
+    `https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>` (add
+    the bot to the chat first).
+
+  Package names and other text publishers choose are escaped, so they cannot
+  turn into links or formatting in any of them.
 - `secret`: signs every request (see below). Storing it needs
   `security.secret_key` on the server; it is encrypted at rest and never
   returned. Leave it out on update to keep the stored one; send
   `"clear_secret": true` to remove it.
-- The URL is write-only as well: Slack and Teams put their credential in the
-  URL path, so the API shows only `https://host/***`. Leave `url` out on
+- The URL is write-only as well: the chat services put their credential in
+  the URL path, so the API shows only `https://host/***`. Leave `url` out on
   update to keep it. Changing the URL to another scheme, host or port needs
   the secret again (or `clear_secret`), so a stored secret is never sent to an
   endpoint it was not entered for.

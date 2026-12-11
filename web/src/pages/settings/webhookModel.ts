@@ -19,6 +19,9 @@ export const WEBHOOK_FORMATS: { value: WebhookFormat; label: string; hint: strin
   { value: 'generic', label: 'JSON', hint: 'The event envelope, for your own receiver' },
   { value: 'slack', label: 'Slack', hint: 'A Slack incoming webhook URL' },
   { value: 'teams', label: 'Microsoft Teams', hint: 'A Teams Workflows or incoming webhook URL' },
+  { value: 'discord', label: 'Discord', hint: 'A Discord channel webhook URL' },
+  { value: 'mattermost', label: 'Mattermost', hint: 'A Mattermost incoming webhook URL' },
+  { value: 'telegram', label: 'Telegram', hint: 'https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>' },
 ];
 
 export const formatLabel = (f: WebhookFormat) => WEBHOOK_FORMATS.find((x) => x.value === f)?.label ?? f;

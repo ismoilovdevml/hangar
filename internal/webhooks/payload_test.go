@@ -209,7 +209,7 @@ func TestRender(t *testing.T) {
 			tt.check(t, body)
 		})
 	}
-	if _, err := webhooks.Render("discord", payload); err == nil {
+	if _, err := webhooks.Render("carrier-pigeon", payload); err == nil {
 		t.Fatal("unknown format rendered")
 	}
 }
@@ -244,5 +244,44 @@ func TestRenderTeamsEscapesMarkdown(t *testing.T) {
 	}
 	if text := blocks[1].Text; !strings.Contains(text, `By: \_bob\_`) {
 		t.Errorf("text = %q", text)
+	}
+}
+
+// Discord, Mattermost and Telegram bodies carry the summary, and names that
+// publishers choose neither form markup nor mention a whole channel.
+func TestRenderChatFormats(t *testing.T) {
+	payload, err := webhooks.NewEnvelope(core.Event{ID: "e3", Type: core.EventComponentPublished, At: time.Unix(0, 0),
+		Repository: "npm-hosted", Subject: "@everyone [x](https://evil.example) <b>", Actor: "bob"}, "", 1<<16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	render := func(format string) map[string]any {
+		t.Helper()
+		out, err := webhooks.Render(format, payload)
+		if err != nil {
+			t.Fatalf("%s: %v", format, err)
+		}
+		var body map[string]any
+		if err := json.Unmarshal(out, &body); err != nil {
+			t.Fatalf("%s: %v", format, err)
+		}
+		return body
+	}
+	d := render(webhooks.FormatDiscord)
+	content, _ := d["content"].(string)
+	if !strings.Contains(content, `\[x\]\(https://evil.example\)`) || !strings.Contains(content, "By: bob") {
+		t.Errorf("discord content = %q", content)
+	}
+	if am, _ := d["allowed_mentions"].(map[string]any); am == nil || len(am["parse"].([]any)) != 0 {
+		t.Errorf("discord allowed_mentions = %v, want no mentions", d["allowed_mentions"])
+	}
+	m, _ := render(webhooks.FormatMattermost)["text"].(string)
+	if strings.Contains(m, "@everyone") || !strings.Contains(m, "@​everyone") || !strings.HasPrefix(m, "#### Published") {
+		t.Errorf("mattermost text = %q", m)
+	}
+	tg := render(webhooks.FormatTelegram)
+	text, _ := tg["text"].(string)
+	if tg["parse_mode"] != "HTML" || strings.Contains(text, "<b>&") || !strings.Contains(text, "&lt;b&gt;") || !strings.HasPrefix(text, "<b>Published") {
+		t.Errorf("telegram body = %v", tg)
 	}
 }

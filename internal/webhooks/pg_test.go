@@ -84,7 +84,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	mfs := fstest.MapFS{}
 	for _, e := range entries {
 		n, err := strconv.Atoi(strings.SplitN(e.Name(), "_", 2)[0])
-		if err != nil || !(n <= 6 || (n >= 90 && n <= 99) || (n >= 330 && n <= 349)) {
+		if err != nil || !(n <= 6 || (n >= 90 && n <= 99) || (n >= 330 && n <= 349) || n == 410) {
 			continue
 		}
 		data, err := fs.ReadFile(src, e.Name())
@@ -448,7 +448,7 @@ func TestCreateValidation(t *testing.T) {
 		{"no events", func(in *webhooks.Input) { in.Events = nil }, "events"},
 		{"unknown event", func(in *webhooks.Input) { in.Events = []string{"asset.downloaded"} }, "events"},
 		{"bad repository pattern", func(in *webhooks.Input) { in.Repositories = []string{"NPM Hosted"} }, "repositories"},
-		{"format", func(in *webhooks.Input) { in.Format = "discord" }, "format"},
+		{"format", func(in *webhooks.Input) { in.Format = "carrier-pigeon" }, "format"},
 		{"name", func(in *webhooks.Input) { in.Name = "-x" }, "name"},
 	}
 	for _, tt := range tests {
@@ -811,4 +811,16 @@ func TestHTTPRoutes(t *testing.T) {
 	call(http.MethodDelete, "/webhooks/"+id, nil, http.StatusNoContent)
 	call(http.MethodGet, "/webhooks/"+id, nil, http.StatusNotFound)
 	call(http.MethodGet, "/webhooks/not-a-uuid", nil, http.StatusNotFound)
+}
+
+// The chat formats are stored (migration 00410 widens the format check).
+func TestChatFormatsAreStored(t *testing.T) {
+	e := newEnv(t, fastPolicy())
+	for _, f := range []string{webhooks.FormatDiscord, webhooks.FormatMattermost, webhooks.FormatTelegram} {
+		h := e.create(t, webhooks.Input{Name: "chat-" + f, URL: "https://hooks.example.com/" + f,
+			Events: []string{core.EventComponentPublished}, Format: f})
+		if h.Format != f {
+			t.Errorf("format = %q, want %q", h.Format, f)
+		}
+	}
 }

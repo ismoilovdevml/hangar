@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/url"
 	"strconv"
 	"strings"
@@ -158,6 +159,7 @@ func Render(format string, payload []byte) ([]byte, error) {
 		return nil, fmt.Errorf("webhooks: stored payload: %w", err)
 	}
 	title, text := summary(env)
+	meta := env.Event + " · " + env.OccurredAt.Format(time.RFC3339)
 	switch format {
 	case FormatSlack:
 		return json.Marshal(map[string]any{
@@ -188,9 +190,39 @@ func Render(format string, payload []byte) ([]byte, error) {
 				},
 			}},
 		})
+	case FormatDiscord:
+		// allowed_mentions: a package name such as "@everyone" must not
+		// ping the channel.
+		return json.Marshal(map[string]any{
+			"content":          "**" + mdEscape(title) + "**\n" + mdEscape(text) + "\n-# " + mdEscape(meta),
+			"allowed_mentions": map[string]any{"parse": []string{}},
+		})
+	case FormatMattermost:
+		return json.Marshal(map[string]any{
+			"text": "#### " + mdEscape(noMention(title)) + "\n" + mdEscape(noMention(text)) + "\n_" + mdEscape(meta) + "_",
+		})
+	case FormatTelegram:
+		// chat_id comes with the URL's query; the Bot API merges it with
+		// the body.
+		return json.Marshal(map[string]any{
+			"text":                     "<b>" + html.EscapeString(title) + "</b>\n" + html.EscapeString(text) + "\n<i>" + html.EscapeString(meta) + "</i>",
+			"parse_mode":               "HTML",
+			"disable_web_page_preview": true,
+		})
 	}
 	return nil, fmt.Errorf("webhooks: format %q: %w", format, core.ErrInvalid)
 }
+
+// mdEscape keeps text that publishers choose (package names, actors) from
+// forming Markdown in Discord and Mattermost messages.
+var mdEscaper = strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`, "(", `\(`, ")", `\)`,
+	"*", `\*`, "_", `\_`, "`", "\\`", "#", `\#`, "~", `\~`, "|", `\|`, ">", `\>`, "<", `\<`)
+
+func mdEscape(s string) string { return mdEscaper.Replace(s) }
+
+// noMention breaks @-mentions (Mattermost has no allowed_mentions): "@all"
+// in a package name must not notify a whole channel.
+func noMention(s string) string { return strings.ReplaceAll(s, "@", "@\u200b") }
 
 // summary is a one-line title and a short text for chat formats.
 func summary(env Envelope) (title, text string) {

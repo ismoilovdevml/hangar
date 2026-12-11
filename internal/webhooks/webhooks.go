@@ -49,13 +49,20 @@ import (
 
 // Body formats of a webhook.
 const (
-	FormatGeneric = "generic"
-	FormatSlack   = "slack"
-	FormatTeams   = "teams"
+	FormatGeneric    = "generic"
+	FormatSlack      = "slack"
+	FormatTeams      = "teams"
+	FormatDiscord    = "discord"
+	FormatMattermost = "mattermost"
+	// FormatTelegram posts to the Telegram Bot API: the URL is
+	// https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>.
+	FormatTelegram = "telegram"
 )
 
 // Formats lists the body formats.
-func Formats() []string { return []string{FormatGeneric, FormatSlack, FormatTeams} }
+func Formats() []string {
+	return []string{FormatGeneric, FormatSlack, FormatTeams, FormatDiscord, FormatMattermost, FormatTelegram}
+}
 
 // Events lists the event types a webhook can subscribe to.
 func Events() []string {
