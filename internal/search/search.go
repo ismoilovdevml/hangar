@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -88,6 +89,10 @@ type Service struct {
 func New(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool, now: time.Now}
 }
+
+// minSubstring is the shortest free text matched anywhere in a name: the
+// trigram index cannot answer a shorter one.
+const minSubstring = 3
 
 // TrigramIndexName is the pg_trgm index over the package coordinates that
 // serves substring matches (migration 00320).
@@ -187,13 +192,22 @@ func (s *Service) matchSQL(b *builder, p Parsed, q Query) (string, filters) {
 	}
 	score := "0::real"
 	if p.Text != "" {
-		like := "lower(c.namespace || '/' || c.name) LIKE " + b.arg("%"+likeEscape(p.Text)+"%") + ` ESCAPE '\'`
+		like := func() string {
+			return "lower(c.namespace || '/' || c.name) LIKE " + b.arg("%"+likeEscape(p.Text)+"%") + ` ESCAPE '\'`
+		}
 		if len(p.Pieces) > 0 {
 			tsq := "to_tsquery('simple', " + b.arg(tsquery(p.Pieces)) + ")"
-			where = append(where, "(c.search @@ "+tsq+" OR "+like+")")
+			if utf8.RuneCountInString(p.Text) < minSubstring {
+				// Trigrams need three characters: "go" anywhere in a
+				// name would read every row, and match most of them. A
+				// short query matches words that start with it.
+				where = append(where, "c.search @@ "+tsq)
+			} else {
+				where = append(where, "(c.search @@ "+tsq+" OR "+like()+")")
+			}
 			score = "ts_rank(c.search, " + tsq + ")"
 		} else {
-			where = append(where, like)
+			where = append(where, like())
 		}
 		text := b.arg(p.Text)
 		score = "(CASE WHEN lower(c.name) = " + text + " OR lower(c.namespace || '/' || c.name) = " + text + " THEN 3" +

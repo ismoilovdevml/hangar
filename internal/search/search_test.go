@@ -170,6 +170,15 @@ func TestSearchIntegration(t *testing.T) {
 		t.Errorf("dash: %+v", r.Items)
 	}
 
+	// Shorter than a trigram, text matches words that start with it, not
+	// any name containing it: "ui" finds ui-kit, "da" does not find lodash.
+	if r = run(Query{Q: "ui"}); r.Total != 1 || r.Items[0].Name != "ui-kit" {
+		t.Errorf("ui: %+v", r.Items)
+	}
+	if r = run(Query{Q: "da"}); r.Total != 0 {
+		t.Errorf("da: %+v, want no substring match", r.Items)
+	}
+
 	// Qualifiers.
 	if r = run(Query{Q: "sha256:" + strings.TrimPrefix(d, "sha256:")[:12]}); r.Total != 1 {
 		t.Errorf("sha256: %+v", r.Items)
