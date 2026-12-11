@@ -122,4 +122,17 @@ describe('client snippets follow the repository type', () => {
     const gradle = installCommands({ format: 'maven', url: 'https://h/repository/m/', username: 'ci' }, { namespace: 'g', name: 'a', version: '1' }).find((x) => x.id === 'gradle')!;
     expect(text(gradle.lines)).toContain('        credentials { username = "ci"; password = System.getenv("HANGAR_TOKEN") }');
   });
+
+  it('AI models: ollama, docker model or oras by layout; Ollama needs the repository on its own host or port', () => {
+    const port = { format: 'docker' as const, repository: 'ollama', url: 'hangar.example.com:5051', plainRegistry: true };
+    const [ollama, oras] = installCommands(port, { namespace: 'library', name: 'qwen2.5', version: '0.5b', model: 'ollama' });
+    expect(text(ollama!.lines)).toEqual(['ollama pull --insecure hangar.example.com:5051/library/qwen2.5:0.5b']);
+    expect(text(oras!.lines)).toEqual(['oras pull --plain-http hangar.example.com:5051/library/qwen2.5:0.5b']);
+    const path = { format: 'docker' as const, repository: 'ollama', url: 'hangar.example.com/ollama' };
+    expect(text(installCommands(path, { namespace: 'library', name: 'qwen2.5', version: '0.5b', model: 'ollama' })[0]!.lines)[0]).toMatch(/own host or port/);
+    const dmr = installCommands({ format: 'docker', repository: 'ai', url: 'hangar.example.com/ai' }, { namespace: 'ai', name: 'smollm2', version: '135M', model: 'docker' });
+    expect(dmr.map((x) => x.id)).toEqual(['docker-model', 'oras']);
+    expect(text(dmr[0]!.lines)).toEqual(['docker model pull hangar.example.com/ai/ai/smollm2:135M']);
+    expect(installCommands(path, { name: 'app', version: '1' }).map((x) => x.id)).toEqual(['docker', 'podman']);
+  });
 });

@@ -25,6 +25,8 @@ export interface ClientTarget {
   username?: string;
   /** A real token to put in the snippets (shown once after creating one); a placeholder otherwise. */
   token?: string;
+  /** Docker only: the registry is a plain-HTTP connector port (clients need their insecure flag). */
+  plainRegistry?: boolean;
 }
 
 export interface ClientSetup {
@@ -330,6 +332,8 @@ export interface PackageVersion {
   namespace?: string;
   name: string;
   version: string;
+  /** Docker only: the version is an AI model of this layout (ollama, docker, modelpack). */
+  model?: string;
 }
 
 /** Install commands for one exact version with one client. */
@@ -344,7 +348,10 @@ export interface InstallCommand {
  * of the format (npm, pnpm and Yarn; dotnet and PackageReference; Maven and
  * Gradle; pip and uv; docker and Podman; curl). Empty without a repository URL.
  */
-export function installCommands(t: Pick<ClientTarget, 'format' | 'url' | 'username' | 'token'> & { repository?: string }, p: PackageVersion): InstallCommand[] {
+export function installCommands(
+  t: Pick<ClientTarget, 'format' | 'url' | 'username' | 'token' | 'plainRegistry'> & { repository?: string },
+  p: PackageVersion,
+): InstallCommand[] {
   if (!t.url) return [];
   const user = t.username || '<username>';
   const tok = t.token || TOKEN;
@@ -405,7 +412,23 @@ export function installCommands(t: Pick<ClientTarget, 'format' | 'url' | 'userna
       ];
     }
     case 'docker': {
-      const image = `${t.url.replace(/\/+$/, '')}/${full}:${v}`;
+      const registry = t.url.replace(/\/+$/, '');
+      const image = `${registry}/${full}:${v}`;
+      const oras = { id: 'oras', label: 'ORAS', lines: [l(`oras pull ${t.plainRegistry ? '--plain-http ' : ''}${image}`)] };
+      switch (p.model) {
+        case 'ollama': {
+          // Ollama names are host/namespace/model: the repository needs its own host or port.
+          const ownHost = !t.repository || !registry.endsWith(`/${t.repository}`);
+          const lines = ownHost
+            ? [l(`ollama pull ${t.plainRegistry ? '--insecure ' : ''}${image}`)]
+            : [c('# Ollama needs this repository on its own host or port: give it a connector'), l(`ollama pull ${image}`)];
+          return [{ id: 'ollama', label: 'Ollama', lines }, oras];
+        }
+        case 'docker':
+          return [{ id: 'docker-model', label: 'Docker Model Runner', lines: [l(`docker model pull ${image}`)] }, oras];
+        case 'modelpack':
+          return [oras];
+      }
       return [
         { id: 'docker', label: 'Docker', lines: [l(`docker pull ${image}`)] },
         { id: 'podman', label: 'Podman', lines: [l(`podman pull ${image}`)] },

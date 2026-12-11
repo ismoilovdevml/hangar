@@ -43,6 +43,8 @@ import { useNow } from '../../lib/useNow';
 import { toast } from '../../lib/toast';
 import { imageWhere, packageAt, scannable } from '../../lib/vulnerabilities';
 import { Fact } from './AssetDetail';
+import { ModelCard } from './ModelCard';
+import { modelOf } from '../../lib/models';
 import { dateTime, deleteMessage, shortDigest } from './detailUtil';
 import { Time } from '../../components/Time';
 import { FormatIcon } from '../../components/FormatIcon';
@@ -182,6 +184,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
   })();
 
   const description = info.data?.description || (typeof c.attributes?.description === 'string' ? c.attributes.description : '');
+  const model = modelOf(c);
   const download = mainAsset(flatItems(assets.data));
   const saveSbom = () => {
     setSbomBusy(true);
@@ -286,9 +289,13 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
 
       <div className="pkg-layout__side">
         <VersionCard c={c} newest={newest} cached={cached} totalDownloads={totalDownloads} info={info.data} infoPending={info.isPending && !info.isError} findings={findings.data?.items} now={now} />
+        {model && <ModelCard model={model} />}
         <Panel title="Set me up" titleId="setup-title" className="pkg-setup">
           {repo.data ? (
-            <ClientSetup targets={[{ ...repoClientTarget(repo.data), publishes: false }]} install={{ namespace: c.namespace, name: c.name, version: c.version }} />
+            <ClientSetup
+              targets={[{ ...repoClientTarget(repo.data), publishes: false }]}
+              install={{ namespace: c.namespace, name: c.name, version: c.version, model: model?.runtime }}
+            />
           ) : repo.isError ? (
             <CodeBlock label="install command" lines={[{ text: c.install_command }]} />
           ) : (

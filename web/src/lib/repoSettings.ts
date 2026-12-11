@@ -175,6 +175,7 @@ export const repoClientTarget = (r: Repository, username?: string): ClientTarget
   publishes: acceptsUploads(r),
   anonymousRead: r.config.anonymous_read,
   username,
+  plainRegistry: r.format === 'docker' && !!r.config.connector?.http_port && !r.config.connector?.host,
 });
 
 /**
