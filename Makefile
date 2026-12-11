@@ -229,7 +229,7 @@ lint-go: ## golangci-lint
 
 .PHONY: vuln
 vuln: ## govulncheck
-	$(GO) run golang.org/x/vuln/cmd/govulncheck@latest $(GO_PACKAGES)
+	$(GO) run golang.org/x/vuln/cmd/govulncheck@v1.11.0 $(GO_PACKAGES)
 
 .PHONY: fmt
 fmt: ## Format Go code (gofmt + goimports via golangci-lint)

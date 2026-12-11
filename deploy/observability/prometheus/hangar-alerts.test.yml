@@ -79,7 +79,7 @@ tests:
         values: "1x10"
       - series: 'hangar_upstream_state{instance="n2",repository="npmjs",state="offline"}'
         values: "0x10"
-      - series: 'hangar_upstream_fetches_total{instance="n1",format="npm",result="circuit_open"}'
+      - series: 'hangar_proxy_upstream_requests_total{instance="n1",repository="npmjs",host="registry.npmjs.org",result="circuit_open"}'
         values: "0+3x10"
       - series: 'hangar_blobstore_operations_total{instance="n1",driver="s3",op="put",result="error"}'
         values: "0+2x20"
@@ -163,8 +163,13 @@ tests:
     input_series:
       - series: 'hangar_upstream_state{instance="n1",repository="pypi-idle",state="offline"}'
         values: "1x60"
-      - series: 'hangar_upstream_fetches_total{instance="n1",format="pypi",result="error"}'
+      - series: 'hangar_proxy_upstream_requests_total{instance="n1",repository="pypi-idle",host="pypi.org",result="error"}'
         values: "0 1x59"
+      # Another proxy failing on the same node does not raise it for an idle one.
+      - series: 'hangar_upstream_state{instance="n1",repository="go-idle",state="offline"}'
+        values: "1x60"
+      - series: 'hangar_proxy_upstream_requests_total{instance="n1",repository="maven-busy",host="repo1.maven.org",result="5xx"}'
+        values: "0+1x60"
     alert_rule_test:
       - eval_time: 10m
         alertname: HangarUpstreamCircuitOpen

@@ -73,8 +73,8 @@ groups:
         expr: |
           max by (repository) (
             hangar_upstream_state{state="offline"} == 1
-            and on (instance)
-            sum by (instance) (increase(hangar_upstream_fetches_total{result=~"error|server_error|circuit_open"}[15m])) > 0
+            and on (instance, repository)
+            sum by (instance, repository) (increase(hangar_proxy_upstream_requests_total{result=~"error|5xx|circuit_open"}[15m])) > 0
           )
         for: 5m
         labels:

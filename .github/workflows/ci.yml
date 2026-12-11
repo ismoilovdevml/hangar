@@ -79,7 +79,7 @@ jobs:
           check-latest: true
       - name: govulncheck
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           govulncheck ./cmd/... ./internal/... ./deploy/...
 
   web:

@@ -269,7 +269,7 @@ jobs:
           check-latest: true
       - name: govulncheck
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           govulncheck ./cmd/... ./internal/... ./deploy/...
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # Built here only to be scanned: the published images are built by the
@@ -624,6 +624,20 @@ jobs:
           outputs: type=image,name=${{ needs.meta.outputs.image }}-scanner,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=release-scanner
           cache-to: type=gha,scope=release-scanner,mode=max
+      # The security gate scans the amd64 build; the arm64 variant has its
+      # own Trivy base layers, so it is scanned from the registry here,
+      # before it is tagged.
+      - name: Trivy (arm64; CRITICAL with a fix fails the release)
+        env:
+          REF: ${{ needs.meta.outputs.image }}-scanner@${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          docker run --rm \
+            -v "$HOME/.docker/config.json:/root/.docker/config.json:ro" \
+            -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+            "$TRIVY_IMAGE" image --image-src remote --platform linux/arm64 --scanners vuln --severity CRITICAL --ignore-unfixed \
+            --exit-code 1 --no-progress "$REF"
       # Runs the runner's architecture (amd64) of the multi-arch image.
       - name: Smoke test
         env:
