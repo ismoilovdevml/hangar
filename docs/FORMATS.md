@@ -70,6 +70,21 @@ proxy and group repositories.
   Proxy: crates.io index (TTL) and `.crate` (forever, cksum-verified), `dl` rewritten to Hangar.
 - Acceptance: `cargo publish`, `cargo build` with sparse index.
 
+## Composer (`composer`)
+- Composer repository, version 2: https://getcomposer.org/doc/05-repositories.md#composer
+  (`packages.json` with `metadata-url`, `p2/{vendor}/{package}.json` and `~dev.json`, minified metadata
+  `composer/2.0` read from remotes, served expanded).
+- Auth: HTTP Basic from auth.json `http-basic`, or Bearer.
+- Hosted: zip upload at `PUT packages/upload/{vendor}/{package}/{version}` (the Nexus path), composer.json
+  at the root or in the only top directory; sha1 as `shasum` and dist reference; one archive path per
+  version, so `allow_once` refuses other bytes. A repository of hosted packages lists
+  `available-packages`.
+- Proxy: repo.packagist.org; metadata for `metadata_ttl`, stale while the remote fails; archives from the
+  metadata's dist URLs (GitHub API zipballs from codeload.github.com), cached forever.
+- Group: versions merged, first member wins; uploads to the write member.
+- Acceptance: `composer install` of a package uploaded through a group and of psr/log and symfony/console
+  (with dependencies) from Packagist through the group's proxy member; a second install with empty caches.
+
 ## Ansible (`ansible`)
 - Galaxy v3 API as ansible-core's `ansible-galaxy` uses it (`lib/ansible/galaxy/api.py`): discovery
   (`available_versions` at the server URL or `<url>/api/`), collection summary, paginated version list

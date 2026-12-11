@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **New format: Composer (PHP)** (`composer`), the fifteenth. Hosted
+  repositories take zip uploads at `packages/upload/{vendor}/{package}/{version}`
+  (the Nexus path), proxies cache Packagist (metadata for the TTL, archives
+  forever, GitHub zipballs from codeload.github.com), groups merge them
+  behind one URL for `composer install`. Guide:
+  [docs/guides/composer.md](guides/composer.md).
+
 ## v0.4.2 (2026-12-12)
 
 Hangar is published under the Apache License 2.0 (LICENSE). Security and
