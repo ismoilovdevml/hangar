@@ -10,6 +10,8 @@ export interface ToastItem {
   id: number;
   message: string;
   action?: ToastAction;
+  /** "error" for a failure: shown with an alert mark, not a check. */
+  tone?: 'error';
 }
 
 let current: ToastItem | null = null;
@@ -23,6 +25,12 @@ const emit = () => listeners.forEach((l) => l());
  */
 export function toast(message: string, action?: ToastAction): void {
   current = { id: nextId++, message, action };
+  emit();
+}
+
+/** Reports a failed action the same way, marked as an error. */
+export function toastError(message: string): void {
+  current = { id: nextId++, message, tone: 'error' };
   emit();
 }
 

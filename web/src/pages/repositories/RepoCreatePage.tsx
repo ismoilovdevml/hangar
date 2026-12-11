@@ -106,8 +106,9 @@ export function RepoCreatePage() {
       writePolicy: initialRepoForm(f).writePolicy,
       members: prev.format === f ? prev.members : [],
       writeMember: prev.format === f ? prev.writeMember : '',
-      // A format with one type (Hugging Face: proxies) chooses it.
-      type: typesFor(f).length === 1 ? typesFor(f)[0] : prev.type,
+      // A format with one type chooses it; a type the format does not have
+      // (a group, for Hugging Face) falls back to its first.
+      type: typesFor(f).length === 1 || (prev.type && !typesFor(f).includes(prev.type)) ? typesFor(f)[0] : prev.type,
     }));
 
   const serverError = create.error instanceof ApiRequestError ? create.error : null;

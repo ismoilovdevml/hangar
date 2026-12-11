@@ -304,6 +304,7 @@ function WebhookDialog({ stored, canAdmin, onClose, onSaved }: DialogProps) {
   const locked = !canAdmin;
   const set = <K extends keyof WebhookForm>(k: K, v: WebhookForm[K]) => setForm((f) => ({ ...f, [k]: v }));
   const renew = secretMustBeRenewed(form, stored);
+  const pagerDuty = form.format === 'pagerduty';
   const fieldsRefused = Object.keys(webhookFieldErrors(save.error)).length > 0;
 
   const submit = (e: FormEvent) => {
@@ -440,7 +441,7 @@ function WebhookDialog({ stored, canAdmin, onClose, onSaved }: DialogProps) {
 
           {stored?.secret_configured ? (
             <fieldset className="fieldset" aria-describedby={`${id}-secret-msg`}>
-              <legend className="field__label">Signing secret</legend>
+              <legend className="field__label">{pagerDuty ? 'Routing key' : 'Signing secret'}</legend>
               <div className="option-grid">
                 {SECRET_CHOICES.map((c) => (
                   <label key={c.value} className={form.secretChoice === c.value ? 'option is-on' : 'option'}>
@@ -457,7 +458,7 @@ function WebhookDialog({ stored, canAdmin, onClose, onSaved }: DialogProps) {
                   className="input"
                   type="password"
                   autoComplete="new-password"
-                  aria-label="New signing secret"
+                  aria-label={pagerDuty ? 'New routing key' : 'New signing secret'}
                   aria-invalid={errors.secret ? true : undefined}
                   aria-describedby={`${id}-secret-msg`}
                   value={form.secret}
@@ -468,16 +469,22 @@ function WebhookDialog({ stored, canAdmin, onClose, onSaved }: DialogProps) {
                 {errors.secret ??
                   (renew
                     ? 'The new URL is on another host: the stored secret is only sent where it was entered. Enter it again, or remove it.'
-                    : 'Signs each delivery (X-Hangar-Signature: HMAC-SHA256). Never shown again.')}
+                    : pagerDuty
+                      ? 'The integration key of the PagerDuty service (Events API v2). Never shown again.'
+                      : 'Signs each delivery (X-Hangar-Signature: HMAC-SHA256). Never shown again.')}
               </span>
             </fieldset>
           ) : (
             <Field
               id={`${id}-secret`}
-              label="Signing secret"
-              optional
+              label={pagerDuty ? 'Routing key' : 'Signing secret'}
+              optional={!pagerDuty}
               error={errors.secret}
-              hint="Signs each delivery (X-Hangar-Signature: HMAC-SHA256) so the receiver can check it came from Hangar. Stored encrypted, never shown again"
+              hint={
+                pagerDuty
+                  ? 'The integration key of the PagerDuty service (Events API v2). Stored encrypted, never shown again'
+                  : 'Signs each delivery (X-Hangar-Signature: HMAC-SHA256) so the receiver can check it came from Hangar. Stored encrypted, never shown again'
+              }
             >
               {(a) => <input {...a} className="input" type="password" autoComplete="new-password" value={form.secret} onChange={(e) => set('secret', e.target.value)} />}
             </Field>

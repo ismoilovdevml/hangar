@@ -40,7 +40,7 @@ import { downloadHref, hasVersion, securityPill, type BrowseTab } from '../../li
 import { repoClientTarget } from '../../lib/repoSettings';
 import { TYPE_META } from '../../lib/repositories';
 import { useNow } from '../../lib/useNow';
-import { toast } from '../../lib/toast';
+import { toast, toastError } from '../../lib/toast';
 import { imageWhere, packageAt, scannable } from '../../lib/vulnerabilities';
 import { Fact } from './AssetDetail';
 import { ModelCard } from './ModelCard';
@@ -190,7 +190,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
     setSbomBusy(true);
     const file = `${label.replace(/[/@: ]+/g, '_')}_${c.version}.cdx.json`;
     downloadSbom(c.id, file)
-      .catch((err: unknown) => toast(`The SBOM could not be generated: ${describeError(err).message}`))
+      .catch((err: unknown) => toastError(`The SBOM could not be generated: ${describeError(err).message}`))
       .finally(() => setSbomBusy(false));
   };
   const totalDownloads = versions.reduce((n, v) => n + (v.download_count ?? 0), 0);

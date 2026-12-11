@@ -707,7 +707,7 @@ function redactUrl(s: string): string {
 export function repositoryYaml(input: RepositoryInput, chosen: { format: boolean; type: boolean } = { format: true, type: true }): string {
   const { config } = input;
   const cfg: { [k: string]: YamlValue | undefined } = {};
-  if (chosen.type && config.hosted) cfg.hosted = { write_policy: config.hosted.write_policy ?? 'allow' };
+  if (chosen.type && config.hosted) cfg.hosted = { write_policy: config.hosted.write_policy ?? 'allow', quota_bytes: config.hosted.quota_bytes || undefined };
   if (chosen.type && config.proxy) {
     const p = config.proxy;
     const proxy: { [k: string]: YamlValue | undefined } = {

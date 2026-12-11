@@ -5,7 +5,7 @@ import { Toast } from './Toast';
 function Item({ item }: { item: ToastItem }) {
   const close = useCallback(() => dismissToast(item.id), [item.id]);
   return (
-    <Toast onClose={close}>
+    <Toast onClose={close} tone={item.tone}>
       <p>{item.message}</p>
       {item.action && (
         <p>

@@ -11,7 +11,7 @@ export const errorId = (f: RepoFormField) => `repo-${f}-error`;
 export const FIELD_ORDER: RepoFormField[] = [
   'format', 'type', 'name', 'blobStore', 'remoteUrl', 'metadataTtl', 'contentTtl', 'negativeTtl',
   'authUsername', 'authPassword', 'authHeader', 'authToken', 'proxyName', 'proxyUrl', 'caBundle', 'members', 'writeMember', 'quotaGiB',
-  'relatedHosts', 'licenseDeny', 'licenseAllow', 'aptArchitectures', 'rpmRepodataDepth', 'goSumdbs', 'cargoDownloadUrl', 'remoteKeys', 'dockerSignatureKeys', 'dockerMirrors',
+  'relatedHosts', 'licenseDeny', 'licenseAllow', 'distro', 'aptArchitectures', 'rpmRepodataDepth', 'goSumdbs', 'cargoDownloadUrl', 'remoteKeys', 'dockerSignatureKeys', 'dockerMirrors',
 ];
 
 /** Focuses the first field with an error; returns whether there was one. */

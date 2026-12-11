@@ -70,6 +70,11 @@ describe('YAML preview', () => {
     expect(y).toContain('      kind: basic\n      username: ci\n      # password: write-only, not shown\n');
     expect(y.startsWith('name: npm-proxy\nformat: npm\ntype: proxy\nblob_store: fs-local\nonline: true\nconfig:\n')).toBe(true);
   });
+
+  it('keeps a hosted repository\'s storage quota', () => {
+    const f: RepoForm = { ...initialRepoForm('raw'), name: 'raw-hosted', type: 'hosted', blobStore: 'fs-local', quotaGiB: '2' };
+    expect(repositoryYaml(toRepositoryInput(f))).toContain('    quota_bytes: 2147483648\n');
+  });
 });
 
 describe('repoStatusMeta', () => {

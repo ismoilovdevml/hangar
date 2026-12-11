@@ -368,6 +368,7 @@ select.input:disabled { opacity: .7; }
   border-radius: var(--r-panel); box-shadow: var(--shadow-raised); color: var(--ink); font-size: 14px;
 }
 .toast__icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ok-bg); color: var(--ok-ink); }
+.toast--error .toast__icon { background: var(--bad-bg); color: var(--bad-ink); }
 .toast__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
 .toast__body p { margin: 0; }
 .toast__close { flex: none; }

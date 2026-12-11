@@ -114,6 +114,12 @@ export const IconCheck = (p: IconProps) => (
     <path d="M5 12.5l4.5 4.5L19 7.5" {...s} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
+export const IconAlert = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" {...s} />
+    <path d="M12 7.5v5.5M12 16.5v.01" {...s} strokeLinecap="round" />
+  </Svg>
+);
 export const IconPlus = (p: IconProps) => (
   <Svg {...p}>
     <path d="M12 5v14M5 12h14" {...s} strokeLinecap="round" />
