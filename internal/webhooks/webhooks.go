@@ -146,6 +146,8 @@ type Delivery struct {
 	CompletedAt    *time.Time `json:"completed_at"`
 	// Payload is the generic envelope; only GET of one delivery fills it.
 	Payload any `json:"payload,omitempty"`
+	// hidden: the caller may not read Repository (listing only).
+	hidden bool
 }
 
 // DeliveryList is a page of deliveries, newest first.

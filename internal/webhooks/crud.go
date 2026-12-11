@@ -184,7 +184,9 @@ func (s *Service) Create(ctx context.Context, in Input) (*Webhook, error) {
 }
 
 // Update replaces the settings of a webhook (system:webhooks:admin, and
-// read access to the repositories it names). A URL that moves to another
+// read access to the repositories it names before and after: otherwise a
+// narrower administrator could re-point someone else's webhook and read or
+// redeliver its past deliveries). A URL that moves to another
 // scheme, host or port needs the secret again (or clear_secret): a secret is
 // only ever sent to the endpoint it was entered for. Enabling a webhook
 // resets its failure count.
@@ -207,6 +209,9 @@ func (s *Service) Update(ctx context.Context, id string, in Input) (*Webhook, er
 		return nil, err
 	}
 	if err := fe.err(); err != nil {
+		return nil, err
+	}
+	if err := s.requireCoverage(ctx, AuditUpdate, old.Name, old.Repositories); err != nil {
 		return nil, err
 	}
 	if err := s.requireCoverage(ctx, AuditUpdate, in.Name, in.Repositories); err != nil {
@@ -237,16 +242,21 @@ func (s *Service) Update(ctx context.Context, id string, in Input) (*Webhook, er
 	return &h.Webhook, nil
 }
 
-// Delete removes a webhook and its deliveries (system:webhooks:admin).
+// Delete removes a webhook and its deliveries (system:webhooks:admin, and
+// read access to the repositories it names).
 func (s *Service) Delete(ctx context.Context, id string) error {
 	if err := s.authorize(ctx, core.ActionAdmin, AuditDelete, "webhook:"+id); err != nil {
 		return err
 	}
-	if !uuidRE.MatchString(id) {
-		return fmt.Errorf("webhook %q: %w", id, core.ErrNotFound)
+	old, err := s.load(ctx, s.pool, id, false)
+	if err != nil {
+		return err
+	}
+	if err := s.requireCoverage(ctx, AuditDelete, old.Name, old.Repositories); err != nil {
+		return err
 	}
 	var name string
-	err := s.pool.QueryRow(ctx, `DELETE FROM webhooks WHERE id = $1 RETURNING name`, id).Scan(&name)
+	err = s.pool.QueryRow(ctx, `DELETE FROM webhooks WHERE id = $1 RETURNING name`, id).Scan(&name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("webhook %q: %w", id, core.ErrNotFound)
 	}

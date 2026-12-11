@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -344,6 +345,9 @@ func (s *Service) Test(ctx context.Context, id string) (*Delivery, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := s.requireCoverage(ctx, AuditTest, h.Name, h.Repositories); err != nil {
+		return nil, err
+	}
 	data, _ := json.Marshal(map[string]any{"webhook": h.Name, "events": h.Events, "repositories": h.Repositories})
 	ev := core.Event{ID: newID(), Type: EventPing, At: time.Now().UTC(), Actor: core.PrincipalFrom(ctx).Name, Data: data}
 	payload, err := NewEnvelope(ev, s.opts.Outbox.instance, s.policy.MaxPayloadBytes)
@@ -389,6 +393,9 @@ func (s *Service) Redeliver(ctx context.Context, id, deliveryID string) (*Delive
 	}
 	if !uuidRE.MatchString(deliveryID) {
 		return nil, fmt.Errorf("delivery %q: %w", deliveryID, core.ErrNotFound)
+	}
+	if _, err := s.delivery(ctx, h.ID, deliveryID, false); err != nil {
+		return nil, err
 	}
 	var newID string
 	err = s.pool.QueryRow(ctx, `
@@ -487,6 +494,9 @@ func (s *Service) Deliveries(ctx context.Context, id, state, cursor string, limi
 		if err != nil {
 			return nil, fmt.Errorf("webhooks: list deliveries: %w", err)
 		}
+		if !s.canReadRepository(ctx, d.Repository) {
+			d.hidden = true
+		}
 		out.Items = append(out.Items, *d)
 	}
 	if err := rows.Err(); err != nil {
@@ -498,7 +508,19 @@ func (s *Service) Deliveries(ctx context.Context, id, state, cursor string, limi
 		next := makeCursor(last.CreatedAt, last.ID)
 		out.NextCursor = &next
 	}
+	// Deliveries of repositories the caller cannot read (sent while the
+	// webhook selected them) are left out; the cursor still pages past them.
+	out.Items = slices.DeleteFunc(out.Items, func(d Delivery) bool { return d.hidden })
 	return out, nil
+}
+
+// canReadRepository reports whether the caller may read repository name. A
+// delivery without a repository (a ping) is readable.
+func (s *Service) canReadRepository(ctx context.Context, name string) bool {
+	if name == "" {
+		return true
+	}
+	return s.opts.AuthZ.Authorize(ctx, core.PrincipalFrom(ctx), core.ActionRead, core.RepoResource(name)) == nil
 }
 
 // Delivery returns one delivery with its payload (system:webhooks:read, and
@@ -532,6 +554,9 @@ func (s *Service) delivery(ctx context.Context, webhookID, deliveryID string, wi
 	}
 	if err != nil {
 		return nil, fmt.Errorf("webhooks: read delivery: %w", err)
+	}
+	if !s.canReadRepository(ctx, d.Repository) {
+		return nil, fmt.Errorf("delivery %q: %w", deliveryID, core.ErrNotFound)
 	}
 	return d, nil
 }

@@ -213,3 +213,36 @@ func TestRender(t *testing.T) {
 		t.Fatal("unknown format rendered")
 	}
 }
+
+// Regression (audit F9): a package name is chosen by its publisher and was
+// put into the Teams card as markdown, so it could render as a link.
+func TestRenderTeamsEscapesMarkdown(t *testing.T) {
+	payload, err := webhooks.NewEnvelope(core.Event{ID: "e2", Type: core.EventComponentPublished, At: time.Unix(0, 0),
+		Repository: "npm-hosted", Subject: "[Approve](https://evil.example)*now*", Actor: "_bob_"}, "", 1<<16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := webhooks.Render(webhooks.FormatTeams, payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body struct {
+		Attachments []struct {
+			Content struct {
+				Body []struct {
+					Text string `json:"text"`
+				} `json:"body"`
+			} `json:"content"`
+		} `json:"attachments"`
+	}
+	if err := json.Unmarshal(out, &body); err != nil {
+		t.Fatal(err)
+	}
+	blocks := body.Attachments[0].Content.Body
+	if title := blocks[0].Text; title != `Published \[Approve\]\(https://evil.example\)\*now\*` {
+		t.Errorf("title = %q", title)
+	}
+	if text := blocks[1].Text; !strings.Contains(text, `By: \_bob\_`) {
+		t.Errorf("text = %q", text)
+	}
+}

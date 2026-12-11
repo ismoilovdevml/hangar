@@ -230,7 +230,7 @@ func newEnv(t *testing.T, policy webhooks.Policy) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.authz.Grant("alice", "system:webhooks:admin")
+	e.authz.Grant("alice", "system:webhooks:admin", "repo:*:read")
 	e.cov.grant("alice", "*")
 	e.svc.Start(context.Background())
 	t.Cleanup(e.svc.Close)
@@ -557,6 +557,65 @@ func TestAuthorization(t *testing.T) {
 	}
 	if denied == 0 {
 		t.Fatal("denials are not audited")
+	}
+}
+
+// Regression (audit F4): Update checked only the new repositories and
+// Delete none, so a narrower webhook administrator could re-point someone
+// else's webhook at their own repositories and then read or redeliver the
+// deliveries it had made for repositories they cannot read.
+func TestNarrowerAdminCannotTakeOverWebhookHistory(t *testing.T) {
+	e := newEnv(t, fastPolicy())
+	e.authz.Grant("team-admin", "system:webhooks:admin", "repo:team-*:read")
+	e.cov.grant("team-admin", "team-*")
+	rcv := newReceiver(t, http.StatusNoContent)
+	h := e.create(t, webhooks.Input{Name: "wide", URL: rcv.url, Events: []string{core.EventComponentPublished},
+		Repositories: []string{"secret-*", "team-*"}})
+	e.outbox.Notify(as("bob"), published("secret-repo"))
+	e.outbox.Notify(as("bob"), published("team-a"))
+	eventually(t, "both deliveries", func() bool {
+		d := e.deliveries(t, h.ID)
+		return len(d) == 2 && d[0].State == webhooks.StateSucceeded && d[1].State == webhooks.StateSucceeded
+	})
+	var secretID string
+	for _, d := range e.deliveries(t, h.ID) {
+		if d.Repository == "secret-repo" {
+			secretID = d.ID
+		}
+	}
+
+	team := as("team-admin")
+	narrowed := webhooks.Input{Name: "wide", URL: rcv.url, Events: []string{core.EventComponentPublished}, Repositories: []string{"team-*"}}
+	if _, err := e.svc.Update(team, h.ID, narrowed); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("narrower admin re-points the webhook: %v, want forbidden", err)
+	}
+	if err := e.svc.Delete(team, h.ID); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("narrower admin deletes the webhook: %v, want forbidden", err)
+	}
+	if _, err := e.svc.Test(team, h.ID); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("narrower admin tests the webhook: %v, want forbidden", err)
+	}
+
+	// Once its owner narrows it, the earlier delivery for secret-repo stays
+	// out of the narrower administrator's reach.
+	if _, err := e.svc.Update(as("alice"), h.ID, narrowed); err != nil {
+		t.Fatal(err)
+	}
+	l, err := e.svc.Deliveries(team, h.ID, "", "", 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Items) != 1 || l.Items[0].Repository != "team-a" {
+		t.Fatalf("deliveries the team admin sees = %+v, want only team-a's", l.Items)
+	}
+	if _, err := e.svc.Delivery(team, h.ID, secretID); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("read secret-repo delivery: %v, want not found", err)
+	}
+	if _, err := e.svc.Redeliver(team, h.ID, secretID); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("redeliver secret-repo delivery: %v, want not found", err)
+	}
+	if _, err := e.svc.Delivery(as("alice"), h.ID, secretID); err != nil {
+		t.Fatalf("owner reads secret-repo delivery: %v", err)
 	}
 }
 

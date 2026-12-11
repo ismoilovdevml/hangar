@@ -180,8 +180,8 @@ func Render(format string, payload []byte) ([]byte, error) {
 					"type":    "AdaptiveCard",
 					"version": "1.4",
 					"body": []any{
-						map[string]any{"type": "TextBlock", "text": title, "weight": "Bolder", "wrap": true},
-						map[string]any{"type": "TextBlock", "text": text, "wrap": true},
+						map[string]any{"type": "TextBlock", "text": teamsEscape(title), "weight": "Bolder", "wrap": true},
+						map[string]any{"type": "TextBlock", "text": teamsEscape(text), "wrap": true},
 						map[string]any{"type": "TextBlock", "text": env.Event + " · " + env.OccurredAt.Format(time.RFC3339),
 							"isSubtle": true, "size": "Small", "wrap": true},
 					},
@@ -252,3 +252,11 @@ func summary(env Envelope) (title, text string) {
 func slackEscape(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
 }
+
+// teamsEscape keeps text that publishers choose (package names, actors)
+// from forming Adaptive Card markdown: a name such as
+// "[Approve](https://evil.example)" must not render as a link.
+var teamsEscaper = strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`, "(", `\(`, ")", `\)`,
+	"*", `\*`, "_", `\_`, "`", "\\`", "#", `\#`)
+
+func teamsEscape(s string) string { return teamsEscaper.Replace(s) }
