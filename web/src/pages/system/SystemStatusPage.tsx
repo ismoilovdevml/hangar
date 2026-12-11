@@ -104,11 +104,7 @@ function CheckAction({ s, node, canLogs, canSettings }: { s: Subsystem; node: Sy
         </Link>
       );
     case 'scheduler':
-      return (
-        <Link to="/tasks" className="check__action">
-          Scheduled tasks{arrow}
-        </Link>
-      );
+      return <TasksAction />;
     case 'upstreams':
       return (
         <Link to="/repositories" className="check__action">
@@ -131,10 +127,22 @@ function CheckAction({ s, node, canLogs, canSettings }: { s: Subsystem; node: Sy
   }
 }
 
+/** To the scheduled tasks, for those who may read them. */
+function TasksAction() {
+  const canRead = useCanSystem('tasks', 'read');
+  if (!canRead) return null;
+  return (
+    <Link to="/tasks" className="check__action">
+      Scheduled tasks<span aria-hidden="true"> →</span>
+    </Link>
+  );
+}
+
 /** To the failing blob store when exactly one fails (and the user may see it), else to the list. */
 function BlobStoresAction({ healthy }: { healthy: boolean }) {
   const canRead = useCanSystem('blobstores', 'read');
   const stores = useBlobStores(canRead && !healthy);
+  if (!canRead) return null;
   const failing = (stores.data?.items ?? []).filter((b) => b.state === 'unavailable' || b.state === 'degraded');
   const arrow = <span aria-hidden="true"> →</span>;
   if (failing.length === 1) {

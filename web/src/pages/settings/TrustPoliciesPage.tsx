@@ -18,6 +18,7 @@ import { ScopeList } from '../access/tokens';
 import { serverBaseUrl } from '../access/tokenSnippets';
 import { Field, ListInput, Toggle } from './controls';
 import {
+  conditionRow,
   conditionText,
   issuerLabel,
   newPolicyForm,
@@ -302,7 +303,7 @@ function PolicyDialog({ stored, canAdmin, baseUrl, onClose, onSaved }: DialogPro
 
   const choosePreset = (p: Preset) => {
     setErrors({});
-    setForm((f) => ({ ...f, issuer: p.issuer, conditions: p.conditions.map((c) => ({ ...c, values: [...c.values] })) }));
+    setForm((f) => ({ ...f, issuer: p.issuer, conditions: p.conditions.map(conditionRow) }));
   };
 
   const submit = (e: FormEvent) => {
@@ -401,7 +402,7 @@ function PolicyDialog({ stored, canAdmin, baseUrl, onClose, onSaved }: DialogPro
             <div className="conditions">
               {form.conditions.map((c, i) => (
                 <ConditionEditor
-                  key={i}
+                  key={c.uid ?? i}
                   index={i}
                   row={c}
                   claims={preset.claims}
@@ -419,7 +420,7 @@ function PolicyDialog({ stored, canAdmin, baseUrl, onClose, onSaved }: DialogPro
               </span>
             )}
             {!locked && form.conditions.length < 32 && (
-              <button type="button" className="button button--secondary button--sm conditions__add" onClick={() => set('conditions', [...form.conditions, { claim: '', match: 'exact', values: [] }])}>
+              <button type="button" className="button button--secondary button--sm conditions__add" onClick={() => set('conditions', [...form.conditions, conditionRow({ claim: '', match: 'exact', values: [] })])}>
                 <IconPlus size={16} /> Add condition
               </button>
             )}

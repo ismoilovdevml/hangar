@@ -82,9 +82,10 @@ export function WebhookDeliveries({ hook, canAdmin, onClose }: { hook: Webhook; 
             <button
               type="button"
               className="button button--secondary button--sm"
-              disabled={!next}
+              disabled={!next || page.isPlaceholderData}
               onClick={() => {
-                if (!next) return;
+                // While the next page loads, next is still the current page's.
+                if (!next || page.isPlaceholderData) return;
                 setCursors([...cursors, cursor]);
                 setCursor(next);
                 setOpen(null);

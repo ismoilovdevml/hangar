@@ -5,7 +5,7 @@
  */
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useDeleteTask, useUpdateTask } from '../../api/ops';
+import { useCanSystem, useDeleteTask, useUpdateTask } from '../../api/ops';
 import { errorText } from '../../lib/apiError';
 import type { Task } from '../../api/opsTypes';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -19,13 +19,17 @@ export function TaskManageActions({ task, editing, onEdit }: { task: Task; editi
   const remove = useDeleteTask(task.id);
   const [confirm, setConfirm] = useState(false);
   const policy = taskPolicy(task);
+  // The policy is edited on the Cleanup page, which needs its own privilege.
+  const canEditPolicy = useCanSystem('cleanup', 'write');
 
   return (
     <>
       {policy !== null ? (
-        <Link to="/cleanup" search={{ policy }} className="button button--secondary">
-          Edit policy
-        </Link>
+        canEditPolicy && (
+          <Link to="/cleanup" search={{ policy }} className="button button--secondary">
+            Edit policy
+          </Link>
+        )
       ) : (
         <button type="button" className="button button--secondary" onClick={onEdit} disabled={editing} aria-expanded={editing}>
           Edit

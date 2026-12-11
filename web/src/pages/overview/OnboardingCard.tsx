@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useAllRepositories } from '../../api/catalog';
+import { useRepositories } from '../../api/hooks';
 import { useGate } from '../../api/permissions';
 import { DOCS } from '../../lib/docs';
 import { GATES } from '../../lib/gates';
@@ -11,9 +11,11 @@ import { GATES } from '../../lib/gates';
  * is a repository.
  */
 export function OnboardingCard() {
-  const repos = useAllRepositories();
+  // One row answers "is there any repository?"; the whole list (up to
+  // 10,000) was fetched on every Overview visit just to count it.
+  const repos = useRepositories({ limit: 1 });
   const canCreate = useGate(GATES.createRepository);
-  if (!repos.data || repos.data.length > 0) return null;
+  if (!repos.data || repos.data.items.length > 0) return null;
   return (
     <section className="ov-card onboard glass" aria-labelledby="onboard-title">
       <h2 className="onboard__title" id="onboard-title">

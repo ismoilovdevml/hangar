@@ -3,9 +3,29 @@ import { Link } from '@tanstack/react-router';
 import { ErrorNote } from '../../components/ErrorNote';
 import { IconCheck, IconClose } from '../../components/icons';
 import type { TodoItem, TodoLink } from '../../lib/overview';
+import { GATES, passes, type Gate } from '../../lib/gates';
+import { useSession } from '../../api/hooks';
 
-/** The link of a to-do item (To do card and the bell). */
+/** The page gate behind each kind of to-do link; kinds without one are open to everyone signed in. */
+const LINK_GATES: Partial<Record<TodoLink['kind'], Gate>> = {
+  'access-tokens': GATES.access,
+  'audit-pushes': GATES.audit,
+  'system-status': GATES.cluster,
+  tasks: GATES.tasks,
+  task: GATES.tasks,
+  'blob-stores': GATES.blobStores,
+  'blob-store': GATES.blobStores,
+};
+
+/**
+ * The link of a to-do item (To do card and the bell). A page the user may
+ * not open is not linked: the item stays as text instead of leading to a
+ * "you do not have access" page.
+ */
 export function TodoAnchor({ link, className, children }: { link: TodoLink; className: string; children: ReactNode }) {
+  const privileges = useSession().data?.privileges;
+  const gate = LINK_GATES[link.kind];
+  if (gate && !passes(gate, privileges)) return <span className={className}>{children}</span>;
   switch (link.kind) {
     case 'account-tokens':
       return (

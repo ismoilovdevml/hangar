@@ -77,7 +77,15 @@ export function SystemNodesPage() {
             <StatusDot
               tone={healthy === total && total > 0 ? 'ok' : healthy === 0 ? 'bad' : 'warn'}
               halo
-              label={<strong>{healthy === total ? `${total === 1 ? 'The node is' : `All ${total} nodes are`} healthy` : `${healthy} of ${total} nodes healthy`}</strong>}
+              label={
+                <strong>
+                  {total === 0
+                    ? 'No node has reported in yet'
+                    : healthy === total
+                      ? `${total === 1 ? 'The node is' : `All ${total} nodes are`} healthy`
+                      : `${healthy} of ${total} nodes healthy`}
+                </strong>
+              }
             />
             <span className="meta">
               {total > 1 && (data.quorum ? 'Quorum held' : 'No quorum: scheduled work is paused')}

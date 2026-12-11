@@ -7,7 +7,9 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 /** "Run compaction" for the Reclaimable card: starts the built-in blob compaction task, after a confirmation. */
 export function RunCompaction() {
   const canRun = useCanSystem('tasks', 'write');
-  const tasks = useTasks();
+  // Read-only users are not offered compaction; do not ask for the task list
+  // (a 403) on their behalf.
+  const tasks = useTasks(canRun);
   const run = useRunTask();
   const [confirm, setConfirm] = useState(false);
   const [started, setStarted] = useState<string | null>(null);

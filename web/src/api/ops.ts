@@ -177,9 +177,10 @@ export async function fetchTaskList(signal?: AbortSignal): Promise<TaskList> {
   return { ...l, items: l.items ?? [], running: l.running ?? [] };
 }
 
-export function useTasks() {
+export function useTasks(enabled = true) {
   return useQuery({
     queryKey: opsKeys.taskList,
+    enabled,
     queryFn: ({ signal }) => fetchTaskList(signal),
     // Live events keep progress current; polling is the fallback without them.
     refetchInterval: (q) => (q.state.data?.running.length ? 10_000 : 60_000),

@@ -1,4 +1,4 @@
-import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { useSystemStatus } from '../api/hooks';
 import type { Session } from '../api/types';
 import { IconLogo } from '../components/icons';
@@ -8,8 +8,6 @@ import { instanceName, versionText } from '../lib/format';
 import { holdSignInPassword } from '../lib/signInPassword';
 
 const route = getRouteApi('/login');
-
-const API_URL = '/api-docs';
 
 const STATE_TONE = { ok: 'ok', degraded: 'warn', down: 'bad' } as const;
 
@@ -91,7 +89,7 @@ export function LoginPage() {
         <a href={DOCS.guides} target="_blank" rel="noreferrer">
           Documentation
         </a>
-        <a href={API_URL}>API reference</a>
+        <Link to="/api-docs">API reference</Link>
       </footer>
     </div>
   );

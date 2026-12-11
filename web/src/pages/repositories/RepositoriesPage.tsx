@@ -182,7 +182,9 @@ export function RepositoriesPage() {
 
   const stack = cursor ? (pageCursors ?? []) : [];
   const goNext = () => {
-    if (!data?.next_cursor) return;
+    // While the next page loads, data is still the previous page's: a second
+    // click would push the same cursor again and break Previous.
+    if (!data?.next_cursor || list.isPlaceholderData) return;
     void navigate({
       search: (s) => ({ ...s, cursor: data.next_cursor ?? undefined }),
       state: { pageCursors: [...stack, cursor ?? ''] },
@@ -380,7 +382,7 @@ export function RepositoriesPage() {
             <button type="button" className="button button--secondary button--sm" onClick={goPrev} disabled={!cursor}>
               Previous
             </button>
-            <button type="button" className="button button--secondary button--sm" onClick={goNext} disabled={!data?.next_cursor}>
+            <button type="button" className="button button--secondary button--sm" onClick={goNext} disabled={!data?.next_cursor || list.isPlaceholderData}>
               Next
             </button>
           </div>

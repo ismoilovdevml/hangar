@@ -220,8 +220,8 @@ function AllTokens({ ownerKind, status, q, onChange }: AllTokensProps) {
           <button
             type="button"
             className="button button--secondary button--sm"
-            disabled={!tokens.data?.next_cursor}
-            onClick={() => tokens.data?.next_cursor && setCursors((c) => [...c, tokens.data!.next_cursor!])}
+            disabled={!tokens.data?.next_cursor || tokens.isPlaceholderData}
+            onClick={() => tokens.data?.next_cursor && !tokens.isPlaceholderData && setCursors((c) => [...c, tokens.data!.next_cursor!])}
           >
             Next
           </button>

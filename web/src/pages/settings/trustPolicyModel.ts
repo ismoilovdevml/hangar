@@ -18,6 +18,15 @@ export interface ConditionRow {
   claim: string;
   match: MatchKind;
   values: string[];
+  /** Client-side identity, the React key of the row's editor; never sent. */
+  uid?: number;
+}
+
+let uidSeq = 0;
+
+/** A copy of c with its own identity, for a row of the form. */
+export function conditionRow(c: ConditionRow): ConditionRow {
+  return { claim: c.claim, match: c.match, values: [...c.values], uid: ++uidSeq };
 }
 
 export type PresetId = 'github' | 'gitlab' | 'other';
@@ -107,7 +116,7 @@ export function newPolicyForm(preset: Preset = PRESETS[0]!): PolicyForm {
     enabled: true,
     issuer: preset.issuer,
     audience: '',
-    conditions: preset.conditions.map((c) => ({ ...c, values: [...c.values] })),
+    conditions: preset.conditions.map(conditionRow),
     serviceAccount: '',
     scopes: [],
     ttlMinutes: String(DEFAULT_TTL_SECONDS / 60),
@@ -123,7 +132,7 @@ export function policyForm(p: TrustPolicy): PolicyForm {
     enabled: p.enabled,
     issuer: p.issuer,
     audience: p.audience,
-    conditions: p.conditions.map((c) => ({ claim: c.claim, match: c.match === 'glob' ? 'glob' : 'exact', values: [...c.values] })),
+    conditions: p.conditions.map((c) => conditionRow({ claim: c.claim, match: c.match === 'glob' ? 'glob' : 'exact', values: c.values })),
     serviceAccount: p.service_account,
     scopes: [...p.scopes],
     ttlMinutes: minutes(p.max_ttl_seconds),

@@ -251,7 +251,9 @@ export function AuditPage() {
   const stack = search.cursor ? (pageCursors ?? []) : [];
   const goNext = () => {
     const next = events.data?.next_cursor;
-    if (!next) return;
+    // While the next page loads, data is still the previous page's: a second
+    // click would push the same cursor again and break Previous.
+    if (!next || events.isPlaceholderData) return;
     void navigate({ search: (s) => ({ ...s, cursor: next }), state: { pageCursors: [...stack, search.cursor ?? ''] } });
   };
   const goPrev = () => {
@@ -465,7 +467,7 @@ export function AuditPage() {
             <button type="button" className="button button--secondary button--sm" onClick={goPrev} disabled={!search.cursor}>
               Previous
             </button>
-            <button type="button" className="button button--secondary button--sm" onClick={goNext} disabled={!events.data?.next_cursor}>
+            <button type="button" className="button button--secondary button--sm" onClick={goNext} disabled={!events.data?.next_cursor || events.isPlaceholderData}>
               Next
             </button>
           </div>
