@@ -439,6 +439,18 @@ func TestPolicyManagementNeedsCoverage(t *testing.T) {
 		t.Fatal(err)
 	}
 	ops := e.As(t, "ops", pw)
+	// npm-bot holds only what ops holds; ci-bot (Publisher) and root-bot
+	// (Admin) hold more.
+	if _, err := e.Svc.CreateRole(e.admin, auth.RoleInput{Name: "npm-publisher", Privileges: []core.Privilege{
+		core.MustParsePrivilege("repo:npm-*:write"),
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	for name, role := range map[string]string{"npm-bot": "npm-publisher", "root-bot": auth.AdminRole} {
+		if _, err := e.Svc.CreateUser(e.admin, auth.UserInput{Username: name, Kind: auth.KindServiceAccount, Roles: []string{role}}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	reader := func() context.Context {
 		if _, err := e.Svc.CreateUser(e.admin, auth.UserInput{Username: "viewer", Kind: auth.KindUser, Password: &pw,
 			Roles: []string{"Reader"}}); err != nil {
@@ -446,11 +458,12 @@ func TestPolicyManagementNeedsCoverage(t *testing.T) {
 		}
 		return e.As(t, "viewer", pw)
 	}()
-	input := func(scope string) federation.PolicyInput {
-		return federation.PolicyInput{Name: "p-" + strings.NewReplacer(":", "-", "*", "x").Replace(scope), Issuer: e.is.URL,
-			ServiceAccount: "ci-bot", Scopes: []core.Privilege{core.MustParsePrivilege(scope)},
+	inputAs := func(sa, scope string) federation.PolicyInput {
+		return federation.PolicyInput{Name: "p-" + sa + "-" + strings.NewReplacer(":", "-", "*", "x").Replace(scope), Issuer: e.is.URL,
+			ServiceAccount: sa, Scopes: []core.Privilege{core.MustParsePrivilege(scope)},
 			Conditions: []federation.Condition{{Claim: "repository", Values: []string{"acme/app"}}}}
 	}
+	input := func(scope string) federation.PolicyInput { return inputAs("npm-bot", scope) }
 	cases := []struct {
 		name string
 		ctx  context.Context
@@ -462,6 +475,12 @@ func TestPolicyManagementNeedsCoverage(t *testing.T) {
 		{"system scope", ops, input("system:users:admin"), core.ErrForbidden},
 		{"no settings admin", reader, input("repo:npm-x:read"), core.ErrForbidden},
 		{"administrator", e.admin, input("repo:*:admin"), nil},
+		// Audit F2: the token's principal is the account, and acting as an
+		// account skips the coverage checks on it, so the account itself
+		// must be covered, not only the scopes.
+		{"account wider than the editor", ops, inputAs("ci-bot", "repo:npm-hosted:write"), core.ErrForbidden},
+		{"administrator account", ops, inputAs("root-bot", "repo:npm-hosted:read"), core.ErrForbidden},
+		{"administrator, administrator account", e.admin, inputAs("root-bot", "repo:npm-hosted:read"), nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

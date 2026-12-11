@@ -198,7 +198,7 @@ func (s *Service) CreatePolicy(ctx context.Context, in PolicyInput) (*Policy, er
 	if err := s.tokens.RequireCoversPrivileges(ctx, AuditPolicyCreate, target, "trust policy "+p.Name, p.Scopes); err != nil {
 		return nil, err
 	}
-	if p.serviceAccountID, err = s.tokens.ServiceAccountID(ctx, p.ServiceAccount); err != nil {
+	if p.serviceAccountID, err = s.tokens.ServiceAccountID(ctx, AuditPolicyCreate, target, p.ServiceAccount); err != nil {
 		return nil, err
 	}
 	conds, err := json.Marshal(p.Conditions)
@@ -243,7 +243,7 @@ func (s *Service) UpdatePolicy(ctx context.Context, name string, in PolicyInput)
 	if err := s.tokens.RequireCoversPrivileges(ctx, AuditPolicyUpdate, target, "trust policy "+p.Name, want); err != nil {
 		return nil, err
 	}
-	if p.serviceAccountID, err = s.tokens.ServiceAccountID(ctx, p.ServiceAccount); err != nil {
+	if p.serviceAccountID, err = s.tokens.ServiceAccountID(ctx, AuditPolicyUpdate, target, p.ServiceAccount); err != nil {
 		return nil, err
 	}
 	conds, err := json.Marshal(p.Conditions)

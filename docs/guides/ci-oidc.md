@@ -27,7 +27,9 @@ Rules worth knowing:
 
 - Creating, changing or deleting a policy needs `system:settings:admin` **and**
   every privilege in its `scopes` (a policy hands them to whoever holds a
-  matching ID token). Reading needs `system:settings:read`.
+  matching ID token). Creating or changing one also needs every privilege
+  its `service_account` holds, since the minted token acts as that account.
+  Reading needs `system:settings:read`.
 - A policy needs at least one condition. For `https://token.actions.githubusercontent.com`
   and `https://gitlab.com`, which sign jobs of every account on the platform,
   one condition must pin the owner: `repository`, `repository_owner`,

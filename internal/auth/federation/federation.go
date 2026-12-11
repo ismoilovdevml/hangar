@@ -47,7 +47,7 @@ type Tokens interface {
 	IssueFederated(ctx context.Context, req auth.FederatedTokenRequest) (*auth.FederatedToken, error)
 	RevokeFederatedTokens(ctx context.Context, policyID string) (int64, error)
 	RequireCoversPrivileges(ctx context.Context, auditAction, target, what string, want []core.Privilege) error
-	ServiceAccountID(ctx context.Context, name string) (string, error)
+	ServiceAccountID(ctx context.Context, auditAction, target, name string) (string, error)
 }
 
 // Options are the collaborators of a Service.

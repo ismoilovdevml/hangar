@@ -164,9 +164,13 @@ func (s *Service) RequireCoversPrivileges(ctx context.Context, auditAction, targ
 }
 
 // ServiceAccountID returns the id of the enabled service account name, or
-// core.ErrInvalid naming the problem. It does not authorize: callers that
-// let a principal pick an account check coverage of what it is used for.
-func (s *Service) ServiceAccountID(ctx context.Context, name string) (string, error) {
+// core.ErrInvalid naming the problem, after checking that the caller covers
+// everything the account holds (auditing a denial as auditAction on
+// target). A trust policy mints tokens whose principal is that account, and
+// acting as an account is acting on yourself, which skips the coverage
+// checks on it: so pointing a policy at an account is no wider than
+// managing the account directly.
+func (s *Service) ServiceAccountID(ctx context.Context, auditAction, target, name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > 256 {
 		return "", fmt.Errorf("service_account is required: %w", core.ErrInvalid)
@@ -183,6 +187,13 @@ func (s *Service) ServiceAccountID(ctx context.Context, name string) (string, er
 	}
 	if u.Disabled {
 		return "", fmt.Errorf("service account %q is disabled: %w", name, core.ErrInvalid)
+	}
+	want, err := s.roleNamesPrivileges(ctx, u.Roles)
+	if err != nil {
+		return "", err
+	}
+	if err := s.requireCovers(ctx, auditAction, target, fmt.Sprintf("service account %q", u.Username), want); err != nil {
+		return "", err
 	}
 	return u.ID, nil
 }
