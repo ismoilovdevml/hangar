@@ -4,6 +4,11 @@
 
 ### Features
 
+- **Client commands.** `hangar login` (saves the server and a checked
+  token, private to the user), `logout`, `search`, `promote`, `upload` (raw
+  repositories) and `doctor` (health with exit codes for scripts). Guide:
+  [docs/guides/cli.md](guides/cli.md).
+
 - **Signature policies for Docker.** `config.format.signature_policy`
   (`enforce`, `keys`) serves an image manifest only when a cosign signature
   (`sha256-<digest>.sig`) verifies with one of the repository's public keys

@@ -24,6 +24,7 @@ Practical, copy-paste guides for running Hangar and connecting package clients t
 | [Artifact promotion](promotion.md) | Promote a tested version from dev or staging to prod without rebuilding: zero-copy, Docker signatures included, vulnerability gate, REST API and UI |
 | [CI integration](ci.md) | GitLab CI, GitHub Actions, Jenkins and Gitea Actions with tokens |
 | [CI OIDC token exchange](ci-oidc.md) | Trusted publishing: GitHub Actions and GitLab CI ID tokens traded for short-lived tokens, trust policies |
+| [Command line](cli.md) | `hangar login`, `search`, `promote`, `upload` and `doctor` against a running server |
 | [REST API](api.md) | Authentication, common calls, pagination, errors |
 | [Configuration as code](config-as-code.md) | `hangar apply` / `diff` / `export`: repositories, blob stores, cleanup policies, roles and proxies from YAML in Git, secrets by reference, `--prune` ownership |
 | [Access management](access.md) | Members, service accounts, roles, privileges and token scopes |
