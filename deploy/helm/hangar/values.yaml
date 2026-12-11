@@ -297,7 +297,9 @@ serviceAccount:
   create: true
   name: ""
   annotations: {}
-  # Hangar does not call the Kubernetes API.
+  # Hangar does not call the Kubernetes API. Applies to the pods and to the
+  # migration job; set true only for a workload identity setup that reads
+  # the token from the pod.
   automountServiceAccountToken: false
 
 podAnnotations: {}
