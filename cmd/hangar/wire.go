@@ -688,12 +688,6 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		ExtraRoutes:    []api.RouteRegistrar{settingsSvc, signer, trust, hooks},
 	}
 	restAPI.BlobStoreTester = blobStoreTester{keyring: keyring, dialGuard: guard.CheckServiceAddr}
-	// Artifact promotion: copies a version into another hosted repository
-	// (zero-copy within a blob store); the severity gate reads findings.
-	restAPI.Promoter = promote.New(promote.Options{
-		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
-		Formats: reg.Get, Deps: deps, Findings: promote.PGFindings{Pool: pool}, Logger: log,
-	})
 	restAPI.Bundles = bundle.New(bundle.Options{
 		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
 		Formats: reg.Get, Deps: deps, Instance: cfg.Server.BaseURL, Logger: log,
@@ -785,6 +779,13 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	if err := licenses.HandleJobs(queue); err != nil {
 		return nil, err
 	}
+	// Artifact promotion: copies a version into another hosted repository
+	// (zero-copy within a blob store); the severity gate reads findings and
+	// the target's license policy is checked before anything is copied.
+	restAPI.Promoter = promote.New(promote.Options{
+		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
+		Formats: reg.Get, Deps: deps, Findings: promote.PGFindings{Pool: pool}, Licenses: licenses, Logger: log,
+	})
 	stopLicenseEvents, err := licenses.Subscribe(ctx, bus, queue)
 	if err != nil {
 		return nil, err

@@ -62,6 +62,7 @@ type fixture struct {
 	svc      *promote.Service
 	findings findings
 	hook     *hooked
+	licenses promote.Licenses
 	dev      context.Context
 }
 
@@ -70,7 +71,7 @@ func newFixture(t *testing.T) *fixture {
 	pool := pgtest.Pool(t)
 	pgtest.AddBlobStore(t, pool, "default", "fs", nil)
 	pgtest.AddBlobStore(t, pool, "other", "fs", nil)
-	f := &fixture{pool: pool, repos: repository.New(pool, repository.Options{}),
+	f := &fixture{licenses: refuseNamed{}, pool: pool, repos: repository.New(pool, repository.Options{}),
 		stores: stores{"default": coretest.NewMemBlobStore(), "other": coretest.NewMemBlobStore()},
 		authz:  coretest.NewAuthZ(), audit: coretest.NewAuditLog(), findings: findings{}, hook: &hooked{}}
 	f.authz.Grant("dev", "repo:*:read", "repo:*:write", "repo:*:delete")
@@ -79,7 +80,7 @@ func newFixture(t *testing.T) *fixture {
 	t.Cleanup(func() { _ = f.comps.Close() })
 	deps := core.Deps{Repos: f.repos, Components: f.comps, Blobs: f.stores}
 	f.svc = promote.New(promote.Options{Repos: f.repos, Components: f.comps, Blobs: f.stores, AuthZ: f.authz, Audit: f.audit,
-		Deps: deps, Findings: f.findings, Formats: func(name string) (core.Format, bool) {
+		Deps: deps, Findings: f.findings, Licenses: f.licenses, Formats: func(name string) (core.Format, bool) {
 			if name == "hooked" {
 				return f.hook, true
 			}
@@ -275,5 +276,31 @@ func TestPromoteFormatHook(t *testing.T) {
 	}
 	if len(f.hook.promoted) != 1 || f.hook.promoted[0] != "h-prod/app@1.0.0" {
 		t.Errorf("Promoted calls = %v", f.hook.promoted)
+	}
+}
+
+// refuseNamed is a license policy refusing versions named "copyleft" in
+// repositories whose name ends in -prod.
+type refuseNamed struct{}
+
+func (refuseNamed) Refusal(_ context.Context, dst, _ *core.Repository, c *core.Component) (string, error) {
+	if strings.HasSuffix(dst.Name, "-prod") && c.Name == "copyleft" {
+		return "GPL-3.0 is denied", nil
+	}
+	return "", nil
+}
+
+// The target's license policy is asked before anything is copied: a version
+// it refuses never becomes downloadable there.
+func TestPromoteLicensePolicy(t *testing.T) {
+	f := newFixture(t)
+	dev := f.repo(t, "raw-dev", "raw", core.RepoHosted, "default")
+	prod := f.repo(t, "raw-prod", "raw", core.RepoHosted, "default")
+	c := f.publish(t, dev, "copyleft", "1.0.0")
+	if _, err := f.svc.Promote(f.dev, promote.Request{ComponentID: c.ID, Repository: "raw-prod"}); !errors.Is(err, core.ErrQuarantined) {
+		t.Fatalf("promotion the policy refuses: %v, want quarantined", err)
+	}
+	if _, err := f.comps.GetComponent(context.Background(), prod.ID, "", "copyleft", "1.0.0"); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("refused version in prod: %v", err)
 	}
 }

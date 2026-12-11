@@ -282,6 +282,22 @@ func (s *Service) check(ctx context.Context, repo *core.Repository, c *core.Comp
 	return d, nil
 }
 
+// Refusal reports why dst's license policy refuses version c, whose files
+// are in src: "" when it accepts it (or dst has no policy). Promotion asks
+// it before copying, so a refused version never becomes downloadable from
+// dst, not even until its check runs.
+func (s *Service) Refusal(ctx context.Context, dst, src *core.Repository, c *core.Component) (string, error) {
+	policy := dst.Config.LicensePolicy
+	if !policy.Active() {
+		return "", nil
+	}
+	lics, err := s.licenses(ctx, src, c)
+	if err != nil {
+		return "", err
+	}
+	return policy.Check(lics), nil
+}
+
 // licenses gathers the version's declared licenses: attributes.license (a
 // string or a list) and what its files say.
 func (s *Service) licenses(ctx context.Context, repo *core.Repository, c *core.Component) ([]string, error) {

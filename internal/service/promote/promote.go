@@ -50,7 +50,15 @@ type Options struct {
 	Deps core.Deps
 	// Findings serves the severity gate; nil refuses requests that ask for it.
 	Findings Findings
+	// Licenses checks the target's license policy before anything is
+	// copied (licensepolicy.Service); nil leaves it to the policy's job.
+	Licenses Licenses
 	Logger   *slog.Logger
+}
+
+// Licenses tells whether a repository's license policy refuses a version.
+type Licenses interface {
+	Refusal(ctx context.Context, dst, src *core.Repository, c *core.Component) (string, error)
 }
 
 // Service promotes component versions.
@@ -140,6 +148,15 @@ func (s *Service) Promote(ctx context.Context, req Request) (*Result, error) {
 	}
 	if err := s.gate(ctx, c, req.MaxSeverity); err != nil {
 		return fail(err)
+	}
+	if s.opts.Licenses != nil {
+		reason, err := s.opts.Licenses.Refusal(ctx, dst, src, c)
+		if err != nil {
+			return fail(err)
+		}
+		if reason != "" {
+			return fail(fmt.Errorf("the license policy of %s refuses %s: %s: %w", dst.Name, coordinates(c), reason, core.ErrQuarantined))
+		}
 	}
 
 	own, err := s.assets(ctx, src, c.ID)
