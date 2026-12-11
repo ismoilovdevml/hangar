@@ -276,7 +276,7 @@ export function Select<T extends string>({
         className={classes}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls={listId}
+        aria-controls={open ? listId : undefined}
         aria-activedescendant={withSearch ? undefined : activeId}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}

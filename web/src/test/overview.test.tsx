@@ -133,7 +133,10 @@ describe('overview', () => {
     expect(within(again).queryByRole('button', { name: /hidden reminder/ })).not.toBeInTheDocument();
     // Dismissing offers an Undo.
     await user.click(within(again).getByRole('button', { name: 'Dismiss: Back up the database' }));
-    expect(await screen.findByText('Reminder hidden in this browser.')).toBeInTheDocument();
+    const note = await screen.findByText('Reminder hidden in this browser.');
+    // Announced through the shell's live region, which was there before it.
+    expect(note.closest('[role="status"]')).toHaveAttribute('aria-live', 'polite');
+    expect(note.closest('.toast')).not.toHaveAttribute('role');
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(await within(again).findByText('Back up the database')).toBeInTheDocument();
     window.localStorage.removeItem('hangar.dismissed');

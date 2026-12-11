@@ -76,6 +76,13 @@ describe('vulnerabilities', () => {
     await waitFor(() => expect(within(table).getAllByText(/./, { selector: '.vplan__name' }).map((n) => n.textContent)).toEqual(['@acme/ui-kit']));
     expect(within(table).queryByRole('button', { name: /^Waive / })).not.toBeInTheDocument();
 
+    // Arrow keys move between the tabs; the plan is their tab panel.
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(search(history).get('tab')).toBe('all'));
+    expect(screen.getByRole('tab', { name: 'All 7 packages' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: 'All 7 packages' })).toContainElement(table);
+    expect(screen.getByRole('tab', { name: 'Waived · 1' })).toHaveAttribute('tabindex', '-1');
+
     // Assigned to me: nothing yet.
     await user.click(screen.getByRole('tab', { name: 'In use first' }));
     await user.click(screen.getByRole('button', { name: 'Assigned to me' }));

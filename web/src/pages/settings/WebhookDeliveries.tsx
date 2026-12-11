@@ -105,7 +105,7 @@ function DeliveryRow({ hook, d, open, onToggle, canAdmin }: { hook: Webhook; d: 
   const meta = deliveryStateMeta(d.state);
   return (
     <li className={open ? 'delivery is-open' : 'delivery'}>
-      <button type="button" className="delivery__row" aria-expanded={open} aria-controls={detailsId} onClick={onToggle}>
+      <button type="button" className="delivery__row" aria-expanded={open} aria-controls={open ? detailsId : undefined} onClick={onToggle}>
         <Pill tone={meta.tone}>{meta.label}</Pill>
         <span className="delivery__what">
           <strong>{eventLabel(d.event)}</strong>
@@ -187,11 +187,10 @@ function DeliveryDetails({ hook, deliveryId, canAdmin }: { hook: Webhook; delive
             {redeliver.isPending ? 'Queuing…' : 'Redeliver'}
           </button>
           {!hook.enabled && <span className="meta">Enable the webhook to send events again.</span>}
-          {redeliver.isSuccess && (
-            <span className="form-success" role="status">
-              Queued as a new delivery.
-            </span>
-          )}
+          {/* Kept mounted so the confirmation is announced when it appears. */}
+          <span className={redeliver.isSuccess ? 'form-success' : undefined} role="status">
+            {redeliver.isSuccess ? 'Queued as a new delivery.' : ''}
+          </span>
           {redeliver.isError && <ErrorMessage error={redeliver.error} message={errorText(redeliver.error, { action: 'redeliver it' })} />}
         </div>
       )}

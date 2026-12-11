@@ -183,6 +183,7 @@ export function VulnerabilitiesPage() {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const repoId = useId();
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const setSearch = (patch: Partial<VulnSearch>, replace = false) => void navigate({ search: (s) => ({ ...s, ...patch }), replace });
   const toggle = (key: string) => {
@@ -208,6 +209,10 @@ export function VulnerabilitiesPage() {
   const filtered = hasFilters(search);
   const overall = filtered ? whole.data : data;
   const waivedCount = overall?.summary.waived_packages;
+  const pickTab = (i: number) => {
+    const id = PLAN_TABS[i]!.id;
+    setSearch({ tab: id === 'in_use' ? undefined : id, open: undefined });
+  };
   const tabLabel = (id: (typeof PLAN_TABS)[number]['id'], label: string) =>
     id === 'all' && overall ? `All ${overall.summary.packages} packages` : id === 'waived' && waivedCount ? `Waived · ${waivedCount}` : label;
 
@@ -279,14 +284,28 @@ export function VulnerabilitiesPage() {
             Fix plan
           </h2>
           <div role="tablist" aria-label="Show" className="vtabs">
-            {PLAN_TABS.map((t) => (
+            {PLAN_TABS.map((t, i) => (
               <button
                 key={t.id}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
+                id={`vplan-tab-${t.id}`}
                 type="button"
                 role="tab"
                 aria-selected={tab === t.id}
+                aria-controls="vplan-tabpanel"
+                tabIndex={tab === t.id ? 0 : -1}
                 className={tab === t.id ? 'vtabs__tab is-active' : 'vtabs__tab'}
-                onClick={() => setSearch({ tab: t.id === 'in_use' ? undefined : t.id, open: undefined })}
+                onClick={() => pickTab(i)}
+                onKeyDown={(e) => {
+                  const n = PLAN_TABS.length;
+                  const next = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+                  if (next === undefined) return;
+                  e.preventDefault();
+                  pickTab(next);
+                  tabRefs.current[next]?.focus();
+                }}
               >
                 {tabLabel(t.id, t.label)}
               </button>
@@ -319,6 +338,7 @@ export function VulnerabilitiesPage() {
             </p>
           )}
         </div>
+        <div role="tabpanel" id="vplan-tabpanel" aria-labelledby={`vplan-tab-${tab}`}>
         {plan.isError ? (
           plan.error instanceof ApiRequestError && plan.error.status === 401 ? (
             <p className="meta vplan-panel__note">Sign in again to see the fix plan.</p>
@@ -341,6 +361,7 @@ export function VulnerabilitiesPage() {
             empty={empty}
           />
         )}
+        </div>
         <div className="repo-footer">
           <p className="meta" aria-live="polite">
             {data

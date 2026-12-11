@@ -6,6 +6,7 @@ import { Dialog } from '../../components/Dialog';
 import { errorText } from '../../lib/apiError';
 import { toast } from '../../lib/toast';
 import { dateInputValue, MAX_WAIVER_DAYS, shortDate, validateWaiver, waiverUntil } from '../../lib/vulnerabilities';
+import { useDebounced } from '../../lib/useDebounced';
 
 interface FormDialogProps {
   title: string;
@@ -171,7 +172,8 @@ export function AssignDialog({ target, current, onClose }: { target: AssignTarge
   const me = session.data?.user.username;
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string | null>(current);
-  const users = useAssignees(q.trim(), true);
+  // One request once typing pauses, not one per keystroke.
+  const users = useAssignees(useDebounced(q.trim(), 200), true);
   const one = useAssignFinding();
   const pkg = useAssignPackage();
   const busy = one.isPending || pkg.isPending;

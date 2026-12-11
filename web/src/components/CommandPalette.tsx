@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from '@tanstack/react-router';
 import { useSession } from '../api/hooks';
 import { GATES, passes } from '../lib/gates';
+import { useModal } from '../lib/modal';
 import { allows } from '../lib/privileges';
 import { ACCOUNT_PAGES, canSee, NAV, SYSTEM_TABS } from '../nav';
 import { CommandPaletteContext } from './commandPaletteContext';
@@ -66,14 +67,12 @@ function CommandPaletteDialog({ onClose, onSignOut }: { onClose: () => void; onS
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const paletteRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const titleId = useId();
-
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    inputRef.current?.focus();
-    return () => previous?.focus?.();
-  }, []);
+  // Like every modal: Escape closes only the topmost layer, focus starts in
+  // the search box and returns to the opener, the page underneath stays put.
+  useModal(paletteRef, onClose);
 
   const commands = useMemo<Command[]>(() => {
     // Sidebar pages first, then the System tabs and the personal pages of the account menu.
@@ -192,10 +191,6 @@ function CommandPaletteDialog({ onClose, onSignOut }: { onClose: () => void; onS
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     switch (e.key) {
-      case 'Escape':
-        e.preventDefault();
-        onClose();
-        break;
       case 'ArrowDown':
         e.preventDefault();
         setActive((safeActive + 1) % Math.max(1, results.length));
@@ -233,7 +228,7 @@ function CommandPaletteDialog({ onClose, onSignOut }: { onClose: () => void; onS
 
   return createPortal(
     <div className="palette-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="palette glass" onKeyDown={onKeyDown}>
+      <div ref={paletteRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="palette glass" onKeyDown={onKeyDown}>
         <h2 id={titleId} className="visually-hidden">
           Command palette
         </h2>
@@ -241,6 +236,7 @@ function CommandPaletteDialog({ onClose, onSignOut }: { onClose: () => void; onS
           <IconSearch size={18} />
           <input
             ref={inputRef}
+            data-autofocus
             type="text"
             role="combobox"
             aria-expanded="true"

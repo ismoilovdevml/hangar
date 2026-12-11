@@ -1,17 +1,21 @@
-import { useEffect, type ReactNode } from 'react';
+import { useContext, useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { ToastRegionContext } from '../lib/toastRegion';
 import { IconCheck, IconClose } from './icons';
 
 /**
- * A short confirmation at the bottom of the screen, announced politely. It
- * stays until closed or `timeoutMs` passes; actions inside it stay reachable.
+ * A short confirmation at the bottom of the screen, announced politely
+ * through the shell's live region. It stays until closed or `timeoutMs`
+ * passes; actions inside it stay reachable.
  */
 export function Toast({ children, onClose, timeoutMs = 10_000 }: { children: ReactNode; onClose: () => void; timeoutMs?: number }) {
   useEffect(() => {
     const t = setTimeout(onClose, timeoutMs);
     return () => clearTimeout(t);
   }, [onClose, timeoutMs]);
-  return (
-    <div className="toast glass" role="status">
+  const region = useContext(ToastRegionContext);
+  const toast = (
+    <div className="toast glass" role={region ? undefined : 'status'}>
       <span className="toast__icon" aria-hidden="true">
         <IconCheck size={16} />
       </span>
@@ -21,4 +25,5 @@ export function Toast({ children, onClose, timeoutMs = 10_000 }: { children: Rea
       </button>
     </div>
   );
+  return region ? createPortal(toast, region) : toast;
 }

@@ -354,7 +354,7 @@ export function BrowseTree({ repo, path, ns, name, version, onSelect }: BrowseTr
           autoComplete="off"
           spellCheck={false}
           value={filter}
-          aria-controls={treeId}
+          aria-controls={repos.data && rows.length > 0 ? treeId : undefined}
           onChange={(e) => setFilter(e.target.value)}
         />
       </div>
