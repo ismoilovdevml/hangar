@@ -17,6 +17,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/httpclient"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
 	"github.com/ismoilovdevml/hangar/internal/routing"
+	"github.com/ismoilovdevml/hangar/internal/storage/blobcache"
 	"github.com/ismoilovdevml/hangar/internal/webhooks"
 )
 
@@ -45,6 +46,7 @@ var otherMetricRegistrations = map[string]func(prometheus.Registerer) error{
 	"routing":    routing.RegisterMetrics,
 	"webhooks":   webhooks.RegisterMetrics,
 	"federation": federation.RegisterMetrics,
+	"blobcache":  blobcache.RegisterMetrics,
 }
 
 // knownMetrics is every hangar_* metric a node can export: this package's

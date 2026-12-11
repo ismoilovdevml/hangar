@@ -200,6 +200,8 @@ type Storage struct {
 	FS   FSStorage `yaml:"fs"`
 	S3   S3Storage `yaml:"s3"`
 	GC   GC        `yaml:"gc"`
+	// Cache keeps blobs of S3 stores on this node's disk (see BlobCache).
+	Cache BlobCache `yaml:"cache"`
 	// AllowAmbientCredentials lets S3 blob stores that administrators add,
 	// change or test through the API/UI without access keys use this
 	// server's ambient AWS credentials (environment, shared config, IRSA /
@@ -208,6 +210,18 @@ type Storage struct {
 	// sign requests to an endpoint chosen through the API. The default store
 	// configured here (storage.s3) always may use them.
 	AllowAmbientCredentials bool `yaml:"allow_ambient_credentials"`
+}
+
+// BlobCache is storage.cache: a bounded per-node disk cache of blobs read
+// from or written to S3 blob stores, evicting the least recently used.
+// Off while MaxSize is 0.
+type BlobCache struct {
+	// Path is the cache directory, on a local disk of this node (an NVMe
+	// volume or emptyDir); required with MaxSize.
+	Path string `yaml:"path"`
+	// MaxSize is the bound in bytes, at least 64 MiB. A single blob may use
+	// at most a quarter of it.
+	MaxSize int64 `yaml:"max_size"`
 }
 
 // MaxDrainDelay is the longest accepted server.drain_delay.
@@ -717,6 +731,12 @@ func (c *Config) Validate() error {
 		}
 	default:
 		errs = append(errs, fmt.Errorf("storage.kind %q: want fs or s3", c.Storage.Kind))
+	}
+	switch {
+	case c.Storage.Cache.MaxSize < 0, c.Storage.Cache.MaxSize > 0 && c.Storage.Cache.MaxSize < 64<<20:
+		errs = append(errs, fmt.Errorf("storage.cache.max_size %d: want 0 (off) or at least 64 MiB", c.Storage.Cache.MaxSize))
+	case c.Storage.Cache.MaxSize > 0 && c.Storage.Cache.Path == "":
+		errs = append(errs, errors.New("storage.cache.path is required with storage.cache.max_size"))
 	}
 	if c.Storage.S3.PartSize != 0 && (c.Storage.S3.PartSize < 5<<20 || c.Storage.S3.PartSize > 5<<30) {
 		errs = append(errs, fmt.Errorf("storage.s3.part_size %d: want between 5 MiB and 5 GiB", c.Storage.S3.PartSize))

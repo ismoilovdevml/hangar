@@ -53,6 +53,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/settings"
 	"github.com/ismoilovdevml/hangar/internal/signing"
 	"github.com/ismoilovdevml/hangar/internal/storage"
+	"github.com/ismoilovdevml/hangar/internal/storage/blobcache"
 	"github.com/ismoilovdevml/hangar/internal/storage/fs"
 	"github.com/ismoilovdevml/hangar/internal/storage/pending"
 	"github.com/ismoilovdevml/hangar/internal/storage/registry"
@@ -298,9 +299,21 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	// of blob_stores are opened on demand by driver kind. Those rows are
 	// set up through the API, so their connections never reach the cloud
 	// metadata endpoint (guard.CheckServiceAddr).
-	store, err := storage.Open(cfg.Storage)
+	var store core.BlobStore
+	opened, err := storage.Open(cfg.Storage)
 	if err != nil {
 		return nil, err
+	}
+	store = opened
+	// A per-node disk cache in front of S3 stores (storage.cache).
+	var blobCache *blobcache.Cache
+	if cfg.Storage.Cache.MaxSize > 0 {
+		if blobCache, err = blobcache.New(cfg.Storage.Cache.Path, cfg.Storage.Cache.MaxSize, log); err != nil {
+			return nil, fmt.Errorf("storage.cache: %w", err)
+		}
+		if cfg.Storage.Kind == s3.Kind {
+			store = blobCache.Wrap(store)
+		}
 	}
 	registry.RegisterDriver(s3.Kind, func(ctx context.Context, sc registry.StoreConfig) (core.BlobStore, error) {
 		var m map[string]any
@@ -311,7 +324,11 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		if err != nil {
 			return nil, fmt.Errorf("blob store %s credentials: %w", sc.Name, err)
 		}
-		return s3.OpenLimited(ctx, m, s3.Limits{DialGuard: guard.CheckServiceAddr})
+		s, err := s3.OpenLimited(ctx, m, s3.Limits{DialGuard: guard.CheckServiceAddr})
+		if err != nil || blobCache == nil {
+			return s, err
+		}
+		return blobCache.Wrap(s), nil
 	})
 	defaultStoreID, err := registry.EnsureStore(ctx, pool, DefaultBlobStore, cfg.Storage.Kind, storage.RegistryConfig(cfg.Storage))
 	if err != nil {
@@ -481,6 +498,9 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	if err := httpclient.RegisterMetrics(metrics.Registry); err != nil {
 		return nil, err
 	}
+	if err := blobcache.RegisterMetrics(metrics.Registry); err != nil {
+		return nil, err
+	}
 	if err := webhooks.RegisterMetrics(metrics.Registry); err != nil {
 		return nil, err
 	}
@@ -513,7 +533,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 
 	hc := health.New(2 * time.Second)
 	hc.Add("database", func(ctx context.Context) error { return pool.Ping(ctx) })
-	hc.Add("blobstore", store.Ping)
+	hc.Add("blobstore", opened.Ping)
 	hc.Add("eventbus", rt.Ping)
 	a.health = hc
 	if err := metrics.RegisterReadiness(hc); err != nil {

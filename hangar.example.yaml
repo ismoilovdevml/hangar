@@ -115,6 +115,12 @@ storage:
     ca_file: ""
     # Multipart part size in bytes, 5 MiB to 5 GiB; 0 = 16 MiB.
     part_size: 0
+  # Per-node disk cache of blobs of S3 stores (default and added ones):
+  # repeated pulls of the same layer or jar are served from local disk, and
+  # uploads are copied in. Least recently used blobs are evicted. Off at 0.
+  cache:
+    path: "" # a local disk of this node, e.g. /var/cache/hangar
+    max_size: 0 # bytes, at least 64 MiB, e.g. 53687091200 (50 GiB)
   # Blob garbage collection (job blob.gc, run daily by the leader node).
   gc:
     # How long an unreferenced blob is kept before its bytes are deleted.
