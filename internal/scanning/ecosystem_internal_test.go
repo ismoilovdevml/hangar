@@ -8,7 +8,7 @@ import (
 // TestFormatsWithoutAdvisoryDatabase: formats OSV has no ecosystem for are
 // not scanned and say why.
 func TestFormatsWithoutAdvisoryDatabase(t *testing.T) {
-	for _, f := range []string{"ansible", "helm", "raw"} {
+	for _, f := range []string{"ansible", "helm", "raw", "terraform"} {
 		if e, ok := Ecosystem(f); ok {
 			t.Errorf("Ecosystem(%s) = %q, want none", f, e)
 		}

@@ -145,6 +145,13 @@ func componentFolders(format string, c *catalog.BrowseComponent) (pkg, version s
 		return pkg, pkg + c.Version + "/"
 	case "ansible": // namespace, collection, then the version tarballs
 		return c.Namespace + "/" + c.Name + "/", ""
+	case "terraform":
+		if strings.Contains(c.Namespace, "/") { // a provider: hostname/namespace/type/version/archives
+			pkg = "providers/" + c.Namespace + "/" + c.Name + "/"
+			return pkg, pkg + c.Version + "/"
+		}
+		// a module: namespace/name/system, then the version archives
+		return "v1/modules/" + c.Namespace + "/" + c.Name + "/", ""
 	}
 	return "", ""
 }
@@ -187,7 +194,7 @@ func insidePackage(format, tree string, c *catalog.BrowseComponent) bool {
 // browseFormatsWithPackages are the formats whose folders can be packages
 // or versions; raw folders are plain directories and are not annotated.
 var browseFormatsWithPackages = map[string]bool{"npm": true, "maven": true, "nuget": true, "pypi": true, "docker": true,
-	"helm": true, "go": true, "cargo": true, "ansible": true}
+	"helm": true, "go": true, "cargo": true, "ansible": true, "terraform": true}
 
 // browseFormatsByName are the formats whose storage layout has no package
 // folders (pool/ and repodata/ paths): their packages view lists package

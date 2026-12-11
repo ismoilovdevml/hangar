@@ -109,7 +109,7 @@ func suggestPattern(format, name string) string {
 			return first + ".*"
 		}
 		return name
-	case "docker", "raw":
+	case "docker", "raw", "terraform":
 		if first, _, ok := strings.Cut(strings.TrimPrefix(name, "/"), "/"); ok && first != "" {
 			return first + "/*"
 		}

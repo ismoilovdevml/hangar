@@ -125,6 +125,8 @@ func (a *API) installCommand(repo *core.Repository, c *catalog.ComponentRow) str
 		return fmt.Sprintf("ansible-galaxy collection install %s.%s:==%s -s %s", c.Namespace, c.Name, c.Version, url)
 	case "apt":
 		return fmt.Sprintf("apt-get install %s=%s", c.Name, c.Version)
+	case "terraform":
+		return terraformSnippet(a.baseURL(), repo.Name, c.Namespace, c.Name, c.Version)
 	default:
 		return fmt.Sprintf("curl -fLO %s%s", url, strings.TrimPrefix(full, "/"))
 	}
@@ -368,4 +370,19 @@ func (a *API) search(w http.ResponseWriter, r *http.Request) {
 		Facets search.Facets `json:"facets"`
 	}
 	WriteJSON(w, http.StatusOK, result{page: newPage(res.Items, res.NextCursor), Total: res.Total, Facets: res.Facets})
+}
+
+// terraformSnippet is the configuration that uses a Terraform component: a
+// provider (namespace "<hostname>/<namespace>", name "<type>"), installed
+// through the repository's network mirror, or a module (namespace
+// "<namespace>", name "<name>/<system>"), addressed at the host root as
+// "<host>/<repo>__<namespace>/<name>/<system>".
+func terraformSnippet(baseURL, repo, namespace, name, version string) string {
+	if host, ns, ok := strings.Cut(namespace, "/"); ok {
+		return fmt.Sprintf("required_providers { %s = { source = \"%s/%s/%s\", version = \"%s\" } }", name, host, ns, name, version)
+	}
+	host := strings.TrimPrefix(strings.TrimPrefix(baseURL, "https://"), "http://")
+	host = strings.TrimSuffix(host, "/")
+	mod, _, _ := strings.Cut(name, "/")
+	return fmt.Sprintf("module \"%s\" { source = \"%s/%s__%s/%s\" version = \"%s\" }", mod, host, repo, namespace, name, version)
 }
