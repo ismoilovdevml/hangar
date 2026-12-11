@@ -48,6 +48,36 @@ func TempStoreOf(bs BlobStore) (TempStore, bool) {
 	return nil, false
 }
 
+// BlobRedirector is a blob store whose clients can read a blob straight
+// from it: an S3 bucket with redirect_downloads.
+type BlobRedirector interface {
+	// RedirectURL returns a short-lived URL that reads blob d of size
+	// bytes, or "" when this blob is served through Hangar.
+	RedirectURL(ctx context.Context, d Digest, size int64) (string, error)
+}
+
+// RedirectURL is bs's URL for reading blob d of size bytes directly
+// (looking through wrappers as TempStoreOf does), or "" when the download
+// goes through Hangar. Call it only after the request is authorized and
+// every policy has passed: whoever holds the URL can read the blob until it
+// expires.
+func RedirectURL(ctx context.Context, bs BlobStore, d Digest, size int64) (string, error) {
+	for range 8 {
+		if bs == nil {
+			return "", nil
+		}
+		if r, ok := bs.(BlobRedirector); ok {
+			return r.RedirectURL(ctx, d, size)
+		}
+		u, ok := bs.(interface{ Unwrap() BlobStore })
+		if !ok {
+			return "", nil
+		}
+		bs = u.Unwrap()
+	}
+	return "", nil
+}
+
 // TempObject describes one object of a TempStore.
 type TempObject struct {
 	Key      string

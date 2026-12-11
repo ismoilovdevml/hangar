@@ -22,6 +22,13 @@
   models get vLLM, SGLang and transformers commands that download through
   Hangar, GGUF models a llama.cpp command, datasets a `load_dataset`
   command.
+- **Downloads straight from S3.** An S3 blob store with
+  `redirect_downloads` answers downloads of blobs from 64 MiB
+  (`redirect_min_bytes`) with a 307 to a presigned URL valid for 15
+  minutes, at `redirect_endpoint` when clients reach the bucket elsewhere:
+  model weights and image layers stop flowing through Hangar. Each
+  download is authorized and checked first. Hugging Face, Docker/OCI, PyPI
+  and raw downloads are redirected; Helm: `storage.s3.redirectDownloads`.
 - **llama.cpp through Hugging Face repositories.** `llama-server -hf` and
   `llama-cli -hf` download GGUF models through Hangar: the Hub's
   `api/models/{repo}/refs` is served, and a token written as `hf_hgr` + its

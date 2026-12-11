@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/redirect"
 	"github.com/ismoilovdevml/hangar/internal/formats/internal/repokit"
 	"github.com/ismoilovdevml/hangar/internal/routing"
 )
@@ -186,6 +187,12 @@ func (h *handler) serveAsset(w http.ResponseWriter, r *http.Request, repo *core.
 	bs, err := h.deps.Blobs.ForRepository(ctx, repo)
 	if err != nil {
 		h.internal(w, r, "blob store", err)
+		return
+	}
+	if redirect.Blob(w, r, h.log, bs, a.BlobDigest, a.Size) {
+		if a.ID != "" && !isScanner(ctx) {
+			h.deps.Components.RecordDownload(ctx, a)
+		}
 		return
 	}
 	rc, err := bs.Get(ctx, a.BlobDigest)

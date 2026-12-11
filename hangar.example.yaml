@@ -115,6 +115,14 @@ storage:
     ca_file: ""
     # Multipart part size in bytes, 5 MiB to 5 GiB; 0 = 16 MiB.
     part_size: 0
+    # Send clients straight to the bucket (307 to a presigned URL valid for
+    # 15 minutes) for blobs of at least redirect_min_bytes: model weights and
+    # image layers stop flowing through Hangar. Hangar still authorizes each
+    # download and applies quarantine and model policies first. Clients must
+    # reach the bucket, at redirect_endpoint when that differs from endpoint.
+    redirect_downloads: false
+    redirect_endpoint: "" # default: endpoint
+    redirect_min_bytes: 0 # 0 = 64 MiB
   # Per-node disk cache of blobs of S3 stores (default and added ones):
   # repeated pulls of the same layer or jar are served from local disk, and
   # uploads are copied in. Least recently used blobs are evicted. Off at 0.

@@ -70,7 +70,9 @@ What Hangar does:
   size the Hub lists and, for LFS files (the weights), against their sha256.
   Downloads of a file in progress are shared by everyone asking for it.
 - **Xet.** Hangar does not offer the Hub's Xet protocol, so clients download
-  over plain HTTP from Hangar, whatever the Hub would use.
+  over plain HTTP from Hangar, whatever the Hub would use. On S3 storage,
+  `redirect_downloads` sends clients to the bucket for large files
+  ([downloads straight from the bucket](../deploy/high-availability.md#downloads-straight-from-the-bucket-s3)).
 - **What you see.** A cached commit is one version of the model
   (`org/name`, version = commit) with its files. The Model card shows the
   Hub's task (pipeline tag), the library that loads it and whether it is

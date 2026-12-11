@@ -12,6 +12,7 @@ import (
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats/internal/quarantine"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/redirect"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
 	"github.com/ismoilovdevml/hangar/internal/routing"
 )
@@ -47,6 +48,12 @@ func (h *handler) serveFile(w http.ResponseWriter, r *http.Request) {
 	bs, err := h.deps.Blobs.ForRepository(ctx, owner)
 	if err != nil {
 		h.writeError(w, r, err)
+		return
+	}
+	if redirect.Blob(w, r, h.log, bs, asset.BlobDigest, asset.Size) {
+		if !strings.HasSuffix(filename, metadataSuffix) {
+			h.deps.Components.RecordDownload(ctx, asset)
+		}
 		return
 	}
 	rc, err := bs.Get(ctx, asset.BlobDigest)

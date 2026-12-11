@@ -77,6 +77,15 @@ const (
 // DefaultRegion is used when Config.Region is empty.
 const DefaultRegion = "us-east-1"
 
+// Redirect defaults: blobs from 64 MiB (model weights, image layers) are
+// read straight from the bucket through a URL valid for 15 minutes. S3
+// checks the expiry when a request starts, so a long download finishes; a
+// client that resumes later asks Hangar again.
+const (
+	DefaultRedirectMinBytes = 64 << 20
+	RedirectExpiry          = 15 * time.Minute
+)
+
 const contentType = "application/octet-stream"
 
 // Config configures an S3 blob store. The JSON keys are the keys accepted by
@@ -113,6 +122,19 @@ type Config struct {
 	// PartSize is the multipart part size in bytes, and the most memory one
 	// upload holds. Default 16 MiB; between 5 MiB and 5 GiB.
 	PartSize int64 `json:"part_size" yaml:"part_size"`
+	// RedirectDownloads answers a download of a blob of at least
+	// RedirectMinBytes with a redirect (307) to a presigned GET URL, so
+	// clients read large blobs straight from the bucket instead of through
+	// Hangar. Hangar still authorizes the request and applies every policy
+	// first. Clients must reach the bucket; off by default.
+	RedirectDownloads bool `json:"redirect_downloads" yaml:"redirect_downloads"`
+	// RedirectEndpoint is where clients reach the bucket when that differs
+	// from Endpoint (Hangar uses http://minio:9000 inside the cluster,
+	// clients https://s3.example.com). Same form as Endpoint; empty means
+	// Endpoint.
+	RedirectEndpoint string `json:"redirect_endpoint" yaml:"redirect_endpoint"`
+	// RedirectMinBytes is the smallest blob redirected; default 64 MiB.
+	RedirectMinBytes int64 `json:"redirect_min_bytes" yaml:"redirect_min_bytes"`
 
 	// uploadLimits overrides the client's S3 limits (tests only).
 	uploadLimits *minio.UploadLimits
@@ -144,9 +166,16 @@ type Store struct {
 	// signPayload is set for plain-HTTP endpoints, where request bodies are
 	// signed with their sha256 instead of relying on TLS for integrity.
 	signPayload bool
+	// signer presigns redirect URLs for clients (nil: no redirects); it
+	// addresses RedirectEndpoint and never sends a request.
+	signer      *minio.Client
+	redirectMin int64
 }
 
-var _ core.BlobStore = (*Store)(nil)
+var (
+	_ core.BlobStore      = (*Store)(nil)
+	_ core.BlobRedirector = (*Store)(nil)
+)
 
 // Open builds a store from a decoded blob_stores.config document (or any
 // map with the JSON keys of Config). It is the constructor the storage
@@ -252,13 +281,66 @@ func New(_ context.Context, cfg Config) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("s3 blob store: %w: %w", err, core.ErrInvalid)
 	}
-	return &Store{
+	s := &Store{
 		core:        &minio.Core{Client: client},
 		bucket:      cfg.Bucket,
 		prefix:      normalizePrefix(cfg.Prefix),
 		partSize:    partSize,
 		signPayload: !secure,
-	}, nil
+	}
+	if err := s.setRedirects(cfg, creds, region, lookup); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+// setRedirects prepares the signer of redirect URLs when cfg asks for them.
+// The region is always set, so presigning never looks the bucket up.
+func (s *Store) setRedirects(cfg Config, creds *credentials.Credentials, region string, lookup minio.BucketLookupType) error {
+	if !cfg.RedirectDownloads {
+		if cfg.RedirectEndpoint != "" || cfg.RedirectMinBytes != 0 {
+			return fmt.Errorf("s3 blob store: redirect_endpoint and redirect_min_bytes need redirect_downloads: %w", core.ErrInvalid)
+		}
+		return nil
+	}
+	if cfg.RedirectMinBytes < 0 {
+		return fmt.Errorf("s3 blob store: redirect_min_bytes must not be negative: %w", core.ErrInvalid)
+	}
+	endpoint := cfg.RedirectEndpoint
+	if endpoint == "" {
+		endpoint = cfg.Endpoint
+	}
+	host, secure, err := parseEndpoint(endpoint)
+	if err != nil {
+		return err
+	}
+	signer, err := minio.New(host, &minio.Options{Creds: creds, Secure: secure, Region: region, BucketLookup: lookup})
+	if err != nil {
+		return fmt.Errorf("s3 blob store: redirect_endpoint: %w: %w", err, core.ErrInvalid)
+	}
+	s.signer, s.redirectMin = signer, cfg.RedirectMinBytes
+	if s.redirectMin == 0 {
+		s.redirectMin = DefaultRedirectMinBytes
+	}
+	return nil
+}
+
+// RedirectURL returns a presigned GET URL for blob d of size bytes, valid
+// for RedirectExpiry, or "" when redirects are off or the blob is smaller
+// than redirect_min_bytes. Presigning is local: no request is sent.
+func (s *Store) RedirectURL(ctx context.Context, d core.Digest, size int64) (string, error) {
+	if s.signer == nil || size < s.redirectMin {
+		return "", nil
+	}
+	key, err := s.BlobKey(d)
+	if err != nil {
+		return "", err
+	}
+	u, err := s.signer.PresignedGetObject(ctx, s.bucket, key, RedirectExpiry, nil)
+	if err != nil {
+		return "", fmt.Errorf("s3 blob store: presign %s: %w", d, err)
+	}
+	return u.String(), nil
 }
 
 // parseEndpoint returns host[:port] and whether TLS is used.

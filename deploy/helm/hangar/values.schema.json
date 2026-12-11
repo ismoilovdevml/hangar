@@ -453,6 +453,17 @@
             "caFile": {
               "type": "string"
             },
+            "redirectDownloads": {
+              "type": "boolean"
+            },
+            "redirectEndpoint": {
+              "type": "string",
+              "pattern": "^(|https?://[^/]+/?)$"
+            },
+            "redirectMinBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
             "accessKeyID": {
               "type": "string"
             },

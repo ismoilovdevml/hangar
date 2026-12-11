@@ -147,6 +147,14 @@ storage:
     partSize: 0
     # PEM bundle for a private-CA endpoint, mounted via extraVolumes.
     caFile: ""
+    # Send clients straight to the bucket (307 to a presigned URL valid for
+    # 15 minutes) for blobs of at least redirectMinBytes (0 = 64 MiB): model
+    # weights and image layers stop flowing through the pods. Each download
+    # is still authorized and checked first. Clients must reach the bucket,
+    # at redirectEndpoint when it differs from endpoint.
+    redirectDownloads: false
+    redirectEndpoint: ""
+    redirectMinBytes: 0
     # Static credentials (stored in the chart's Secret). Leave empty with no
     # existingSecret to use the AWS default chain (IRSA / EKS Pod Identity /
     # instance profile): annotate serviceAccount accordingly.

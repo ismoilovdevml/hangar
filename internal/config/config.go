@@ -271,6 +271,12 @@ type S3Storage struct {
 	CAFile string `yaml:"ca_file"`
 	// PartSize is the multipart part size in bytes (5 MiB to 5 GiB, default 16 MiB).
 	PartSize int64 `yaml:"part_size"`
+	// RedirectDownloads sends clients to a presigned URL for blobs of at
+	// least RedirectMinBytes (default 64 MiB), at RedirectEndpoint (default
+	// Endpoint), instead of streaming them through Hangar.
+	RedirectDownloads bool   `yaml:"redirect_downloads"`
+	RedirectEndpoint  string `yaml:"redirect_endpoint"`
+	RedirectMinBytes  int64  `yaml:"redirect_min_bytes"`
 }
 
 // NATS is the former event bus and job queue section.

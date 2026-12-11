@@ -160,6 +160,10 @@ offline render.
 {{- $s3 := dict "endpoint" .Values.storage.s3.endpoint "region" .Values.storage.s3.region "bucket" .Values.storage.s3.bucket "prefix" .Values.storage.s3.prefix "use_path_style" .Values.storage.s3.usePathStyle -}}
 {{- if .Values.storage.s3.partSize -}}{{- $_ := set $s3 "part_size" (int64 .Values.storage.s3.partSize) -}}{{- end -}}
 {{- if .Values.storage.s3.caFile -}}{{- $_ := set $s3 "ca_file" .Values.storage.s3.caFile -}}{{- end -}}
+{{- if .Values.storage.s3.redirectDownloads -}}{{- $_ := set $s3 "redirect_downloads" true -}}
+{{- if .Values.storage.s3.redirectEndpoint -}}{{- $_ := set $s3 "redirect_endpoint" .Values.storage.s3.redirectEndpoint -}}{{- end -}}
+{{- if .Values.storage.s3.redirectMinBytes -}}{{- $_ := set $s3 "redirect_min_bytes" (int64 .Values.storage.s3.redirectMinBytes) -}}{{- end -}}
+{{- end -}}
 {{- $_ := set $storage "s3" $s3 -}}
 {{- if gt (int .Values.storage.cache.maxSizeGiB) 0 -}}
 {{- $_ := set $storage "cache" (dict "path" "/var/cache/hangar" "max_size" (mul (int64 .Values.storage.cache.maxSizeGiB) 1073741824)) -}}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats/internal/quarantine"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/redirect"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
 	"github.com/ismoilovdevml/hangar/internal/routing"
 )
@@ -199,6 +200,10 @@ func (h *handler) serveAsset(w http.ResponseWriter, r *http.Request, loc *locate
 	bs, err := h.deps.Blobs.ForRepository(ctx, loc.repo)
 	if err != nil {
 		h.fail(w, r, err)
+		return
+	}
+	if redirect.Blob(w, r, h.deps.Logger, bs, a.BlobDigest, a.Size) {
+		h.deps.Components.RecordDownload(ctx, a)
 		return
 	}
 	rc, err := bs.Get(ctx, a.BlobDigest)

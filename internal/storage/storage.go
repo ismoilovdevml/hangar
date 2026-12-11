@@ -17,6 +17,7 @@ func S3Config(c config.S3Storage) s3.Config {
 		Endpoint: c.Endpoint, Region: c.Region, Bucket: c.Bucket, Prefix: c.Prefix,
 		AccessKeyID: c.AccessKeyID, SecretAccessKey: c.SecretAccessKey, SessionToken: c.SessionToken,
 		UsePathStyle: c.UsePathStyle, CAFile: c.CAFile, PartSize: c.PartSize,
+		RedirectDownloads: c.RedirectDownloads, RedirectEndpoint: c.RedirectEndpoint, RedirectMinBytes: c.RedirectMinBytes,
 	}
 }
 
@@ -25,8 +26,18 @@ func S3Config(c config.S3Storage) s3.Config {
 func RegistryConfig(cfg config.Storage) map[string]any {
 	switch cfg.Kind {
 	case "s3":
-		return map[string]any{"endpoint": cfg.S3.Endpoint, "region": cfg.S3.Region, "bucket": cfg.S3.Bucket,
+		m := map[string]any{"endpoint": cfg.S3.Endpoint, "region": cfg.S3.Region, "bucket": cfg.S3.Bucket,
 			"prefix": cfg.S3.Prefix, "use_path_style": cfg.S3.UsePathStyle}
+		if cfg.S3.RedirectDownloads {
+			m["redirect_downloads"] = true
+			if cfg.S3.RedirectEndpoint != "" {
+				m["redirect_endpoint"] = cfg.S3.RedirectEndpoint
+			}
+			if cfg.S3.RedirectMinBytes != 0 {
+				m["redirect_min_bytes"] = cfg.S3.RedirectMinBytes
+			}
+		}
+		return m
 	default:
 		return map[string]any{"path": cfg.FS.Path}
 	}

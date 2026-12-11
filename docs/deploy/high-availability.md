@@ -91,6 +91,43 @@ size is mounted for it).
   `hangar_blob_cache_evictions_total` says whether the cache is too small
   ([monitoring](../operations/monitoring.md#blob-storage)).
 
+## Downloads straight from the bucket (S3)
+
+Model weights and image layers are large, and every byte of a download
+otherwise flows through a Hangar node. With `redirect_downloads` a node
+answers the download of a blob of at least `redirect_min_bytes` (64 MiB by
+default) with a redirect (307) to a presigned URL of the bucket, valid for
+15 minutes, and the client reads the blob from the bucket:
+
+```yaml
+storage:
+  s3:
+    redirect_downloads: true
+    redirect_endpoint: https://s3.example.com   # where clients reach the bucket; default: endpoint
+    redirect_min_bytes: 67108864                 # 0 = 64 MiB
+```
+
+With the Helm chart: `storage.s3.redirectDownloads`, `redirectEndpoint`
+and `redirectMinBytes`. An S3 store added through the API takes the same
+keys in its configuration.
+
+- Each download is authorized, and quarantine and model policies are
+  applied, before the redirect; only then is a URL signed. Whoever holds
+  the URL can read that one blob until it expires, as with the Hub's and
+  Docker Hub's own CDN redirects.
+- HEAD requests, blobs below the threshold and stores without the setting
+  are served as before; if signing fails the node streams the blob itself.
+- Hugging Face files, Docker/OCI blobs (images and Ollama, Docker Model
+  Runner and ModelPack models), PyPI files and raw files are redirected.
+  `hf download`, `podman pull` and `curl -L` were checked: they follow
+  the 307 and do not send their Hangar credentials to the bucket. Any
+  client that downloads from the Hub or Docker Hub follows such redirects.
+- Clients must reach the bucket: set `redirect_endpoint` when Hangar uses
+  an address inside the cluster (`http://minio:9000`) that clients cannot.
+  Signing is local and sends no request.
+- A redirected download skips the node's disk cache (`storage.cache`); the
+  two combine well, since the cache keeps the blobs below the threshold.
+
 ## PgBouncer
 
 Each node keeps one PostgreSQL session open for as long as it runs, the event
