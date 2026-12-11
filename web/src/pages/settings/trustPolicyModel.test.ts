@@ -111,7 +111,7 @@ describe('trust policy form', () => {
     const gh = usageSnippets(policy, 'https://hangar.example.com');
     expect(gh.map((s) => s.title)).toEqual(['GitHub Actions workflow', 'Exchange with curl']);
     const text = (i: number) => gh[i]!.lines.map((l) => l.text).join('\n');
-    expect(text(0)).toContain('audience=https://hangar.example.com');
+    expect(text(0)).toContain('audience=https%3A%2F%2Fhangar.example.com'); // encoded, as @actions/core does
     expect(text(0)).toContain('POST https://hangar.example.com/api/v1/auth/oidc/exchange');
     expect(text(1)).toContain('\\"policy\\": \\"app\\"');
     expect(usageSnippets({ ...policy, issuer: GITLAB_ISSUER }, 'https://h').map((s) => s.title)).toEqual(['GitLab CI job', 'Exchange with curl']);

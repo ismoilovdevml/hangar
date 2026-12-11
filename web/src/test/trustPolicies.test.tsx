@@ -189,7 +189,7 @@ describe('CI trust policies', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Use acme-app-github' });
     const workflow = within(dialog).getByRole('region', { name: 'GitHub Actions workflow' });
     expect(workflow).toHaveTextContent('id-token: write');
-    expect(workflow).toHaveTextContent('$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://pkg.acme.io');
+    expect(workflow).toHaveTextContent('$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fpkg.acme.io');
     const curl = within(dialog).getByRole('region', { name: 'Exchange with curl' });
     expect(curl).toHaveTextContent(/curl -sSf -X POST https?:\/\/[^ ]+\/api\/v1\/auth\/oidc\/exchange/);
     expect(curl).toHaveTextContent('\\"policy\\": \\"acme-app-github\\"');

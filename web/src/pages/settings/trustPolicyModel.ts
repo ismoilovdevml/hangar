@@ -279,7 +279,7 @@ export function usageSnippets(p: Pick<TrustPolicy, 'name' | 'issuer' | 'audience
         { text: '  - name: Exchange the ID token for a Hangar token' },
         { text: '    run: |' },
         { text: '      ID_TOKEN=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \\' },
-        { text: `        "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=${p.audience}" | jq -r .value)` },
+        { text: `        "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=${encodeURIComponent(p.audience)}" | jq -r .value)` },
         { text: `      HANGAR_TOKEN=$(curl -sSf -X POST ${exchange} \\` },
         { text: `        -H 'Content-Type: application/json' -d "${body('$ID_TOKEN').replace(/"/g, '\\"')}" | jq -r .token)` },
         { text: '      echo "::add-mask::$HANGAR_TOKEN"' },

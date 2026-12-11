@@ -110,7 +110,7 @@ jobs:
       - name: Exchange the ID token for a Hangar token
         run: |
           ID_TOKEN=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://hangar.example.com" | jq -r .value)
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fhangar.example.com" | jq -r .value)
           HANGAR_TOKEN=$(curl -sSf -X POST https://hangar.example.com/api/v1/auth/oidc/exchange \
             -H 'Content-Type: application/json' -d "{\"token\": \"$ID_TOKEN\"}" | jq -r .token)
           echo "::add-mask::$HANGAR_TOKEN"
