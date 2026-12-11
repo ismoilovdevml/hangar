@@ -183,6 +183,9 @@ func (f *Format) Validate(repo *core.Repository) error {
 	if err := validateSignaturePolicy(repo); err != nil {
 		return err
 	}
+	if err := validateMirrors(repo); err != nil {
+		return err
+	}
 	return f.validateConnector(repo)
 }
 

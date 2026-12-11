@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -63,8 +64,40 @@ type SignaturePolicy struct {
 	Keys []string `json:"keys,omitempty"`
 }
 
+// formatConfig is config.format of docker repositories.
 type formatConfig struct {
 	SignaturePolicy *SignaturePolicy `json:"signature_policy,omitempty"`
+	// Mirrors are registries a proxy asks, in order, when its remote is
+	// rate limited (429), fails or cannot be reached: mirror.gcr.io for
+	// Docker Hub, another site's Hangar. They are asked anonymously.
+	Mirrors []string `json:"mirrors,omitempty"`
+}
+
+// maxMirrors bounds config.format.mirrors.
+const maxMirrors = 5
+
+// validateMirrors checks config.format.mirrors.
+func validateMirrors(repo *core.Repository) error {
+	var cfg formatConfig
+	if err := repo.Config.DecodeFormat(&cfg); err != nil {
+		return fmt.Errorf("repository %q: %w", repo.Name, err)
+	}
+	if len(cfg.Mirrors) == 0 {
+		return nil
+	}
+	if repo.Type != core.RepoProxy {
+		return fmt.Errorf("repository %q: mirrors apply to proxy repositories: %w", repo.Name, core.ErrInvalid)
+	}
+	if len(cfg.Mirrors) > maxMirrors {
+		return fmt.Errorf("repository %q: at most %d mirrors: %w", repo.Name, maxMirrors, core.ErrInvalid)
+	}
+	for _, m := range cfg.Mirrors {
+		u, err := url.Parse(m)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			return fmt.Errorf("repository %q: mirror %q: use an http:// or https:// registry URL without credentials: %w", repo.Name, m, core.ErrInvalid)
+		}
+	}
+	return nil
 }
 
 // signaturePolicy returns the repository's enforced policy and its keys,

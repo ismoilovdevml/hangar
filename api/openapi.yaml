@@ -4645,6 +4645,14 @@ components:
               maxItems: 20
               description: PEM public keys (cosign.pub); ECDSA, RSA or Ed25519
               items: { type: string, maxLength: 16384 }
+        mirrors:
+          type: array
+          maxItems: 5
+          description: >-
+            Proxy only. Registries asked, in order and anonymously, when the remote
+            answers 429 (rate limited), a server error, or cannot be reached: e.g.
+            `https://mirror.gcr.io` for Docker Hub. Routing rules still apply.
+          items: { type: string, examples: ["https://mirror.gcr.io"] }
     GoFormatConfig:
       type: object
       description: "`config.format` of go repositories."

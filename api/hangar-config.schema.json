@@ -371,6 +371,24 @@
       "additionalProperties": true,
       "description": "`config.format` of docker repositories. Host and port connectors are `config.connector`.",
       "properties": {
+        "mirrors": {
+          "description": "Proxy only. Registries asked, in order and anonymously, when the remote answers 429 (rate limited), a server error, or cannot be reached: e.g. `https://mirror.gcr.io` for Docker Hub. Routing rules still apply.",
+          "items": {
+            "anyOf": [
+              {
+                "examples": [
+                  "https://mirror.gcr.io"
+                ],
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ValueFrom"
+              }
+            ]
+          },
+          "maxItems": 5,
+          "type": "array"
+        },
         "signature_policy": {
           "description": "Hosted and proxy only. With `enforce`, an image manifest is served only when the image (or an index listing it) carries a cosign signature (`sha256-<digest>.sig`) that one of `keys` verifies. Accounts that may write to the repository, HEAD requests, signatures, attestations and referrers are exempt: the policy holds read-only credentials to signed images.",
           "properties": {

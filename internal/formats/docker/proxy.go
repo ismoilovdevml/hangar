@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -65,6 +66,29 @@ func closeBody(resp *core.UpstreamResponse) {
 // fetch sends one request to repo's remote about the image remoteName (the
 // routing identity; the token dance of the remote runs inside Fetch).
 func (h *handler) fetch(ctx context.Context, repo *core.Repository, method, path, accept, remoteName string) (*core.UpstreamResponse, error) {
+	resp, err := h.fetchFrom(ctx, repo, method, path, accept, remoteName)
+	if !needsMirror(resp, err) {
+		return resp, err
+	}
+	for i, m := range proxyMirrors(repo) {
+		mr := mirrorRepository(repo, i, m)
+		alt, aerr := h.fetchFrom(ctx, mr, method, path, accept, remoteName)
+		if aerr != nil || needsMirror(alt, nil) {
+			closeBody(alt)
+			continue
+		}
+		reason := "unreachable"
+		if err == nil {
+			reason = "HTTP " + strconv.Itoa(resp.StatusCode)
+		}
+		h.log.InfoContext(ctx, "docker: remote failed, answered by a mirror", "repository", repo.Name, "mirror", m, "reason", reason, "path", path)
+		closeBody(resp)
+		return alt, nil
+	}
+	return resp, err
+}
+
+func (h *handler) fetchFrom(ctx context.Context, repo *core.Repository, method, path, accept, remoteName string) (*core.UpstreamResponse, error) {
 	up, err := h.deps.Upstreams.ForRepository(ctx, repo)
 	if err != nil {
 		return nil, err
@@ -74,6 +98,38 @@ func (h *handler) fetch(ctx context.Context, repo *core.Repository, method, path
 		req.Header = http.Header{"Accept": []string{accept}}
 	}
 	return up.Fetch(ctx, req)
+}
+
+// needsMirror reports a remote answer a mirror may do better than: rate
+// limited (429), a server error, or no answer at all.
+func needsMirror(resp *core.UpstreamResponse, err error) bool {
+	if err != nil {
+		return errors.Is(err, core.ErrUpstream) || errors.Is(err, core.ErrRateLimited)
+	}
+	return resp != nil && (resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError)
+}
+
+// proxyMirrors lists config.format.mirrors of a proxy repository.
+func proxyMirrors(repo *core.Repository) []string {
+	if repo.Type != core.RepoProxy {
+		return nil
+	}
+	var cfg formatConfig
+	if repo.Config.DecodeFormat(&cfg) != nil {
+		return nil
+	}
+	return cfg.Mirrors
+}
+
+// mirrorRepository is repo with mirror i as its remote, anonymous: the
+// upstream manager keeps a client, circuit breaker and health per name.
+func mirrorRepository(repo *core.Repository, i int, mirror string) *core.Repository {
+	m := *repo
+	m.Name = repo.Name + "~mirror" + strconv.Itoa(i+1)
+	p := *repo.Config.Proxy
+	p.RemoteURL, p.Auth, p.RelatedHosts = mirror, nil, nil
+	m.Config.Proxy = &p // routing rules still apply
+	return &m
 }
 
 // proxyManifest serves image:ref from a proxy repository's cache, revalidating
