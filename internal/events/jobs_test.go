@@ -261,6 +261,49 @@ VALUES ($1, 'test.crash', 'running', 1, 'gone/1', `+until+`, now())`, id); err !
 	}
 }
 
+// Regression: a queued job only waited for running jobs of its key whose
+// lease was live. While one worker was re-claiming an expired job (its row
+// locked, so others skip it), another took the queued job of the same key,
+// and both ran at once. A queued job now waits for every running job of
+// its key.
+func TestQueueClaimWaitsForExpiredJobOfSameKey(t *testing.T) {
+	pool := pgtest.Pool(t)
+	ctx := context.Background()
+	rt := node(t, pool, fast("w2"))
+	if _, err := pool.Exec(ctx, `INSERT INTO jobs (id, type, key, state, attempts, locked_by, locked_until, started_at, run_at)
+VALUES ('stale', 'test.key', 'k', 'running', 1, 'gone/1', now() - interval '1 second', now(), now() - interval '1 minute'),
+       ('next', 'test.key', 'k', 'queued', 0, NULL, NULL, NULL, now() - interval '1 second')`); err != nil {
+		t.Fatal(err)
+	}
+	// Worker 1 is in the middle of claiming the expired job.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM jobs WHERE id = 'stale' FOR UPDATE`); err != nil {
+		t.Fatal(err)
+	}
+	c, err := rt.Queue.claim("test.key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c != nil {
+		t.Fatalf("worker 2 claimed %s while the expired job of the same key is being re-claimed", c.job.ID)
+	}
+	// Without the competing claim, the expired job comes first.
+	if err := tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	c, err = rt.Queue.claim("test.key")
+	if err != nil || c == nil || c.job.ID != "stale" {
+		t.Fatalf("claim = %+v, %v; want the expired job", c, err)
+	}
+	if c, err := rt.Queue.claim("test.key"); err != nil || c != nil {
+		t.Fatalf("claim while the key runs = %+v, %v; want none", c, err)
+	}
+}
+
 // Many enqueues of a debounced key while it waits run it once; one enqueued
 // while it runs runs again afterwards.
 func TestQueueCoalescing(t *testing.T) {

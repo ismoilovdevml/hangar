@@ -354,12 +354,35 @@ SELECT extract(epoch FROM least(
 	return max(*next, 10*time.Millisecond)
 }
 
-// claim takes the next due job of jobType: a queued one, or a running one
-// whose lease expired. A job is not taken while another job with the same
-// key runs, so coalesced work never runs twice at once.
+// claim takes the next due job of jobType: a running one whose lease
+// expired (its node died), else a queued one. A job is not taken while
+// another job with the same key runs, so coalesced work never runs twice at
+// once. A queued job waits for every running job of its key, even one
+// whose lease expired: that one is re-claimed and finished first. (Waiting
+// only for live leases let two workers take the expired job and the queued
+// one at the same moment.) Each candidate query uses its own partial
+// index; an OR of the two states made PostgreSQL scan and sort every due
+// row.
 func (q *Queue) claim(jobType string) (*claimed, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), queueTimeout)
 	defer cancel()
+	c, err := q.claimWhere(ctx, jobType, `j.state = 'running' AND j.locked_until < now()
+		AND (j.key IS NULL OR NOT EXISTS (
+			SELECT 1 FROM jobs r WHERE r.type = j.type AND r.key = j.key AND r.id <> j.id
+				AND r.state = 'running' AND r.locked_until >= now()))
+	ORDER BY j.locked_until`)
+	if c != nil || err != nil {
+		return c, err
+	}
+	return q.claimWhere(ctx, jobType, `j.state = 'queued' AND j.run_at <= now()
+		AND (j.key IS NULL OR NOT EXISTS (
+			SELECT 1 FROM jobs r WHERE r.type = j.type AND r.key = j.key AND r.state = 'running'))
+	ORDER BY j.run_at, j.enqueued_at`)
+}
+
+// claimWhere claims the first job of jobType that cond (a WHERE condition
+// on jobs j and its ORDER BY) selects, or returns nil.
+func (q *Queue) claimWhere(ctx context.Context, jobType, cond string) (*claimed, error) {
 	var (
 		c       claimed
 		key     *string
@@ -370,12 +393,7 @@ UPDATE jobs SET state = 'running', attempts = attempts + 1, locked_by = $2,
 	locked_until = now() + make_interval(secs => $3), started_at = now()
 WHERE id = (
 	SELECT j.id FROM jobs j
-	WHERE j.type = $1
-		AND ((j.state = 'queued' AND j.run_at <= now()) OR (j.state = 'running' AND j.locked_until < now()))
-		AND (j.key IS NULL OR NOT EXISTS (
-			SELECT 1 FROM jobs r WHERE r.type = j.type AND r.key = j.key AND r.id <> j.id
-				AND r.state = 'running' AND r.locked_until >= now()))
-	ORDER BY j.run_at, j.enqueued_at
+	WHERE j.type = $1 AND `+cond+`
 	LIMIT 1
 	FOR UPDATE SKIP LOCKED)
 RETURNING id, key, coalescing, payload, attempts, enqueued_at`, jobType, q.owner, q.opts.Visibility.Seconds()).
@@ -577,7 +595,12 @@ type JobCounts struct {
 // Counts returns the jobs per type and state, for metrics and the System
 // status screen.
 func (q *Queue) Counts(ctx context.Context) (map[string]JobCounts, error) {
-	rows, err := q.pool.Query(ctx, `SELECT type, state, count(*) FROM jobs WHERE state IN ('queued', 'running', 'dead') GROUP BY type, state`)
+	// One branch per state, so each can use that state's partial index
+	// instead of scanning the done rows kept for deduplication.
+	rows, err := q.pool.Query(ctx, `
+		SELECT type, 'queued', count(*) FROM jobs WHERE state = 'queued' GROUP BY type
+		UNION ALL SELECT type, 'running', count(*) FROM jobs WHERE state = 'running' GROUP BY type
+		UNION ALL SELECT type, 'dead', count(*) FROM jobs WHERE state = 'dead' GROUP BY type`)
 	if err != nil {
 		return nil, err
 	}
