@@ -113,6 +113,16 @@ func TestHubProxy(t *testing.T) {
 		t.Fatalf("top-level tree = %s", rec.Body)
 	}
 
+	// refs gives the default branch's commit, as llama.cpp's -hf reads it.
+	rec = do(http.MethodGet, "/repository/hf/api/models/acme/tiny/refs", true)
+	var refs struct {
+		Branches []struct{ Name, TargetCommit string }
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &refs); err != nil || rec.Code != http.StatusOK ||
+		len(refs.Branches) != 1 || refs.Branches[0].Name != "main" || refs.Branches[0].TargetCommit != commit {
+		t.Fatalf("refs = %d %s", rec.Code, rec.Body)
+	}
+
 	// HEAD answers the metadata huggingface_hub reads, without the content.
 	sum := sha256.Sum256([]byte("SAFETENSORS-BYTES"))
 	rec = do(http.MethodHead, "/repository/hf/acme/tiny/resolve/main/weights/model.safetensors", true)

@@ -21,6 +21,10 @@
   weights need and the smallest common GPU that holds them; Hugging Face
   models get vLLM and transformers commands that download through Hangar,
   datasets a `load_dataset` command.
+- **llama.cpp through Hugging Face repositories.** `llama-server -hf` and
+  `llama-cli -hf` download GGUF models through Hangar: the Hub's
+  `api/models/{repo}/refs` is served, and a token written as `hf_hgr` + its
+  body (llama.cpp sends only Hub-shaped tokens) is read as the token.
 
 ## v0.5.0 (2026-12-12)
 

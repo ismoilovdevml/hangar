@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -213,6 +214,10 @@ func TestPasswordChangeAndReset(t *testing.T) {
 	}
 	if err := e.Svc.ChangePassword(ctx1, pw, pw, s1.ID); !errors.Is(err, core.ErrInvalid) {
 		t.Fatalf("same password: %v", err)
+	}
+	// The Hugging Face spelling of the token is the same secret.
+	if hp, err := e.Svc.Authenticate(context.Background(), core.Credentials{Token: "hf_hgr" + strings.TrimPrefix(patSecret, core.TokenPrefix)}); err != nil || hp.TokenID != pat.ID {
+		t.Fatalf("hf_hgr spelling: %v %+v", err, hp)
 	}
 	// A token cannot change the password.
 	tp, err := e.Svc.Authenticate(context.Background(), core.Credentials{Token: patSecret})

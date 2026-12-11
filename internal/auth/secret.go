@@ -32,6 +32,21 @@ func newTokenSecret() (string, error) {
 	return core.TokenPrefix + random + checksum62(random), nil
 }
 
+// hfTokenPrefix spells a Hangar token for clients that send only tokens
+// shaped like Hugging Face's ("hf_" then letters and digits), such as
+// llama.cpp's -hf: "hf_hgr" + a token's body is the same secret as
+// "hgr_" + body.
+const hfTokenPrefix = "hf_hgr"
+
+// canonicalToken turns the Hugging Face spelling of a token into the one
+// Hangar issued; other strings are returned unchanged.
+func canonicalToken(s string) string {
+	if body, ok := strings.CutPrefix(s, hfTokenPrefix); ok && len(body) == tokenRandomLen+tokenChecksumLen {
+		return core.TokenPrefix + body
+	}
+	return s
+}
+
 // wellFormedToken reports whether s looks like a secret Hangar issued.
 func wellFormedToken(s string) bool {
 	if len(s) != tokenLen || !strings.HasPrefix(s, core.TokenPrefix) {

@@ -46,6 +46,18 @@ export HF_TOKEN=<token>          # your Hangar token, not a Hub token
 hf download Qwen/Qwen2.5-0.5B-Instruct --local-dir ./qwen
 python -c 'from huggingface_hub import snapshot_download; snapshot_download("Qwen/Qwen2.5-0.5B-Instruct")'
 python -c 'from transformers import AutoModel; AutoModel.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")'
+vllm serve Qwen/Qwen2.5-0.5B-Instruct
+python -m sglang.launch_server --model-path Qwen/Qwen2.5-0.5B-Instruct
+```
+
+llama.cpp downloads GGUF models with `-hf` and reads `HF_ENDPOINT` too, but
+it sends only tokens shaped like a Hub token (`hf_` and letters and
+digits). Write your Hangar token as `hf_hgr` followed by the token without
+its `hgr_` (`hgr_AbC…` becomes `hf_hgrAbC…`); Hangar reads both spellings
+as the same token:
+
+```bash
+HF_TOKEN=hf_hgr${HANGAR_TOKEN#hgr_} llama-server -hf unsloth/SmolLM2-135M-Instruct-GGUF:Q4_K_M
 ```
 
 What Hangar does:

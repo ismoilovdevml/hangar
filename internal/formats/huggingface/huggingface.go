@@ -7,6 +7,7 @@
 //
 //	GET  api/models/{repo_id}[/revision/{rev}]          model info (siblings, commit sha)
 //	GET  api/models/{repo_id}/tree/{rev}[/{path}]       files and directories
+//	GET  api/models/{repo_id}/refs                      branches (main), as llama.cpp's -hf reads them
 //	GET  api/datasets/{repo_id}[/revision/{rev}]        dataset info
 //	HEAD {repo_id}/resolve/{rev}/{file}                 file metadata (X-Repo-Commit, ETag, size)
 //	GET  {repo_id}/resolve/{rev}/{file}                 file content
@@ -259,8 +260,11 @@ func (h *handler) apiInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	t := target{kind: kind, revision: "main"}
-	idPart, treePath, tree := rest, "", false
-	if i := strings.Index(rest, "/revision/"); i >= 0 {
+	idPart, treePath, tree, refs := rest, "", false, false
+	if before, ok := strings.CutSuffix(rest, "/refs"); ok && strings.Count(before, "/") == 1 {
+		// org/name/refs; "org/refs" stays the info of a model named refs.
+		idPart, refs = before, true
+	} else if i := strings.Index(rest, "/revision/"); i >= 0 {
 		idPart, t.revision = rest[:i], rest[i+len("/revision/"):]
 		if u, err := url.PathUnescape(t.revision); err == nil {
 			t.revision = u
@@ -287,11 +291,37 @@ func (h *handler) apiInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
+	if refs {
+		_ = json.NewEncoder(w).Encode(refsOf(info))
+		return
+	}
 	if tree {
 		_ = json.NewEncoder(w).Encode(info.tree(treePath, r.URL.Query().Get("recursive") == "true"))
 		return
 	}
 	_, _ = w.Write(info.raw)
+}
+
+// hubRefs is the Hub's refs document. Hangar serves the default branch:
+// the revision clients resolve when none is given.
+type hubRefs struct {
+	Branches []hubRef `json:"branches"`
+	Converts []hubRef `json:"converts"`
+	Tags     []hubRef `json:"tags"`
+}
+
+type hubRef struct {
+	Name         string `json:"name"`
+	Ref          string `json:"ref"`
+	TargetCommit string `json:"targetCommit"`
+}
+
+func refsOf(info *revisionInfo) hubRefs {
+	return hubRefs{
+		Branches: []hubRef{{Name: "main", Ref: "refs/heads/main", TargetCommit: info.Sha}},
+		Converts: []hubRef{},
+		Tags:     []hubRef{},
+	}
 }
 
 // treeEntry is one entry of the Hub's tree API. Xet hashes are left out, so

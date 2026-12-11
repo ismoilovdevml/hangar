@@ -142,6 +142,19 @@ func TestTokenSecretFormat(t *testing.T) {
 	}
 }
 
+func TestCanonicalToken(t *testing.T) {
+	s, _ := newTokenSecret()
+	hf := "hf_hgr" + strings.TrimPrefix(s, core.TokenPrefix)
+	if got := canonicalToken(hf); got != s || !wellFormedToken(got) {
+		t.Fatalf("canonicalToken(%q) = %q, want %q", hf, got, s)
+	}
+	for _, other := range []string{s, "hf_" + strings.Repeat("a", 34), "hf_hgr" + s[4:len(s)-1], ""} {
+		if got := canonicalToken(other); got != other {
+			t.Errorf("canonicalToken(%q) = %q", other, got)
+		}
+	}
+}
+
 func TestRateLimiter(t *testing.T) {
 	now := time.Unix(1000, 0)
 	clock := func() time.Time { return now }

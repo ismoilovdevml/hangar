@@ -260,6 +260,7 @@ func (s *Service) rehash(ctx context.Context, u *User, password string) {
 
 // authenticateToken resolves a personal, service-account or session token.
 func (s *Service) authenticateToken(ctx context.Context, secret string) (*core.Principal, error) {
+	secret = canonicalToken(secret)
 	fail := func(reason string) (*core.Principal, error) {
 		prefix := secret
 		if len(prefix) > tokenDisplayLen {
