@@ -510,7 +510,7 @@ export function installCommands(
       const id = p.namespace ? `${p.namespace}/${p.name}` : p.name;
       const env = `HF_ENDPOINT=${url.replace(/\/$/, '')} HF_TOKEN=${tok}`;
       const dataset = p.kind === 'dataset';
-      return [
+      const out: InstallCommand[] = [
         { id: 'cli', label: 'hf', lines: [l(`${env} hf download ${id}${dataset ? ' --repo-type dataset' : ''} --revision ${v}`)] },
         {
           id: 'python',
@@ -522,6 +522,24 @@ export function installCommands(
           ],
         },
       ];
+      if (dataset) {
+        out.push({ id: 'datasets', label: 'datasets', lines: [c('# with HF_ENDPOINT and HF_TOKEN set'), l('from datasets import load_dataset'), l(`ds = load_dataset("${id}", revision="${v}")`)] });
+        return out;
+      }
+      // vLLM and transformers download through huggingface_hub, so they read HF_ENDPOINT too.
+      out.push(
+        { id: 'vllm', label: 'vLLM', lines: [l(`${env} vllm serve ${id} --revision ${v}`)] },
+        {
+          id: 'transformers',
+          label: 'transformers',
+          lines: [
+            c('# with HF_ENDPOINT and HF_TOKEN set'),
+            l('from transformers import pipeline'),
+            l(`pipe = pipeline(model="${id}", revision="${v}")`),
+          ],
+        },
+      );
+      return out;
     }
     case 'terraform': {
       // Providers are hostname/namespace + type; modules namespace + name/system.

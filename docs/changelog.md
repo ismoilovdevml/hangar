@@ -13,6 +13,10 @@
   refuses licenses that forbid commercial use (CC-BY-NC and research-only
   model licenses), for AI models and packages alike. A Hugging Face
   repository's `config.format.gated: deny` refuses gated models.
+- **Model card 2.0.** The model card estimates the GPU memory a model's
+  weights need and the smallest common GPU that holds them; Hugging Face
+  models get vLLM and transformers commands that download through Hangar,
+  datasets a `load_dataset` command.
 
 ## v0.5.0 (2026-12-12)
 

@@ -151,6 +151,15 @@ describe('client snippets follow the repository type', () => {
     expect(text(installCommands(t, { namespace: 'acme', name: 'bot', version: 'abc', kind: 'model' })[0]!.lines)[0]).not.toContain('--repo-type');
   });
 
+  it('Hugging Face models: vLLM and transformers through HF_ENDPOINT; datasets with load_dataset', () => {
+    const t = { format: 'huggingface' as const, url: 'https://h/repository/hf/' };
+    const model = installCommands(t, { namespace: 'acme', name: 'bot', version: 'abc', kind: 'model' });
+    expect(model.map((m) => m.id)).toEqual(['cli', 'python', 'vllm', 'transformers']);
+    expect(text(model[2]!.lines)[0]).toBe('HF_ENDPOINT=https://h/repository/hf HF_TOKEN=<token> vllm serve acme/bot --revision abc');
+    const ds = installCommands(t, { namespace: 'acme', name: 'tickets', version: 'abc', kind: 'dataset' });
+    expect(ds.map((m) => m.id)).toEqual(['cli', 'python', 'datasets']);
+  });
+
   it('Composer: a composer repository, auth.json credentials, uploads with curl', () => {
     const group = clientSetup({ format: 'composer', repository: 'php', url: 'https://h/repository/php/', type: 'group', publishes: true, username: 'ci' });
     expect(text(group.shell ?? [])).toEqual(['composer config --global --auth http-basic.h ci <token>']);

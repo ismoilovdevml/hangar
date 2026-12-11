@@ -5,6 +5,27 @@ import { Fact } from './AssetDetail';
 
 const FORMAT_LABEL: Record<string, string> = { gguf: 'GGUF', safetensors: 'safetensors' };
 
+/** Common GPU memory sizes, with examples, smallest first. */
+const GPUS: [number, string][] = [
+  [8, '8 GB GPU (RTX 4060)'],
+  [16, '16 GB GPU (T4, RTX 4080)'],
+  [24, '24 GB GPU (L4, RTX 4090)'],
+  [48, '48 GB GPU (L40S, A6000)'],
+  [80, '80 GB GPU (A100, H100)'],
+];
+
+/**
+ * About how much GPU memory loading the weights takes: their size plus a
+ * fifth for the runtime and a short context. A long context needs more,
+ * for its KV cache.
+ */
+export function gpuMemory(weights: number): string {
+  const gib = (weights * 1.2) / 1024 ** 3;
+  const fits = GPUS.find(([gb]) => gib <= gb * 0.93);
+  const need = gib < 10 ? gib.toFixed(1) : Math.ceil(gib).toString();
+  return `About ${need} GiB with a short context${fits ? `; fits one ${fits[1]}` : '; needs several GPUs'}`;
+}
+
 /** The model facts of one version: layout, format, size and how it was trained and quantized. */
 export function ModelCard({ model: m }: { model: ModelInfo }) {
   const arch = [m.architecture, m.family && m.family !== m.architecture ? m.family : ''].filter(Boolean).join(' · ');
@@ -27,6 +48,7 @@ export function ModelCard({ model: m }: { model: ModelInfo }) {
             {(m.weight_files ?? 0) > 1 && <span className="meta"> · {m.weight_files} files</span>}
           </Fact>
         )}
+        {m.weights_bytes !== undefined && m.weights_bytes > 0 && <Fact label="GPU memory">{gpuMemory(m.weights_bytes)}</Fact>}
       </dl>
     </Panel>
   );
