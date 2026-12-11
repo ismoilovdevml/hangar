@@ -298,13 +298,27 @@ func (s *Service) Refusal(ctx context.Context, dst, src *core.Repository, c *cor
 	return policy.Check(lics), nil
 }
 
-// licenses gathers the version's declared licenses: attributes.license (a
-// string or a list) and what its files say.
+// licenses gathers the version's declared licenses: what its files say,
+// else attributes.license (a string or a list). The files decide when they
+// name a license: attributes can come from elsewhere (an offline bundle's
+// manifest) and, as alternatives, would otherwise let a version through.
 func (s *Service) licenses(ctx context.Context, repo *core.Repository, c *core.Component) ([]string, error) {
 	var out []string
 	add := func(v string) {
 		if v = strings.TrimSpace(v); v != "" && !slices.Contains(out, v) {
 			out = append(out, v)
+		}
+	}
+	if s.opts.Licenses != nil {
+		lics, err := s.opts.Licenses.Licenses(ctx, repo, c)
+		if err != nil {
+			return nil, fmt.Errorf("license policy: read licenses of %s: %w", c.ID, err)
+		}
+		for _, l := range lics {
+			add(l)
+		}
+		if len(out) > 0 {
+			return out, nil
 		}
 	}
 	switch v := c.Attributes["license"].(type) {
@@ -319,15 +333,6 @@ func (s *Service) licenses(ctx context.Context, repo *core.Repository, c *core.C
 	case []string:
 		for _, x := range v {
 			add(x)
-		}
-	}
-	if s.opts.Licenses != nil {
-		lics, err := s.opts.Licenses.Licenses(ctx, repo, c)
-		if err != nil {
-			return nil, fmt.Errorf("license policy: read licenses of %s: %w", c.ID, err)
-		}
-		for _, l := range lics {
-			add(l)
 		}
 	}
 	return out, nil

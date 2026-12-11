@@ -112,7 +112,7 @@ func (f *fixture) state(t *testing.T, id string) (bool, string, string) {
 // A version the policy refuses is quarantined when it arrives; accepted
 // ones and versions of repositories without a policy are left alone.
 func TestQuarantineOnPublish(t *testing.T) {
-	f := newFixture(t, fileLicenses{"from-files": {"SSPL-1.0"}})
+	f := newFixture(t, fileLicenses{"from-files": {"SSPL-1.0"}, "claims-mit": {"SSPL-1.0"}})
 	repo := f.repo(t, "raw-strict", &core.LicensePolicy{Deny: []string{"AGPL-*", "SSPL-1.0"}})
 	open := f.repo(t, "raw-open", nil)
 
@@ -120,6 +120,9 @@ func TestQuarantineOnPublish(t *testing.T) {
 	mit := f.publish(t, repo, "mit", "MIT")
 	dual := f.publish(t, repo, "dual", "MIT OR AGPL-3.0")
 	files := f.publish(t, repo, "from-files", "")
+	// The files decide: an attribute (an offline bundle's manifest sets
+	// them) claiming MIT does not let an SSPL package through.
+	claims := f.publish(t, repo, "claims-mit", "MIT")
 	other := f.publish(t, open, "agpl", "AGPL-3.0-only")
 	if errs := f.queue.Errors(); len(errs) > 0 {
 		t.Fatal(errs)
@@ -131,15 +134,18 @@ func TestQuarantineOnPublish(t *testing.T) {
 	if q, _, _ := f.state(t, files.ID); !q {
 		t.Error("a license read from the package files was not enforced")
 	}
+	if q, _, _ := f.state(t, claims.ID); !q {
+		t.Error("an attribute overrode the license of the package files")
+	}
 	for name, c := range map[string]*core.Component{"mit": mit, "dual": dual, "other repo": other} {
 		if q, reason, _ := f.state(t, c.ID); q {
 			t.Errorf("%s quarantined: %s", name, reason)
 		}
 	}
-	if evs := f.bus.Published(core.EventComponentQuarantined); len(evs) != 2 {
-		t.Errorf("quarantine events = %d, want 2", len(evs))
+	if evs := f.bus.Published(core.EventComponentQuarantined); len(evs) != 3 {
+		t.Errorf("quarantine events = %d, want 3", len(evs))
 	}
-	if evs := f.audit.Events("component.quarantine"); len(evs) != 2 || evs[0].Details["source"] != "license" {
+	if evs := f.audit.Events("component.quarantine"); len(evs) != 3 || evs[0].Details["source"] != "license" {
 		t.Errorf("audit = %+v", evs)
 	}
 	for _, j := range f.queue.Jobs() {
