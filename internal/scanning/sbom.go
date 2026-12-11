@@ -93,10 +93,18 @@ WHERE component_id = $1 AND format = $2 AND platform = $3 AND digest = $4`, c.ID
 		return nil, fmt.Errorf("generate SBOM: %w: %w", err, core.ErrUpstream)
 	}
 	out.Document, out.GeneratedAt = doc, s.now().UTC()
-	if _, err := s.store.pool.Exec(ctx, `INSERT INTO component_sboms (component_id, format, platform, digest, document, generated_at)
+	if err := pgx.BeginFunc(ctx, s.store.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO component_sboms (component_id, format, platform, digest, document, generated_at)
 VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (component_id, format, platform) DO UPDATE SET digest = EXCLUDED.digest, document = EXCLUDED.document,
 	generated_at = EXCLUDED.generated_at`, c.ID, format, m.Platform, m.Digest, doc, out.GeneratedAt); err != nil {
+			return err
+		}
+		if format != "cyclonedx" {
+			return nil
+		}
+		return indexSBOM(ctx, tx, c.ID, m.Platform, doc)
+	}); err != nil {
 		// The tag may have been deleted meanwhile; the document is still right.
 		s.log.WarnContext(ctx, "scanning: store SBOM failed", "component", c.ID, "error", err)
 	}

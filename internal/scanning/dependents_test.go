@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/scanning"
 	"github.com/ismoilovdevml/hangar/internal/scanning/pulls"
 )
 
@@ -19,12 +20,20 @@ func TestDependents(t *testing.T) {
 	unrelated := e.seed.Component(e.dockerRepo, "team", "web", "3.0", now, 0, "alice")
 	// team/api:1.0 lists @acme/ui 1.0.0 in its SBOM; team/worker:2.0 has a
 	// finding of it; team/web:3.0 has another version.
+	sbomDoc := func(id, doc string) {
+		e.exec(`INSERT INTO component_sboms (component_id, format, digest, document) VALUES ($1, 'cyclonedx', 'sha256:x', convert_to($2, 'UTF8'))`, id, doc)
+		if err := scanning.IndexSBOM(ctx, e.pool, id, "", []byte(doc)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	sbom := func(id, purl string) {
-		e.exec(`INSERT INTO component_sboms (component_id, format, digest, document) VALUES ($1, 'cyclonedx', 'sha256:x', convert_to($2, 'UTF8'))`,
-			id, `{"bomFormat":"CycloneDX","components":[{"name":"ui","version":"x","purl":"`+purl+`"}]}`)
+		sbomDoc(id, `{"bomFormat":"CycloneDX","components":[{"name":"ui","version":"x","purl":"`+purl+`"}]}`)
 	}
 	sbom(e.image, "pkg:npm/%40acme/ui@1.0.0?arch=noarch")
 	sbom(unrelated, "pkg:npm/%40acme/ui@1.0.1")
+	// An empty image's SBOM lists no components (null): it must not break the search.
+	empty := e.seed.Component(e.dockerRepo, "team", "scratch", "1.0", now, 0, "alice")
+	sbomDoc(empty, `{"bomFormat":"CycloneDX","components":null}`)
 	e.exec(`INSERT INTO findings (component_id, advisory_id, severity, package, installed, source) VALUES ($1, 'GHSA-1', 'high', '@acme/ui', '1.0.0', 'trivy')`, other)
 
 	rec := pulls.New(e.pool, pulls.Options{})
@@ -38,7 +47,7 @@ func TestDependents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.PackageURL != "pkg:npm/%40acme/ui@1.0.0" || d.SBOMImages != 2 || len(d.Items) != 2 {
+	if d.PackageURL != "pkg:npm/%40acme/ui@1.0.0" || d.SBOMImages != 3 || len(d.Items) != 2 {
 		t.Fatalf("dependents = %+v", d)
 	}
 	if d.Items[0].Name != "api" || !slices.Equal(d.Items[0].Sources, []string{"sbom"}) ||

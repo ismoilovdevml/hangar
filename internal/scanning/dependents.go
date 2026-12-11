@@ -49,33 +49,34 @@ func (s *Service) Dependents(ctx context.Context, c *core.Component, format stri
 		return nil, err
 	}
 	purl := core.PackageURL(format, c.Namespace, c.Name, c.Version)
-	exact, like := purl, likeEscape(purl)+"?%"
+	// An image's SBOM lists the package by its purl; a distribution package
+	// (pkg:deb/debian/openssl@...) by type, name and version, whatever the
+	// vendor, its version possibly followed by more (an epoch qualifier is
+	// cut off with the rest of the qualifiers).
+	sbomMatch := "p.purl = $1"
+	sbomArgs := []any{purl}
 	switch format {
 	case "apt", "rpm":
-		// Distribution purls name the vendor (pkg:deb/debian/openssl@...).
 		typ := map[string]string{"apt": "deb", "rpm": "rpm"}[format]
-		exact, like = "", "pkg:"+typ+"/%/"+likeEscape(c.Name)+"@"+likeEscape(c.Version)+"%"
+		sbomMatch = "p.type = $1 AND p.name = $6 AND (p.version = $7 OR p.version LIKE $8 ESCAPE '\\')"
+		sbomArgs = []any{typ}
 	}
 	pkg := PackageName(format, c.Namespace, c.Name, c.Attributes)
 	out := &Dependents{ComponentID: c.ID, PackageURL: purl, Items: []Dependent{}, Pulls: pulls}
-	scope := "true"
-	args := []any{exact, like, pkg, c.Version, maxDependents + 1}
-	if repoIDs != nil {
-		scope = "c.repo_id = ANY($6::uuid[])"
-		args = append(args, repoIDs)
+	args := []any{sbomArgs[0], pkg, c.Version, maxDependents + 1, repoIDs}
+	if format == "apt" || format == "rpm" {
+		args = append(args, c.Name, c.Version, likeEscape(c.Version)+"%")
 	}
+	scope := "($5::uuid[] IS NULL OR c.repo_id = ANY($5::uuid[]))"
 	rows, err := s.opts.Pool.Query(ctx, `WITH hits AS (
-	SELECT s.component_id, 'sbom' AS source FROM component_sboms s
-	WHERE s.format = 'cyclonedx' AND EXISTS (
-		SELECT 1 FROM jsonb_array_elements(convert_from(s.document, 'UTF8')::jsonb -> 'components') e
-		WHERE e->>'purl' = $1 OR e->>'purl' LIKE $2 ESCAPE '\')
+	SELECT p.component_id, 'sbom' AS source FROM component_sbom_packages p WHERE `+sbomMatch+`
 	UNION
 	SELECT f.component_id, 'findings' FROM findings f
-	WHERE f.package = $3 AND f.installed = $4 AND f.source = 'trivy')
+	WHERE f.package = $2 AND f.installed = $3 AND f.source = 'trivy' AND f.status <> 'fixed')
 SELECT c.id::text, r.name, c.namespace, c.name, c.version, array_agg(DISTINCT h.source ORDER BY h.source)
 FROM hits h JOIN components c ON c.id = h.component_id JOIN repositories r ON r.id = c.repo_id
 WHERE `+scope+`
-GROUP BY c.id, r.name ORDER BY r.name, c.namespace, c.name, c.version LIMIT $5`, args...)
+GROUP BY c.id, r.name ORDER BY r.name, c.namespace, c.name, c.version LIMIT $4`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("dependents: %w", err)
 	}
