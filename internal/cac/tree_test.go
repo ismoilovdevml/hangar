@@ -105,6 +105,21 @@ func TestMerge(t *testing.T) {
 	}
 }
 
+// A webhook's URL comes back redacted: an update whose file leaves it out
+// does not send the redacted value back (the server keeps its URL).
+func TestMergeLeavesOutWriteOnly(t *testing.T) {
+	hook := kindByName(KindWebhook)
+	live := mustJSON(t, map[string]any{"name": "slack", "url": "https://hooks.slack.com/***", "events": []any{"component.published"}})
+	got := hook.merge(nil, live, mustJSON(t, map[string]any{"events": []any{"component.deleted"}}))
+	if _, ok := got.(map[string]any)["url"]; ok {
+		t.Fatalf("merge sent the redacted url: %v", got)
+	}
+	got = hook.merge(nil, live, mustJSON(t, map[string]any{"url": "https://example.com/new"}))
+	if got.(map[string]any)["url"] != "https://example.com/new" {
+		t.Fatalf("declared url not sent: %v", got)
+	}
+}
+
 func TestMaskAndRender(t *testing.T) {
 	repo := kindByName(KindRepository)
 	auth := mustJSON(t, map[string]any{"kind": "bearer", "token": "s3cret"})

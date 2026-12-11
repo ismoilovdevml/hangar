@@ -262,6 +262,14 @@ func (k *kind) merge(p Path, live, want any) any {
 		return want
 	}
 	out := maps.Clone(l)
+	for key := range l {
+		// The server never returns a write-only value (a webhook's URL comes
+		// back redacted): one the file leaves out is not sent, so the
+		// server keeps what it has.
+		if _, declared := w[key]; !declared && k.isWriteOnly(p.child(key)) {
+			delete(out, key)
+		}
+	}
 	for key, wv := range w {
 		out[key] = k.merge(p.child(key), l[key], wv)
 	}
