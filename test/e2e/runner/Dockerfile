@@ -2,8 +2,9 @@
 #
 # Every client the real-client acceptance tests (test/e2e) call, in one
 # image: docker CLI with buildx, npm, pnpm, yarn, python3 (pip, venv), uv,
-# poetry, mvn, gradle, go, helm, dotnet, cargo, crane, cosign, terraform,
-# tofu, curl, wget.
+# poetry, hf (huggingface_hub), mvn, gradle, go, helm, dotnet, cargo, crane,
+# cosign, terraform, tofu, curl, wget. Not ollama: its release is 1.6 GB of
+# GPU libraries; run-docker.sh lets TestOllama skip without it.
 # test/e2e/run-docker.sh builds it and runs `go test -tags e2e` inside it
 # against a Hangar container; the host's Docker daemon is reached through
 # /var/run/docker.sock.
@@ -32,6 +33,7 @@ ARG PNPM_VERSION=10.20.0
 ARG YARN_VERSION=1.22.22
 ARG POETRY_VERSION=2.2.1
 ARG ANSIBLE_CORE_VERSION=2.22.1
+ARG HUGGINGFACE_HUB_VERSION=2.7.0
 ARG TERRAFORM_VERSION=1.17.3
 ARG TOFU_VERSION=1.13.11
 
@@ -54,11 +56,12 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=dockercli /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx
 
-# uv, poetry and ansible-galaxy. ansible-core needs Python 3.13, newer than
+# uv, poetry, hf and ansible-galaxy. ansible-core needs Python 3.13, newer than
 # Debian's: uv installs one for it.
 COPY --from=uv /uv /uvx /usr/local/bin/
 ENV UV_TOOL_DIR=/opt/uv-tools UV_TOOL_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_DIR=/opt/uv-python
 RUN uv tool install "poetry==${POETRY_VERSION}" \
+ && uv tool install "huggingface_hub==${HUGGINGFACE_HUB_VERSION}" \
  && uv tool install --python 3.13 "ansible-core==${ANSIBLE_CORE_VERSION}"
 
 # Downloads below give up on a stalled transfer (under 1 KiB/s for a minute)
@@ -102,7 +105,7 @@ RUN set -e; cd /tmp \
  && rm -f ./*.zip
 
 # Every client must answer; a broken install fails the build, not the tests.
-RUN set -e; for c in docker npm pnpm yarn python3 uv poetry ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu curl wget; do \
+RUN set -e; for c in docker npm pnpm yarn python3 uv poetry hf ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu curl wget; do \
       command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 1; }; \
     done; docker buildx version; helm version; dotnet --version; cargo --version; ansible-galaxy --version
 

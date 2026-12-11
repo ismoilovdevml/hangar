@@ -33,7 +33,10 @@ func TestNexusMigration(t *testing.T) {
 	base := baseURL(t)
 	token := requireEnv(t, "HANGAR_E2E_TOKEN")
 	bin := requireEnv(t, "HANGAR_E2E_HANGAR_BIN")
-	nexus := requireEnv(t, "HANGAR_E2E_NEXUS_URL")
+	nexus := os.Getenv("HANGAR_E2E_NEXUS_URL")
+	if nexus == "" {
+		t.Skip("no Nexus configured: set HANGAR_E2E_NEXUS_URL, HANGAR_E2E_NEXUS_USER and HANGAR_E2E_NEXUS_PASSWORD (docker run -p 8081:8081 sonatype/nexus3:3.76.1)")
+	}
 	nuser, npass := requireEnvs(t, "HANGAR_E2E_NEXUS_USER", "HANGAR_E2E_NEXUS_PASSWORD")
 	npm := requireTool(t, "npm")
 	var rb [3]byte

@@ -20,7 +20,7 @@
 #   E2E_MINIO_PORT   MinIO port (default 59000; the console uses the next one)
 #   E2E_WORKDIR      scratch directory shared with the containers
 #                    (default ${RUNNER_TEMP:-/tmp}/hangar-e2e)
-#   HANGAR_E2E_ALLOW_MISSING  clients that may be absent (see test/e2e/doc.go)
+#   HANGAR_E2E_ALLOW_MISSING  clients that may be absent (see test/e2e/doc.go); default ollama
 #   KEEP=1           leave the containers running afterwards
 #
 # TestImageScan (needs a Trivy server) and TestLDAP (needs directories) have
@@ -119,7 +119,7 @@ docker run --rm --network host \
   -v "$work:$work" \
   -e TMPDIR="$work/tmp" -e GOCACHE="$work/go-cache" -e GOMODCACHE="$work/go-mod" -e GOFLAGS=-buildvcs=false \
   -e HANGAR_E2E_STRICT=1 \
-  -e HANGAR_E2E_ALLOW_MISSING="${HANGAR_E2E_ALLOW_MISSING:-}" \
+  -e HANGAR_E2E_ALLOW_MISSING="${HANGAR_E2E_ALLOW_MISSING-ollama}" \
   -e HANGAR_E2E_URL="http://localhost:$port" \
   -e HANGAR_E2E_TOKEN="$token" \
   -e HANGAR_E2E_USER=admin -e HANGAR_E2E_PASSWORD="$admin_password" \
