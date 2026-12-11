@@ -23,6 +23,7 @@ import {
 } from '../../lib/repositories';
 import { ProxyChoice } from '../settings/ProxyChoice';
 import { FormatSettings } from './FormatFields';
+import { LicensePolicyFields } from './LicensePolicyFields';
 import { errorId, fieldId, invalidProps } from './repoFormHelpers';
 import './repoForm.css';
 import { PickerLoadError } from '../../components/States';
@@ -141,6 +142,8 @@ export function RepoSettingsFields({ form, selfName, set, setForm, errors, blur,
           Allow anonymous read
         </label>
       </fieldset>
+
+      {form.type !== 'group' && <LicensePolicyFields form={form} set={set} errors={errors} blur={blur} />}
     </fieldset>
   );
 }

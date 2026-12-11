@@ -155,6 +155,29 @@ describe('new repository form', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'npm npm-mirror' })).toBeInTheDocument();
   }, 15_000);
 
+  it('sends a license policy and validates its patterns', async () => {
+    const posts = capturePosts();
+    const user = userEvent.setup();
+    renderApp('/repositories/new?format=npm&type=hosted');
+    const deny = await screen.findByLabelText(/^Never accept/);
+    await user.type(deny, 'GPL 3{Enter}');
+    expect(await screen.findByText(/Use SPDX identifiers such as AGPL-3.0-only/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove license GPL 3' }));
+    await user.type(deny, 'AGPL-*{Enter}');
+    await user.type(screen.getByLabelText(/^Accept only/), 'MIT{Enter}');
+    await user.click(screen.getByLabelText('Quarantine packages that declare no license'));
+    expect(yamlText()).toContain('license_policy:');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]!.body.config.license_policy).toEqual({ deny: ['AGPL-*'], allow: ['MIT'], unknown: 'quarantine' });
+  });
+
+  it('offers no license policy for a group', async () => {
+    renderApp('/repositories/new?format=npm&type=group');
+    await screen.findByLabelText('Repository to add');
+    expect(screen.queryByLabelText(/^Never accept/)).not.toBeInTheDocument();
+  });
+
   it('builds an ordered group with a hosted write member', async () => {
     const posts = capturePosts();
     const user = userEvent.setup();

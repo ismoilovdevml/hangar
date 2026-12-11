@@ -189,6 +189,12 @@ export interface RepoForm {
   cleanupPolicy: string;
   scanOnArrival: boolean;
   quarantineCritical: boolean;
+  /** License policy (config.license_policy): licenses never accepted. */
+  licenseDeny: string[];
+  /** License policy: when set, the only licenses accepted. */
+  licenseAllow: string[];
+  /** License policy: quarantine versions that declare no license. */
+  licenseUnknownQuarantine: boolean;
   anonymousRead: boolean;
   /** Proxy: other hosts the remote links to (config.proxy.related_hosts). */
   relatedHosts: string[];
@@ -306,6 +312,9 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     cleanupPolicy: '',
     scanOnArrival: true,
     quarantineCritical: true,
+    licenseDeny: [],
+    licenseAllow: [],
+    licenseUnknownQuarantine: false,
     anonymousRead: false,
     relatedHosts: [],
     aptArchitectures: [],
@@ -342,6 +351,8 @@ export type RepoFormField =
   | 'members'
   | 'writeMember'
   | 'relatedHosts'
+  | 'licenseDeny'
+  | 'licenseAllow'
   | 'aptArchitectures'
   | 'rpmRepodataDepth'
   | 'goSumdbs'
@@ -472,6 +483,9 @@ export function validateRepoForm(
     }
   }
 
+  const badLicense = (l: string) => !l.trim() || /[\s()]/.test(l) || l.length > 256;
+  if (f.licenseDeny.some(badLicense)) e.licenseDeny = 'Use SPDX identifiers such as AGPL-3.0-only; * matches any characters.';
+  if (f.licenseAllow.some(badLicense)) e.licenseAllow = 'Use SPDX identifiers such as MIT or BSD-*; * matches any characters.';
   if (f.type === 'proxy' && f.relatedHosts.some((h) => !validHostPattern(h))) {
     e.relatedHosts = 'Use host names, host:port or .domain (no scheme or path).';
   }
@@ -580,6 +594,13 @@ export function toRepositoryInput(f: RepoForm): RepositoryInput {
   // Without a store the server uses its default one (hosted and proxy repositories).
   if (type !== 'group' && f.blobStore) input.blob_store = f.blobStore;
   if (f.cleanupPolicy) input.config.cleanup_policies = [f.cleanupPolicy];
+  // Group repositories hold no versions of their own: their members' policies apply.
+  if (type !== 'group' && (f.licenseDeny.length || f.licenseAllow.length || f.licenseUnknownQuarantine)) {
+    const lp: NonNullable<RepositoryInput['config']['license_policy']> = { unknown: f.licenseUnknownQuarantine ? 'quarantine' : 'allow' };
+    if (f.licenseDeny.length) lp.deny = [...f.licenseDeny];
+    if (f.licenseAllow.length) lp.allow = [...f.licenseAllow];
+    input.config.license_policy = lp;
+  }
 
   if (type === 'hosted') input.config.hosted = { write_policy: f.writePolicy };
   if (type === 'proxy') {
@@ -658,6 +679,10 @@ export function repositoryYaml(input: RepositoryInput, chosen: { format: boolean
   cfg.scan_on_arrival = config.scan_on_arrival ?? false;
   cfg.quarantine_critical = config.quarantine_critical ?? false;
   if (config.scanning?.distro) cfg.scanning = { distro: config.scanning.distro };
+  if (config.license_policy) {
+    const lp = config.license_policy;
+    cfg.license_policy = { deny: lp.deny?.length ? lp.deny : undefined, allow: lp.allow?.length ? lp.allow : undefined, unknown: lp.unknown };
+  }
   if (config.cleanup_policies?.length) cfg.cleanup_policies = config.cleanup_policies;
   if (config.format && Object.keys(config.format).length) cfg.format = config.format as { [k: string]: YamlValue };
   if (config.routing) {

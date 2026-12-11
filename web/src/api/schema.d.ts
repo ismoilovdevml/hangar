@@ -3154,6 +3154,19 @@ export interface components {
             /** @description Speak HTTP/1.1 only (remotes or TLS-inspecting proxies with broken HTTP/2) */
             disable_http2?: boolean;
         };
+        /** @description Which licenses the repository accepts. A version it does not accept is quarantined (download refused) shortly after it is published or cached, and released when the policy changes to accept it. Licenses are SPDX identifiers or expressions read from the package (attributes and files); an OR expression is accepted when one alternative is, an AND expression when every part is. Patterns are case-insensitive, `*` matches any run of characters. */
+        LicensePolicy: {
+            /** @description Licenses never accepted, e.g. `AGPL-*`, `SSPL-1.0` */
+            deny?: string[];
+            /** @description When set, the only licenses accepted (deny still wins) */
+            allow?: string[];
+            /**
+             * @description Versions that declare no license
+             * @default allow
+             * @enum {string}
+             */
+            unknown: "allow" | "quarantine";
+        };
         /** @description Dedicated entry point, mainly for Docker clients that need a host root */
         ConnectorConfig: {
             /** @description Virtual host name (e.g. cr.example.com) routed to Hangar */
@@ -3197,6 +3210,7 @@ export interface components {
                 /** @description APT and RPM: the distribution release of the packages, as an OSV ecosystem (Debian:12, Ubuntu:22.04:LTS, Rocky Linux:9, AlmaLinux:9, Red Hat:enterprise_linux:9::baseos). Their advisories apply to one release only. Empty: unknown; proxies of well-known archives are detected from the remote. */
                 distro?: string;
             };
+            license_policy?: components["schemas"]["LicensePolicy"];
             cleanup_policies?: string[];
             connector?: components["schemas"]["ConnectorConfig"];
             routing?: components["schemas"]["RoutingRules"];
