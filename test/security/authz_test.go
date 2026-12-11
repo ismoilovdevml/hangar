@@ -630,6 +630,13 @@ var formatRequests = map[string][]formatRequest{
 		{Method: "GET", Path: "/repository/R/api/models/acme/model/revision/main"},
 		{Method: "GET", Path: "/repository/R/acme/model/resolve/main/config.json"},
 		{Method: "HEAD", Path: "/repository/R/acme/model/resolve/main/config.json"},
+		{Method: "GET", Path: "/repository/R/api/whoami-v2", Self: true},
+		{Method: "POST", Path: "/repository/R/api/repos/create", Body: `{"name":"model","organization":"acme"}`, Write: true},
+		{Method: "POST", Path: "/repository/R/api/validate-yaml", Body: `{"content":""}`, Write: true},
+		{Method: "POST", Path: "/repository/R/api/models/acme/model/preupload/main", Body: `{"files":[]}`, Write: true},
+		{Method: "POST", Path: "/repository/R/api/models/acme/model/commit/main", Body: `{"key":"header","value":{"summary":"x"}}`, Write: true},
+		{Method: "POST", Path: "/repository/R/acme/model.git/info/lfs/objects/batch", Body: `{"operation":"upload","objects":[]}`, Write: true},
+		{Method: "PUT", Path: "/repository/R/_lfs/0000000000000000000000000000000000000000000000000000000000000000?sig=forged", Body: "x", Write: true},
 	},
 	"ansible": {
 		// Discovery answers anonymous clients of private repositories 401, so

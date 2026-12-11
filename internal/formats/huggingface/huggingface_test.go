@@ -162,8 +162,11 @@ func TestHubProxy(t *testing.T) {
 
 func TestValidate(t *testing.T) {
 	f := huggingface.New()
-	if err := f.Validate(&core.Repository{Name: "hf", Format: "huggingface", Type: core.RepoHosted}); err == nil {
-		t.Error("a hosted Hub repository was accepted")
+	if err := f.Validate(&core.Repository{Name: "hf", Format: "huggingface", Type: core.RepoHosted}); err != nil {
+		t.Errorf("hosted: %v", err)
+	}
+	if err := f.Validate(&core.Repository{Name: "hf", Format: "huggingface", Type: core.RepoGroup}); err == nil {
+		t.Error("a group was accepted")
 	}
 	if err := f.Validate(&core.Repository{Name: "hf", Format: "huggingface", Type: core.RepoProxy, Config: core.RepoConfig{Format: map[string]any{"x": 1}}}); err == nil {
 		t.Error("format settings were accepted")

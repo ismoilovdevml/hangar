@@ -31,6 +31,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/events"
 	"github.com/ismoilovdevml/hangar/internal/formats/builtin"
 	"github.com/ismoilovdevml/hangar/internal/formats/docker"
+	"github.com/ismoilovdevml/hangar/internal/formats/huggingface"
 	"github.com/ismoilovdevml/hangar/internal/formats/npm"
 	"github.com/ismoilovdevml/hangar/internal/formats/nuget"
 	"github.com/ismoilovdevml/hangar/internal/formats/terraform"
@@ -195,6 +196,31 @@ func terraformOptions(cfg config.Config, reload func(context.Context, *core.Prin
 		return opts, nil // a random key: one node only
 	}
 	key, err := terraform.DeriveKey(secret)
+	if err != nil {
+		return opts, err
+	}
+	opts.Key = key
+	return opts, nil
+}
+
+// huggingfaceOptions signs the LFS upload URLs of hosted huggingface
+// repositories with a key derived like terraformOptions's.
+func huggingfaceOptions(cfg config.Config, reload func(context.Context, *core.Principal) (*core.Principal, error)) (huggingface.Options, error) {
+	opts := huggingface.Options{Reload: reload}
+	var secret []byte
+	switch {
+	case cfg.Security.SecretKey != "":
+		k, err := secrets.ParseKey(cfg.Security.SecretKey)
+		if err != nil {
+			return opts, fmt.Errorf("security.secret_key: %w", err)
+		}
+		secret = k
+	case cfg.Docker.TokenKey != "":
+		secret = []byte(cfg.Docker.TokenKey)
+	default:
+		return opts, nil // a random key: one node only
+	}
+	key, err := huggingface.DeriveKey(secret)
 	if err != nil {
 		return opts, err
 	}
@@ -375,9 +401,13 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	if err != nil {
 		return nil, err
 	}
+	hfOpts, err := huggingfaceOptions(cfg, authSvc.ReloadPrincipal)
+	if err != nil {
+		return nil, err
+	}
 	reg, err := builtin.RegistryWith(builtin.Options{Docker: docker.Options{TokenKey: []byte(cfg.Docker.TokenKey), Reload: authSvc.ReloadPrincipal,
 		BasicChallenge: cfg.Docker.Challenge == "basic"},
-		Signing: signer, Terraform: tfOpts})
+		Signing: signer, Terraform: tfOpts, HuggingFace: hfOpts})
 	if err != nil {
 		return nil, err
 	}

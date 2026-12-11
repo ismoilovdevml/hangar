@@ -27,6 +27,8 @@ type Options struct {
 	Docker docker.Options
 	// Terraform signs archive URLs (see terraform.Options).
 	Terraform terraform.Options
+	// HuggingFace signs LFS upload URLs (see huggingface.Options).
+	HuggingFace huggingface.Options
 	// Signing provides the metadata signing keys of apt and rpm repositories.
 	Signing signing.Signer
 }
@@ -43,7 +45,7 @@ func FormatsWith(o Options) []core.Format {
 		docker.NewWithOptions(o.Docker),
 		gomod.New(),
 		helm.New(),
-		huggingface.New(),
+		huggingface.NewWithOptions(o.HuggingFace),
 		maven.New(),
 		npm.New(),
 		nuget.New(),

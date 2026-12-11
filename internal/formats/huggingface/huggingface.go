@@ -27,6 +27,9 @@ package huggingface
 import (
 	"bytes"
 	"context"
+	"crypto/hkdf"
+	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -75,9 +78,26 @@ var (
 	partRE   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$`)
 )
 
+// Options configures the format.
+type Options struct {
+	// Key signs the LFS upload URLs of hosted repositories. Every node of a
+	// cluster must use the same key; the server derives it from
+	// security.secret_key. Empty takes a random key, which only one node
+	// can verify.
+	Key []byte
+	// Reload rebuilds the principal an upload URL was issued to from
+	// current account data, so a disabled account or a revoked token ends
+	// access before the URL expires. Nil trusts the URL until it expires.
+	Reload func(ctx context.Context, p *core.Principal) (*core.Principal, error)
+	// URLTTL is how long an upload URL is valid. Zero means one hour.
+	URLTTL time.Duration
+	// Now is the clock (tests).
+	Now func() time.Time
+}
+
 // Format implements core.Format.
 type Format struct {
-	now func() time.Time
+	opts Options
 }
 
 var (
@@ -85,8 +105,29 @@ var (
 	_ core.Challenger = (*Format)(nil)
 )
 
-// New returns the format.
-func New() *Format { return &Format{now: time.Now} }
+// New returns the format with default options.
+func New() *Format { return NewWithOptions(Options{}) }
+
+// NewWithOptions returns the format configured by o.
+func NewWithOptions(o Options) *Format {
+	if len(o.Key) == 0 {
+		o.Key = make([]byte, 32)
+		_, _ = rand.Read(o.Key)
+	}
+	if o.URLTTL <= 0 {
+		o.URLTTL = time.Hour
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	return &Format{opts: o}
+}
+
+// DeriveKey derives the upload URL signing key from a server secret
+// (security.secret_key, or docker.token_key without one).
+func DeriveKey(secret []byte) ([]byte, error) {
+	return hkdf.Key(sha256.New, secret, nil, "hangar huggingface lfs upload urls v1", 32)
+}
 
 // Name implements core.Format.
 func (f *Format) Name() string { return Name }
@@ -95,6 +136,7 @@ type handler struct {
 	deps   core.Deps
 	log    *slog.Logger
 	now    func() time.Time
+	opts   Options
 	flight singleflight.Group
 }
 
@@ -103,13 +145,19 @@ func (f *Format) handler(deps core.Deps) *handler {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &handler{deps: deps, log: log, now: f.now}
+	return &handler{deps: deps, log: log, now: f.opts.Now, opts: f.opts}
 }
 
 // Mount implements core.Format.
 func (f *Format) Mount(r chi.Router, deps core.Deps) {
 	h := f.handler(deps)
+	r.Get("/api/whoami-v2", h.whoami)
+	r.Post("/api/repos/create", h.createRepo)
+	r.Post("/api/validate-yaml", h.validateYAML)
 	r.Get("/api/{kind}/*", h.apiInfo)
+	r.Post("/api/{kind}/*", h.apiPost)
+	r.Put("/_lfs/{oid}", h.lfsPut)
+	r.Post("/*", h.lfsBatch)
 	r.Get("/*", h.resolve)
 	r.Head("/*", h.resolve)
 }
@@ -124,8 +172,8 @@ func (f *Format) Validate(repo *core.Repository) error {
 	if repo.Format != Name {
 		return fmt.Errorf("repository %q has format %q, not %s: %w", repo.Name, repo.Format, Name, core.ErrInvalid)
 	}
-	if repo.Type != core.RepoProxy {
-		return fmt.Errorf("repository %q: huggingface repositories are proxies of a Hub: %w", repo.Name, core.ErrInvalid)
+	if repo.Type == core.RepoGroup {
+		return fmt.Errorf("repository %q: huggingface repositories are hosted or proxies of a Hub: %w", repo.Name, core.ErrInvalid)
 	}
 	if len(repo.Config.Format) > 0 {
 		return fmt.Errorf("repository %q: huggingface repositories take no format settings: %w", repo.Name, core.ErrInvalid)
@@ -190,6 +238,11 @@ func (h *handler) apiInfo(w http.ResponseWriter, r *http.Request) {
 	}
 	kind := chi.URLParam(r, "kind")
 	rest := chi.URLParam(r, "*")
+	if strings.Contains(rest, "/xet-write-token/") || strings.Contains(rest, "/xet-read-token/") {
+		// huggingface_hub with hf_xet installed uploads through Xet only.
+		h.writeError(w, r, fmt.Errorf("xet storage is not offered here: set HF_HUB_DISABLE_XET=1 to upload over HTTP: %w", core.ErrNotImplemented))
+		return
+	}
 	t := target{kind: kind, revision: "main"}
 	idPart, treePath, tree := rest, "", false
 	if i := strings.Index(rest, "/revision/"); i >= 0 {
@@ -385,8 +438,8 @@ func (h *handler) begin(w http.ResponseWriter, r *http.Request) (*core.Repositor
 		h.writeError(w, r, err)
 		return nil, ctx, false
 	}
-	if repo.Type != core.RepoProxy {
-		h.writeError(w, r, fmt.Errorf("repository %q is not a Hub proxy: %w", repo.Name, core.ErrNotFound))
+	if repo.Type == core.RepoGroup {
+		h.writeError(w, r, fmt.Errorf("repository %q is not a huggingface repository: %w", repo.Name, core.ErrNotFound))
 		return nil, ctx, false
 	}
 	return repo, ctx, true
@@ -395,13 +448,17 @@ func (h *handler) begin(w http.ResponseWriter, r *http.Request) (*core.Repositor
 // ---- revisions ----
 
 type sibling struct {
-	RFilename string `json:"rfilename"`
-	BlobID    string `json:"blobId"`
-	Size      int64  `json:"size"`
-	LFS       *struct {
-		SHA256 string `json:"sha256"`
-		Size   int64  `json:"size"`
-	} `json:"lfs"`
+	RFilename string   `json:"rfilename"`
+	BlobID    string   `json:"blobId"`
+	Size      int64    `json:"size"`
+	LFS       *lfsInfo `json:"lfs"`
+}
+
+// lfsInfo is a file's LFS entry in a revision document.
+type lfsInfo struct {
+	SHA256      string `json:"sha256"`
+	Size        int64  `json:"size"`
+	PointerSize int    `json:"pointerSize"`
 }
 
 type revisionInfo struct {
@@ -510,6 +567,9 @@ func (h *handler) revision(ctx context.Context, repo *core.Repository, t target)
 	if err := routing.Check(ctx, repo, t.id()); err != nil {
 		return nil, err
 	}
+	if repo.Type == core.RepoHosted {
+		return h.hostedRevision(ctx, repo, t)
+	}
 	mp := metaPath(t)
 	cached, asset := h.readCached(ctx, repo, mp)
 	if cached != nil && (commitRE.MatchString(t.revision) || h.now().Sub(asset.UpdatedAt) < h.ttl(repo)) {
@@ -580,6 +640,9 @@ func (h *handler) file(ctx context.Context, repo *core.Repository, t target, inf
 		return a, nil
 	} else if !errors.Is(err, core.ErrNotFound) {
 		return nil, err
+	}
+	if repo.Type == core.RepoHosted {
+		return nil, fmt.Errorf("%s has no content for %s at %s: %w", t.id(), file, info.Sha, core.ErrNotFound)
 	}
 	v, err, _ := h.flight.Do(repo.ID+"\x00"+p, func() (any, error) {
 		if a, err := h.deps.Components.GetAsset(ctx, repo.ID, p); err == nil {

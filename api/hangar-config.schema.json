@@ -541,7 +541,7 @@
     },
     "HuggingfaceFormatConfig": {
       "additionalProperties": true,
-      "description": "`config.format` of huggingface repositories: none; any key is rejected. They are proxies of a Hub: `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models.",
+      "description": "`config.format` of huggingface repositories: none; any key is rejected. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, with `HF_HUB_DISABLE_XET=1`); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups.",
       "maxProperties": 0,
       "type": "object",
       "x-format": "huggingface"
