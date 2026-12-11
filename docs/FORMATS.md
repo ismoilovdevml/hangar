@@ -111,12 +111,18 @@ proxy and group repositories.
 - Hub API as huggingface_hub uses it: `api/{models,datasets}/{id}[/revision/{rev}]` (with
   `?blobs=true`), `api/{models,datasets}/{id}/tree/{rev}[/{path}]`, and HEAD/GET
   `[datasets/]{id}/resolve/{rev}/{file}` with `X-Repo-Commit`, `ETag`, `X-Linked-Etag`, `X-Linked-Size`.
-- Proxy only: revisions resolved to commits (branch or tag for `metadata_ttl`, commits forever, stale
+- Hosted: the upload flow of huggingface_hub (`api/repos/create`, `api/whoami-v2`,
+  `api/{kind}/{id}/preupload/{rev}`, the LFS batch API with signed upload URLs, NDJSON
+  `api/{kind}/{id}/commit/{rev}` with `file`, `lfsFile`, `deletedFile`, `deletedFolder`); a commit is a
+  version holding all its files, refused on a stale parent; content must be uploaded to the repository
+  or be in the parent. Xet is not offered: uploads need `HF_HUB_DISABLE_XET=1`. No groups.
+- Proxy: revisions resolved to commits (branch or tag for `metadata_ttl`, commits forever, stale
   served when the Hub is down); files cached per commit, checked against the listed size and the LFS
   sha256; downloads from the Hub's CDN hosts. Xet is not offered, so clients download over HTTP.
   The Hub's pipeline tag, library, gating, tags and license are kept on the version.
 - Acceptance: `hf download` and `huggingface_hub.snapshot_download` through the proxy, a second client
-  served from the cache.
+  served from the cache; `hf upload`, `upload_folder` with a deletion, and downloads by branch and by
+  commit from a hosted repository.
 
 ## APT (`apt`) — M3
 - Debian repository format: https://wiki.debian.org/DebianRepository/Format — Release/InRelease (GPG-signed), Packages(.gz).

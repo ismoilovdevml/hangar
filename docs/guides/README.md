@@ -16,7 +16,7 @@ Practical, copy-paste guides for running Hangar and connecting package clients t
 | [Cargo](cargo.md) | Sparse registry: `.cargo/config.toml`, `cargo login`, publish, yank, crates.io proxy |
 | [Ansible](ansible.md) | Collections: `ansible.cfg` Galaxy servers, `ansible-galaxy collection install` and `publish`, galaxy.ansible.com proxy |
 | [Terraform](terraform.md) | Terraform and OpenTofu: providers through the network mirror, modules with version constraints, registry.terraform.io and registry.opentofu.org proxies, signed checksums |
-| [AI models](ai-models.md) | Hugging Face Hub proxy (`hf`, `transformers`), Ollama models through a registry.ollama.ai proxy, Docker Model Runner and ModelPack artifacts, model facts and license policies |
+| [AI models](ai-models.md) | Hugging Face Hub proxy and hosted repositories (`hf download`, `hf upload`, `transformers`), Ollama models through a registry.ollama.ai proxy, Docker Model Runner and ModelPack artifacts, model facts and license policies |
 | [APT](apt.md) | Debian and Ubuntu: signed `InRelease`, deb822 `.sources` with `Signed-By`, `auth.conf.d`, `.deb` upload, Debian/Ubuntu mirror proxy |
 | [RPM](rpm.md) | RHEL, Rocky, AlmaLinux, Fedora: `.repo` files with `repo_gpgcheck`, `.rpm` upload, per-directory repodata, Rocky/EPEL mirror proxy |
 | [Raw](raw.md) | Arbitrary files with curl and wget, directory listings |

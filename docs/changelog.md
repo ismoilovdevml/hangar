@@ -8,7 +8,9 @@
   datasets from the Hugging Face Hub for `hf`, `huggingface_hub`,
   `transformers` and `datasets` (`HF_ENDPOINT`): revisions resolved to
   commits, files cached per commit and checked against the Hub's sha256,
-  with the Hub's task, library, gating and license kept. Docker
+  with the Hub's task, library, gating and license kept. A hosted one takes
+  your own models and datasets from `hf upload`, `upload_folder` and
+  `push_to_hub` (with `HF_HUB_DISABLE_XET=1`), one version per commit. Docker
   repositories describe the Ollama, Docker Model Runner and CNCF ModelPack
   models they hold (format, architecture, parameters, quantization,
   context length, weights) on a Model card, with `ollama pull`, `docker
