@@ -167,7 +167,7 @@ export function ancestorKeys(repo: string, path: string | undefined): string[] {
  * The tree path of a package's folder (or of a raw file), following the
  * server's layout, for links that name a package but no tree path.
  */
-export function packageTreePath(format: string, ns: string | undefined, name: string): string | undefined {
+export function packageTreePath(format: string, ns: string | undefined, name: string, kind?: string): string | undefined {
   const full = ns ? `${ns}/${name}` : name;
   switch (format) {
     case 'npm':
@@ -184,19 +184,17 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
     case 'helm':
     case 'apt':
     case 'rpm':
+    case 'rubygems': // listed by name; the files are in gems/
       return `${name}/`;
     case 'huggingface':
-      // models/{org}/{name}/{commit}/{file} (datasets/... for datasets, found from the tree)
-      return `models/${full}/`;
-    case 'rubygems':
-      // gems/{name}-{version}[-{platform}].gem
-      return 'gems/';
+      // models/{org}/{name}/{commit}/{file}; datasets/... for a dataset (its kind)
+      return `${kind === 'dataset' ? 'datasets' : 'models'}/${full}/`;
     case 'composer':
-      // dists/{vendor}/{package}/{version}/{file}
-      return ns ? `dists/${ns}/${name}/` : undefined;
+      // {vendor}/{package}/{version}/{file} (under dists/, the browse root)
+      return ns ? `${ns}/${name}/` : undefined;
     case 'ansible':
-      // collections/{namespace}/{name}/{namespace}-{name}-{version}.tar.gz
-      return ns ? `collections/${ns}/${name}/` : undefined;
+      // {namespace}/{name}/{namespace}-{name}-{version}.tar.gz (under collections/, the browse root)
+      return ns ? `${ns}/${name}/` : undefined;
     case 'terraform':
       // providers/{hostname}/{namespace}/{type}/{version}/{archive}; v1/modules/{namespace}/{name}/{system}/{version}.tar.gz
       if (!ns) return undefined;

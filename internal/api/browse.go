@@ -88,6 +88,8 @@ func browseRoot(format string) string {
 		return "crates/"
 	case "ansible":
 		return "collections/"
+	case "composer":
+		return "dists/"
 	}
 	return ""
 }
@@ -145,6 +147,12 @@ func componentFolders(format string, c *catalog.BrowseComponent) (pkg, version s
 		return pkg, pkg + c.Version + "/"
 	case "ansible": // namespace, collection, then the version tarballs
 		return c.Namespace + "/" + c.Name + "/", ""
+	case "composer": // vendor, package, version, archives
+		pkg = c.Namespace + "/" + c.Name + "/"
+		return pkg, pkg + c.Version + "/"
+	case "huggingface": // models|datasets, org, name, commit, files (models/ here; see hfFolders)
+		pkg = "models/" + full + "/"
+		return pkg, pkg + c.Version + "/"
 	case "terraform":
 		if strings.Contains(c.Namespace, "/") { // a provider: hostname/namespace/type/version/archives
 			pkg = "providers/" + c.Namespace + "/" + c.Name + "/"
@@ -161,7 +169,7 @@ func folderKind(format, tree string, c *catalog.BrowseComponent) string {
 	if c == nil {
 		return nodeFolder
 	}
-	pkg, ver := componentFolders(format, c)
+	pkg, ver := hfFolders(format, tree, c)
 	norm := tree
 	if format == "pypi" {
 		norm = pypiSeparators.ReplaceAllString(strings.ToLower(tree), "-")
@@ -179,7 +187,7 @@ func folderKind(format, tree string, c *catalog.BrowseComponent) string {
 // package folder of c (its version folders, @v, manifests, blobs): storage
 // of that package, not a package of its own.
 func insidePackage(format, tree string, c *catalog.BrowseComponent) bool {
-	pkg, _ := componentFolders(format, c)
+	pkg, _ := hfFolders(format, tree, c)
 	if pkg == "" {
 		return false
 	}
@@ -191,15 +199,26 @@ func insidePackage(format, tree string, c *catalog.BrowseComponent) bool {
 	return len(norm) > len(pkg) && strings.HasPrefix(norm, pkg)
 }
 
+// hfFolders is componentFolders, with a Hugging Face dataset's folders
+// under datasets/ when tree is there (a model's and a dataset's names
+// look alike).
+func hfFolders(format, tree string, c *catalog.BrowseComponent) (pkg, version string) {
+	pkg, version = componentFolders(format, c)
+	if format == "huggingface" && strings.HasPrefix(tree, "datasets/") {
+		pkg, version = "datasets/"+strings.TrimPrefix(pkg, "models/"), "datasets/"+strings.TrimPrefix(version, "models/")
+	}
+	return pkg, version
+}
+
 // browseFormatsWithPackages are the formats whose folders can be packages
 // or versions; raw folders are plain directories and are not annotated.
 var browseFormatsWithPackages = map[string]bool{"npm": true, "maven": true, "nuget": true, "pypi": true, "docker": true,
-	"helm": true, "go": true, "cargo": true, "ansible": true, "terraform": true}
+	"helm": true, "go": true, "cargo": true, "ansible": true, "terraform": true, "composer": true, "huggingface": true}
 
 // browseFormatsByName are the formats whose storage layout has no package
 // folders (pool/ and repodata/ paths): their packages view lists package
 // names at the root.
-var browseFormatsByName = map[string]bool{"apt": true, "rpm": true}
+var browseFormatsByName = map[string]bool{"apt": true, "rpm": true, "rubygems": true}
 
 // Browse views (the view query parameter).
 const (

@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { browseFolderQuery, browseKeys } from '../../api/browse';
+import { browseFolderQuery, browseKeys, useBrowseFolder } from '../../api/browse';
 import { catalogKeys, componentLookupQuery, useAllRepositories } from '../../api/catalog';
 import type { BrowseEntry, BrowsePage, PublishedComponent, PublishedComponentPage, Repository } from '../../api/types';
 import { ErrorNote } from '../../components/ErrorNote';
@@ -86,7 +86,11 @@ export function BrowseTree({ repo, path, ns, name, version, onSelect }: BrowseTr
   const [filter, setFilter] = useState('');
   // A link to a package names it, not its folder: find the folder from the format's layout.
   const format = repos.data?.find((r) => r.name === repo)?.format;
-  const treePath = path ?? (name && format ? packageTreePath(format, ns, name) : undefined);
+  // A Hugging Face name is a model or a dataset: a dataset is listed under datasets/.
+  const hfDatasets = useBrowseFolder(format === 'huggingface' && !path && name ? repo : undefined, ns ? `datasets/${ns}/` : 'datasets/', undefined, 'packages');
+  const full = ns ? `${ns}/${name}` : name;
+  const kind = hfDatasets.data?.items.some((e) => e.path === `datasets/${full}/`) ? 'dataset' : undefined;
+  const treePath = path ?? (name && format ? packageTreePath(format, ns, name, kind) : undefined);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(repo ? ancestorKeys(repo, treePath) : []));
   /** Pages after the first that were asked for, per container key. */
   const [more, setMore] = useState<Record<string, string[]>>({});

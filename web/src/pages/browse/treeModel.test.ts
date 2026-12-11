@@ -101,10 +101,13 @@ describe('packages', () => {
     expect(packageTreePath('npm', '@acme', 'ui')).toBe('@acme/ui/');
     expect(packageTreePath('maven', 'com.acme', 'ledger-core')).toBe('com/acme/ledger-core/');
     expect(packageTreePath('huggingface', 'acme', 'support-bot')).toBe('models/acme/support-bot/');
+    expect(packageTreePath('huggingface', 'acme', 'tickets', 'dataset')).toBe('datasets/acme/tickets/');
     expect(packageTreePath('pypi', '', 'Acme_ML.utils')).toBe('acme-ml-utils/');
     expect(packageTreePath('nuget', '', 'Acme.Core')).toBe('acme.core/');
     expect(packageTreePath('docker', 'team', 'app')).toBe('team/app/');
-    expect(packageTreePath('ansible', 'acme', 'tools')).toBe('collections/acme/tools/');
+    expect(packageTreePath('ansible', 'acme', 'tools')).toBe('acme/tools/');
+    expect(packageTreePath('composer', 'acme', 'widget')).toBe('acme/widget/');
+    expect(packageTreePath('rubygems', '', 'rails')).toBe('rails/');
     expect(packageTreePath('raw', 'releases/1.4.0', 'app.tgz')).toBe('releases/1.4.0/app.tgz');
   });
 

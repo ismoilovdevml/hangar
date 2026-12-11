@@ -67,6 +67,11 @@ func TestFolderKind(t *testing.T) {
 		{"go", "github.com/Acme/x/", c("", "github.com/Acme/x", "v1.0.0"), nodePackage},
 		{"go", "github.com/Acme/x/@v/v1.0.0/", c("", "github.com/Acme/x", "v1.0.0"), nodeVersion},
 		{"maven", "com/", nil, nodeFolder},
+		{"composer", "acme/widget/", c("acme", "widget", "1.2.0"), nodePackage},
+		{"composer", "acme/widget/1.2.0/", c("acme", "widget", "1.2.0"), nodeVersion},
+		{"huggingface", "models/acme/bot/", c("acme", "bot", "abc123"), nodePackage},
+		{"huggingface", "datasets/acme/tickets/", c("acme", "tickets", "def456"), nodePackage},
+		{"huggingface", "datasets/acme/tickets/def456/", c("acme", "tickets", "def456"), nodeVersion},
 	} {
 		if got := folderKind(tc.format, tc.tree, tc.c); got != tc.want {
 			t.Errorf("folderKind(%s, %q) = %s, want %s", tc.format, tc.tree, got, tc.want)
@@ -317,6 +322,10 @@ func TestBrowseWithPostgres(t *testing.T) {
 		t.Fatal("apt page 1 has no cursor")
 	}
 	check("apt page 2", e.browse("admin", "apt-hosted", "", "view", "packages", "limit", "1", "cursor", *page1.NextCursor), "zlib:package")
+	// So do gems (gems/ holds every gem's files).
+	gems := e.repo("gems-hosted", "rubygems", core.RepoHosted)
+	e.file(gems, e.s.Component(gems, "", "rails", "8.0.0", e.now, 0, "ci"), "gems/rails-8.0.0.gem")
+	check("packages rubygems root", pv("gems-hosted", ""), "rails:package")
 
 	f.expect("admin", "GET", "/api/v1/repositories/raw-hosted/browse?cursor=bogus", nil, 400)
 	f.expect("admin", "GET", "/api/v1/repositories/raw-hosted/browse?path=a//b", nil, 400)
