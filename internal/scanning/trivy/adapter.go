@@ -127,6 +127,10 @@ func (a *Adapter) scan(w http.ResponseWriter, r *http.Request) {
 		adapterError(w, http.StatusBadRequest, "registry_token is required")
 		return
 	}
+	if req.Format != "" && req.Format != FormatCycloneDX && req.Format != FormatSPDX {
+		adapterError(w, http.StatusBadRequest, "format must be cyclonedx or spdx-json")
+		return
+	}
 	timeout := time.Duration(req.TimeoutSeconds) * time.Second
 	if timeout <= 0 || timeout > a.opts.MaxTimeout {
 		timeout = min(DefaultTimeout, a.opts.MaxTimeout)
@@ -144,6 +148,11 @@ func (a *Adapter) scan(w http.ResponseWriter, r *http.Request) {
 
 	args := []string{"image", "--server", req.Server, "--image-src", "remote", "--scanners", "vuln",
 		"--format", "json", "--list-all-pkgs=false", "--quiet", "--timeout", strconv.Itoa(int(timeout/time.Second)) + "s"}
+	if req.Format != "" {
+		// An SBOM lists every package; CycloneDX carries the vulnerabilities too.
+		args = []string{"image", "--server", req.Server, "--image-src", "remote", "--scanners", "vuln",
+			"--format", req.Format, "--quiet", "--timeout", strconv.Itoa(int(timeout/time.Second)) + "s"}
+	}
 	if a.opts.CacheDir != "" {
 		args = append(args, "--cache-dir", a.opts.CacheDir)
 	}

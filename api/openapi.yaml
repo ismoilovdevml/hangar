@@ -1531,16 +1531,39 @@ paths:
     get:
       tags: [components]
       operationId: getComponentSbom
-      x-status: planned
-      description: Planned; not implemented yet (answers 501).
+      description: >-
+        Software bill of materials of a version, as a download. For a container
+        image: every OS and language package the image scanner finds, generated
+        on first request and kept until the tag moves (CycloneDX with the
+        vulnerabilities found, or SPDX); needs the image scanner. For any other
+        version: a CycloneDX document describing the package itself (package
+        URL, licenses, description, files with their hashes). Read access to
+        the repository is required.
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [cyclonedx, spdx], default: cyclonedx }
+          description: "`spdx` for container images only"
+        - name: platform
+          in: query
+          schema: { type: string, examples: [linux/arm64] }
+          description: Multi-platform images; default the scanner's default platform (linux/amd64 when present)
       responses:
         "200":
-          description: CycloneDX SBOM
+          description: The SBOM. Images also answer `X-Hangar-Sbom-Digest` (the manifest described) and, for multi-platform images, `X-Hangar-Sbom-Platform`.
           content:
             application/vnd.cyclonedx+json:
               schema: { type: object }
+            application/spdx+json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
         "501": { $ref: "#/components/responses/NotImplemented" }
+        "502":
+          description: The image scanner failed (code `upstream_unavailable`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   # ---------------------------------------------------------------- search
   /search:

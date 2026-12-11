@@ -34,7 +34,16 @@ type ScanRequest struct {
 	ServerToken string `json:"server_token,omitempty"`
 	// TimeoutSeconds bounds the scan (Trivy's --timeout).
 	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
+	// Format asks for an SBOM instead of the vulnerability report:
+	// "cyclonedx" (with the vulnerabilities found) or "spdx-json".
+	Format string `json:"format,omitempty"`
 }
+
+// SBOM formats.
+const (
+	FormatCycloneDX = "cyclonedx"
+	FormatSPDX      = "spdx-json"
+)
 
 // ErrorResponse is the adapter's answer to a failed request.
 type ErrorResponse struct {
@@ -119,10 +128,38 @@ func (c *Client) ServerURL() string { return c.opts.ServerURL }
 
 // Scan scans one image by digest. image must be "<host>/<path>@sha256:...".
 func (c *Client) Scan(ctx context.Context, image, registryToken string, insecure bool) (*Report, error) {
+	data, err := c.call(ctx, image, registryToken, insecure, "")
+	if err != nil {
+		return nil, err
+	}
+	return ParseReport(data)
+}
+
+// SBOM generates the software bill of materials of one image manifest in
+// format (FormatCycloneDX or FormatSPDX).
+func (c *Client) SBOM(ctx context.Context, image, registryToken string, insecure bool, format string) ([]byte, error) {
+	if format != FormatCycloneDX && format != FormatSPDX {
+		return nil, fmt.Errorf("SBOM format %q: %w", format, core.ErrInvalid)
+	}
+	data, err := c.call(ctx, image, registryToken, insecure, format)
+	if err != nil {
+		return nil, err
+	}
+	var probe struct {
+		BOMFormat   string `json:"bomFormat"`
+		SPDXVersion string `json:"spdxVersion"`
+	}
+	if json.Unmarshal(data, &probe) != nil || (probe.BOMFormat == "" && probe.SPDXVersion == "") {
+		return nil, errors.New("scan adapter: the answer is no SBOM (update the hangar-scanner image to this release)")
+	}
+	return data, nil
+}
+
+func (c *Client) call(ctx context.Context, image, registryToken string, insecure bool, format string) ([]byte, error) {
 	req := ScanRequest{
 		Image: image, RegistryToken: registryToken, Insecure: insecure,
 		Server: c.opts.ServerURL, ServerToken: c.opts.ServerToken,
-		TimeoutSeconds: int(c.opts.Timeout / time.Second),
+		TimeoutSeconds: int(c.opts.Timeout / time.Second), Format: format,
 	}
 	body, _ := json.Marshal(req)
 	// The adapter's own timeout is Trivy's; leave it a minute to answer.
@@ -153,7 +190,7 @@ func (c *Client) Scan(ctx context.Context, image, registryToken string, insecure
 		}
 		return nil, fmt.Errorf("scan adapter: HTTP %d: %s", resp.StatusCode, strings.TrimSpace(firstBytes(data, 300)))
 	}
-	return ParseReport(data)
+	return data, nil
 }
 
 // ParseReport decodes a Trivy JSON report.
