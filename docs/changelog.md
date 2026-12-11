@@ -1,9 +1,116 @@
 # Changelog
 
-## Unreleased
+## v0.3.1 (2026-12-11)
 
+Security and reliability fixes from a review of the v0.2–v0.3 features,
+plus webhook chat formats and a dark theme. Two migrations (00400, an
+index; 00410, a check constraint); no configuration changes. Some
+administrators can do less than before: see the upgrade notes.
+
+### Security
+
+- **Sign-in provider settings need every role the provider can reach.**
+  Saving an enabled OIDC or LDAP provider checked only the roles in the
+  form. The provider also grants the roles mapped to its groups in the
+  database, and LDAP links existing accounts by username, so
+  `system:settings:admin` could point it at a directory it controls and
+  sign in as an administrator. Saving now also needs the roles of the
+  provider's database group mappings and of every account it signs in.
+- **A trust policy's service account must be covered by its editor.** A
+  CI OIDC token acts as the policy's service account, and acting as an
+  account skips the coverage checks on it; a settings administrator could
+  point a policy at an Admin service account and manage its tokens and
+  roles. Creating or changing a policy now needs everything the account
+  holds.
+- **Federated and restricted tokens stay away from credential
+  management.** A registry login made with a CI OIDC token (`npm login`)
+  could create a personal token that outlived its trust policy; tokens
+  minted from a federated token can no longer create tokens. Revoking your
+  own tokens or ending your own sessions now needs a browser session or a
+  token with your full rights, so a leaked read-only or narrowly scoped
+  token cannot lock its owner out.
+- **Webhooks: changing, deleting or testing one needs its current
+  repositories.** A narrower webhook administrator could re-point someone
+  else's webhook and read or redeliver what it had sent for repositories
+  they cannot read. Deliveries of repositories the caller cannot read are
+  also left out of the list and are not found when opened or redelivered.
+- **The OIDC and LDAP clients in effect use the SSRF guard.** Only the
+  `:test` probes did; the provider and directory saved from the UI could
+  reach the cloud metadata endpoint.
+- Ansible proxy: a failed quarantine lookup no longer serves the version
+  document (fail closed), and tarballs from the remote are held to the
+  upload size limit.
+- Teams cards (and the new chat formats) escape Markdown in names that
+  publishers choose; a trust policy glob such as `/*` no longer counts as
+  fixing the owner.
+
+### Reliability
+
+- **Job queue: two jobs of one key could run at once.** While one worker
+  re-claimed a job whose node had died, another took the queued job of the
+  same key. A queued job now waits for every running job of its key. The
+  claim also uses its partial indexes instead of scanning all due rows.
+- **Scheduler: one leader per schema.** Two installations in schemas of
+  the same database shared one advisory lock, so only one of them ever ran
+  its schedules.
+- **A blob store changed through the API is reopened on every node at
+  once**, instead of within 30 seconds (`blobstore.changed` event).
+- **A password change ends cached HTTP Basic credentials on every node**,
+  not only on the node that made it.
+- Graceful shutdown no longer waits for System logs long polls (up to 30
+  s); reading another node's logs trusts `http.ca_file`.
+- Helm on IPv6 clusters: `server.node_url` built from a bare IPv6 pod IP is
+  accepted (pods crash-looped before).
+- `hangar diff` masks sensitive settings (a NuGet `service_index` can carry
+  a feed key); `hangar apply` skips a group whose member group failed.
+- `HEAD /readyz` answers like `GET`; the Search check reports a missing
+  `pg_trgm` index; task-run retention uses an index; `LISTEN` has a timeout.
+
+### Features
+
+- **Webhooks for Discord, Mattermost and Telegram**, besides Slack and
+  Teams. Mentions such as `@everyone` in package names never ping a
+  channel. Telegram: `https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>`.
+- **Dark theme.** The account menu's Appearance item picks System (follows
+  the operating system), Light or Dark.
+- **Metrics and an alert for webhooks and CI OIDC.**
+  `hangar_webhook_attempts_total`, `hangar_webhooks_auto_disabled_total`
+  (alert `HangarWebhookDisabled`) and `hangar_oidc_exchanges_total`; the
+  Jobs dashboard shows dead jobs.
+
+### Web UI
+
+- Next on paged lists (audit log, repositories, all tokens, webhook
+  deliveries) waits for the page to load: a double click broke Previous.
+- The Overview's first-run card no longer downloads every repository.
+- To-do items, System status and task pages do not link to pages the user
+  cannot open.
+- Removing a trust policy condition no longer moves typed text to the
+  next row; Cluster nodes with no node says so; the sign-in page's API
+  reference link works under a base path.
+
+### Build and release
+
+- GitHub Actions are pinned to commits and base images to digests;
+  Dependabot updates both. The arm64 image is scanned with Trivy too.
+- CI and releases check the alert rules with promtool (they skipped it);
+  the release runs the full `make deploy-check`.
 - Dependency updates: React 19, ESLint 10, jest-dom 8, OpenTelemetry 1.48,
   go-oidc 3.22, goose 3.30.2.
+
+### Upgrade notes
+
+- Migrations 00400 (an index on finished task runs) and 00410 (webhook
+  formats) run at startup or with `hangar migrate up`; both are quick.
+- Administrators with `system:settings:admin` but not full rights may now
+  be refused when they save an enabled OIDC or LDAP provider (when its
+  database group mappings or its existing accounts hold roles they do not
+  have) or a trust policy for a service account wider than themselves.
+  Holders of `system:*` are not affected.
+- A webhook administrator now needs read access to a webhook's current
+  repositories to change, delete or test it.
+- Revoking your own tokens or sessions with a scoped or read-only token is
+  refused; use the web UI or a token with your full rights.
 
 ## v0.3.0 (2026-12-09)
 

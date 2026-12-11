@@ -25,6 +25,7 @@ answer 501).
 | v0.2.1 | 2026-11-22 | Fixes from running v0.2.0 as a three-node cluster: PostgreSQL JIT off per session, task runs record the node. |
 | v0.2.2 | 2026-12-06 | Audit log Actor and Target filters find people and repositories from part of a name. |
 | v0.3.0 | 2026-12-09 | Ansible collections (Galaxy v3), the twelfth format; the web UI builds with Node 26. |
+| v0.3.1 | 2026-12-11 | Security and reliability fixes, webhooks for Discord, Mattermost and Telegram, a dark theme, webhook and CI OIDC metrics. |
 
 ## v0.2.0 (2026-11-21)
 
