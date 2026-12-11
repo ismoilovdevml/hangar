@@ -81,8 +81,13 @@ func (h *handler) proxyVersionDoc(ctx context.Context, repo *core.Repository, ns
 	if err := routing.Check(ctx, repo, FQCN(ns, name)); err != nil {
 		return nil, err
 	}
-	if c, err := h.deps.Components.GetComponent(ctx, repo.ID, ns, name, version); err == nil && c.Quarantined {
+	// Fail closed: a database error must not let a quarantined version
+	// through as if it had never been cached.
+	switch c, err := h.deps.Components.GetComponent(ctx, repo.ID, ns, name, version); {
+	case err == nil && c.Quarantined:
 		return nil, fmt.Errorf("collection %s version %s is quarantined: %w", FQCN(ns, name), version, core.ErrQuarantined)
+	case err != nil && !errors.Is(err, core.ErrNotFound):
+		return nil, err
 	}
 	body, err := h.remoteDoc(ctx, repo, versionCachePath(ns, name, version), FQCN(ns, name), func(ctx context.Context) ([]byte, error) {
 		v3, err := h.remoteV3(ctx, repo)
@@ -404,9 +409,14 @@ func (h *handler) fetchArtifact(ctx context.Context, repo *core.Repository, ns, 
 	if err != nil {
 		return nil, err
 	}
-	d, n, err := bs.Put(ctx, resp.Body)
+	// The same size limit as an upload: the remote is trusted for content
+	// (its sha256 is checked below), not for how much it sends.
+	d, n, err := bs.Put(ctx, io.LimitReader(resp.Body, maxCollectionBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("store %s: %w: %w", ArtifactFile(ns, name, version), err, core.ErrUpstream)
+	}
+	if n > maxCollectionBytes {
+		return nil, fmt.Errorf("remote artifact %s is larger than %d MiB: %w", ArtifactFile(ns, name, version), maxCollectionBytes>>20, core.ErrUpstream)
 	}
 	if !strings.EqualFold(sum, d.Hex()) {
 		return nil, fmt.Errorf("remote artifact %s has sha256 %s, its version document says %s: %w",

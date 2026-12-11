@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/core/coretest"
@@ -17,6 +18,13 @@ import (
 type lookupFails struct {
 	*coretest.Components
 	fail atomic.Bool
+}
+
+func (l *lookupFails) GetComponent(ctx context.Context, repoID, ns, name, version string) (*core.Component, error) {
+	if l.fail.Load() {
+		return nil, errors.New("database unreachable")
+	}
+	return l.Components.GetComponent(ctx, repoID, ns, name, version)
 }
 
 func (l *lookupFails) GetComponentByID(ctx context.Context, id string) (*core.Component, error) {
@@ -64,5 +72,27 @@ func TestGroupPublishToOfflineWriteMember(t *testing.T) {
 	}
 	if _, err := f.env.Components.GetComponent(t.Context(), f.hosted.ID, "acme", "offline", "1.0.0"); err == nil {
 		t.Fatal("collection stored in the offline write member")
+	}
+}
+
+// Regression (audit F7): the proxy's version document ignored a failed
+// quarantine lookup and served the remote's document, so a quarantined
+// version was offered whenever the database hiccuped.
+func TestProxyVersionDocFailsClosed(t *testing.T) {
+	g := newFakeGalaxy(t)
+	var lf *lookupFails
+	f := newFixture(t, func(env *coretest.Env, d *core.Deps) {
+		lf = &lookupFails{Components: env.Components}
+		d.Components = lf
+	})
+	f.env.AddRepo(t, &core.Repository{Name: "ansible-proxy", Format: ansible.Name, Type: core.RepoProxy, Config: core.RepoConfig{
+		Proxy: &core.ProxyConfig{RemoteURL: g.srv.URL + "/api/", MetadataTTL: core.Duration(time.Hour)}}})
+	const p = "/repository/ansible-proxy/v3/collections/community/general/versions/1.0.0/"
+	if rec := f.get(t, p); rec.Code != http.StatusOK {
+		t.Fatalf("version doc = %d %s", rec.Code, rec.Body)
+	}
+	lf.fail.Store(true)
+	if rec := f.get(t, p); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("version doc while the quarantine lookup fails = %d, want 500", rec.Code)
 	}
 }
