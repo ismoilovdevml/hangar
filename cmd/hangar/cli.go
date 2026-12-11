@@ -1,0 +1,386 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"text/tabwriter"
+
+	"github.com/ismoilovdevml/hangar/internal/cac"
+)
+
+// Client commands: login, logout, search, promote, upload and doctor talk
+// to a running server over the REST API, like apply, diff and export.
+
+// credentials is what hangar login saves.
+type credentials struct {
+	Server string `json:"server"`
+	Token  string `json:"token"`
+}
+
+// credentialsPath is $HANGAR_CREDENTIALS or <user config dir>/hangar/credentials.json.
+func credentialsPath() (string, error) {
+	if p := os.Getenv("HANGAR_CREDENTIALS"); p != "" {
+		return p, nil
+	}
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "hangar", "credentials.json"), nil
+}
+
+// savedCredentials returns what hangar login saved, or nothing.
+func savedCredentials() credentials {
+	p, err := credentialsPath()
+	if err != nil {
+		return credentials{}
+	}
+	b, err := os.ReadFile(p) // #nosec G304 -- the user's own credentials file
+	if err != nil {
+		return credentials{}
+	}
+	var c credentials
+	_ = json.Unmarshal(b, &c)
+	return c
+}
+
+func cliFlagSet(name string, stderr io.Writer) *flag.FlagSet {
+	fs := flag.NewFlagSet(name, flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fs.Usage = func() {
+		_, _ = fmt.Fprintf(stderr, "usage: hangar %s [flags]; see hangar help and docs/guides/cli.md\n\nflags:\n", name)
+		fs.PrintDefaults()
+	}
+	return fs
+}
+
+func clientCommand(ctx context.Context, name string, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	switch name {
+	case "login":
+		return loginCmd(ctx, args, stdin, stdout, stderr)
+	case "logout":
+		return logoutCmd(stdout)
+	case "search":
+		return searchCmd(ctx, args, stdout, stderr)
+	case "promote":
+		return promoteCmd(ctx, args, stdout, stderr)
+	case "upload":
+		return uploadCmd(ctx, args, stdout, stderr)
+	case "doctor":
+		return doctorCmd(ctx, args, stdout, stderr)
+	}
+	return fmt.Errorf("unknown command %q", name)
+}
+
+func loginCmd(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	fs := cliFlagSet("login", stderr)
+	var r remoteFlags
+	r.register(fs)
+	tokenStdin := fs.Bool("token-stdin", false, "read the token from standard input")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *tokenStdin {
+		b, err := io.ReadAll(io.LimitReader(stdin, 64<<10))
+		if err != nil {
+			return err
+		}
+		r.given = strings.TrimSpace(string(b))
+	}
+	c, err := r.client(stderr)
+	if err != nil {
+		return err
+	}
+	var s struct {
+		User struct {
+			Username string `json:"username"`
+		} `json:"user"`
+		AuthMethod string `json:"auth_method"`
+	}
+	if err := c.Do(ctx, http.MethodGet, "/me", nil, &s); err != nil {
+		return fmt.Errorf("the token was not accepted: %w", err)
+	}
+	p, err := credentialsPath()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return err
+	}
+	b, _ := json.MarshalIndent(credentials{Server: c.Server(), Token: r.token()}, "", "  ")
+	if err := os.WriteFile(p, append(b, '\n'), 0o600); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(stdout, "Logged in to %s as %s. Saved to %s.\n", c.Server(), s.User.Username, p)
+	return err
+}
+
+func logoutCmd(stdout io.Writer) error {
+	p, err := credentialsPath()
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	_, err = fmt.Fprintf(stdout, "Removed %s.\n", p)
+	return err
+}
+
+func searchCmd(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+	fs := cliFlagSet("search", stderr)
+	var r remoteFlags
+	r.register(fs)
+	limit := fs.Int("limit", 20, "results to show (at most 100)")
+	asJSON := fs.Bool("json", false, "print the API answer as JSON")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	q := strings.Join(fs.Args(), " ")
+	if q == "" {
+		return errors.New("usage: hangar search QUERY (format:npm repo:NAME sha256:HEX qualifiers work)")
+	}
+	c, err := r.client(stderr)
+	if err != nil {
+		return err
+	}
+	var res struct {
+		Items []struct {
+			Format      string `json:"format"`
+			Coordinates string `json:"coordinates"`
+			Repository  string `json:"repository"`
+			Versions    int    `json:"versions"`
+			Security    string `json:"security"`
+		} `json:"items"`
+		Total int `json:"total"`
+	}
+	var raw json.RawMessage
+	v := url.Values{"q": {q}, "limit": {fmt.Sprint(min(max(*limit, 1), 100))}}
+	if err := c.Do(ctx, http.MethodGet, "/search?"+v.Encode(), nil, &raw); err != nil {
+		return err
+	}
+	if *asJSON {
+		_, err := fmt.Fprintln(stdout, string(raw))
+		return err
+	}
+	if err := json.Unmarshal(raw, &res); err != nil {
+		return err
+	}
+	tw := tabwriter.NewWriter(stdout, 0, 4, 2, ' ', 0)
+	_, _ = fmt.Fprintln(tw, "FORMAT\tPACKAGE\tREPOSITORY\tVERSIONS\tSECURITY")
+	for _, it := range res.Items {
+		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\n", it.Format, it.Coordinates, it.Repository, it.Versions, it.Security)
+	}
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(stdout, "%d of %d shown\n", len(res.Items), res.Total)
+	return err
+}
+
+func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+	fs := cliFlagSet("promote", stderr)
+	var r remoteFlags
+	r.register(fs)
+	from := fs.String("repository", "", "source repository (required)")
+	namespace := fs.String("namespace", "", "namespace: npm scope (@acme), Maven groupId, image path")
+	name := fs.String("name", "", "package or image name (required)")
+	ver := fs.String("version", "", "version or tag (required)")
+	to := fs.String("to", "", "target hosted repository (required)")
+	move := fs.Bool("move", false, "delete the version from the source after copying")
+	maxSev := fs.String("max-severity", "", "refuse versions with open findings this severe or worse: critical, high, medium, low")
+	asJSON := fs.Bool("json", false, "print the API answer as JSON")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *from == "" || *name == "" || *ver == "" || *to == "" {
+		return errors.New("--repository, --name, --version and --to are required")
+	}
+	c, err := r.client(stderr)
+	if err != nil {
+		return err
+	}
+	id, err := findComponent(ctx, c, *from, *namespace, *name, *ver)
+	if err != nil {
+		return err
+	}
+	body := map[string]any{"repository": *to, "move": *move}
+	if *maxSev != "" {
+		body["max_severity"] = *maxSev
+	}
+	var raw json.RawMessage
+	if err := c.Do(ctx, http.MethodPost, "/components/"+url.PathEscape(id)+":promote", body, &raw); err != nil {
+		return err
+	}
+	if *asJSON {
+		_, err := fmt.Fprintln(stdout, string(raw))
+		return err
+	}
+	var res struct {
+		From        string `json:"from"`
+		To          string `json:"to"`
+		Assets      int    `json:"assets"`
+		BytesCopied int64  `json:"bytes_copied"`
+		Moved       bool   `json:"moved"`
+	}
+	if err := json.Unmarshal(raw, &res); err != nil {
+		return err
+	}
+	verb := "Promoted"
+	if res.Moved {
+		verb = "Moved"
+	}
+	_, err = fmt.Fprintf(stdout, "%s %s %s from %s to %s: %d files, %d bytes copied.\n", verb, strings.Trim(*namespace+"/"+*name, "/"), *ver,
+		res.From, res.To, res.Assets, res.BytesCopied)
+	return err
+}
+
+// findComponent returns the id of a version in a repository.
+func findComponent(ctx context.Context, c *cac.Client, repo, namespace, name, ver string) (string, error) {
+	v := url.Values{"repository": {repo}, "name": {name}, "limit": {"200"}}
+	if namespace != "" {
+		v.Set("namespace", namespace)
+	}
+	for path := "/components?" + v.Encode(); ; {
+		var page struct {
+			Items []struct {
+				ID        string `json:"id"`
+				Namespace string `json:"namespace"`
+				Version   string `json:"version"`
+			} `json:"items"`
+			NextCursor *string `json:"next_cursor"`
+		}
+		if err := c.Do(ctx, http.MethodGet, path, nil, &page); err != nil {
+			return "", err
+		}
+		for _, it := range page.Items {
+			if it.Version == ver && (namespace == "" || it.Namespace == namespace) {
+				return it.ID, nil
+			}
+		}
+		if page.NextCursor == nil || *page.NextCursor == "" {
+			return "", fmt.Errorf("%s has no version %s of %s", repo, ver, strings.Trim(namespace+"/"+name, "/"))
+		}
+		v.Set("cursor", *page.NextCursor)
+		path = "/components?" + v.Encode()
+	}
+}
+
+func uploadCmd(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+	fs := cliFlagSet("upload", stderr)
+	var r remoteFlags
+	r.register(fs)
+	repo := fs.String("repository", "", "hosted raw repository (required)")
+	dir := fs.String("to", "", "directory in the repository the files go to")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *repo == "" || fs.NArg() == 0 {
+		return errors.New("usage: hangar upload --repository NAME [--to DIR] FILE...")
+	}
+	c, err := r.client(stderr)
+	if err != nil {
+		return err
+	}
+	for _, f := range fs.Args() {
+		fh, err := os.Open(f) // #nosec G304 -- the user names the files to upload
+		if err != nil {
+			return err
+		}
+		st, err := fh.Stat()
+		if err != nil || st.IsDir() {
+			_ = fh.Close()
+			return fmt.Errorf("%s: not a file", f)
+		}
+		dest := path.Join(strings.Trim(*dir, "/"), filepath.Base(f))
+		var segs []string
+		for _, s := range strings.Split(dest, "/") {
+			segs = append(segs, url.PathEscape(s))
+		}
+		err = c.PutContent(ctx, "/repository/"+url.PathEscape(*repo)+"/"+strings.Join(segs, "/"), fh, st.Size())
+		_ = fh.Close()
+		if err != nil {
+			return err
+		}
+		_, _ = fmt.Fprintf(stdout, "%s/repository/%s/%s (%d bytes)\n", c.Server(), *repo, dest, st.Size())
+	}
+	return nil
+}
+
+func doctorCmd(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+	fs := cliFlagSet("doctor", stderr)
+	var r remoteFlags
+	r.register(fs)
+	asJSON := fs.Bool("json", false, "print the API answer as JSON")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	c, err := r.client(stderr)
+	if err != nil {
+		return err
+	}
+	var raw json.RawMessage
+	if err := c.Do(ctx, http.MethodGet, "/system/status", nil, &raw); err != nil {
+		return err
+	}
+	var st struct {
+		State      string `json:"state"`
+		Message    string `json:"message"`
+		Version    string `json:"version"`
+		Instance   string `json:"instance_name"`
+		NodesUp    int    `json:"nodes_up"`
+		NodesTotal int    `json:"nodes_total"`
+		Deps       []struct {
+			Name      string `json:"name"`
+			Status    string `json:"status"`
+			LatencyMS int    `json:"latency_ms"`
+			Error     string `json:"error"`
+		} `json:"dependencies"`
+		Problems []struct {
+			Node   string `json:"node"`
+			Label  string `json:"label"`
+			Status string `json:"status"`
+			Detail string `json:"detail"`
+		} `json:"problems"`
+	}
+	if err := json.Unmarshal(raw, &st); err != nil {
+		return err
+	}
+	if *asJSON {
+		_, _ = fmt.Fprintln(stdout, string(raw))
+	} else {
+		_, _ = fmt.Fprintf(stdout, "%s (%s) %s: %s — %s\nnodes: %d of %d up\n", c.Server(), st.Instance, st.Version, strings.ToUpper(st.State), st.Message, st.NodesUp, st.NodesTotal)
+		for _, d := range st.Deps {
+			line := fmt.Sprintf("  %-10s %-4s %4d ms", d.Name, d.Status, d.LatencyMS)
+			if d.Error != "" {
+				line += "  " + d.Error
+			}
+			_, _ = fmt.Fprintln(stdout, line)
+		}
+		for _, p := range st.Problems {
+			where := ""
+			if p.Node != "" {
+				where = p.Node + ": "
+			}
+			_, _ = fmt.Fprintf(stdout, "  ! %s%s (%s) %s\n", where, p.Label, p.Status, p.Detail)
+		}
+	}
+	switch st.State {
+	case "ok":
+		return nil
+	case "degraded":
+		return exitCode(2)
+	default:
+		return exitCode(1)
+	}
+}

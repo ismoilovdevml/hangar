@@ -6,6 +6,7 @@
 //	hangar apply   -f FILE|DIR --server URL [--prune --apply-set NAME] [--dry-run]
 //	hangar diff    -f FILE|DIR --server URL
 //	hangar export  --server URL
+//	hangar login | logout | search | promote | upload | doctor
 //	hangar version [--json]
 package main
 
@@ -40,12 +41,21 @@ Usage:
   hangar diff    -f FILE|DIR --server URL           print what apply would change
                                                     (exit 0 no changes, 2 changes, 1 error)
   hangar export  [--kind LIST] --server URL        write the server's configuration as documents
+  hangar login   --server URL [--token-stdin]      check a token and save it with the server
+  hangar logout                                     forget the saved server and token
+  hangar search  QUERY [--limit N] [--json]         find packages (format:npm, repo:NAME, sha256:HEX)
+  hangar promote --repository SRC --name NAME --version V --to DST [--namespace NS] [--move] [--max-severity S]
+                                                    copy a tested version to another hosted repository
+  hangar upload  --repository RAW [--to DIR] FILE...
+                                                    upload files to a raw hosted repository
+  hangar doctor  [--json]                           report the server's health (exit 0 ok, 2 degraded, 1 down)
   hangar version [--json]                           print build information
 
 Configuration is read from --config (or $HANGAR_CONFIG) and HANGAR_* environment
-variables; see hangar.example.yaml. apply, diff and export talk to a running
-server over the REST API and read the token from $HANGAR_TOKEN or --token-file;
-see docs/guides/config-as-code.md.
+variables; see hangar.example.yaml. apply, diff, export and the client commands
+talk to a running server over the REST API and read the token from
+$HANGAR_TOKEN, --token-file or what hangar login saved; see
+docs/guides/config-as-code.md and docs/guides/cli.md.
 `
 
 func main() {
@@ -67,6 +77,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		err = migrateCmd(args[1:], stdout, stderr)
 	case "apply", "diff", "export":
 		err = cacCommand(context.Background(), args[0], args[1:], stdin, stdout, stderr)
+	case "login", "logout", "search", "promote", "upload", "doctor":
+		err = clientCommand(context.Background(), args[0], args[1:], stdin, stdout, stderr)
 	case "version", "--version", "-v":
 		err = versionCmd(args[1:], stdout)
 	case "help", "-h", "--help":

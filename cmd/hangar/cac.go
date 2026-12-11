@@ -40,7 +40,12 @@ type remoteFlags struct {
 	server    string
 	tokenFile string
 	timeout   time.Duration
+	resolved  string // the token client used
+	given     string // a token read by the command itself (login --token-stdin)
 }
+
+// token is the token the last client call resolved.
+func (r *remoteFlags) token() string { return r.resolved }
 
 func (r *remoteFlags) register(fs *flag.FlagSet) {
 	fs.StringVar(&r.server, "server", os.Getenv("HANGAR_URL"), "Hangar server URL (default $HANGAR_URL)")
@@ -51,10 +56,18 @@ func (r *remoteFlags) register(fs *flag.FlagSet) {
 // client builds the API client. The token comes from --token-file or
 // HANGAR_TOKEN and is never printed.
 func (r *remoteFlags) client(stderr io.Writer) (*cac.Client, error) {
+	// hangar login saved a server and token: used when none is given.
+	saved := savedCredentials()
 	if r.server == "" {
-		return nil, errors.New("--server (or HANGAR_URL) is required")
+		r.server = saved.Server
+	}
+	if r.server == "" {
+		return nil, errors.New("--server (or HANGAR_URL, or hangar login) is required")
 	}
 	token := os.Getenv("HANGAR_TOKEN")
+	if r.given != "" {
+		token = r.given
+	}
 	if r.tokenFile != "" {
 		b, err := os.ReadFile(r.tokenFile) // #nosec G304 -- the operator names the token file
 		if err != nil {
@@ -62,6 +75,10 @@ func (r *remoteFlags) client(stderr io.Writer) (*cac.Client, error) {
 		}
 		token = strings.TrimSpace(string(b))
 	}
+	if token == "" && saved.Token != "" && strings.TrimRight(saved.Server, "/") == strings.TrimRight(r.server, "/") {
+		token = saved.Token
+	}
+	r.resolved = token
 	c, err := cac.NewClient(cac.ClientOptions{Server: r.server, Token: token, Timeout: r.timeout,
 		UserAgent: "hangar-cli/" + version.Get().Version})
 	if err != nil {

@@ -97,6 +97,31 @@ func NewClient(o ClientOptions) (*Client, error) {
 // Server is the API base URL, for messages.
 func (c *Client) Server() string { return strings.TrimSuffix(c.base, "/api/v1") }
 
+// PutContent uploads r to path on the server (outside the API, e.g.
+// /repository/raw-hosted/dir/file.txt) with the client's token.
+func (c *Client) PutContent(ctx context.Context, path string, r io.Reader, size int64) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, c.Server()+path, r)
+	if err != nil {
+		return fmt.Errorf("PUT %s: %w", path, err)
+	}
+	req.ContentLength = size
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	req.Header.Set("Content-Type", "application/octet-stream")
+	if c.agent != "" {
+		req.Header.Set("User-Agent", c.agent)
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("PUT %s: %w", path, err)
+	}
+	defer resp.Body.Close()
+	answer, _ := io.ReadAll(io.LimitReader(resp.Body, maxAnswer))
+	if resp.StatusCode >= http.StatusBadRequest {
+		return apiError(http.MethodPut, path, resp.StatusCode, answer)
+	}
+	return nil
+}
+
 // APIError is an error answer of the API (schema Error).
 type APIError struct {
 	Method, Path string

@@ -9,6 +9,7 @@ import (
 func TestConfigAsCodeFlagErrors(t *testing.T) {
 	t.Setenv("HANGAR_TOKEN", "hgr_flag_test")
 	t.Setenv("HANGAR_URL", "")
+	t.Setenv("HANGAR_CREDENTIALS", t.TempDir()+"/none.json")
 	for _, tc := range []struct {
 		name string
 		args []string
@@ -17,7 +18,7 @@ func TestConfigAsCodeFlagErrors(t *testing.T) {
 		{"files required", []string{"diff"}, "-f is required"},
 		{"prune needs an explicit set", []string{"apply", "--prune", "-f", "x.yaml"}, "--prune needs an explicit --apply-set"},
 		{"positional arguments", []string{"apply", "-f", "x.yaml", "extra"}, "unexpected arguments"},
-		{"server required", []string{"export"}, "--server (or HANGAR_URL) is required"},
+		{"server required", []string{"export"}, "--server (or HANGAR_URL, or hangar login) is required"},
 		{"unknown kind", []string{"export", "--server", "http://127.0.0.1:1", "--kind", "User"}, `kind "User"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
