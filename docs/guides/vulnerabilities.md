@@ -398,6 +398,33 @@ Without internet access:
 - **Scans fail with `scan timed out`**: raise `scanner.timeout` for very
   large images; the first scan of an image pulls every layer.
 
+## SBOMs
+
+Every version has a software bill of materials, downloaded with **SBOM** on
+the version's page or from the API:
+
+```bash
+# A container image: every OS and language package Trivy finds, with the
+# vulnerabilities (CycloneDX 1.6); generated on first request, then kept
+# until the tag moves to another image.
+curl -s -H "Authorization: Bearer $HANGAR_TOKEN" -o app.cdx.json \
+  "https://hangar.example.com/api/v1/components/$ID/sbom"
+
+# SPDX, or another platform of a multi-platform image
+curl -s -H "Authorization: Bearer $HANGAR_TOKEN" -o app.spdx.json \
+  "https://hangar.example.com/api/v1/components/$ID/sbom?format=spdx&platform=linux/arm64"
+```
+
+- **Container images** need image scanning (the Trivy server and the scan
+  adapter of this release: older adapters answer that the request is
+  unknown). The response's `X-Hangar-Sbom-Digest` names the manifest
+  described; a multi-platform image is described per platform, by default
+  the one scanned (linux/amd64 when present).
+- **Other versions** get a CycloneDX document describing the package itself:
+  its package URL (`pkg:npm/%40acme/ui@1.2.0`), licenses, description,
+  homepage and every file with its SHA-256 (and SHA-1/MD5 where the format
+  records them). Its dependencies are not resolved.
+
 ## Findings, waivers and quarantine
 
 A finding is one advisory on one package version. Statuses:
@@ -443,6 +470,7 @@ the repository.
 | `GET /api/v1/vulnerabilities/assignees?q=al` | Users findings can be assigned to |
 | `POST` / `GET /api/v1/vulnerabilities/rescan` | Rescan every repository / its progress |
 | `GET /api/v1/components/{id}/findings` | Findings and scan state of one version |
+| `GET /api/v1/components/{id}/sbom?format=cyclonedx\|spdx&platform=linux/arm64` | The version's SBOM ([SBOMs](#sboms)) |
 | `POST /api/v1/components/{id}:scan` | Scan one version now |
 | `POST /api/v1/repositories/{name}:scan` | Queue a scan of a repository |
 | `GET /api/v1/scanning/status` | Source, rescan interval, coverage, and image scanning (`images`: Trivy version, database date) |
@@ -479,7 +507,9 @@ curl -s -H "Authorization: Bearer $HANGAR_TOKEN" -H "Accept: text/csv" \
 
 - APT and RPM repositories whose release cannot be detected and is not set,
   and group repositories (their members are scanned).
-- Licence policies and signature requirements.
+- Licence policies and signature requirements: see
+  [License policies](license-policy.md) and
+  [Signature policies](signature-policy.md).
 - Secrets and misconfigurations inside images (Trivy's other scanners).
 - Findings inside a package's dependencies: Hangar checks the version itself,
   not what it depends on.

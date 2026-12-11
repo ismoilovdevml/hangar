@@ -9,6 +9,13 @@
   repositories) and `doctor` (health with exit codes for scripts). Guide:
   [docs/guides/cli.md](guides/cli.md).
 
+- **SBOMs.** `GET /api/v1/components/{id}/sbom` (and **SBOM** on a
+  version's page): for container images every OS and language package the
+  image scanner finds, as CycloneDX with the vulnerabilities or SPDX, per
+  platform, kept until the tag moves (migration 00430); for other versions a
+  CycloneDX document of the package with its purl, licenses and file
+  hashes. Update the hangar-scanner image together with the server.
+
 - **Signature policies for Docker.** `config.format.signature_policy`
   (`enforce`, `keys`) serves an image manifest only when a cosign signature
   (`sha256-<digest>.sig`) verifies with one of the repository's public keys
