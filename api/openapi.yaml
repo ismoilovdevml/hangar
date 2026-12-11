@@ -3690,7 +3690,7 @@ components:
       description: Cursor for the next page; null or absent on the last page
     Format:
       type: string
-      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, ansible, apt, rpm, raw]
+      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, ansible, terraform, apt, rpm, raw]
     SigningKey:
       type: object
       required: [repository, key, algorithm, fingerprint, key_id, public_key]
@@ -4470,7 +4470,8 @@ components:
             `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,
             maven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget
             `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
-            rpm `RpmFormatConfig` (also listed in `x-format-schemas`). Absent keys
+            rpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed
+            in `x-format-schemas`). Absent keys
             take the defaults shown there.
           x-format-schemas:
             ansible: "#/components/schemas/AnsibleFormatConfig"
@@ -4485,6 +4486,7 @@ components:
             pypi: "#/components/schemas/PypiFormatConfig"
             raw: "#/components/schemas/RawFormatConfig"
             rpm: "#/components/schemas/RpmFormatConfig"
+            terraform: "#/components/schemas/TerraformFormatConfig"
           anyOf:
             - $ref: "#/components/schemas/AnsibleFormatConfig"
             - $ref: "#/components/schemas/AptFormatConfig"
@@ -4498,6 +4500,7 @@ components:
             - $ref: "#/components/schemas/PypiFormatConfig"
             - $ref: "#/components/schemas/RawFormatConfig"
             - $ref: "#/components/schemas/RpmFormatConfig"
+            - $ref: "#/components/schemas/TerraformFormatConfig"
     AnsibleFormatConfig:
       type: object
       description: "`config.format` of ansible repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Galaxy server or its API root, e.g. `https://galaxy.ansible.com/api/`."
@@ -4648,6 +4651,16 @@ components:
           type: array
           items: { type: string }
           description: "Proxy repositories: the remote's ASCII-armored OpenPGP public keys. A group merges the proxy only after its `repomd.xml.asc` verifies with one of them; a proxy member without them makes the group answer 400."
+    TerraformFormatConfig:
+      type: object
+      description: "`config.format` of terraform repositories. A proxy's `proxy.remote_url` is a provider registry: `https://registry.terraform.io` or `https://registry.opentofu.org`."
+      x-format: terraform
+      additionalProperties: true
+      properties:
+        download_hosts:
+          type: array
+          items: { type: string, examples: [releases.hashicorp.com, .githubusercontent.com] }
+          description: Proxy only. Hosts (`host`, `host:port`, or `.domain` for its subdomains) provider archives, SHA256SUMS files and their signatures may be downloaded from when the registry points elsewhere. Default `[releases.hashicorp.com, github.com, .githubusercontent.com]`; the remote's own host is always allowed.
     RoutingRules:
       type: object
       description: >-

@@ -17,12 +17,15 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/formats/pypi"
 	"github.com/ismoilovdevml/hangar/internal/formats/raw"
 	"github.com/ismoilovdevml/hangar/internal/formats/rpm"
+	"github.com/ismoilovdevml/hangar/internal/formats/terraform"
 	"github.com/ismoilovdevml/hangar/internal/signing"
 )
 
 // Options carries server configuration for the formats that take any.
 type Options struct {
 	Docker docker.Options
+	// Terraform signs archive URLs (see terraform.Options).
+	Terraform terraform.Options
 	// Signing provides the metadata signing keys of apt and rpm repositories.
 	Signing signing.Signer
 }
@@ -45,6 +48,7 @@ func FormatsWith(o Options) []core.Format {
 		pypi.New(),
 		raw.New(),
 		rpm.New(o.Signing),
+		terraform.NewWithOptions(o.Terraform),
 	}
 }
 

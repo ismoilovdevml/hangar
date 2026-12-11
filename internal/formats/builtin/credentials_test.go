@@ -27,6 +27,8 @@ var publicPaths = map[string][]string{
 	"pypi":    {"/repository/pypi-hosted/simple/", "/repository/pypi-hosted/simple"},
 	"raw":     {"/repository/raw-hosted/docs/readme.txt"},
 	"rpm":     {"/repository/rpm-hosted/public.key", "/repository/rpm-hosted/repodata/repomd.xml"},
+	"terraform": {"/repository/terraform-hosted/providers/registry.acme.io/acme/widget/index.json",
+		"/repository/terraform-hosted/v1/modules/acme/vpc/aws/versions"},
 }
 
 // challengeScheme is the start of the WWW-Authenticate challenge each

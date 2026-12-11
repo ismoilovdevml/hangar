@@ -33,6 +33,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/formats/docker"
 	"github.com/ismoilovdevml/hangar/internal/formats/npm"
 	"github.com/ismoilovdevml/hangar/internal/formats/nuget"
+	"github.com/ismoilovdevml/hangar/internal/formats/terraform"
 	"github.com/ismoilovdevml/hangar/internal/health"
 	"github.com/ismoilovdevml/hangar/internal/httpclient"
 	"github.com/ismoilovdevml/hangar/internal/observability"
@@ -169,6 +170,32 @@ func openReadmeImages(ctx context.Context, cfg config.Config, pool *pgxpool.Pool
 		}
 	}
 	return readmeimg.New(ctx, opts)
+}
+
+// terraformOptions configures the Terraform format: archive URLs are signed
+// with a key derived from security.secret_key, else from docker.token_key,
+// so every node accepts a URL another node issued.
+func terraformOptions(cfg config.Config, reload func(context.Context, *core.Principal) (*core.Principal, error)) (terraform.Options, error) {
+	opts := terraform.Options{Reload: reload}
+	var secret []byte
+	switch {
+	case cfg.Security.SecretKey != "":
+		k, err := secrets.ParseKey(cfg.Security.SecretKey)
+		if err != nil {
+			return opts, fmt.Errorf("security.secret_key: %w", err)
+		}
+		secret = k
+	case cfg.Docker.TokenKey != "":
+		secret = []byte(cfg.Docker.TokenKey)
+	default:
+		return opts, nil // a random key: one node only
+	}
+	key, err := terraform.DeriveKey(secret)
+	if err != nil {
+		return opts, err
+	}
+	opts.Key = key
+	return opts, nil
 }
 
 // openOIDC builds the OIDC provider when auth.oidc is enabled in the
@@ -324,7 +351,12 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	outbox := webhooks.NewOutbox(pool, webhooks.OutboxOptions{Instance: cfg.Server.BaseURL, Logger: log})
 
 	// Formats (repositories validate against them).
-	reg, err := builtin.RegistryWith(builtin.Options{Docker: docker.Options{TokenKey: []byte(cfg.Docker.TokenKey), Reload: authSvc.ReloadPrincipal}, Signing: signer})
+	tfOpts, err := terraformOptions(cfg, authSvc.ReloadPrincipal)
+	if err != nil {
+		return nil, err
+	}
+	reg, err := builtin.RegistryWith(builtin.Options{Docker: docker.Options{TokenKey: []byte(cfg.Docker.TokenKey), Reload: authSvc.ReloadPrincipal},
+		Signing: signer, Terraform: tfOpts})
 	if err != nil {
 		return nil, err
 	}

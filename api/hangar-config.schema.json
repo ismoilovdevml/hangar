@@ -402,6 +402,7 @@
             "nuget",
             "cargo",
             "ansible",
+            "terraform",
             "apt",
             "rpm",
             "raw"
@@ -921,9 +922,12 @@
             },
             {
               "$ref": "#/$defs/RpmFormatConfig"
+            },
+            {
+              "$ref": "#/$defs/TerraformFormatConfig"
             }
           ],
-          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig` (also listed in `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
+          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
           "type": "object",
           "x-format-schemas": {
             "ansible": "#/$defs/AnsibleFormatConfig",
@@ -937,7 +941,8 @@
             "nuget": "#/$defs/NugetFormatConfig",
             "pypi": "#/$defs/PypiFormatConfig",
             "raw": "#/$defs/RawFormatConfig",
-            "rpm": "#/$defs/RpmFormatConfig"
+            "rpm": "#/$defs/RpmFormatConfig",
+            "terraform": "#/$defs/TerraformFormatConfig"
           }
         },
         "group": {
@@ -1271,6 +1276,32 @@
       },
       "type": "object",
       "x-format": "rpm"
+    },
+    "TerraformFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of terraform repositories. A proxy's `proxy.remote_url` is a provider registry: `https://registry.terraform.io` or `https://registry.opentofu.org`.",
+      "properties": {
+        "download_hosts": {
+          "description": "Proxy only. Hosts (`host`, `host:port`, or `.domain` for its subdomains) provider archives, SHA256SUMS files and their signatures may be downloaded from when the registry points elsewhere. Default `[releases.hashicorp.com, github.com, .githubusercontent.com]`; the remote's own host is always allowed.",
+          "items": {
+            "anyOf": [
+              {
+                "examples": [
+                  "releases.hashicorp.com",
+                  ".githubusercontent.com"
+                ],
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ValueFrom"
+              }
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "x-format": "terraform"
     },
     "UpstreamAuth": {
       "description": "Credentials sent only to the remote's own host. Secrets are write-only.",
