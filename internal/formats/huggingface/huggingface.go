@@ -179,11 +179,18 @@ func (f *Format) Validate(repo *core.Repository) error {
 		return fmt.Errorf("repository %q: huggingface repositories are hosted or proxies of a Hub: %w", repo.Name, core.ErrInvalid)
 	}
 	for k, v := range repo.Config.Format {
-		if k != settingPickle {
-			return fmt.Errorf("repository %q: unknown huggingface setting %q (only %s): %w", repo.Name, k, settingPickle, core.ErrInvalid)
-		}
-		if s, ok := v.(string); !ok || !modelscan.Policy(s).Valid() {
-			return fmt.Errorf("repository %q: %s must be allow, scan or deny: %w", repo.Name, settingPickle, core.ErrInvalid)
+		s, _ := v.(string)
+		switch k {
+		case settingPickle:
+			if !modelscan.Policy(s).Valid() {
+				return fmt.Errorf("repository %q: %s must be allow, scan or deny: %w", repo.Name, settingPickle, core.ErrInvalid)
+			}
+		case settingRemoteCode:
+			if s != "" && s != "allow" && s != "deny" {
+				return fmt.Errorf("repository %q: %s must be allow or deny: %w", repo.Name, settingRemoteCode, core.ErrInvalid)
+			}
+		default:
+			return fmt.Errorf("repository %q: unknown huggingface setting %q (%s, %s): %w", repo.Name, k, settingPickle, settingRemoteCode, core.ErrInvalid)
 		}
 	}
 	return nil

@@ -132,6 +132,15 @@ curl -X PUT $H/api/v1/repositories/huggingface -H "Authorization: Bearer $HANGAR
        "config": {"proxy": {"remote_url": "https://huggingface.co"}, "format": {"pickle": "scan"}}}'
 ```
 
+Keras models (`.keras`, `.h5`) with a `Lambda` layer carry Python bytecode
+that runs when the model loads: `scan` and `deny` refuse them too.
+
+A model can also ship Python code that `transformers` runs with
+`trust_remote_code=True` (`modeling_*.py`, `configuration_*.py`).
+`config.format.remote_code: deny` refuses those files (403), so such a
+model cannot load from Hangar; the model's weights and configuration are
+served as usual.
+
 The scan reads the pickle's opcodes without running them: zip checkpoints
 (`torch.save` since PyTorch 1.6) through their `data.pkl`, older ones as
 pickle streams. A hosted repository refuses a commit that adds a file its

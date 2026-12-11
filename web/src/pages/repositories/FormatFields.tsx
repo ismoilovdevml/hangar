@@ -172,9 +172,16 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
             aria-describedby="repo-hfPickle-hint"
           />
           <span id="repo-hfPickle-hint" className="field__hint">
-            .bin, .pt, .ckpt and .pkl checkpoints run code when loaded (torch.load, joblib)
+            .bin, .pt, .ckpt and .pkl checkpoints, and Keras models with Lambda layers, run code when loaded
           </span>
         </div>
+      )}
+
+      {keys.includes('remote_code') && (
+        <label className="checkbox field">
+          <input type="checkbox" checked={form.hfDenyRemoteCode} onChange={(e) => set('hfDenyRemoteCode', e.target.checked)} />
+          <span>Refuse model code (modeling_*.py) that trust_remote_code would run</span>
+        </label>
       )}
 
       {keys.includes('sumdb_via') && (

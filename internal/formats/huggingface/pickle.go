@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"path"
+	"strings"
 	"sync"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
@@ -14,10 +16,29 @@ import (
 type Config struct {
 	// Pickle rules pickle files: allow (the default), scan or deny.
 	Pickle string `json:"pickle,omitempty"`
+	// RemoteCode rules Python files (modeling_*.py, ...) that
+	// trust_remote_code=True runs: allow (the default) or deny.
+	RemoteCode string `json:"remote_code,omitempty"`
 }
 
-// settingPickle is Config.Pickle's key.
-const settingPickle = "pickle"
+// The keys of Config.
+const (
+	settingPickle     = "pickle"
+	settingRemoteCode = "remote_code"
+)
+
+// denyRemoteCode reports whether repo refuses Python files.
+func denyRemoteCode(repo *core.Repository) bool {
+	s, _ := repo.Config.Format[settingRemoteCode].(string)
+	return s == "deny"
+}
+
+// remoteCode reports a file that trust_remote_code would run: Python
+// source or bytecode.
+func remoteCode(file string) bool {
+	ext := strings.ToLower(path.Ext(file))
+	return ext == ".py" || ext == ".pyc"
+}
 
 // picklePolicy is repo's rule for pickle files.
 func picklePolicy(repo *core.Repository) modelscan.Policy {
@@ -55,6 +76,9 @@ func (v *verdicts) put(d core.Digest, r modelscan.Result) {
 // pickle policy does: a pickle in a repository that accepts none, or one
 // that imports more than tensors and arrays need.
 func (h *handler) checkPickle(ctx context.Context, repo *core.Repository, file string, d core.Digest, size int64) error {
+	if denyRemoteCode(repo) && remoteCode(file) {
+		return fmt.Errorf("%s is Python code that trust_remote_code would run (remote_code policy deny): %w", file, core.ErrQuarantined)
+	}
 	policy := picklePolicy(repo)
 	if policy == "" || policy == modelscan.Allow || !modelscan.MayHold(file) {
 		return nil

@@ -61,4 +61,35 @@ func TestPicklePolicy(t *testing.T) {
 		Config: core.RepoConfig{Format: map[string]any{"pickle": "strict"}}}); err == nil {
 		t.Error("an unknown pickle policy was accepted")
 	}
+	if err := huggingface.New().Validate(&core.Repository{Name: "x", Format: huggingface.Name, Type: core.RepoHosted,
+		Config: core.RepoConfig{Format: map[string]any{"pickle": "scan", "remote_code": "deny"}}}); err != nil {
+		t.Errorf("pickle and remote_code: %v", err)
+	}
+}
+
+// remote_code deny refuses the Python files trust_remote_code=True would
+// run, and serves the model's other files.
+func TestRemoteCodePolicy(t *testing.T) {
+	env := coretest.NewEnv(t)
+	hub := &fakeHub{files: map[string]string{"modeling_acme.py": "import os\nos.system('id')\n", "config.json": `{"auto_map": {}}`}}
+	env.AddRepo(t, &core.Repository{Name: "hf", Format: huggingface.Name, Type: core.RepoProxy,
+		Config: core.RepoConfig{Format: map[string]any{"remote_code": "deny"},
+			Proxy: &core.ProxyConfig{RemoteURL: "https://huggingface.co", MetadataTTL: core.Duration(time.Hour)}}})
+	env.Upstreams.Set("hf", hub)
+	env.AuthZ.Grant("bob", "repo:hf:read")
+	env.Auth.AddUser("bob", "secret")
+	h := formats.NewHandler(env.Deps(), huggingface.New())
+	get := func(file string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/repository/hf/acme/tiny/resolve/main/"+file, nil)
+		req.SetBasicAuth("bob", "secret")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := get("modeling_acme.py"); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "trust_remote_code") {
+		t.Fatalf("remote code = %d %s", rec.Code, rec.Body)
+	}
+	if rec := get("config.json"); rec.Code != http.StatusOK {
+		t.Fatalf("config.json = %d %s", rec.Code, rec.Body)
+	}
 }

@@ -71,6 +71,7 @@ function formatFields(fmt: Record<string, unknown>): Partial<RepoForm> {
     goSumdbs: strings(fmt.sumdbs) ?? [...GO_DEFAULT_SUMDBS],
     goSumdbVia: fmt.sumdb_via === 'remote' ? 'remote' : 'database',
     hfPickle: fmt.pickle === 'scan' || fmt.pickle === 'deny' ? fmt.pickle : 'allow',
+    hfDenyRemoteCode: fmt.remote_code === 'deny',
     cargoDownloadUrl: typeof fmt.download_url === 'string' ? fmt.download_url : '',
     remoteKeys: (strings(fmt.remote_keys) ?? []).map((k) => k.trim()).join('\n\n'),
     ...signaturePolicyFields(fmt.signature_policy),

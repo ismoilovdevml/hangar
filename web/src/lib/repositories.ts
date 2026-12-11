@@ -222,6 +222,8 @@ export interface RepoForm {
   goSumdbVia: SumdbVia;
   /** Hugging Face pickle policy (config.format.pickle). */
   hfPickle: PicklePolicy;
+  /** Hugging Face: refuse Python files trust_remote_code would run (config.format.remote_code). */
+  hfDenyRemoteCode: boolean;
   /** Cargo proxy: crate download template; empty = the remote's config.json "dl". */
   cargoDownloadUrl: string;
   /** APT and RPM proxy: the remote's ASCII-armored public keys as pasted (config.format.remote_keys, one entry per block). */
@@ -260,7 +262,7 @@ export function formatSettingKeys(format: Format | undefined, type: RepositoryTy
   if (format === 'cargo' && type === 'proxy') return ['download_url'];
   if (format === 'docker' && type === 'proxy') return ['signature_policy', 'mirrors'];
   if (format === 'docker' && type === 'hosted') return ['signature_policy'];
-  if (format === 'huggingface') return ['pickle'];
+  if (format === 'huggingface') return ['pickle', 'remote_code'];
   return [];
 }
 
@@ -347,6 +349,7 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     goSumdbs: [...GO_DEFAULT_SUMDBS],
     goSumdbVia: 'database',
     hfPickle: 'allow',
+    hfDenyRemoteCode: false,
     cargoDownloadUrl: '',
     remoteKeys: '',
     dockerEnforceSignatures: false,
@@ -591,6 +594,7 @@ export function formatSettings(f: RepoForm): Record<string, unknown> {
   if (keys.includes('sumdbs') && JSON.stringify(f.goSumdbs) !== JSON.stringify(GO_DEFAULT_SUMDBS)) out.sumdbs = [...f.goSumdbs];
   if (keys.includes('sumdb_via') && f.goSumdbVia === 'remote') out.sumdb_via = 'remote';
   if (keys.includes('pickle') && f.hfPickle !== 'allow') out.pickle = f.hfPickle;
+  if (keys.includes('remote_code') && f.hfDenyRemoteCode) out.remote_code = 'deny';
   if (keys.includes('download_url') && f.cargoDownloadUrl.trim()) out.download_url = f.cargoDownloadUrl.trim();
   if (keys.includes('remote_keys')) {
     const blocks = armoredKeyBlocks(f.remoteKeys).blocks;

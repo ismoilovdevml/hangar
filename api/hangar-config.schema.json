@@ -556,10 +556,26 @@
           "anyOf": [
             {
               "default": "allow",
-              "description": "Pickle files (.bin, .pt, .pth, .ckpt, .pkl, .joblib) run code when loaded. allow serves them; scan refuses (403) one that imports anything beyond what tensors and arrays need (os.system, builtins.eval, ...); deny refuses every pickle, so only safetensors, GGUF and other formats without code are served. Hosted repositories refuse such files in a commit.",
+              "description": "Pickle and Keras files (.bin, .pt, .pth, .ckpt, .pkl, .joblib, .keras, .h5) can run code when loaded. allow serves them; scan refuses (403) one that imports anything beyond what tensors and arrays need (os.system, builtins.eval, ...); deny refuses every pickle and every Keras model with a Lambda layer, so only safetensors, GGUF and other formats without code are served. Hosted repositories refuse such files in a commit.",
               "enum": [
                 "allow",
                 "scan",
+                "deny"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
+        "remote_code": {
+          "anyOf": [
+            {
+              "default": "allow",
+              "description": "deny refuses the Python files (.py, .pyc) of a model, such as modeling_*.py, that transformers runs with trust_remote_code=True (403; a commit adding one is refused).",
+              "enum": [
+                "allow",
                 "deny"
               ],
               "type": "string"

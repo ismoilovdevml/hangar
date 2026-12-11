@@ -3435,11 +3435,17 @@ export interface components {
         /** @description `config.format` of huggingface repositories. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, with `HF_HUB_DISABLE_XET=1`); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups. */
         HuggingfaceFormatConfig: {
             /**
-             * @description Pickle files (.bin, .pt, .pth, .ckpt, .pkl, .joblib) run code when loaded. allow serves them; scan refuses (403) one that imports anything beyond what tensors and arrays need (os.system, builtins.eval, ...); deny refuses every pickle, so only safetensors, GGUF and other formats without code are served. Hosted repositories refuse such files in a commit.
+             * @description Pickle and Keras files (.bin, .pt, .pth, .ckpt, .pkl, .joblib, .keras, .h5) can run code when loaded. allow serves them; scan refuses (403) one that imports anything beyond what tensors and arrays need (os.system, builtins.eval, ...); deny refuses every pickle and every Keras model with a Lambda layer, so only safetensors, GGUF and other formats without code are served. Hosted repositories refuse such files in a commit.
              * @default allow
              * @enum {string}
              */
             pickle: "allow" | "scan" | "deny";
+            /**
+             * @description deny refuses the Python files (.py, .pyc) of a model, such as modeling_*.py, that transformers runs with trust_remote_code=True (403; a commit adding one is refused).
+             * @default allow
+             * @enum {string}
+             */
+            remote_code: "allow" | "deny";
         } & {
             [key: string]: unknown;
         };

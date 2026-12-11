@@ -80,6 +80,7 @@ describe('YAML preview', () => {
     const f: RepoForm = { ...initialRepoForm('huggingface'), name: 'hf', type: 'proxy', remoteUrl: 'https://huggingface.co', blobStore: 'fs-local' };
     expect(toRepositoryInput(f).config.format).toBeUndefined();
     expect(toRepositoryInput({ ...f, hfPickle: 'scan' }).config.format).toEqual({ pickle: 'scan' });
+    expect(toRepositoryInput({ ...f, hfDenyRemoteCode: true }).config.format).toEqual({ remote_code: 'deny' });
   });
 
   it('refuses a quota the server cannot hold, and checks no hidden license fields', () => {

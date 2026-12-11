@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **AI model security.** Pickle policies cover Keras models: a `.keras` or
+  `.h5` model with a `Lambda` layer (Python bytecode that runs on load) is
+  refused under `scan` and `deny`. A Hugging Face repository's
+  `config.format.remote_code: deny` refuses the Python files
+  `trust_remote_code=True` would run (`modeling_*.py`).
+
 ## v0.5.0 (2026-12-12)
 
 Two new formats, Composer and RubyGems (sixteen in all), and pickle
