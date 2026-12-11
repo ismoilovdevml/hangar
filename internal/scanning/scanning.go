@@ -30,6 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/errgroup"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/scanning/osv"
@@ -131,6 +132,9 @@ type Service struct {
 	// imgStatus caches the image scanner's status for imageStatusTTL.
 	imgStatus   *ImageStatus
 	imgStatusAt time.Time
+	// sboms generates one SBOM per image, format and platform at a time,
+	// however many ask for it at once.
+	sboms singleflight.Group
 }
 
 // New returns a service.

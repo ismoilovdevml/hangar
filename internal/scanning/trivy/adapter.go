@@ -161,10 +161,10 @@ func (a *Adapter) scan(w http.ResponseWriter, r *http.Request) {
 	}
 	args = append(args, req.Image)
 
-	var stdout bytes.Buffer
+	stdout := &cappedBuffer{max: maxReport}
 	stderr := &limitedBuffer{max: 64 << 10}
 	start := time.Now()
-	err := a.opts.Run(ctx, args, a.env(req), &stdout, stderr)
+	err := a.opts.Run(ctx, args, a.env(req), stdout, stderr)
 	log := a.opts.Logger.With("image", req.Image, "duration", time.Since(start).Round(time.Millisecond))
 	if err != nil {
 		msg := failure(stderr.String(), err, req.RegistryToken, req.ServerToken)
@@ -174,6 +174,10 @@ func (a *Adapter) scan(w http.ResponseWriter, r *http.Request) {
 			status, msg = http.StatusGatewayTimeout, "scan timed out after "+timeout.String()
 		}
 		adapterError(w, status, msg)
+		return
+	}
+	if stdout.over {
+		adapterError(w, http.StatusBadGateway, fmt.Sprintf("trivy's report is larger than %d bytes", maxReport))
 		return
 	}
 	if stdout.Len() == 0 {
@@ -249,6 +253,22 @@ func adapterError(w http.ResponseWriter, status int, msg string) {
 }
 
 // limitedBuffer keeps the last max bytes written.
+// cappedBuffer keeps the first max bytes written and notes when there
+// were more.
+type cappedBuffer struct {
+	bytes.Buffer
+	max  int
+	over bool
+}
+
+func (b *cappedBuffer) Write(p []byte) (int, error) {
+	if b.over || b.Len()+len(p) > b.max {
+		b.over = true
+		return len(p), nil
+	}
+	return b.Buffer.Write(p)
+}
+
 type limitedBuffer struct {
 	buf []byte
 	max int

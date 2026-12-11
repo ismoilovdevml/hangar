@@ -83,6 +83,32 @@ WHERE component_id = $1 AND format = $2 AND platform = $3 AND digest = $4`, c.ID
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("read SBOM: %w", err)
 	}
+	key := strings.Join([]string{c.ID, format, m.Platform, m.Digest}, "\x00")
+	ch := s.sboms.DoChan(key, func() (any, error) {
+		// One generation serves every caller: it is not cut short by the
+		// first one leaving.
+		gctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sbomTimeout)
+		defer cancel()
+		return s.generateSBOM(gctx, gen, repo, image, c, m, format)
+	})
+	select {
+	case r := <-ch:
+		if r.Err != nil {
+			return nil, r.Err
+		}
+		return r.Val.(*SBOM), nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// sbomTimeout bounds one SBOM generation.
+const sbomTimeout = 15 * time.Minute
+
+// generateSBOM has the image scanner make the SBOM of manifest m of
+// image (tag c of repo) and stores it.
+func (s *Service) generateSBOM(ctx context.Context, gen sbomGenerator, repo *core.Repository, image string, c *core.Component, m *ImageManifest, format string) (*SBOM, error) {
+	out := &SBOM{Format: format, Digest: m.Digest, Platform: m.Platform}
 	token, err := s.opts.Registry.PullToken(repo.Name, image)
 	if err != nil {
 		return nil, fmt.Errorf("registry token: %w", err)
