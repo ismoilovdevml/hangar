@@ -456,6 +456,7 @@
             "nuget",
             "cargo",
             "composer",
+            "rubygems",
             "ansible",
             "terraform",
             "huggingface",
@@ -1049,10 +1050,13 @@
               "$ref": "#/$defs/RpmFormatConfig"
             },
             {
+              "$ref": "#/$defs/RubygemsFormatConfig"
+            },
+            {
               "$ref": "#/$defs/TerraformFormatConfig"
             }
           ],
-          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,\ncomposer `ComposerFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
+          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,\ncomposer `ComposerFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
           "type": "object",
           "x-format-schemas": {
             "ansible": "#/$defs/AnsibleFormatConfig",
@@ -1069,6 +1073,7 @@
             "pypi": "#/$defs/PypiFormatConfig",
             "raw": "#/$defs/RawFormatConfig",
             "rpm": "#/$defs/RpmFormatConfig",
+            "rubygems": "#/$defs/RubygemsFormatConfig",
             "terraform": "#/$defs/TerraformFormatConfig"
           }
         },
@@ -1412,6 +1417,13 @@
       },
       "type": "object",
       "x-format": "rpm"
+    },
+    "RubygemsFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of rubygems repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a gem server, `https://rubygems.org` for RubyGems.org.",
+      "maxProperties": 0,
+      "type": "object",
+      "x-format": "rubygems"
     },
     "TerraformFormatConfig": {
       "additionalProperties": true,

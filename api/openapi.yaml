@@ -3821,7 +3821,7 @@ components:
       description: Cursor for the next page; null or absent on the last page
     Format:
       type: string
-      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, ansible, terraform, huggingface, apt, rpm, raw]
+      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, rubygems, ansible, terraform, huggingface, apt, rpm, raw]
     SigningKey:
       type: object
       required: [repository, key, algorithm, fingerprint, key_id, public_key]
@@ -4664,7 +4664,7 @@ components:
             `HuggingfaceFormatConfig`,
             maven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget
             `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
-            rpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed
+            rpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed
             in `x-format-schemas`). Absent keys
             take the defaults shown there.
           x-format-schemas:
@@ -4682,6 +4682,7 @@ components:
             pypi: "#/components/schemas/PypiFormatConfig"
             raw: "#/components/schemas/RawFormatConfig"
             rpm: "#/components/schemas/RpmFormatConfig"
+            rubygems: "#/components/schemas/RubygemsFormatConfig"
             terraform: "#/components/schemas/TerraformFormatConfig"
           anyOf:
             - $ref: "#/components/schemas/AnsibleFormatConfig"
@@ -4698,6 +4699,7 @@ components:
             - $ref: "#/components/schemas/PypiFormatConfig"
             - $ref: "#/components/schemas/RawFormatConfig"
             - $ref: "#/components/schemas/RpmFormatConfig"
+            - $ref: "#/components/schemas/RubygemsFormatConfig"
             - $ref: "#/components/schemas/TerraformFormatConfig"
     AnsibleFormatConfig:
       type: object
@@ -4878,6 +4880,12 @@ components:
       type: object
       description: "`config.format` of composer repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Composer 2 repository root, `https://repo.packagist.org` for Packagist."
       x-format: composer
+      additionalProperties: true
+      maxProperties: 0
+    RubygemsFormatConfig:
+      type: object
+      description: "`config.format` of rubygems repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a gem server, `https://rubygems.org` for RubyGems.org."
+      x-format: rubygems
       additionalProperties: true
       maxProperties: 0
     HuggingfaceFormatConfig:

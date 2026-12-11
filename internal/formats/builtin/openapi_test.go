@@ -34,6 +34,7 @@ var formatConfigTypes = map[string]reflect.Type{
 	"helm":        nil,
 	"huggingface": nil,
 	"composer":    nil,
+	"rubygems":    nil,
 	"maven":       reflect.TypeFor[maven.Config](),
 	"npm":         reflect.TypeFor[npm.Config](),
 	"nuget":       reflect.TypeFor[nuget.Config](),

@@ -667,6 +667,22 @@ var formatRequests = map[string][]formatRequest{
 		{Method: "HEAD", Path: "/repository/R/dists/acme/widget/1.0.0/package.zip"},
 		{Method: "PUT", Path: "/repository/R/packages/upload/acme/widget/1.0.0", Body: "x", Write: true},
 	},
+	"rubygems": {
+		{Method: "GET", Path: "/repository/R/versions"},
+		{Method: "HEAD", Path: "/repository/R/versions"},
+		{Method: "GET", Path: "/repository/R/names"},
+		{Method: "HEAD", Path: "/repository/R/names"},
+		{Method: "GET", Path: "/repository/R/info/widget"},
+		{Method: "HEAD", Path: "/repository/R/info/widget"},
+		{Method: "GET", Path: "/repository/R/gems/widget-1.0.0.gem"},
+		{Method: "HEAD", Path: "/repository/R/gems/widget-1.0.0.gem"},
+		{Method: "GET", Path: "/repository/R/specs.4.8.gz"},
+		{Method: "HEAD", Path: "/repository/R/specs.4.8.gz"},
+		{Method: "GET", Path: "/repository/R/quick/Marshal.4.8/widget-1.0.0.gemspec.rz"},
+		{Method: "HEAD", Path: "/repository/R/quick/Marshal.4.8/widget-1.0.0.gemspec.rz"},
+		{Method: "POST", Path: "/repository/R/api/v1/gems", Body: "x", Write: true},
+		{Method: "DELETE", Path: "/repository/R/api/v1/gems/yank", Body: "gem_name=widget&version=1.0.0", Write: true},
+	},
 	"cargo": {
 		// config.json challenges anonymous clients of private repositories.
 		{Method: "GET", Path: "/repository/R/index/config.json"},
