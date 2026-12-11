@@ -32,6 +32,11 @@ ISSUER=https://token.actions.githubusercontent.com
 IDENTITY="https://github.com/ismoilovdevml/hangar/.github/workflows/release.yml@refs/tags/v$VERSION"
 ```
 
+v0.3.1 was re-run by hand from `main` after a Sigstore outage, so its files
+and images are signed with `@refs/heads/main`: for it, set
+`IDENTITY=https://github.com/ismoilovdevml/hangar/.github/workflows/release.yml@refs/heads/main`
+or use the regular expression below.
+
 Use `--certificate-identity "$IDENTITY"` to accept exactly that release. To
 accept any release (for example in an admission policy), use this regular
 expression instead. It also accepts a release re-run by hand from `main`
