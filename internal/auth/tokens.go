@@ -298,6 +298,15 @@ func (s *Service) RotateToken(ctx context.Context, id string, in RotateInput) (*
 	if err != nil {
 		return nil, err
 	}
+	if old.Owner == p.Name && old.ID != p.TokenID {
+		// Another of one's own tokens: only with full rights, like listing
+		// or revoking them. A narrower, read-only or CI token must not
+		// revoke its owner's other credentials or obtain a secret with
+		// their wider scopes. A token may still rotate itself.
+		if err := s.requireFullSelf(ctx, AuditTokenRotate, "token:"+id); err != nil {
+			return nil, err
+		}
+	}
 	if old.Owner != p.Name {
 		// Hide other people's tokens from callers who may not manage them.
 		if s.authz.Authorize(ctx, p, core.ActionWrite, core.SystemResource(core.SystemTokens)) != nil {

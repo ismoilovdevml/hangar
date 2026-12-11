@@ -380,6 +380,14 @@ func TestRestrictedTokenCannotRevokeOwnerCredentials(t *testing.T) {
 		if err := e.Svc.RevokeToken(ctx, full.ID); !errors.Is(err, core.ErrForbidden) {
 			t.Errorf("%s: revoke owner's token = %v, want forbidden", name, err)
 		}
+		zero := time.Duration(0)
+		if _, err := e.Svc.RotateToken(ctx, full.ID, auth.RotateInput{RevokeOldAfter: &zero}); !errors.Is(err, core.ErrForbidden) {
+			t.Errorf("%s: rotate owner's full-rights token = %v, want forbidden", name, err)
+		}
+		// A token may still rotate itself.
+		if _, err := e.Svc.RotateToken(ctx, core.PrincipalFrom(ctx).TokenID, auth.RotateInput{}); err != nil {
+			t.Errorf("%s: rotate itself = %v", name, err)
+		}
 		if _, err := e.Svc.RevokeSessions(ctx, ritaID, ""); !errors.Is(err, core.ErrForbidden) {
 			t.Errorf("%s: end owner's sessions = %v, want forbidden", name, err)
 		}
