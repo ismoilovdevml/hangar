@@ -120,6 +120,8 @@ administrators can do less than before: see the upgrade notes.
   `restore.sh` puts back missing ones; releases attach the scripts as
   `hangar-backup.tar.gz`. `install.sh` takes its pre-upgrade dump before
   writing any file, so a failed dump leaves the installation untouched.
+- Built with Go 1.27.5 and golang.org/x/net 0.64.0 (GO-2026-7052, CPU use
+  in HTTP/2 trailer handling).
 - Dependency updates: React 19, ESLint 10, jest-dom 8, OpenTelemetry 1.48,
   go-oidc 3.22, goose 3.30.2.
 
