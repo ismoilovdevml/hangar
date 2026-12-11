@@ -287,12 +287,32 @@ func (h *handler) runnable(ctx context.Context, repo *core.Repository, a *core.A
 	if len(m.Manifests) > 0 || isIndex(m.MediaType) {
 		return true
 	}
+	// Only layers known to hold signatures, attestations or SBOMs make an
+	// artifact; any other layer (a tar, a WASM module, a custom type) can
+	// be run, so the manifest is checked.
 	for _, l := range m.Layers {
-		if strings.Contains(l.MediaType, ".tar") || strings.Contains(l.MediaType, "rootfs.diff") {
+		if !artifactLayers[strings.ToLower(strings.TrimSpace(l.MediaType))] {
 			return true
 		}
 	}
 	return false
+}
+
+// artifactLayers are the layer media types of signatures, attestations and
+// SBOMs (cosign, notation, in-toto, SPDX, CycloneDX).
+var artifactLayers = map[string]bool{
+	"application/vnd.dev.cosign.simplesigning.v1+json":     true,
+	"application/vnd.dsse.envelope.v1+json":                true,
+	"application/vnd.in-toto+json":                         true,
+	"application/vnd.dev.sigstore.bundle.v0.3+json":        true,
+	"application/vnd.dev.sigstore.bundle+json;version=0.3": true,
+	"application/vnd.cncf.notary.signature":                true,
+	"application/spdx+json":                                true,
+	"text/spdx":                                            true,
+	"text/spdx+xml":                                        true,
+	"application/vnd.cyclonedx+json":                       true,
+	"application/vnd.cyclonedx+xml":                        true,
+	"application/vnd.cyclonedx":                            true,
 }
 
 // allowSigned answers 403 DENIED (or 500) and returns false when the
@@ -494,11 +514,13 @@ func (h *handler) readContent(ctx context.Context, repo *core.Repository, stored
 	return b, nil
 }
 
-// matches checks b against a sha256 digest; other algorithms pass.
+// matches checks b against d (sha256 or sha512); a digest of another
+// algorithm cannot be checked and does not match.
 func matches(b []byte, d core.Digest) bool {
-	if d.Algorithm() != core.AlgorithmSHA256 {
-		return true
+	h := d.NewDigester()
+	if h == nil {
+		return false
 	}
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:]) == d.Hex()
+	_, _ = h.Write(b)
+	return hex.EncodeToString(h.Sum(nil)) == d.Hex()
 }

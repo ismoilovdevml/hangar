@@ -162,6 +162,24 @@ func TestSignaturePolicy(t *testing.T) {
 		t.Errorf("unsigned image with a subject = %d, want 403", code)
 	}
 
+	// A layer that is not a signature, attestation or SBOM (a WASM module)
+	// makes a runnable artifact, whatever its tag says.
+	wasm := []byte("\x00asm\x01\x00\x00\x00")
+	tr.pushBlob("docker-prod/app", wasm, alice)
+	wcfg := []byte(`{}`)
+	tr.pushBlob("docker-prod/app", wcfg, alice)
+	wm, _ := json.Marshal(map[string]any{
+		"schemaVersion": 2, "mediaType": "application/vnd.oci.image.manifest.v1+json",
+		"config": map[string]any{"mediaType": "application/vnd.wasm.config.v0+json", "digest": core.SHA256Of(wcfg), "size": len(wcfg)},
+		"layers": []any{map[string]any{"mediaType": "application/vnd.wasm.content.layer.v1+wasm", "digest": core.SHA256Of(wasm), "size": len(wasm)}},
+	})
+	wasmSig := "sha256-" + strings.Repeat("f", 64) + ".sig"
+	resp, body = tr.do(http.MethodPut, "/v2/docker-prod/app/manifests/"+wasmSig, wm, alice, header("Content-Type", "application/vnd.oci.image.manifest.v1+json"))
+	tr.expect(resp, body, http.StatusCreated)
+	if code := get(wasmSig, http.MethodGet); code != http.StatusForbidden {
+		t.Errorf("unsigned WASM module tagged like a signature = %d, want 403", code)
+	}
+
 	// Repositories without a policy serve unsigned images.
 	tr.pushImage("docker-hosted/app", "1.0", newImage("plain"), alice)
 	if resp, _ := tr.do(http.MethodGet, "/v2/docker-hosted/app/manifests/1.0", nil, alice); resp.StatusCode != http.StatusOK {
