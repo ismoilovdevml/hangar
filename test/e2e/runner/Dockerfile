@@ -2,9 +2,9 @@
 #
 # Every client the real-client acceptance tests (test/e2e) call, in one
 # image: docker CLI with buildx, npm, pnpm, yarn, python3 (pip, venv), uv,
-# poetry, hf (huggingface_hub), php with composer, mvn, gradle, go, helm,
-# dotnet, cargo, crane,
-# cosign, terraform, tofu, curl, wget. Not ollama: its release is 1.6 GB of
+# poetry, hf (huggingface_hub), php with composer, ruby with gem and bundle,
+# mvn, gradle, go, helm, dotnet, cargo, crane, cosign, terraform, tofu, curl,
+# wget. Not ollama: its release is 1.6 GB of
 # GPU libraries; run-docker.sh lets TestOllama skip without it.
 # test/e2e/run-docker.sh builds it and runs `go test -tags e2e` inside it
 # against a Hangar container; the host's Docker daemon is reached through
@@ -18,10 +18,12 @@ ARG GO_IMAGE=golang:1.27.5-bookworm
 ARG NODE_IMAGE=node:26-bookworm-slim
 ARG DOCKER_CLI_IMAGE=docker:28-cli
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.9.5
+ARG RUBY_IMAGE=ruby:4.0.10-slim-bookworm
 
 FROM ${NODE_IMAGE} AS node
 FROM ${DOCKER_CLI_IMAGE} AS dockercli
 FROM ${UV_IMAGE} AS uv
+FROM ${RUBY_IMAGE} AS ruby
 
 FROM ${GO_IMAGE}
 ARG TARGETARCH
@@ -45,7 +47,7 @@ RUN apt-get update \
       python3 python3-venv python3-pip \
       openjdk-17-jdk-headless maven \
       php-cli php-zip php-mbstring php-xml php-curl \
-      libicu72 \
+      libicu72 libyaml-0-2 libffi8 libgmp10 \
  && rm -rf /var/lib/apt/lists/*
 
 # Node.js (npm, npx, corepack), pnpm and yarn classic.
@@ -54,6 +56,13 @@ COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
  && npm install -g --no-audit --no-fund "pnpm@${PNPM_VERSION}" "yarn@${YARN_VERSION}"
+
+# Ruby 4 with RubyGems and Bundler 4 (the compact index clients), from the
+# official image built for this Debian release.
+COPY --from=ruby /usr/local/bin/ruby /usr/local/bin/gem /usr/local/bin/bundle /usr/local/bin/bundler /usr/local/bin/
+COPY --from=ruby /usr/local/lib/ruby /usr/local/lib/ruby
+COPY --from=ruby /usr/local/lib/libruby.so* /usr/local/lib/
+RUN ldconfig && ruby --version && gem --version && bundle --version
 
 # Docker CLI and the buildx plugin (the daemon is the host's).
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
@@ -113,7 +122,7 @@ RUN curl -fsSLo /usr/local/bin/composer "https://getcomposer.org/download/${COMP
  && chmod +x /usr/local/bin/composer
 
 # Every client must answer; a broken install fails the build, not the tests.
-RUN set -e; for c in docker npm pnpm yarn python3 uv poetry hf php composer ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu curl wget; do \
+RUN set -e; for c in docker npm pnpm yarn python3 uv poetry hf php composer ruby gem bundle ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu curl wget; do \
       command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 1; }; \
     done; docker buildx version; helm version; dotnet --version; cargo --version; ansible-galaxy --version
 
