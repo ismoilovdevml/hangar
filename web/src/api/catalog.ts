@@ -14,6 +14,8 @@ import {
 import { apiFetch, ApiRequestError } from './client';
 import { queryKeys } from './hooks';
 import type {
+  PromotionRequest,
+  PromotionResult,
   AssetPage,
   BlobStore,
   BlobStoreInput,
@@ -172,6 +174,20 @@ export function useDeleteComponent() {
       void qc.invalidateQueries({ queryKey: catalogKeys.search });
       void qc.invalidateQueries({ queryKey: queryKeys.repositories });
       void qc.invalidateQueries({ queryKey: queryKeys.blobStores });
+    },
+  });
+}
+
+/** Copies a version into another hosted repository of its format (POST /components/{id}:promote). */
+export function usePromoteComponent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: PromotionRequest & { id: string }) =>
+      apiFetch<PromotionResult>(`/components/${encodeURIComponent(id)}:promote`, { method: 'POST', body }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: catalogKeys.components });
+      void qc.invalidateQueries({ queryKey: catalogKeys.search });
+      void qc.invalidateQueries({ queryKey: queryKeys.repositories });
     },
   });
 }

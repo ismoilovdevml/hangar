@@ -200,6 +200,25 @@ describe('package browser: package', () => {
     expect(within(readme).getByRole('img', { name: 'Acme.Core' }).getAttribute('src')).toContain('?p=docs%2Fimages%2Fbanner.svg');
   });
 
+  it('promotes a version into another hosted repository of its format', async () => {
+    const user = userEvent.setup();
+    renderApp('/browse?repo=docker-prod&name=payments-api');
+    const head = await screen.findByRole('region', { name: /payments-api 2\.14\.0/ });
+    await user.click(within(head).getByRole('button', { name: 'Promote' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Promote payments-api' });
+    // Only other hosted docker repositories are offered.
+    const target = await within(dialog).findByRole('combobox', { name: 'Target repository' });
+    await user.click(target);
+    const options = screen.getAllByRole('option').map((o) => o.textContent);
+    expect(options).toContain('docker-staging');
+    expect(options).not.toContain('docker-prod');
+    expect(options).not.toContain('docker-all');
+    await user.click(screen.getByRole('option', { name: 'docker-staging' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Promote' }));
+    expect(await screen.findByText('Promoted payments-api to docker-staging (no bytes copied).')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Promote payments-api' })).not.toBeInTheDocument();
+  });
+
   it('lists versions with the newest marked, sizes, and switches through the URL', async () => {
     const user = userEvent.setup();
     const { history } = renderApp('/browse?repo=docker-prod&name=payments-api');

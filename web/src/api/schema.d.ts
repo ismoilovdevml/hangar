@@ -1024,6 +1024,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/components/{id}:promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Copies the version into another hosted repository of the same format (artifact promotion, e.g. dev to prod) without rebuilding it. Within one blob store no bytes are copied: the target references the same blobs; between stores they are copied once and checked. A Docker tag brings its manifests, layers and attached signatures, attestations and SBOMs; npm records the version in the target's dist-tags. Requires read access to the source, write access to the target, and delete access to the source with `move`. A quarantined version is refused (403), and so is one with open findings at or above `max_severity`. */
+        post: operations["promoteComponent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/components/{id}/dependents": {
         parameters: {
             query?: never;
@@ -3750,6 +3769,51 @@ export interface components {
             images: {
                 [key: string]: string;
             };
+        };
+        PromotionRequest: {
+            /** @description The target */
+            repository: string;
+            /**
+             * @description Delete the version from its source after the copy
+             * @default false
+             */
+            move: boolean;
+            /**
+             * @description Refuse a version with open findings of this severity or worse (the promotion gate)
+             * @enum {string}
+             */
+            max_severity?: "low" | "medium" | "high" | "critical";
+        };
+        PromotionResult: {
+            /** @description The version in the target repository */
+            component: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                repository_id: string;
+                repository?: string;
+                format: string;
+                namespace?: string;
+                name: string;
+                version: string;
+                /** @description The source's, with `promoted_from` */
+                attributes?: {
+                    [key: string]: unknown;
+                };
+                quarantined?: boolean;
+                /** Format: date-time */
+                created_at?: string;
+            };
+            from: string;
+            to: string;
+            /** @description Assets copied */
+            assets: number;
+            /**
+             * Format: int64
+             * @description Bytes copied between blob stores; 0 within one store
+             */
+            bytes_copied: number;
+            moved: boolean;
         };
         ComponentInfo: {
             description?: string;
@@ -7204,6 +7268,36 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    promoteComponent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionRequest"];
+            };
+        };
+        responses: {
+            /** @description Promoted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listComponentDependents: {

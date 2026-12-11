@@ -20,6 +20,7 @@ import type { Asset, ComponentDetail, ComponentInfo, ContainerImage, Finding, Pu
 import { ClientSetup } from '../../components/ClientSetup';
 import { CodeBlock } from '../../components/CodeBlock';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { PromoteDialog } from './PromoteDialog';
 import { CopyButton } from '../../components/CopyButton';
 import { DataTable, type Column } from '../../components/DataTable';
 import { ErrorNote } from '../../components/ErrorNote';
@@ -77,6 +78,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
   const scan = useScanComponent(id);
   const [scanned, setScanned] = useState<string | null>(null);
   const [deletingAll, setDeletingAll] = useState(false);
+  const [promoting, setPromoting] = useState(false);
   const now = useNow();
 
   if (detail.isError) {
@@ -226,6 +228,11 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
                 {scan.isPending ? 'Scanning…' : 'Scan now'}
               </button>
             )}
+            {perms.can('read', 'repo', c.repository) && !c.quarantined && (
+              <button type="button" className="button button--secondary" onClick={() => setPromoting(true)}>
+                Promote
+              </button>
+            )}
             {versions.length > 1 && (
               <button type="button" className="button button--secondary" onClick={() => setTab('versions')}>
                 {versions.length} versions
@@ -279,6 +286,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
       </div>
 
       {scanned && <Toast onClose={() => setScanned(null)}>{scanned}</Toast>}
+      {promoting && <PromoteDialog c={c} label={label} onClose={() => setPromoting(false)} />}
       {deletingAll && (
         <ConfirmDialog
           title={`Delete ${label}?`}

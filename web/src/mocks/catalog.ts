@@ -670,6 +670,34 @@ export function catalogHandlers(guard: Guard, readableRepos: () => string[], rep
       }, true),
     ),
 
+    // POST /components/{id}:promote: a copy of the version in another hosted repository of its format.
+    http.post(
+      api('/components/:idAction'),
+      withGuard(async ({ params, request }) => {
+        const [id, action] = String(params.idAction).split(':');
+        if (action !== 'promote') return undefined; // other actions (:scan) belong to other handlers
+        const c = find(id ?? '');
+        if (!c) return error(404, { code: 'not_found', message: 'component not found' });
+        const body = (await request.json()) as { repository?: string; move?: boolean };
+        const target = repositories().find((r) => r.name === body.repository);
+        if (!target) return error(404, { code: 'not_found', message: `repository ${body.repository} not found` });
+        if (target.type !== 'hosted' || target.format !== c.format || target.name === c.repository) {
+          return error(400, { code: 'invalid_argument', message: `promote into another hosted ${c.format} repository` });
+        }
+        const copy = { ...c, id: `${c.id}-${target.name}`, repository: target.name, published_at: new Date().toISOString() };
+        state.components = [...state.components.filter((x) => x.id !== copy.id), copy];
+        if (body.move) state.components = state.components.filter((x) => x.id !== c.id);
+        return HttpResponse.json({
+          component: { id: copy.id, repository_id: target.id, repository: target.name, format: c.format, namespace: c.namespace, name: c.name, version: c.version },
+          from: c.repository,
+          to: target.name,
+          assets: 2,
+          bytes_copied: 0,
+          moved: !!body.move,
+        });
+      }, true),
+    ),
+
     http.get(
       api('/components/:id/versions'),
       withGuard(({ params, request }) => {
