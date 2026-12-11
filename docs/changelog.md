@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 (2026-12-11)
+
+The biggest release so far: AI models (a Hugging Face Hub format, Ollama
+and Docker Model Runner models in docker repositories), Terraform and
+OpenTofu, supply-chain policies (licenses, Docker signatures, SBOMs),
+artifact promotion, offline bundles, storage quotas, a blob cache on each
+node, a plan for moving from Nexus, and client commands. Fourteen formats.
+Three migrations; no configuration change is required. See the upgrade
+notes.
 
 ### Features
 
@@ -129,6 +137,19 @@
   docker proxy had not cached got the whole blob, so clients that download
   in parallel parts (Ollama) wrote wrong bytes. The range now comes from
   the remote, and the blob is cached once in the background.
+
+### Upgrade notes
+
+- Migrations 00420 (the PagerDuty webhook format), 00430 (container image
+  SBOMs, a new table) and 00440 (labels of trust policies and webhooks) run
+  at startup or with `hangar migrate up`; all are quick.
+- Update the `hangar-scanner` image together with the server: image SBOMs
+  need the new scanner.
+- Nothing changes until you use a new setting: license and signature
+  policies, quotas, mirrors and the blob cache are off by default, and
+  `docker.challenge` stays `bearer`.
+- A docker proxy now answers a byte-range request for a blob it has not
+  cached with that range (206) instead of the whole blob.
 
 ## v0.3.1 (2026-12-11)
 

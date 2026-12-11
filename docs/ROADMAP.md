@@ -26,6 +26,7 @@ answer 501).
 | v0.2.2 | 2026-12-06 | Audit log Actor and Target filters find people and repositories from part of a name. |
 | v0.3.0 | 2026-12-09 | Ansible collections (Galaxy v3), the twelfth format; the web UI builds with Node 26. |
 | v0.3.1 | 2026-12-11 | Security and reliability fixes, webhooks for Discord, Mattermost and Telegram, a dark theme, webhook and CI OIDC metrics. |
+| v0.4.0 | 2026-12-11 | AI models (Hugging Face Hub, Ollama, Docker Model Runner), Terraform/OpenTofu, license and signature policies, SBOMs, artifact promotion, offline bundles, storage quotas, a blob cache per node, a plan for moving from Nexus, client commands: 14 formats. |
 
 ## v0.2.0 (2026-11-21)
 
@@ -48,9 +49,9 @@ describes what actually ships.
 | M1 | Core + first formats | Blob stores (fs, s3) with dedup, repositories (hosted/proxy/group), local auth + tokens + RBAC, audit log; Docker, npm, Maven, Raw pass their e2e checklists. | Done. The S3 driver's conformance tests run against a fake S3 server everywhere and against MinIO in the CI workflow. |
 | M2 | UI v1 | Login, Overview, Repositories, New repository, Package detail, Search, Blob stores match the approved design; live feed via SSE. | Done. The Overview has no recent-publications list, so it fits one screen; live updates arrive over `GET /api/v1/events`. |
 | M3 | Policies & jobs | Scheduler, cleanup policies with preview, compaction, Docker GC, reindex, backup; Tasks and Cleanup screens. | Partial: reindex is planned; backups are the `deploy/scripts/backup.sh` script, not a scheduled task. |
-| M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Partial: cosign verification, licence policy and SAML are planned. |
-| M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, APT, RPM, Ansible collections and Terraform/OpenTofu, 13 formats in all. |
-| M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock and the Helm chart are done; the on-disk blob cache, edge replication and the Cluster screen are planned; the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
+| M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Partial: cosign signature policies and licence policies are in (v0.4.0); SAML is planned. |
+| M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, APT, RPM, Ansible collections, Terraform/OpenTofu and Hugging Face, 14 formats in all. |
+| M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done; edge replication and the Cluster screen are planned; the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
 | M7 | Long tail | e2e green; dark "dusk" theme; Terraform provider. | Partial: the dark theme is in (account menu → Appearance: System, Light or Dark; System follows `prefers-color-scheme`); no Terraform provider yet. |
 
 ## Item by item
@@ -59,20 +60,23 @@ describes what actually ships.
 |---|---|---|
 | Multi-node (HA) | Done | Stateless nodes, PostgreSQL advisory-lock leader, job queue and events in PostgreSQL; [high availability](deploy/high-availability.md). |
 | Edge replication | Planned | `/api/v1/replication/targets` answers 501; the web UI's replication placeholder was removed in v0.1.9. |
-| On-disk blob cache per node | Planned | Nodes keep only in-memory caches today. |
+| On-disk blob cache per node | Done (0.4.0) | `storage.cache.path` and `max_size`. |
 | Image scanning (Trivy) | Done | Optional scan adapter; [vulnerabilities](guides/vulnerabilities.md). |
 | Package scanning (OSV) | Done | npm, Maven, PyPI, NuGet, Go, Cargo, APT and RPM. |
 | Quarantine | Done | Docker images and scanned packages. |
 | Routing rules (dependency confusion) | Done | Since v0.1.7; [routing rules](guides/routing-rules.md). |
-| Cosign signatures | Partial | Signatures are stored and served like any other OCI artifact, so `cosign sign` and `cosign verify` work against Hangar (an e2e test covers it when cosign is installed); Hangar itself does not verify signatures or require them by policy. |
-| Licence policy | Planned | |
+| Cosign signatures | Done (0.4.0) | Stored and served like any OCI artifact; a repository's signature policy serves only images signed with its keys ([guide](guides/signature-policy.md)). |
+| Licence policy | Done (0.4.0) | [License policies](guides/license-policy.md). |
 | OIDC and LDAP / Active Directory | Done | [SSO guide](guides/sso.md). |
 | SAML | Planned | The sign-in page reports it as not configured. |
-| Component SBOM download | Planned | `GET /components/{id}/sbom` answers 501. |
-| Component dependents | Planned | `GET /components/{id}/dependents` answers 501. |
+| Component SBOM download | Done (0.4.0) | CycloneDX or SPDX; images from the scanner. |
+| Component dependents | Done (0.4.0) | Images whose SBOM or findings contain a version, and who downloaded it. |
 | Moving repositories between blob stores | Planned | `POST /blob-stores/{name}/move-repositories` answers 501. |
 | Search reindex task | Planned | `reindex` is a reserved task type. |
 | Scheduled database backup | Planned | Use `deploy/scripts/backup.sh` ([backup and restore](deploy/backup-restore.md)). |
 | Config as code (`hangar apply -f`, `hangar diff`, `hangar export`) | Done (0.2.0) | [guides/config-as-code.md](guides/config-as-code.md). Users, tokens, tasks and sign-in providers are not managed yet. |
 | Terraform provider | Planned | |
-| Dark theme | Planned | Tokens only (`web/src/styles/tokens.css`). |
+| Dark theme | Done (0.3.1) | Account menu → Appearance. |
+| AI models | Done (0.4.0) | Hugging Face Hub proxy and hosted repositories, Ollama and Docker Model Runner models ([guide](guides/ai-models.md)). |
+| Artifact promotion, offline bundles, storage quotas | Done (0.4.0) | [promotion](guides/promotion.md), [offline bundles](guides/offline-bundles.md). |
+| Moving from Nexus | Done (0.4.0) | `hangar plan-migration --from nexus` ([guide](guides/migrate.md)); Artifactory and Harbor are planned. |
