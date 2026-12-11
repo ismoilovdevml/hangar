@@ -243,7 +243,7 @@ function RoleDialog({ role, canWrite, onClose }: { role: Role | null; canWrite: 
         </section>
         <section className="dialog-section" aria-label="Directory groups">
           <h3 className="dialog-section__title">Directory groups</h3>
-          <p className="meta">Members of these OIDC, LDAP or SAML groups get the role when they sign in.</p>
+          <p className="meta">Members of these OIDC or LDAP groups get the role when they sign in.</p>
           {groups.length === 0 && <p className="meta">No groups mapped.</p>}
           {groups.map((g, i) => (
             <div key={i} className="privilege-row privilege-row--groups">

@@ -92,7 +92,7 @@ export const systemStatus: SystemStatusDetail = {
 export const authProviders: AuthProviders = {
   oidc: { display_name: 'company SSO', start_url: '/api/v1/auth/oidc/start' },
   ldap: { enabled: true },
-  saml: { enabled: true, start_url: '/api/v1/auth/saml/start' },
+  saml: { enabled: false, start_url: null }, // not implemented; the server always reports it disabled
   local: { enabled: true },
 };
 

@@ -19,7 +19,6 @@ import {
   type Errors,
   type ProxyForm,
 } from './model';
-import { NoPermission } from './NoPermission';
 import {
   errorMessage,
   fieldErrorsOf,
@@ -45,8 +44,6 @@ export function ProxiesPage() {
   const [deleting, setDeleting] = useState<OutboundProxy | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const del = useDeleteProxy();
-
-  if (!canRead) return <NoPermission what="outbound proxies" />;
 
   const list = q.data;
   const items = list?.items ?? [];

@@ -20,7 +20,8 @@ export function formatBytes(bytes: number): string {
   return `${value} ${unit}`;
 }
 
-const COUNT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+// en-GB like every date in the UI; its grouping is the same as en-US (76,992).
+const COUNT = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 
 /** A count in full with thousands separators, the one way to show one: 76992 → "76,992". */
 export function formatCount(n: number): string {

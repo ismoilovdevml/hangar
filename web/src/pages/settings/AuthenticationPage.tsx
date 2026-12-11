@@ -20,13 +20,11 @@ import {
 } from './presets';
 import { LdapEditor, OidcEditor } from './providerEditors';
 import { useIdentityProviders, useLdapSettings, useOidcSettings, type IdentityProvider, type LDAPSettings, type OIDCSettings } from './settingsApi';
-import { NoPermission } from './NoPermission';
 import './settings.css';
 
+/** Route-gated on system:settings:read (GATES.settings in the router). */
 export function AuthenticationPage() {
-  const canRead = useCanSystem('settings', 'read');
   const canEdit = useCanSystem('settings', 'admin');
-  if (!canRead) return <NoPermission what="sign-in settings" />;
   return <Authentication canEdit={canEdit} />;
 }
 
