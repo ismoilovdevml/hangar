@@ -519,7 +519,7 @@ confirm "Continue?" || die "cancelled"
 # ---- Release files ----------------------------------------------------------------
 stage=$(mktemp -d)
 migrating=0
-# shellcheck disable=SC2329 # run by the EXIT trap
+# shellcheck disable=SC2317,SC2329 # run by the EXIT trap (SC2317 in shellcheck 0.9, SC2329 from 0.10)
 on_exit() {
 	local rc=$?
 	rm -rf "$stage"
