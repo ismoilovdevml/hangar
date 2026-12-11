@@ -97,17 +97,49 @@ rpm -q hangar-e2e-hello `+remotePkg+`
 	})
 
 	t.Run("group", func(t *testing.T) {
+		// A fixed 1.1 and the advisory that names it: dnf update --security
+		// through the group must find and install it.
+		fixed := pkg
+		fixed.Version = "1.1"
+		fixed.Files = map[string]string{"/usr/bin/hangar-e2e-hello": "#!/bin/sh\necho hangar-rpm-fixed\n"}
+		if code, b := e.do(t, http.MethodPut, "/repository/"+hosted+"/Packages/"+fixed.Filename(), fixed.MustBuild()); code != http.StatusCreated {
+			t.Fatalf("upload 1.1: %d %s", code, b)
+		}
+		advisory := `<?xml version="1.0" encoding="UTF-8"?>
+<updates>
+  <update from="security@example.org" status="final" type="security" version="2">
+    <id>HANGAR-E2E-2026:1</id>
+    <title>Important: hangar-e2e-hello security update</title>
+    <issued date="2026-12-11 00:00:00"/>
+    <severity>Important</severity>
+    <description>Fixes a made-up flaw.</description>
+    <pkglist><collection short="e2e"><name>e2e</name>
+      <package name="hangar-e2e-hello" version="1.1" release="1" epoch="0" arch="noarch"><filename>` + fixed.Filename() + `</filename></package>
+    </collection></pkglist>
+  </update>
+</updates>
+`
+		if code, b := e.do(t, http.MethodPut, "/repository/"+hosted+"/updateinfo.xml", []byte(advisory)); code != http.StatusCreated {
+			t.Fatalf("upload updateinfo.xml: %d %s", code, b)
+		}
 		dir := t.TempDir()
 		files := map[string][]byte{"hangar-group.repo": []byte(repoFile("hangar-group", group, signedByHangar(group)))}
 		for k, v := range keys {
 			files[k] = v
 		}
 		writeFiles(t, dir, files)
-		out := e.run(t, image, dir, setup+`dnf -y install hangar-e2e-hello
+		out := e.run(t, image, dir, setup+`dnf -y install hangar-e2e-hello-1.0
 hangar-e2e-hello
+dnf updateinfo list --security
+dnf -y update --security
+hangar-e2e-hello
+rpm -q hangar-e2e-hello
 `)
 		if !strings.Contains(out, "hangar-rpm-ok") {
 			t.Fatalf("group install failed:\n%s", out)
+		}
+		if !strings.Contains(out, "HANGAR-E2E-2026:1") || !strings.Contains(out, "hangar-rpm-fixed") || !strings.Contains(out, "hangar-e2e-hello-1.1-1") {
+			t.Fatalf("dnf update --security through the group did not apply the advisory:\n%s", tail(out, 40))
 		}
 	})
 }
