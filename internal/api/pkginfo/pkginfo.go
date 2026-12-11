@@ -171,6 +171,10 @@ func (x *extraction) run(ctx context.Context) {
 		x.cargo(ctx)
 	case "ansible":
 		x.ansible(ctx)
+	case "composer":
+		x.composer(ctx)
+	case "rubygems":
+		x.gem(ctx)
 	case "apt", "rpm":
 		x.linuxPackage(ctx)
 	}

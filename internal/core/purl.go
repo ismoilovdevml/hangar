@@ -36,6 +36,10 @@ func PackageURL(format, namespace, name, version string) string {
 		return "pkg:deb/" + esc(name) + v
 	case "helm":
 		return "pkg:helm/" + esc(name) + v
+	case "composer":
+		return "pkg:composer/" + esc(namespace) + "/" + esc(name) + v
+	case "rubygems":
+		return "pkg:gem/" + esc(name) + v
 	}
 	full := name
 	if namespace != "" {
