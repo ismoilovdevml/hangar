@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Changelog · Hangar docs</title>
-<meta name="description" content="Changelog: Fixes found by running v0.2.0 as a three-node cluster. No upgrade steps beyond replacing the image or chart; no migrations. NATS is gone: events…">
+<meta name="description" content="Changelog: Security and reliability fixes from a review of the v0.2–v0.3 features, plus webhook chat formats and a dark theme. Two migrations (00400, an…">
 <link rel="canonical" href="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar — self-hosted package registry">
 <meta property="og:title" content="Changelog">
-<meta property="og:description" content="Changelog: Fixes found by running v0.2.0 as a three-node cluster. No upgrade steps beyond replacing the image or chart; no migrations. NATS is gone: events…">
+<meta property="og:description" content="Changelog: Security and reliability fixes from a review of the v0.2–v0.3 features, plus webhook chat formats and a dark theme. Two migrations (00400, an…">
 <meta property="og:url" content="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="Hangar, the self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, APT, RPM and raw files">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog">
-<meta name="twitter:description" content="Changelog: Fixes found by running v0.2.0 as a three-node cluster. No upgrade steps beyond replacing the image or chart; no migrations. NATS is gone: events…">
+<meta name="twitter:description" content="Changelog: Security and reliability fixes from a review of the v0.2–v0.3 features, plus webhook chat formats and a dark theme. Two migrations (00400, an…">
 <meta name="twitter:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -47,7 +47,7 @@
 <p class="side-h">Start here</p><ul><li><a href="../">Introduction</a></li><li><a href="../guides/getting-started/">Getting started</a></li><li><a href="../guides/">Concepts and guides</a></li><li><a href="../faq/">FAQ</a></li></ul>
 <p class="side-h">Install and run</p><ul><li><a href="../deploy/">Deploying Hangar</a></li><li><a href="../deploy/requirements/">Requirements and sizing</a></li><li><a href="../deploy/install-compose/">Docker Compose</a></li><li><a href="../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../deploy/install-binary/">Binary and systemd</a></li><li><a href="../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../deploy/first-admin/">First administrator</a></li><li><a href="../deploy/backup-restore/">Backup and restore</a></li><li><a href="../deploy/upgrade/">Upgrades</a></li><li><a href="../deploy/verify-release/">Verify a release</a></li><li><a href="../deploy/high-availability/">High availability</a></li><li><a href="../deploy/troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../ui/">The web UI</a></li><li><a href="../ui/repositories/">Repositories</a></li><li><a href="../ui/packages/">Packages &amp; search</a></li><li><a href="../ui/connect/">Connect a client</a></li><li><a href="../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../ui/access/">Access &amp; tokens</a></li><li><a href="../ui/tasks/">Scheduled tasks</a></li><li><a href="../ui/blob-stores/">Blob stores</a></li><li><a href="../ui/system/">Status, logs &amp; audit</a></li><li><a href="../ui/settings/">Settings</a></li></ul>
-<p class="side-h">Package formats</p><ul><li><a href="../guides/docker/">Docker &amp; OCI</a></li><li><a href="../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../guides/pypi/">PyPI</a></li><li><a href="../guides/nuget/">NuGet</a></li><li><a href="../guides/go/">Go modules</a></li><li><a href="../guides/helm/">Helm charts</a></li><li><a href="../guides/cargo/">Cargo</a></li><li><a href="../guides/apt/">APT</a></li><li><a href="../guides/rpm/">RPM</a></li><li><a href="../guides/raw/">Raw files</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../guides/docker/">Docker &amp; OCI</a></li><li><a href="../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../guides/pypi/">PyPI</a></li><li><a href="../guides/nuget/">NuGet</a></li><li><a href="../guides/go/">Go modules</a></li><li><a href="../guides/helm/">Helm charts</a></li><li><a href="../guides/cargo/">Cargo</a></li><li><a href="../guides/ansible/">Ansible</a></li><li><a href="../guides/apt/">APT</a></li><li><a href="../guides/rpm/">RPM</a></li><li><a href="../guides/raw/">Raw files</a></li></ul>
 <p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../security/">Security</a></li><li><a href="../operations/monitoring/">Monitoring</a></li><li><a href="../operations/runbooks/">Alert runbooks</a></li><li><a href="../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../architecture/">Architecture</a></li><li><a href="../formats/">Format protocols</a></li><li><a href="../adr/">Decision records</a></li><li><a href="../product-spec/">Product specification</a></li><li><a href="../design-system/">Design system</a></li><li><a href="../roadmap/">Roadmap</a></li><li><a href="./" aria-current="page">Changelog</a></li></ul>
@@ -57,7 +57,193 @@
     <article class="article" id="article">
       <p class="crumb">Project</p>
       <h1>Changelog</h1>
-<h2 id="unreleased">Unreleased<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
+<h2 id="v031-2026-12-11">v0.3.1 (2026-12-11)<a class="anchor" href="#v031-2026-12-11" aria-label="Link to this section">#</a></h2>
+<p>Security and reliability fixes from a review of the v0.2–v0.3 features,
+plus webhook chat formats and a dark theme. Two migrations (00400, an
+index; 00410, a check constraint); no configuration change is required. Some
+administrators can do less than before: see the upgrade notes.</p>
+<h3 id="security">Security<a class="anchor" href="#security" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Sign-in provider settings need every role the provider can reach.</strong>
+Saving an enabled OIDC or LDAP provider checked only the roles in the
+form. The provider also grants the roles mapped to its groups in the
+database, and LDAP links existing accounts by username, so
+<code>system:settings:admin</code> could point it at a directory it controls and
+sign in as an administrator. Saving now also needs the roles of the
+provider's database group mappings and of every account it signs in.</li>
+<li><strong>A trust policy's service account must be covered by its editor.</strong> A
+CI OIDC token acts as the policy's service account, and acting as an
+account skips the coverage checks on it; a settings administrator could
+point a policy at an Admin service account and manage its tokens and
+roles. Creating or changing a policy now needs everything the account
+holds.</li>
+<li><strong>Federated and restricted tokens stay away from credential
+management.</strong> A registry login made with a CI OIDC token (<code>npm login</code>)
+could create a personal token that outlived its trust policy; tokens
+minted from a federated token can no longer create tokens. Listing or
+revoking your own tokens and listing or ending your own sessions now
+needs a browser session or a token with your full rights, so a leaked
+read-only or narrowly scoped token can neither map nor lock out its
+owner's other credentials. A scoped token's own permission report no
+longer lists the account's roles.</li>
+<li><strong>Webhooks: changing, deleting or testing one needs its current
+repositories.</strong> A narrower webhook administrator could re-point someone
+else's webhook and read or redeliver what it had sent for repositories
+they cannot read. Deliveries of repositories the caller cannot read are
+also left out of the list and are not found when opened or redelivered.</li>
+<li><strong>The OIDC and LDAP clients in effect use the SSRF guard.</strong> Only the
+<code>:test</code> probes did; the provider and directory saved from the UI could
+reach the cloud metadata endpoint.</li>
+<li>Ansible proxy: a failed quarantine lookup no longer serves the version
+document (fail closed), and tarballs from the remote are held to the
+upload size limit. Collection archives whose symlinks lead outside the
+collection through another symlink are refused, and the uncompressed
+bound drops from 1 GiB to 512 MiB.</li>
+<li>CI OIDC token exchanges are limited per address across the cluster
+(PostgreSQL buckets), not per node.</li>
+<li>Teams cards (and the new chat formats) escape Markdown in names that
+publishers choose; a trust policy glob such as <code>/*</code> no longer counts as
+fixing the owner.</li>
+</ul>
+<h3 id="reliability">Reliability<a class="anchor" href="#reliability" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Job queue: two jobs of one key could run at once.</strong> While one worker
+re-claimed a job whose node had died, another took the queued job of the
+same key. A queued job now waits for every running job of its key. The
+claim also uses its partial indexes instead of scanning all due rows.</li>
+<li><strong>Scheduler: one leader per schema.</strong> Two installations in schemas of
+the same database shared one advisory lock, so only one of them ever ran
+its schedules.</li>
+<li><strong>A blob store changed through the API is reopened on every node at
+once</strong>, instead of within 30 seconds (<code>blobstore.changed</code> event).</li>
+<li><strong>A password change ends cached HTTP Basic credentials on every node</strong>,
+not only on the node that made it.</li>
+<li>Graceful shutdown no longer waits for System logs long polls (up to 30
+s); reading another node's logs trusts <code>http.ca_file</code>.</li>
+<li>Helm on IPv6 clusters: <code>server.node_url</code> built from a bare IPv6 pod IP is
+accepted (pods crash-looped before).</li>
+<li><code>hangar diff</code> masks sensitive settings (a NuGet <code>service_index</code> can carry
+a feed key); <code>hangar apply</code> skips a group whose member group failed.</li>
+<li><code>HEAD /readyz</code> answers like <code>GET</code>; the Search check reports a missing
+<code>pg_trgm</code> index; task-run retention uses an index; <code>LISTEN</code> has a timeout.</li>
+<li>Search text of one or two characters matches words that start with it
+through the full-text index, instead of comparing every package name.</li>
+</ul>
+<h3 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Webhooks for Discord, Mattermost and Telegram</strong>, besides Slack and
+Teams. Mentions such as <code>@everyone</code> in package names never ping a
+channel. Telegram: <code>https://api.telegram.org/bot&lt;token&gt;/sendMessage?chat_id=&lt;chat&gt;</code>.</li>
+<li><strong>Dark theme.</strong> The account menu's Appearance item picks System (follows
+the operating system), Light or Dark.</li>
+<li><strong>Metrics and an alert for webhooks and CI OIDC.</strong>
+<code>hangar_webhook_attempts_total</code>, <code>hangar_webhooks_auto_disabled_total</code>
+(alert <code>HangarWebhookDisabled</code>) and <code>hangar_oidc_exchanges_total</code>; the
+Jobs dashboard shows dead jobs.</li>
+</ul>
+<h3 id="web-ui">Web UI<a class="anchor" href="#web-ui" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Next on paged lists (audit log, repositories, all tokens, webhook
+deliveries) waits for the page to load: a double click broke Previous.</li>
+<li>The Overview's first-run card no longer downloads every repository.</li>
+<li>To-do items, System status and task pages do not link to pages the user
+cannot open.</li>
+<li>Removing a trust policy condition no longer moves typed text to the
+next row; Cluster nodes with no node says so; the sign-in page's API
+reference link works under a base path.</li>
+<li>Accessibility: toasts and confirmations are announced (live regions stay
+mounted), the fix plan's tabs work with the arrow keys and control a tab
+panel, the command palette behaves like every other dialog (Escape, Tab,
+focus back to the opener), and <code>aria-controls</code> points only at what exists.</li>
+<li>Picking an assignee searches once typing pauses; the GitHub Actions
+snippet URL-encodes the audience; the demo no longer offers a SAML button.</li>
+</ul>
+<h3 id="build-and-release">Build and release<a class="anchor" href="#build-and-release" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>GitHub Actions are pinned to commits and base images to digests;
+Dependabot updates both. The arm64 image is scanned with Trivy too.</li>
+<li>CI and releases check the alert rules with promtool (they skipped it);
+the release runs the full <code>make deploy-check</code>.</li>
+<li>Release jobs build the commit the tag pointed to when the release
+started, so a moved tag cannot change what is built and signed.</li>
+<li>The web package carries the release version (it said 0.0.0), checked
+with the chart's.</li>
+<li>Helm: <code>metrics.prometheusRule.enabled</code> installs the alert rules for the
+Prometheus Operator and <code>metrics.grafanaDashboards.enabled</code> the six
+dashboards for the Grafana sidecar.</li>
+<li>Backups: <code>backup.sh</code> keeps the key files (<code>secrets/</code>) with the dump and
+<code>restore.sh</code> puts back missing ones; releases attach the scripts as
+<code>hangar-backup.tar.gz</code>. <code>install.sh</code> takes its pre-upgrade dump before
+writing any file, so a failed dump leaves the installation untouched.</li>
+<li>Dependency updates: React 19, ESLint 10, jest-dom 8, OpenTelemetry 1.48,
+go-oidc 3.22, goose 3.30.2.</li>
+</ul>
+<h3 id="upgrade-notes">Upgrade notes<a class="anchor" href="#upgrade-notes" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Migrations 00400 (an index on finished task runs) and 00410 (webhook
+formats) run at startup or with <code>hangar migrate up</code>; both are quick.</li>
+<li>Administrators with <code>system:settings:admin</code> but not full rights may now
+be refused when they save an enabled OIDC or LDAP provider (when its
+database group mappings or its existing accounts hold roles they do not
+have) or a trust policy for a service account wider than themselves.
+Holders of <code>system:*</code> are not affected.</li>
+<li>A webhook administrator now needs read access to a webhook's current
+repositories to change, delete or test it.</li>
+<li>Listing or revoking your own tokens, and listing or ending your own
+sessions, with a scoped, read-only or CI OIDC token is refused; use the
+web UI or a token with your full rights.</li>
+<li>Global search: one- or two-character text now matches the start of a
+word (<code>ui</code> finds <code>ui-kit</code>), no longer any name containing it.</li>
+</ul>
+<h2 id="v030-2026-12-09">v0.3.0 (2026-12-09)<a class="anchor" href="#v030-2026-12-09" aria-label="Link to this section">#</a></h2>
+<p>A twelfth format, Ansible collections, and the web UI built with Node 26.
+No migrations and no configuration changes: replace the image or chart.</p>
+<ul>
+<li><strong>New format: Ansible collections</strong> (<code>ansible</code>). Hosted, proxy and group
+repositories speak the Galaxy v3 API that <code>ansible-galaxy collection install</code>, <code>download</code> and <code>publish</code> use, so a group can replace
+galaxy.ansible.com or a private Automation Hub: hosted publishes of
+<code>ansible-galaxy collection build</code> archives (write-once versions), a
+galaxy.ansible.com proxy that caches version lists for <code>metadata_ttl</code> and
+archives forever (sha256-checked), and groups that merge version lists.
+<code>ansible-galaxy</code> sends <code>Authorization: Token &lt;token&gt;</code>; Bearer and Basic
+work too. Roles (Galaxy API v1) are not served. Guide:
+<a href="../guides/ansible/">docs/guides/ansible.md</a>.</li>
+<li><strong>The web UI builds with Node 26</strong> (the active LTS), in the image, the
+release workflow and <code>web/.nvmrc</code>; building from source needs Node 26.
+Node only builds the UI: the server image carries no Node.</li>
+<li><strong>Vulnerabilities: the fix plan keeps its Action column on screen at
+1024 px.</strong> With the low-priority columns hidden the plan still did not
+fit beside the sidebar, and Copy upgrade and Waive ran past the panel;
+they now stack.</li>
+<li>Dependency updates: Go modules (pgx 5.13, goose 3.30, go-jose 4.1.9,
+golang.org/x/*), web runtime and tooling (TanStack Query, Vite, Vitest,
+Playwright 1.65, jsdom 31, @types/node 26) and GitHub Actions.</li>
+</ul>
+<h2 id="v022-2026-12-06">v0.2.2 (2026-12-06)<a class="anchor" href="#v022-2026-12-06" aria-label="Link to this section">#</a></h2>
+<p>Audit log filters that find people and repositories from part of a name.
+One migration (00390, an index); no configuration changes.</p>
+<ul>
+<li><strong>Audit log: Actor and Target are found by part of a name.</strong> Both took
+only the exact value, so directory users (<code>j.doe@corp.local</code>) and
+repositories (<code>repo:nuget-proxy</code>) had to be typed in full. Now:
+<ul>
+<li>The Actor field suggests users as you type, matching the username,
+display name or email (&quot;Jane&quot; finds <code>j.doe@corp.local</code>), for viewers
+who may list users.</li>
+<li>The Target field suggests repositories from part of their name
+(<code>nuget</code> offers <code>repo:nuget*</code> and each <code>repo:nuget-…</code>), and users.</li>
+<li>The actor filter ignores case and takes a prefix ending in <code>*</code>
+(<code>j.do*</code>), in the UI and in <code>GET /api/v1/audit?actor=</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="upgrade-notes-1">Upgrade notes<a class="anchor" href="#upgrade-notes-1" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Migration 00390 replaces the audit log's actor index with one on
+<code>lower(actor)</code>. It runs at startup (or with <code>hangar migrate up</code>); on a
+large audit log building the index takes a while, and audit writes wait
+for it.</li>
+</ul>
 <h2 id="v021-2026-11-22">v0.2.1 (2026-11-22)<a class="anchor" href="#v021-2026-11-22" aria-label="Link to this section">#</a></h2>
 <p>Fixes found by running v0.2.0 as a three-node cluster. No upgrade steps
 beyond replacing the image or chart; no migrations.</p>
@@ -83,7 +269,7 @@ shares. Also new: webhooks, CI OIDC trusted publishing, <code>hangar apply</code
 context-bound secrets, faster search, and signed releases with the Helm chart
 on OCI. <strong>Read the upgrade notes before upgrading</strong>; full steps are in
 <a href="../deploy/upgrade/#upgrading-to-020">upgrade.md</a>.</p>
-<h3 id="upgrade-notes">Upgrade notes<a class="anchor" href="#upgrade-notes" aria-label="Link to this section">#</a></h3>
+<h3 id="upgrade-notes-2">Upgrade notes<a class="anchor" href="#upgrade-notes-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Upgrade every node together.</strong> v0.1 and v0.2 nodes share neither events
 nor jobs. With Helm, add <code>--set updateStrategy.type=Recreate --set updateStrategy.rollingUpdate=null</code> to this one upgrade to avoid a mixed
@@ -182,7 +368,7 @@ signature (InRelease/Release.gpg, repomd.xml.asc) is verified with
 <code>format.remote_keys</code>; quarantine, routing rules and offline members are
 respected. The web UI has a &quot;Remote signing keys&quot; field.</li>
 </ul>
-<h3 id="security">Security<a class="anchor" href="#security" aria-label="Link to this section">#</a></h3>
+<h3 id="security-1">Security<a class="anchor" href="#security-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Secrets bound to their place (<code>hgs2</code>)</strong>: a sealed value copied to another
 row or field can no longer be opened there, closing the replay path that
@@ -218,7 +404,7 @@ transaction, and a blob GC run racing a publish no longer fails it.</li>
 cache is bounded.</li>
 <li>System status shows OIDC and LDAP enabled from the web UI.</li>
 </ul>
-<h3 id="web-ui">Web UI<a class="anchor" href="#web-ui" aria-label="Link to this section">#</a></h3>
+<h3 id="web-ui-1">Web UI<a class="anchor" href="#web-ui-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>One System area</strong> (<code>/system</code>: Status, Nodes, Logs, About) replaces
 Cluster, System status, System logs and Settings › System; users without
@@ -259,7 +445,7 @@ of conduct, issue forms and a pull request template were added.</li>
 <h2 id="v019-2026-11-20">v0.1.9 (2026-11-20)<a class="anchor" href="#v019-2026-11-20" aria-label="Link to this section">#</a></h2>
 <p>A security and reliability release. Upgrading is recommended for every
 installation; read <strong>Upgrade notes</strong> first.</p>
-<h3 id="upgrade-notes-1">Upgrade notes<a class="anchor" href="#upgrade-notes-1" aria-label="Link to this section">#</a></h3>
+<h3 id="upgrade-notes-3">Upgrade notes<a class="anchor" href="#upgrade-notes-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Repository-level proxies are checked like remote URLs.</strong> A repository
 whose <code>config.proxy.http.proxy</code> points at a private, loopback or
@@ -294,7 +480,7 @@ store is missing no longer writes to the <code>default</code> store.</li>
 <li>The development compose project is now <code>hangar-dev</code>, so its old volumes
 (<code>hangar_postgres</code>, …) are no longer used.</li>
 </ul>
-<h3 id="security-1">Security<a class="anchor" href="#security-1" aria-label="Link to this section">#</a></h3>
+<h3 id="security-2">Security<a class="anchor" href="#security-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>SSRF through a repository proxy (critical)</strong>: a repository's own
 <code>http.proxy</code> was added to the server-wide list of trusted proxy addresses,
@@ -362,7 +548,7 @@ packages; the indexes are regenerated instead of failing with 403.</li>
 never served): the service index has no <code>SymbolPackagePublish</code>, and a
 symbol push returns 400.</li>
 </ul>
-<h3 id="reliability">Reliability<a class="anchor" href="#reliability" aria-label="Link to this section">#</a></h3>
+<h3 id="reliability-1">Reliability<a class="anchor" href="#reliability-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Stopping the server no longer hangs while a web UI tab is open</strong>: event
 streams end when shutdown begins, instead of holding it for
@@ -385,7 +571,7 @@ minutes are ended, unless PostgreSQL or the database URL
 holding a batch of row locks across storage calls;
 <code>storage.gc.batch_size</code> is now how many candidates are listed at a time.</li>
 </ul>
-<h3 id="web-ui-1">Web UI<a class="anchor" href="#web-ui-1" aria-label="Link to this section">#</a></h3>
+<h3 id="web-ui-2">Web UI<a class="anchor" href="#web-ui-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>Dialogs keep their own size and padding; the new-token dialog scrolls with
 Create and Cancel always visible, and only the chosen expiry is
@@ -2073,11 +2259,11 @@ fallback page is served.</li>
 <li><strong>Decisions</strong>: ADRs 0001–0009 in <code>docs/adr/</code>.</li>
 </ul>
 
-      <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/changelog.md"><code>docs/changelog.md</code></a> on main at <code>70ce6d3</code> · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/changelog.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
+      <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/changelog.md"><code>docs/changelog.md</code></a> on main · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/changelog.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../roadmap/" rel="prev"><small>Previous</small><b>Roadmap</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#unreleased">Unreleased</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#v031-2026-12-11">v0.3.1 (2026-12-11)</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#features">Features</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#build-and-release">Build and release</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l2"><a href="#v030-2026-12-09">v0.3.0 (2026-12-09)</a></li><li class="l2"><a href="#v022-2026-12-06">v0.2.2 (2026-12-06)</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes-2">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-3">Upgrade notes</a></li><li class="l3"><a href="#security-2">Security</a></li><li class="l3"><a href="#reliability-1">Reliability</a></li><li class="l3"><a href="#web-ui-2">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

@@ -51,7 +51,7 @@ const fontFiles = [
 const fontOptions = { fontFiles, loadSystemFonts: false, defaultFontFamily: 'Manrope' };
 const SANS = 'Manrope';
 
-const FORMATS = ['Docker', 'npm', 'Maven', 'PyPI', 'NuGet', 'Go', 'Helm', 'Cargo', 'APT', 'RPM', 'Raw'];
+const FORMATS = ['Docker', 'npm', 'Maven', 'PyPI', 'NuGet', 'Go', 'Helm', 'Cargo', 'Ansible', 'APT', 'RPM', 'Raw'];
 const CHIP = { size: 20, padX: 15, height: 40, gap: 9 };
 
 // Width of a chip label, measured with the same renderer and font.

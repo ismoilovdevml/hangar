@@ -47,7 +47,7 @@
 <p class="side-h">Start here</p><ul><li><a href="../../">Introduction</a></li><li><a href="../../guides/getting-started/">Getting started</a></li><li><a href="../../guides/">Concepts and guides</a></li><li><a href="../../faq/">FAQ</a></li></ul>
 <p class="side-h">Install and run</p><ul><li><a href="../../deploy/">Deploying Hangar</a></li><li><a href="../../deploy/requirements/">Requirements and sizing</a></li><li><a href="../../deploy/install-compose/">Docker Compose</a></li><li><a href="../../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../../deploy/install-binary/">Binary and systemd</a></li><li><a href="../../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../../deploy/first-admin/">First administrator</a></li><li><a href="../../deploy/backup-restore/">Backup and restore</a></li><li><a href="../../deploy/upgrade/">Upgrades</a></li><li><a href="../../deploy/verify-release/">Verify a release</a></li><li><a href="../../deploy/high-availability/">High availability</a></li><li><a href="../../deploy/troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../../ui/">The web UI</a></li><li><a href="../../ui/repositories/">Repositories</a></li><li><a href="../../ui/packages/">Packages &amp; search</a></li><li><a href="../../ui/connect/">Connect a client</a></li><li><a href="../../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../../ui/access/">Access &amp; tokens</a></li><li><a href="../../ui/tasks/">Scheduled tasks</a></li><li><a href="../../ui/blob-stores/">Blob stores</a></li><li><a href="../../ui/system/">Status, logs &amp; audit</a></li><li><a href="../../ui/settings/">Settings</a></li></ul>
-<p class="side-h">Package formats</p><ul><li><a href="../../guides/docker/">Docker &amp; OCI</a></li><li><a href="../../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../../guides/pypi/">PyPI</a></li><li><a href="../../guides/nuget/">NuGet</a></li><li><a href="../../guides/go/">Go modules</a></li><li><a href="../../guides/helm/">Helm charts</a></li><li><a href="../../guides/cargo/">Cargo</a></li><li><a href="../../guides/apt/">APT</a></li><li><a href="../../guides/rpm/">RPM</a></li><li><a href="../../guides/raw/">Raw files</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../../guides/docker/">Docker &amp; OCI</a></li><li><a href="../../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../../guides/pypi/">PyPI</a></li><li><a href="../../guides/nuget/">NuGet</a></li><li><a href="../../guides/go/">Go modules</a></li><li><a href="../../guides/helm/">Helm charts</a></li><li><a href="../../guides/cargo/">Cargo</a></li><li><a href="../../guides/ansible/">Ansible</a></li><li><a href="../../guides/apt/">APT</a></li><li><a href="../../guides/rpm/">RPM</a></li><li><a href="../../guides/raw/">Raw files</a></li></ul>
 <p class="side-h">Guides</p><ul><li><a href="../../guides/migrate/">Move to Hangar</a></li><li><a href="../../guides/ci/">CI integration</a></li><li><a href="../../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../../guides/config-as-code/">Configuration as code</a></li><li><a href="../../guides/webhooks/">Webhooks</a></li><li><a href="../../guides/access/">Access management</a></li><li><a href="../../guides/sso/">Single sign-on</a></li><li><a href="../../guides/routing-rules/">Routing rules</a></li><li><a href="../../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="./" aria-current="page">Monitoring</a></li><li><a href="../runbooks/">Alert runbooks</a></li><li><a href="../performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
@@ -734,6 +734,31 @@ features).</p>
 </tr>
 </tbody>
 </table></div>
+<h3 id="webhooks">Webhooks<a class="anchor" href="#webhooks" aria-label="Link to this section">#</a></h3>
+<div class="tbl-wrap"><table class="tbl">
+<thead>
+<tr>
+<th>Metric</th>
+<th>Type</th>
+<th>Labels</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hangar_webhook_attempts_total</code></td>
+<td>counter</td>
+<td><code>result</code></td>
+<td>Webhook delivery attempts. <code>result</code>: <code>succeeded</code>, <code>retrying</code> (failed; tried again after the backoff) or <code>failed</code> (failed for good after the last attempt). Test pings are not counted.</td>
+</tr>
+<tr>
+<td><code>hangar_webhooks_auto_disabled_total</code></td>
+<td>counter</td>
+<td></td>
+<td>Webhooks switched off after too many failed deliveries in a row; a webhook stays off until someone enables it again (alert <code>HangarWebhookDisabled</code>).</td>
+</tr>
+</tbody>
+</table></div>
 <h3 id="authentication-and-audit">Authentication and audit<a class="anchor" href="#authentication-and-audit" aria-label="Link to this section">#</a></h3>
 <div class="tbl-wrap"><table class="tbl">
 <thead>
@@ -756,6 +781,12 @@ features).</p>
 <td>counter</td>
 <td></td>
 <td>Accounts locked by the failed-login limit (<code>auth.lockout</code>).</td>
+</tr>
+<tr>
+<td><code>hangar_oidc_exchanges_total</code></td>
+<td>counter</td>
+<td><code>result</code></td>
+<td>CI OIDC token exchanges (<code>POST /api/v1/auth/oidc/exchange</code>). <code>result</code>: <code>issued</code>, <code>error</code> (a server-side failure), or why one was refused: <code>malformed</code>, <code>unknown_issuer</code>, <code>unknown_key</code>, <code>bad_signature</code>, <code>expired</code>, <code>not_yet_valid</code>, <code>missing_claims</code>, <code>no_matching_policy</code>, <code>ambiguous_policy</code>, <code>replayed</code>, <code>service_account_refused</code>, <code>rate_limited</code>. A run of <code>no_matching_policy</code> after a pipeline change means the job's claims (branch, environment) no longer match a trust policy.</td>
 </tr>
 <tr>
 <td><code>hangar_audit_queue_length</code></td>
@@ -1097,8 +1128,15 @@ Hangar does not send trace headers to proxy remotes. Jobs start new traces.</p>
 </table></div>
 <p>The dashboards use <code>$__rate_interval</code>, so set the data source's scrape interval
 in Grafana to match Prometheus.</p>
+<p>With the Helm chart, <code>metrics.grafanaDashboards.enabled</code> puts all six in a
+ConfigMap labelled <code>grafana_dashboard: &quot;1&quot;</code> for the Grafana sidecar (set
+<code>metrics.grafanaDashboards.labels</code> and <code>annotations</code>, such as
+<code>grafana_folder</code>, to what your sidecar watches).</p>
 <h2 id="alerts">Alerts<a class="anchor" href="#alerts" aria-label="Link to this section">#</a></h2>
-<p><code>deploy/observability/prometheus/hangar-alerts.yml</code>:</p>
+<p><code>deploy/observability/prometheus/hangar-alerts.yml</code>. With the Prometheus
+Operator, the Helm chart installs the same rules as a PrometheusRule:
+<code>metrics.prometheusRule.enabled</code>, with <code>metrics.prometheusRule.labels</code> set to
+what your Prometheus selects rules by (for example <code>release: prometheus</code>).</p>
 <div class="tbl-wrap"><table class="tbl">
 <thead>
 <tr>
@@ -1142,6 +1180,11 @@ in Grafana to match Prometheus.</p>
 <td><a href="../runbooks/#hangardatabasepoolsaturated">HangarDatabasePoolSaturated</a></td>
 <td>warning</td>
 <td>Over 90% of the pool has been in use for 10 minutes.</td>
+</tr>
+<tr>
+<td><a href="../runbooks/#hangarwebhookdisabled">HangarWebhookDisabled</a></td>
+<td>warning</td>
+<td>A webhook was switched off after failed deliveries in the last hour.</td>
 </tr>
 <tr>
 <td><a href="../runbooks/#hangarjobfailures">HangarJobFailures</a></td>
@@ -1193,11 +1236,11 @@ job, and a retry that ends in success needs no one at night. Watch them on
 expect. A remote that stays down is covered by
 <a href="../runbooks/#hangarupstreamcircuitopen">HangarUpstreamCircuitOpen</a>.</p>
 
-      <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/operations/monitoring.md"><code>docs/operations/monitoring.md</code></a> on main at <code>70ce6d3</code> · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/operations/monitoring.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
+      <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/operations/monitoring.md"><code>docs/operations/monitoring.md</code></a> on main · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/operations/monitoring.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../../security/" rel="prev"><small>Previous</small><b>Security</b></a><a class="next" href="../runbooks/" rel="next"><small>Next</small><b>Alert runbooks</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#quick-start">Quick start</a></li><li class="l2"><a href="#configuration">Configuration</a></li><li class="l2"><a href="#protecting-metrics">Protecting /metrics</a></li><li class="l2"><a href="#metrics">Metrics</a></li><li class="l3"><a href="#cardinality">Cardinality</a></li><li class="l3"><a href="#http">HTTP</a></li><li class="l3"><a href="#package-formats">Package formats</a></li><li class="l3"><a href="#blob-storage">Blob storage</a></li><li class="l3"><a href="#proxy-remotes">Proxy remotes</a></li><li class="l3"><a href="#routing-rules">Routing rules</a></li><li class="l3"><a href="#database">Database</a></li><li class="l3"><a href="#jobs-and-event-bus">Jobs and event bus</a></li><li class="l3"><a href="#authentication-and-audit">Authentication and audit</a></li><li class="l3"><a href="#health-and-build">Health and build</a></li><li class="l2"><a href="#logs">Logs</a></li><li class="l3"><a href="#system-logs-screen">System logs screen</a></li><li class="l2"><a href="#system-status-screen">System status screen</a></li><li class="l2"><a href="#traces">Traces</a></li><li class="l2"><a href="#dashboards">Dashboards</a></li><li class="l2"><a href="#alerts">Alerts</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#quick-start">Quick start</a></li><li class="l2"><a href="#configuration">Configuration</a></li><li class="l2"><a href="#protecting-metrics">Protecting /metrics</a></li><li class="l2"><a href="#metrics">Metrics</a></li><li class="l3"><a href="#cardinality">Cardinality</a></li><li class="l3"><a href="#http">HTTP</a></li><li class="l3"><a href="#package-formats">Package formats</a></li><li class="l3"><a href="#blob-storage">Blob storage</a></li><li class="l3"><a href="#proxy-remotes">Proxy remotes</a></li><li class="l3"><a href="#routing-rules">Routing rules</a></li><li class="l3"><a href="#database">Database</a></li><li class="l3"><a href="#jobs-and-event-bus">Jobs and event bus</a></li><li class="l3"><a href="#webhooks">Webhooks</a></li><li class="l3"><a href="#authentication-and-audit">Authentication and audit</a></li><li class="l3"><a href="#health-and-build">Health and build</a></li><li class="l2"><a href="#logs">Logs</a></li><li class="l3"><a href="#system-logs-screen">System logs screen</a></li><li class="l2"><a href="#system-status-screen">System status screen</a></li><li class="l2"><a href="#traces">Traces</a></li><li class="l2"><a href="#dashboards">Dashboards</a></li><li class="l2"><a href="#alerts">Alerts</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

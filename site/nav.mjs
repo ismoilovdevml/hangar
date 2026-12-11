@@ -47,6 +47,7 @@ export const SECTIONS = [
     ['docs/guides/go.md', 'Go modules'],
     ['docs/guides/helm.md', 'Helm charts'],
     ['docs/guides/cargo.md', 'Cargo'],
+    ['docs/guides/ansible.md', 'Ansible'],
     ['docs/guides/apt.md', 'APT'],
     ['docs/guides/rpm.md', 'RPM'],
     ['docs/guides/raw.md', 'Raw files'],

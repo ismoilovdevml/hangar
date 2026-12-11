@@ -1,0 +1,1 @@
+import{Oo as e,ko as t}from"./index-DlvQTI7g.js";var n=t(e(),1);function r(e){let[t,r]=(0,n.useState)(e),[i,a]=(0,n.useState)(e);return e!==i&&(a(e),e&&r(!0)),{open:t,onToggle:e=>r(e.currentTarget.open)}}export{r as t};

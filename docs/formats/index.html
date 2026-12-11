@@ -47,7 +47,7 @@
 <p class="side-h">Start here</p><ul><li><a href="../">Introduction</a></li><li><a href="../guides/getting-started/">Getting started</a></li><li><a href="../guides/">Concepts and guides</a></li><li><a href="../faq/">FAQ</a></li></ul>
 <p class="side-h">Install and run</p><ul><li><a href="../deploy/">Deploying Hangar</a></li><li><a href="../deploy/requirements/">Requirements and sizing</a></li><li><a href="../deploy/install-compose/">Docker Compose</a></li><li><a href="../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../deploy/install-binary/">Binary and systemd</a></li><li><a href="../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../deploy/first-admin/">First administrator</a></li><li><a href="../deploy/backup-restore/">Backup and restore</a></li><li><a href="../deploy/upgrade/">Upgrades</a></li><li><a href="../deploy/verify-release/">Verify a release</a></li><li><a href="../deploy/high-availability/">High availability</a></li><li><a href="../deploy/troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../ui/">The web UI</a></li><li><a href="../ui/repositories/">Repositories</a></li><li><a href="../ui/packages/">Packages &amp; search</a></li><li><a href="../ui/connect/">Connect a client</a></li><li><a href="../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../ui/access/">Access &amp; tokens</a></li><li><a href="../ui/tasks/">Scheduled tasks</a></li><li><a href="../ui/blob-stores/">Blob stores</a></li><li><a href="../ui/system/">Status, logs &amp; audit</a></li><li><a href="../ui/settings/">Settings</a></li></ul>
-<p class="side-h">Package formats</p><ul><li><a href="../guides/docker/">Docker &amp; OCI</a></li><li><a href="../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../guides/pypi/">PyPI</a></li><li><a href="../guides/nuget/">NuGet</a></li><li><a href="../guides/go/">Go modules</a></li><li><a href="../guides/helm/">Helm charts</a></li><li><a href="../guides/cargo/">Cargo</a></li><li><a href="../guides/apt/">APT</a></li><li><a href="../guides/rpm/">RPM</a></li><li><a href="../guides/raw/">Raw files</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../guides/docker/">Docker &amp; OCI</a></li><li><a href="../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../guides/pypi/">PyPI</a></li><li><a href="../guides/nuget/">NuGet</a></li><li><a href="../guides/go/">Go modules</a></li><li><a href="../guides/helm/">Helm charts</a></li><li><a href="../guides/cargo/">Cargo</a></li><li><a href="../guides/ansible/">Ansible</a></li><li><a href="../guides/apt/">APT</a></li><li><a href="../guides/rpm/">RPM</a></li><li><a href="../guides/raw/">Raw files</a></li></ul>
 <p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../security/">Security</a></li><li><a href="../operations/monitoring/">Monitoring</a></li><li><a href="../operations/runbooks/">Alert runbooks</a></li><li><a href="../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../architecture/">Architecture</a></li><li><a href="./" aria-current="page">Format protocols</a></li><li><a href="../adr/">Decision records</a></li><li><a href="../product-spec/">Product specification</a></li><li><a href="../design-system/">Design system</a></li><li><a href="../roadmap/">Roadmap</a></li><li><a href="../changelog/">Changelog</a></li></ul>
@@ -129,6 +129,25 @@ download, search, owners list; raw-token and Bearer <code>Authorization</code>.
 Proxy: crates.io index (TTL) and <code>.crate</code> (forever, cksum-verified), <code>dl</code> rewritten to Hangar.</li>
 <li>Acceptance: <code>cargo publish</code>, <code>cargo build</code> with sparse index.</li>
 </ul>
+<h2 id="ansible-ansible">Ansible (<code>ansible</code>)<a class="anchor" href="#ansible-ansible" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Galaxy v3 API as ansible-core's <code>ansible-galaxy</code> uses it (<code>lib/ansible/galaxy/api.py</code>): discovery
+(<code>available_versions</code> at the server URL or <code>&lt;url&gt;/api/</code>), collection summary, paginated version list
+(<code>links.next</code> as absolute paths), version document (<code>download_url</code>, <code>artifact.sha256</code>,
+<code>metadata.dependencies</code>, <code>signatures</code>, <code>requires_ansible</code>), multipart publish
+(<code>POST v3/artifacts/collections/</code>) and the import task it returns. Collections only; roles (API v1) are
+not served.</li>
+<li><code>Authorization: Token &lt;token&gt;</code> (what <code>ansible-galaxy</code> sends), <code>Bearer</code> and Basic.</li>
+<li>Supports: hosted publish of <code>ansible-galaxy collection build</code> archives (<code>MANIFEST.json</code>, <code>FILES.json</code>,
+name and version checked against the file name, write-once versions), version lists generated from the
+stored versions, quarantine.</li>
+<li>Proxy: remote API root discovered, version lists and documents cached for <code>metadata_ttl</code>, archives
+downloaded through the remote's redirects, sha256-verified and cached forever; <code>download_url</code> rewritten to
+Hangar; signatures and <code>requires_ansible</code> passed through.</li>
+<li>Group: version lists merged, first member wins per version; publish goes to <code>write_member</code>.</li>
+<li>Acceptance: <code>ansible-galaxy collection publish</code>, <code>ansible-galaxy collection install</code> (with a dependency
+only the galaxy.ansible.com proxy has) through a group, refusal without a token.</li>
+</ul>
 <h2 id="apt-apt--m3">APT (<code>apt</code>) — M3<a class="anchor" href="#apt-apt--m3" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>Debian repository format: https://wiki.debian.org/DebianRepository/Format — Release/InRelease (GPG-signed), Packages(.gz).</li>
@@ -156,11 +175,11 @@ remote's <code>repomd.xml.asc</code>); repomd.xml is re-signed with the group ke
 <li>Acceptance: <code>curl --upload-file</code>, <code>curl -O</code>, <code>wget</code>.</li>
 </ul>
 
-      <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/FORMATS.md"><code>docs/FORMATS.md</code></a> on main at <code>70ce6d3</code> · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/FORMATS.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
+      <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/FORMATS.md"><code>docs/FORMATS.md</code></a> on main · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/FORMATS.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../architecture/" rel="prev"><small>Previous</small><b>Architecture</b></a><a class="next" href="../adr/" rel="next"><small>Next</small><b>Decision records</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#docker--oci-docker--milestone-m1">Docker / OCI (docker) — milestone M1</a></li><li class="l2"><a href="#npm-npm--m1">npm (npm) — M1</a></li><li class="l2"><a href="#maven-maven--m1">Maven (maven) — M1</a></li><li class="l2"><a href="#pypi-pypi--m2">PyPI (pypi) — M2</a></li><li class="l2"><a href="#go-go--m2">Go (go) — M2</a></li><li class="l2"><a href="#helm-helm--m2">Helm (helm) — M2</a></li><li class="l2"><a href="#nuget-nuget--m3">NuGet (nuget) — M3</a></li><li class="l2"><a href="#cargo-cargo--m3">Cargo (cargo) — M3</a></li><li class="l2"><a href="#apt-apt--m3">APT (apt) — M3</a></li><li class="l2"><a href="#rpm-rpm--m3">RPM (rpm) — M3</a></li><li class="l2"><a href="#raw-raw--m1">Raw (raw) — M1</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#docker--oci-docker--milestone-m1">Docker / OCI (docker) — milestone M1</a></li><li class="l2"><a href="#npm-npm--m1">npm (npm) — M1</a></li><li class="l2"><a href="#maven-maven--m1">Maven (maven) — M1</a></li><li class="l2"><a href="#pypi-pypi--m2">PyPI (pypi) — M2</a></li><li class="l2"><a href="#go-go--m2">Go (go) — M2</a></li><li class="l2"><a href="#helm-helm--m2">Helm (helm) — M2</a></li><li class="l2"><a href="#nuget-nuget--m3">NuGet (nuget) — M3</a></li><li class="l2"><a href="#cargo-cargo--m3">Cargo (cargo) — M3</a></li><li class="l2"><a href="#ansible-ansible">Ansible (ansible)</a></li><li class="l2"><a href="#apt-apt--m3">APT (apt) — M3</a></li><li class="l2"><a href="#rpm-rpm--m3">RPM (rpm) — M3</a></li><li class="l2"><a href="#raw-raw--m1">Raw (raw) — M1</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">
