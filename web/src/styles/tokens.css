@@ -187,3 +187,14 @@
    and Helm's navy. Presentation attributes yield to any CSS rule. */
 :root[data-theme='dusk'] .format-icon--brand-cargo path { fill: #E2E8EF; }
 :root[data-theme='dusk'] .format-icon--brand-helm path { fill: #8EA2F0; }
+/* The other dark marks, lightened to 3:1 or more on Dusk glass. */
+:root[data-theme='dusk'] .format-icon--brand-nuget path { fill: #7FB2E5; }
+:root[data-theme='dusk'] .format-icon--brand-apt path { fill: #F28B9B; }
+:root[data-theme='dusk'] .format-icon--brand-maven path { fill: #F28B9B; }
+:root[data-theme='dusk'] .format-icon--brand-terraform path { fill: #B99CE8; }
+:root[data-theme='dusk'] .format-icon--brand-npm path { fill: #F2918F; }
+/* Light marks lost on Dawn's light glass, darkened there to 3:1: Hugging
+   Face yellow, Docker blue and the Go gopher's cyan. */
+:root:not([data-theme='dusk']) .format-icon--brand-huggingface path { fill: #9C7400; }
+:root:not([data-theme='dusk']) .format-icon--brand-docker path { fill: #1A74BC; }
+:root:not([data-theme='dusk']) .format-icon--brand-go path { fill: #007A99; }

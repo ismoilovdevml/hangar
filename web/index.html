@@ -3,13 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <script src="%BASE_URL%theme-boot.js"></script>
     <meta name="theme-color" content="#DCE3EC" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Hangar</title>
     <style>
       /* Boot screen while the scripts load; hidden by CSS as soon as the app renders. */
       body { margin: 0; background: #DCE3EC; }
+      html[data-theme='dusk'] body { background: #1A2430; }
+      html[data-theme='dusk'] .boot-splash { color: #BCC7D3; }
       #root:not(:empty) + .boot-splash { display: none; }
       .boot-splash {
         position: fixed; inset: 0;
