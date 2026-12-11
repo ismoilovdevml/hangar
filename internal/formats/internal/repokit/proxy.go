@@ -29,8 +29,14 @@ const fillTimeout = time.Hour
 // Fetch describes one file a proxy repository serves from its remote.
 type Fetch struct {
 	// Path is the repository path; the remote path is the same, relative to
-	// the remote URL.
+	// the remote URL, unless URL is set.
 	Path string
+	// URL, when set, is the absolute URL the file is downloaded from
+	// instead (a package archive the remote's metadata links to); its host
+	// must be the remote's own, one of RelatedHosts or one of the
+	// repository's related_hosts.
+	URL          string
+	RelatedHosts []string
 	// Package is the routing identity of a package file (core.RoutingName):
 	// the proxy's routing rules are checked for it before the cache and the
 	// remote. Empty marks repository metadata (Release, repomd.xml and the
@@ -143,6 +149,9 @@ func (b *Base) fetch(ctx context.Context, repo *core.Repository, f Fetch, cached
 		return fillResult{}, err
 	}
 	req := core.UpstreamRequest{Method: http.MethodGet, Path: RemotePath(f.Path), Package: f.Package, Index: f.Package == ""}
+	if f.URL != "" {
+		req.Path, req.URL, req.RelatedHosts = "", f.URL, f.RelatedHosts
+	}
 	if cached != nil {
 		req.Conditional.ETag = AttrString(cached.Attributes, AttrUpstreamETag)
 		req.Conditional.LastModified, _ = AttrTime(cached, AttrUpstreamLastModified)
