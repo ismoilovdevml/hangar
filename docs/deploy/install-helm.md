@@ -105,6 +105,10 @@ ingress:
 metrics:
   serviceMonitor:
     enabled: true
+  prometheusRule:      # the alert rules (Prometheus Operator)
+    enabled: true
+  grafanaDashboards:   # dashboards for the Grafana sidecar
+    enabled: true
 networkPolicy:
   enabled: true
   ingressFrom:

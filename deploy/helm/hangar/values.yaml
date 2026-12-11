@@ -443,6 +443,20 @@ metrics:
     interval: 30s
     scrapeTimeout: 10s
     labels: {}
+  # The alert rules of deploy/observability/prometheus as a PrometheusRule
+  # (Prometheus Operator). Add the labels your Prometheus selects rules by
+  # (ruleSelector), e.g. release: kube-prometheus-stack.
+  prometheusRule:
+    enabled: false
+    labels: {}
+  # The Grafana dashboards of deploy/observability/grafana in a ConfigMap for
+  # the Grafana sidecar, which loads ConfigMaps labelled grafana_dashboard.
+  # Set annotations such as grafana_folder: Hangar when the sidecar uses them.
+  grafanaDashboards:
+    enabled: false
+    labels:
+      grafana_dashboard: "1"
+    annotations: {}
 
 networkPolicy:
   enabled: false

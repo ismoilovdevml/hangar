@@ -447,9 +447,17 @@ Hangar does not send trace headers to proxy remotes. Jobs start new traces.
 The dashboards use `$__rate_interval`, so set the data source's scrape interval
 in Grafana to match Prometheus.
 
+With the Helm chart, `metrics.grafanaDashboards.enabled` puts all six in a
+ConfigMap labelled `grafana_dashboard: "1"` for the Grafana sidecar (set
+`metrics.grafanaDashboards.labels` and `annotations`, such as
+`grafana_folder`, to what your sidecar watches).
+
 ## Alerts
 
-`deploy/observability/prometheus/hangar-alerts.yml`:
+`deploy/observability/prometheus/hangar-alerts.yml`. With the Prometheus
+Operator, the Helm chart installs the same rules as a PrometheusRule:
+`metrics.prometheusRule.enabled`, with `metrics.prometheusRule.labels` set to
+what your Prometheus selects rules by (for example `release: prometheus`).
 
 | Alert | Severity | Fires when |
 |---|---|---|

@@ -90,7 +90,23 @@ docker: ## Build the container image ($(IMAGE))
 ## ---- Deployment artifacts (deploy/) ----------------------------------
 
 .PHONY: deploy-check
-deploy-check: chart-version-check helm-lint helm-template compose-config deploy-scripts-check alerts-check ## Validate the Helm chart, compose stack, scripts and alert rules
+deploy-check: chart-version-check chart-files-check helm-lint helm-template compose-config deploy-scripts-check alerts-check ## Validate the Helm chart, compose stack, scripts and alert rules
+
+# The chart ships copies of the alert rules and dashboards (Helm reads files
+# only inside the chart).
+CHART_FILES := $(HELM_CHART)/files
+
+.PHONY: chart-files
+chart-files: ## Copy the alert rules and Grafana dashboards into the chart
+	cp deploy/observability/prometheus/hangar-alerts.yml $(CHART_FILES)/hangar-alerts.yml
+	rm -f $(CHART_FILES)/grafana/*.json && cp deploy/observability/grafana/*.json $(CHART_FILES)/grafana/
+
+.PHONY: chart-files-check
+chart-files-check: ## The chart's copies of the alert rules and dashboards match deploy/observability
+	@diff -u deploy/observability/prometheus/hangar-alerts.yml $(CHART_FILES)/hangar-alerts.yml && \
+	diff -ru deploy/observability/grafana $(CHART_FILES)/grafana && \
+	echo "chart files: match deploy/observability" || \
+	{ echo "chart files differ from deploy/observability: run make chart-files" >&2; exit 1; }
 
 .PHONY: chart-version-check
 chart-version-check: ## Chart.yaml version/appVersion equal, and not older than the latest release tag
