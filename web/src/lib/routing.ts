@@ -9,6 +9,7 @@ export const EXAMPLES: Record<string, string> = {
   pypi: 'edcom-*',
   go: 'git.example.com/corp',
   cargo: 'edcom-*',
+  composer: 'edcom/*',
   ansible: 'edcom.*',
   terraform: 'registry.acme.io/*',
   huggingface: 'edcom/*',

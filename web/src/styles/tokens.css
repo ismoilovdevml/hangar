@@ -68,6 +68,7 @@
   --fmt-go: #6BAFB0;
   --fmt-nuget: #8E7BB8;
   --fmt-cargo: #C9805A;
+  --fmt-composer: #9A6B45;
   --fmt-ansible: #B85C66;
   --fmt-terraform: #8A6FC2;
   --fmt-huggingface: #C99A06;
@@ -198,6 +199,7 @@
 :root[data-theme='dusk'] .format-icon--brand-pypi path { fill: #8DB4E0; }
 :root[data-theme='dusk'] .format-icon--brand-ansible path { fill: #F28B8B; }
 :root[data-theme='dusk'] .format-icon--brand-rpm path { fill: #F28B8B; }
+:root[data-theme='dusk'] .format-icon--brand-composer path { fill: #D9A27A; }
 /* Light marks lost on Dawn's light glass, darkened there to 3:1: Hugging
    Face yellow, Docker blue and the Go gopher's cyan. */
 :root:not([data-theme='dusk']) .format-icon--brand-huggingface path { fill: #9C7400; }
