@@ -69,6 +69,8 @@ func TestFolderKind(t *testing.T) {
 		{"maven", "com/", nil, nodeFolder},
 		{"composer", "acme/widget/", c("acme", "widget", "1.2.0"), nodePackage},
 		{"composer", "acme/widget/1.2.0/", c("acme", "widget", "1.2.0"), nodeVersion},
+		{"mcp", "io.github.acme/weather/", c("io.github.acme", "weather", "1.0.0"), nodePackage},
+		{"mcp", "io.github.acme/weather/1.0.0/", c("io.github.acme", "weather", "1.0.0"), nodeVersion},
 		{"huggingface", "models/acme/bot/", c("acme", "bot", "abc123"), nodePackage},
 		{"huggingface", "datasets/acme/tickets/", c("acme", "tickets", "def456"), nodePackage},
 		{"huggingface", "datasets/acme/tickets/def456/", c("acme", "tickets", "def456"), nodeVersion},

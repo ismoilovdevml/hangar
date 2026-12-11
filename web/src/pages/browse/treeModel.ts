@@ -190,7 +190,8 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
       // models/{org}/{name}/{commit}/{file}; datasets/... for a dataset (its kind)
       return `${kind === 'dataset' ? 'datasets' : 'models'}/${full}/`;
     case 'composer':
-      // {vendor}/{package}/{version}/{file} (under dists/, the browse root)
+    case 'mcp':
+      // {vendor}/{package}/{version}/{file} under dists/, {namespace}/{server}/{version}/server.json under servers/ (the browse roots)
       return ns ? `${ns}/${name}/` : undefined;
     case 'ansible':
       // {namespace}/{name}/{namespace}-{name}-{version}.tar.gz (under collections/, the browse root)

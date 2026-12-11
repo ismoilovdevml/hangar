@@ -11,7 +11,7 @@ A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, 
 
 ## What it does
 
-- **Formats (16):** Docker/OCI (including OCI Helm charts, stored cosign signatures and AI model artifacts for Ollama, Docker Model Runner and ModelPack), npm, Maven/Gradle, PyPI, NuGet, Go modules, Helm chart repositories, Cargo, Composer (PHP), RubyGems, Ansible collections, Terraform/OpenTofu providers and modules, Hugging Face Hub (proxy and hosted), APT (Debian/Ubuntu), RPM (dnf/yum) and raw files. Each is tested with its real clients ([FORMATS.md](docs/FORMATS.md)).
+- **Formats (17):** Docker/OCI (including OCI Helm charts, stored cosign signatures and AI model artifacts for Ollama, Docker Model Runner and ModelPack), npm, Maven/Gradle, PyPI, NuGet, Go modules, Helm chart repositories, Cargo, Composer (PHP), RubyGems, Ansible collections, Terraform/OpenTofu providers and modules, Hugging Face Hub (proxy and hosted), MCP registries (your MCP servers and the official registry filtered to approved ones), APT (Debian/Ubuntu), RPM (dnf/yum) and raw files. Each is tested with its real clients ([FORMATS.md](docs/FORMATS.md)).
 - **Repository types:** hosted (your own packages), proxy (a cache of a public registry) and group (several repositories behind one URL), with [routing rules](docs/guides/routing-rules.md) against dependency confusion and storage quotas.
 - **Supply chain:** [promotion](docs/guides/promotion.md) from staging to prod without copying bytes, gated on open vulnerabilities; [signature policies](docs/guides/signature-policy.md) that serve only cosign-signed images; [license policies](docs/guides/license-policy.md) that quarantine what your legal team refuses; CycloneDX and SPDX SBOMs of images, and "Used by": which images contain a vulnerable package and who pulled it.
 - **AI models:** Hugging Face Hub (proxy and hosted, `hf download` and `hf upload`), Ollama, Docker Model Runner and ModelPack; [pickle policies](docs/guides/ai-models.md#pickle-files) refuse PyTorch checkpoints that run code when loaded, or accept only safetensors and GGUF.
@@ -33,7 +33,7 @@ cover more formats.
 
 | | Hangar | Sonatype Nexus Repository¹ | JFrog Artifactory¹ | Harbor¹ |
 |---|---|---|---|---|
-| Formats | 16: Docker/OCI (with AI models), npm, Maven, PyPI, NuGet, Go, Cargo, Composer, RubyGems, Ansible, Terraform, Helm, Hugging Face, APT, RPM, raw | More than Hangar (adds e.g. Conda, R, Conan) | 30+ package types in the commercial editions; the open-source edition covers Maven/Gradle/Ivy/SBT and generic files | OCI artifacts only: container images, Helm charts and other OCI artifacts |
+| Formats | 17: Docker/OCI (with AI models), npm, Maven, PyPI, NuGet, Go, Cargo, Composer, RubyGems, Ansible, Terraform, Helm, Hugging Face, MCP registry, APT, RPM, raw | More than Hangar (adds e.g. Conda, R, Conan) | 30+ package types in the commercial editions; the open-source edition covers Maven/Gradle/Ivy/SBT and generic files | OCI artifacts only: container images, Helm charts and other OCI artifacts |
 | Runtime | One Go binary with the web UI built in, PostgreSQL, a filesystem or S3 | Java (JVM) | Java (JVM) | Several Go services (core, job service, registry, portal) with PostgreSQL and Redis |
 | High availability | Included: stateless nodes behind a load balancer sharing PostgreSQL and the blob store ([high availability](docs/deploy/high-availability.md)) | Paid Pro edition | Paid Enterprise editions | Several instances sharing external PostgreSQL, Redis and storage |
 | Vulnerability scanning | Included: OSV for packages, Trivy for images ([guide](docs/guides/vulnerabilities.md)) | Separate paid Sonatype products | JFrog Xray, a separate paid product | Trivy for images, included |
@@ -161,7 +161,7 @@ Hugging Face ([guide](docs/guides/ai-models.md)):
 HF_ENDPOINT=https://hangar.example.com/repository/huggingface HF_TOKEN=<token> hf download Qwen/Qwen3-0.6B
 ```
 
-Maven/Gradle, Go, Helm, Cargo, Composer (PHP), RubyGems, Ansible, Terraform/OpenTofu, AI models (Hugging Face, Ollama), APT, RPM, raw files and CI systems (GitLab CI, GitHub Actions, Jenkins, Gitea) are covered in the [guides](docs/guides/README.md).
+Maven/Gradle, Go, Helm, Cargo, Composer (PHP), RubyGems, Ansible, Terraform/OpenTofu, AI models (Hugging Face, Ollama), MCP registries, APT, RPM, raw files and CI systems (GitLab CI, GitHub Actions, Jenkins, Gitea) are covered in the [guides](docs/guides/README.md).
 What is done, partial and planned: [roadmap](docs/ROADMAP.md).
 
 ## Documentation

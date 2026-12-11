@@ -3822,7 +3822,7 @@ components:
       description: Cursor for the next page; null or absent on the last page
     Format:
       type: string
-      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, rubygems, ansible, terraform, huggingface, apt, rpm, raw]
+      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, rubygems, ansible, terraform, huggingface, mcp, apt, rpm, raw]
     SigningKey:
       type: object
       required: [repository, key, algorithm, fingerprint, key_id, public_key]
@@ -4670,7 +4670,7 @@ components:
             composer `ComposerFormatConfig`, docker
             `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface
             `HuggingfaceFormatConfig`,
-            maven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget
+            maven `MavenFormatConfig`, mcp `McpFormatConfig`, npm `NpmFormatConfig`, nuget
             `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
             rpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed
             in `x-format-schemas`). Absent keys
@@ -4685,6 +4685,7 @@ components:
             helm: "#/components/schemas/HelmFormatConfig"
             huggingface: "#/components/schemas/HuggingfaceFormatConfig"
             maven: "#/components/schemas/MavenFormatConfig"
+            mcp: "#/components/schemas/McpFormatConfig"
             npm: "#/components/schemas/NpmFormatConfig"
             nuget: "#/components/schemas/NugetFormatConfig"
             pypi: "#/components/schemas/PypiFormatConfig"
@@ -4702,6 +4703,7 @@ components:
             - $ref: "#/components/schemas/HelmFormatConfig"
             - $ref: "#/components/schemas/HuggingfaceFormatConfig"
             - $ref: "#/components/schemas/MavenFormatConfig"
+            - $ref: "#/components/schemas/McpFormatConfig"
             - $ref: "#/components/schemas/NpmFormatConfig"
             - $ref: "#/components/schemas/NugetFormatConfig"
             - $ref: "#/components/schemas/PypiFormatConfig"
@@ -4888,6 +4890,12 @@ components:
       type: object
       description: "`config.format` of composer repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Composer 2 repository root, `https://repo.packagist.org` for Packagist."
       x-format: composer
+      additionalProperties: true
+      maxProperties: 0
+    McpFormatConfig:
+      type: object
+      description: "`config.format` of mcp repositories (MCP registries): none; any key is rejected. A proxy's `proxy.remote_url` is an MCP registry, `https://registry.modelcontextprotocol.io` for the official one; routing rules choose the servers it lists."
+      x-format: mcp
       additionalProperties: true
       maxProperties: 0
     RubygemsFormatConfig:

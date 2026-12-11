@@ -18,6 +18,7 @@ Practical, copy-paste guides for running Hangar and connecting package clients t
 | [RubyGems](rubygems.md) | Ruby: rubygems.org proxy, gem push and yank, Bundler and gem install through one group URL |
 | [Ansible](ansible.md) | Collections: `ansible.cfg` Galaxy servers, `ansible-galaxy collection install` and `publish`, galaxy.ansible.com proxy |
 | [Terraform](terraform.md) | Terraform and OpenTofu: providers through the network mirror, modules with version constraints, registry.terraform.io and registry.opentofu.org proxies, signed checksums |
+| [MCP registry](mcp.md) | Catalogs of MCP servers: your own, the official registry filtered to approved servers, one URL for GitHub Copilot and VS Code, publishing with mcp-publisher |
 | [AI models](ai-models.md) | Hugging Face Hub proxy and hosted repositories (`hf download`, `hf upload`, `transformers`), Ollama models through a registry.ollama.ai proxy, Docker Model Runner and ModelPack artifacts, model facts and license policies |
 | [APT](apt.md) | Debian and Ubuntu: signed `InRelease`, deb822 `.sources` with `Signed-By`, `auth.conf.d`, `.deb` upload, Debian/Ubuntu mirror proxy |
 | [RPM](rpm.md) | RHEL, Rocky, AlmaLinux, Fedora: `.repo` files with `repo_gpgcheck`, `.rpm` upload, per-directory repodata, Rocky/EPEL mirror proxy |
@@ -41,7 +42,7 @@ Operators also need [docs/security.md](../security.md) (secret key, hardening,
 rate limits) and [docs/operations/monitoring.md](../operations/monitoring.md)
 (metrics, logs, tracing).
 
-Formats compiled into the server today: `ansible`, `apt`, `cargo`, `composer`, `docker`, `go`, `helm`, `huggingface`, `maven`, `npm`, `nuget`, `pypi`, `raw`, `rpm`, `rubygems` and `terraform`
+Formats compiled into the server today: `ansible`, `apt`, `cargo`, `composer`, `docker`, `go`, `helm`, `huggingface`, `maven`, `mcp`, `npm`, `nuget`, `pypi`, `raw`, `rpm`, `rubygems` and `terraform`
 (`GET /api/v1/formats` lists them). Other formats are not supported yet.
 
 ## Concepts in one minute
@@ -132,6 +133,7 @@ folder in client paths:
 | Terraform | `providers`, hostname, namespace, type, version, `.zip`; `v1/modules`, namespace, name, system, `.tar.gz` |
 | Docker | image path, then `manifests` (tags and digests) and `blobs` |
 | Hugging Face | `models` or `datasets`, org, name, commit, files |
+| MCP | `servers`, namespace, server, version, `server.json` |
 | Helm | chart, version, `.tgz` / `.prov` |
 | raw | directories and files |
 

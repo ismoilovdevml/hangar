@@ -16,7 +16,7 @@ func TestBuiltinFormatsRegisterAndMount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := reg.Names(); !slices.Equal(got, []string{"ansible", "apt", "cargo", "composer", "docker", "go", "helm", "huggingface", "maven", "npm", "nuget", "pypi", "raw", "rpm", "rubygems", "terraform"}) {
+	if got := reg.Names(); !slices.Equal(got, []string{"ansible", "apt", "cargo", "composer", "docker", "go", "helm", "huggingface", "maven", "mcp", "npm", "nuget", "pypi", "raw", "rpm", "rubygems", "terraform"}) {
 		t.Fatalf("names = %v", got)
 	}
 	env := coretest.NewEnv(t)

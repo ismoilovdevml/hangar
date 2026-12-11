@@ -13,7 +13,7 @@ import type {
 import { formatBytes, type Tone } from './format';
 import { toYaml, YamlComment, type YamlValue } from './yaml';
 
-export const ALL_FORMATS: Format[] = ['docker', 'npm', 'maven', 'pypi', 'go', 'helm', 'nuget', 'cargo', 'composer', 'rubygems', 'ansible', 'terraform', 'huggingface', 'apt', 'rpm', 'raw'];
+export const ALL_FORMATS: Format[] = ['docker', 'npm', 'maven', 'pypi', 'go', 'helm', 'nuget', 'cargo', 'composer', 'rubygems', 'ansible', 'terraform', 'huggingface', 'mcp', 'apt', 'rpm', 'raw'];
 
 /** The repository types a format offers: Hugging Face repositories are Hub proxies only. */
 export const typesFor = (format: Format | undefined): RepositoryType[] => (format === 'huggingface' ? ['hosted', 'proxy'] : REPO_TYPES);
@@ -43,6 +43,7 @@ export const FORMAT_HINT: Record<Format, string> = {
   ansible: 'Collections',
   terraform: 'Providers, modules',
   huggingface: 'Models, datasets',
+  mcp: 'MCP servers',
   apt: 'Debian, Ubuntu',
   rpm: 'RHEL, Rocky, Fedora',
   raw: 'Any file',
@@ -63,13 +64,14 @@ export const DEFAULT_REMOTE: Record<Format, string> = {
   ansible: 'https://galaxy.ansible.com/api/',
   terraform: 'https://registry.terraform.io',
   huggingface: 'https://huggingface.co',
+  mcp: 'https://registry.modelcontextprotocol.io',
   apt: 'http://deb.debian.org/debian',
   rpm: 'https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/',
   raw: '',
 };
 
 /** Formats whose clients can publish through a group (it forwards writes to one hosted member). */
-export const GROUP_WRITE_FORMATS: Format[] = ['docker', 'npm', 'cargo', 'ansible', 'composer', 'rubygems'];
+export const GROUP_WRITE_FORMATS: Format[] = ['docker', 'npm', 'cargo', 'ansible', 'composer', 'rubygems', 'mcp'];
 
 export const TYPE_META: Record<RepositoryType, { label: string; tone: Tone; explain: string; card: string }> = {
   hosted: {

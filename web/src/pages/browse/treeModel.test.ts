@@ -107,6 +107,7 @@ describe('packages', () => {
     expect(packageTreePath('docker', 'team', 'app')).toBe('team/app/');
     expect(packageTreePath('ansible', 'acme', 'tools')).toBe('acme/tools/');
     expect(packageTreePath('composer', 'acme', 'widget')).toBe('acme/widget/');
+    expect(packageTreePath('mcp', 'io.github.acme', 'weather')).toBe('io.github.acme/weather/');
     expect(packageTreePath('rubygems', '', 'rails')).toBe('rails/');
     expect(packageTreePath('raw', 'releases/1.4.0', 'app.tgz')).toBe('releases/1.4.0/app.tgz');
   });

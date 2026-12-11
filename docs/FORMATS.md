@@ -103,6 +103,23 @@ proxy and group repositories.
 - Acceptance: `gem push` through a group, `bundle install` of the pushed gem and of rack from rubygems.org
   through the group, `gem install` from the group, `gem yank`.
 
+## MCP registry (`mcp`)
+- Registry API v0.1 of github.com/modelcontextprotocol/registry (`docs/reference/api/openapi.yaml`):
+  `GET v0.1/servers` (cursor, limit up to 100, search, version=latest, updated_since), `GET
+  v0.1/servers/{name}/versions[/{version}]` (`latest` allowed, the name URL-encoded or not), `POST
+  v0.1/publish`; `v0/...` answered the same (mcp-publisher posts to `v0/publish`). Answers `{"error": ...}`.
+- Hosted: a `server.json` per version, checked as the API's ServerDetail (name pattern, description length,
+  no version ranges, packages with registryType, identifier and transport; 422 otherwise); `_meta` with
+  `status`, `publishedAt`, `updatedAt`, `isLatest` (highest semantic version).
+- Proxy: registry.modelcontextprotocol.io; lists filtered by routing rules, read per allow-pattern prefix
+  through the registry's search, or in order up to 20 pages; each version read cached as a component for
+  `metadata_ttl`, stale while the remote fails; lists fall back to cached versions.
+- Group: members listed in order behind one cursor; publishing to the write member.
+- CORS on reads (any origin) and preflight, as GitHub Copilot and VS Code need of a private registry.
+- Acceptance: publishing what mcp-publisher sends, and the proxy against the real official registry with
+  allow rules (8 approved servers listed out of thousands, search, versions, a disallowed server 404),
+  then the group listing the hosted server before them.
+
 ## Ansible (`ansible`)
 - Galaxy v3 API as ansible-core's `ansible-galaxy` uses it (`lib/ansible/galaxy/api.py`): discovery
   (`available_versions` at the server URL or `<url>/api/`), collection summary, paginated version list

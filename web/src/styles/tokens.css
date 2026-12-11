@@ -73,6 +73,7 @@
   --fmt-ansible: #B85C66;
   --fmt-terraform: #8A6FC2;
   --fmt-huggingface: #C99A06;
+  --fmt-mcp: #5E7186;
   --fmt-apt: #A08D6B;
   --fmt-rpm: #B07A7A;
   --fmt-raw: #A3AFBC;
@@ -187,9 +188,10 @@
   --code-bg: #0E151D;
 }
 
-/* Brand marks too dark to see on Dusk glass: the Rust (cargo) mark is black
-   and Helm's navy. Presentation attributes yield to any CSS rule. */
+/* Brand marks too dark to see on Dusk glass: the Rust (cargo) and MCP marks
+   are black and Helm's navy. Presentation attributes yield to any CSS rule. */
 :root[data-theme='dusk'] .format-icon--brand-cargo path { fill: #E2E8EF; }
+:root[data-theme='dusk'] .format-icon--brand-mcp path { fill: #E2E8EF; }
 :root[data-theme='dusk'] .format-icon--brand-helm path { fill: #8EA2F0; }
 /* The other dark marks, lightened to 3:1 or more on Dusk glass. */
 :root[data-theme='dusk'] .format-icon--brand-nuget path { fill: #7FB2E5; }

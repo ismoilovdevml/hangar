@@ -24,6 +24,7 @@ var publicPaths = map[string][]string{
 	"huggingface": {"/repository/huggingface-hosted/api/models/acme/model/revision/main"},
 	"composer":    {"/repository/composer-hosted/packages.json", "/repository/composer-hosted/p2/acme/widget.json"},
 	"rubygems":    {"/repository/rubygems-hosted/versions", "/repository/rubygems-hosted/info/widget"},
+	"mcp":         {"/repository/mcp-hosted/v0.1/servers", "/repository/mcp-hosted/v0.1/servers/io.github.acme%2Fweather/versions/latest"},
 	"maven":       {"/repository/maven-hosted/com/acme/lib/maven-metadata.xml"},
 	"npm":         {"/repository/npm-hosted/lodash", "/repository/npm-hosted/-/ping"},
 	"nuget":       {"/repository/nuget-hosted/index.json", "/repository/nuget-hosted/v3-flatcontainer/acme/index.json"},

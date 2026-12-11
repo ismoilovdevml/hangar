@@ -166,6 +166,17 @@ describe('client snippets follow the repository type', () => {
     expect(ds.map((m) => m.id)).toEqual(['cli', 'python', 'datasets']);
   });
 
+  it('MCP: the registry URL for clients, mcp-publisher through its token file', () => {
+    const group = clientSetup({ format: 'mcp', repository: 'mcp', url: 'https://h/repository/mcp/', type: 'group', publishes: true });
+    expect(text(group.setup)).toContain('https://h/repository/mcp');
+    expect(text(group.setup)).toContain('curl -H "Authorization: Bearer <token>" "https://h/repository/mcp/v0.1/servers?version=latest"');
+    expect(text(group.publish)[2]).toBe('mcp-publisher publish');
+    expect(text(group.publish)[1]).toContain('"registry":"%s"}\' "<token>" "https://h/repository/mcp"');
+    expect(clientSetup({ format: 'mcp', repository: 'mcp', url: 'https://h/repository/mcp/', type: 'proxy' }).publish).toEqual([]);
+    const install = installCommands({ format: 'mcp', url: 'https://h/repository/mcp/' }, { namespace: 'io.github.acme', name: 'weather', version: '1.0.0' });
+    expect(text(install[0]!.lines)).toEqual(['curl -H "Authorization: Bearer <token>" https://h/repository/mcp/v0.1/servers/io.github.acme%2Fweather/versions/1.0.0']);
+  });
+
   it('Composer: a composer repository, auth.json credentials, uploads with curl', () => {
     const group = clientSetup({ format: 'composer', repository: 'php', url: 'https://h/repository/php/', type: 'group', publishes: true, username: 'ci' });
     expect(text(group.shell ?? [])).toEqual(['composer config --global --auth http-basic.h ci <token>']);

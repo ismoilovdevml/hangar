@@ -57,6 +57,20 @@ func TestRepublishDefaultPolicy(t *testing.T) {
 		}
 		return r.status
 	}
+	t.Run("mcp", func(t *testing.T) {
+		doc := func(desc string) string {
+			return `{"name":"io.github.acme/weather","description":"` + desc + `","version":"1.0.0"}`
+		}
+		if s := status(http.MethodPost, "/repository/mcp-repub/v0.1/publish", doc("first")); s != http.StatusOK {
+			t.Fatalf("first publish = %d", s)
+		}
+		if s := status(http.MethodPost, "/repository/mcp-repub/v0.1/publish", doc("first")); s != http.StatusOK {
+			t.Errorf("same document again = %d, want 200", s)
+		}
+		if s := status(http.MethodPost, "/repository/mcp-repub/v0.1/publish", doc("changed")); s != http.StatusConflict {
+			t.Errorf("a different document for a released version = %d, want 409", s)
+		}
+	})
 	t.Run("raw", func(t *testing.T) {
 		p := "/repository/raw-repub/rel/app-1.0.tar.gz"
 		h.must(admin, http.MethodPut, p, "release bytes", http.StatusCreated)

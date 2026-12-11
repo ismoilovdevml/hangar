@@ -240,6 +240,26 @@ export function clientSetup(t: ClientTarget): ClientSetup {
           : [],
       };
     }
+    case 'mcp': {
+      // An MCP registry: clients read v0.1/servers under the repository URL;
+      // mcp-publisher publishes with a token file naming the registry.
+      const base = url.replace(/\/$/, '');
+      return {
+        setup: [
+          c('# the registry URL for MCP clients (GitHub Copilot and VS Code: the MCP registry setting)'),
+          l(base),
+          c('# list the servers'),
+          l(`curl -H "Authorization: Bearer ${tok}" "${base}/v0.1/servers?version=latest"`),
+        ],
+        publish: t.publishes
+          ? [
+              c('# mcp-publisher sends its token file\'s token to the registry it names'),
+              l(`mkdir -p ~/.config/mcp-publisher && printf '{"token":"%s","method":"none","registry":"%s"}' "${tok}" "${base}" > ~/.config/mcp-publisher/token.json`),
+              l('mcp-publisher publish'),
+            ]
+          : [],
+      };
+    }
     case 'composer': {
       // A "composer" repository in composer.json; credentials in auth.json (http-basic).
       const host = dockerHost(url);
@@ -562,6 +582,11 @@ export function installCommands(
         },
       );
       return out;
+    }
+    case 'mcp': {
+      // A server version is a server.json; MCP clients install from its packages.
+      const name = encodeURIComponent(full);
+      return [{ id: 'curl', label: 'server.json', lines: [l(`curl -H "Authorization: Bearer ${tok}" ${url}v0.1/servers/${name}/versions/${encodeURIComponent(v)}`)] }];
     }
     case 'terraform': {
       // Providers are hostname/namespace + type; modules namespace + name/system.

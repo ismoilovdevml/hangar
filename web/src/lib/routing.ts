@@ -11,6 +11,7 @@ export const EXAMPLES: Record<string, string> = {
   cargo: 'edcom-*',
   composer: 'edcom/*',
   rubygems: 'edcom-*',
+  mcp: 'io.github.modelcontextprotocol/*',
   ansible: 'edcom.*',
   terraform: 'registry.acme.io/*',
   huggingface: 'edcom/*',

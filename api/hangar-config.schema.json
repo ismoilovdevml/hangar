@@ -460,6 +460,7 @@
             "ansible",
             "terraform",
             "huggingface",
+            "mcp",
             "apt",
             "rpm",
             "raw"
@@ -725,6 +726,13 @@
       },
       "type": "object",
       "x-format": "maven"
+    },
+    "McpFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of mcp repositories (MCP registries): none; any key is rejected. A proxy's `proxy.remote_url` is an MCP registry, `https://registry.modelcontextprotocol.io` for the official one; routing rules choose the servers it lists.",
+      "maxProperties": 0,
+      "type": "object",
+      "x-format": "mcp"
     },
     "MemberRouting": {
       "properties": {
@@ -1090,6 +1098,9 @@
               "$ref": "#/$defs/MavenFormatConfig"
             },
             {
+              "$ref": "#/$defs/McpFormatConfig"
+            },
+            {
               "$ref": "#/$defs/NpmFormatConfig"
             },
             {
@@ -1111,7 +1122,7 @@
               "$ref": "#/$defs/TerraformFormatConfig"
             }
           ],
-          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,\ncomposer `ComposerFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
+          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,\ncomposer `ComposerFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, mcp `McpFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
           "type": "object",
           "x-format-schemas": {
             "ansible": "#/$defs/AnsibleFormatConfig",
@@ -1123,6 +1134,7 @@
             "helm": "#/$defs/HelmFormatConfig",
             "huggingface": "#/$defs/HuggingfaceFormatConfig",
             "maven": "#/$defs/MavenFormatConfig",
+            "mcp": "#/$defs/McpFormatConfig",
             "npm": "#/$defs/NpmFormatConfig",
             "nuget": "#/$defs/NugetFormatConfig",
             "pypi": "#/$defs/PypiFormatConfig",

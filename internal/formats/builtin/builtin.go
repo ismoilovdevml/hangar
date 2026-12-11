@@ -14,6 +14,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/formats/helm"
 	"github.com/ismoilovdevml/hangar/internal/formats/huggingface"
 	"github.com/ismoilovdevml/hangar/internal/formats/maven"
+	"github.com/ismoilovdevml/hangar/internal/formats/mcp"
 	"github.com/ismoilovdevml/hangar/internal/formats/npm"
 	"github.com/ismoilovdevml/hangar/internal/formats/nuget"
 	"github.com/ismoilovdevml/hangar/internal/formats/pypi"
@@ -53,6 +54,7 @@ func FormatsWith(o Options) []core.Format {
 		npm.New(),
 		nuget.New(),
 		rubygems.New(),
+		mcp.New(),
 		pypi.New(),
 		raw.New(),
 		rpm.New(o.Signing),

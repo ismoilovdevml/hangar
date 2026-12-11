@@ -77,7 +77,8 @@ type browsePageJSON struct {
 // browseRoot is the storage directory a format's browse tree starts at:
 // NuGet packages live under the flat container, PyPI files under
 // packages/, crates under crates/ and Ansible collections under
-// collections/, next to cached upstream documents that are not browsed.
+// collections/, MCP server versions under servers/, next to cached
+// upstream documents that are not browsed.
 func browseRoot(format string) string {
 	switch format {
 	case "nuget":
@@ -90,6 +91,8 @@ func browseRoot(format string) string {
 		return "collections/"
 	case "composer":
 		return "dists/"
+	case "mcp":
+		return "servers/"
 	}
 	return ""
 }
@@ -147,7 +150,7 @@ func componentFolders(format string, c *catalog.BrowseComponent) (pkg, version s
 		return pkg, pkg + c.Version + "/"
 	case "ansible": // namespace, collection, then the version tarballs
 		return c.Namespace + "/" + c.Name + "/", ""
-	case "composer": // vendor, package, version, archives
+	case "composer", "mcp": // vendor (or namespace), package (or server), version, files
 		pkg = c.Namespace + "/" + c.Name + "/"
 		return pkg, pkg + c.Version + "/"
 	case "huggingface": // models|datasets, org, name, commit, files (models/ here; see hfFolders)
@@ -213,7 +216,7 @@ func hfFolders(format, tree string, c *catalog.BrowseComponent) (pkg, version st
 // browseFormatsWithPackages are the formats whose folders can be packages
 // or versions; raw folders are plain directories and are not annotated.
 var browseFormatsWithPackages = map[string]bool{"npm": true, "maven": true, "nuget": true, "pypi": true, "docker": true,
-	"helm": true, "go": true, "cargo": true, "ansible": true, "terraform": true, "composer": true, "huggingface": true}
+	"helm": true, "go": true, "cargo": true, "ansible": true, "terraform": true, "composer": true, "huggingface": true, "mcp": true}
 
 // browseFormatsByName are the formats whose storage layout has no package
 // folders (pool/ and repodata/ paths): their packages view lists package

@@ -2661,7 +2661,7 @@ export interface components {
         /** @description Cursor for the next page; null or absent on the last page */
         NextCursor: string | null;
         /** @enum {string} */
-        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "composer" | "rubygems" | "ansible" | "terraform" | "huggingface" | "apt" | "rpm" | "raw";
+        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "composer" | "rubygems" | "ansible" | "terraform" | "huggingface" | "mcp" | "apt" | "rpm" | "raw";
         SigningKey: {
             repository: string;
             /**
@@ -3288,7 +3288,7 @@ export interface components {
              *     composer `ComposerFormatConfig`, docker
              *     `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface
              *     `HuggingfaceFormatConfig`,
-             *     maven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget
+             *     maven `MavenFormatConfig`, mcp `McpFormatConfig`, npm `NpmFormatConfig`, nuget
              *     `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
              *     rpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed
              *     in `x-format-schemas`). Absent keys
@@ -3296,7 +3296,7 @@ export interface components {
              */
             format?: {
                 [key: string]: unknown;
-            } | components["schemas"]["AnsibleFormatConfig"] | components["schemas"]["AptFormatConfig"] | components["schemas"]["CargoFormatConfig"] | components["schemas"]["ComposerFormatConfig"] | components["schemas"]["DockerFormatConfig"] | components["schemas"]["GoFormatConfig"] | components["schemas"]["HelmFormatConfig"] | components["schemas"]["HuggingfaceFormatConfig"] | components["schemas"]["MavenFormatConfig"] | components["schemas"]["NpmFormatConfig"] | components["schemas"]["NugetFormatConfig"] | components["schemas"]["PypiFormatConfig"] | components["schemas"]["RawFormatConfig"] | components["schemas"]["RpmFormatConfig"] | components["schemas"]["RubygemsFormatConfig"] | components["schemas"]["TerraformFormatConfig"];
+            } | components["schemas"]["AnsibleFormatConfig"] | components["schemas"]["AptFormatConfig"] | components["schemas"]["CargoFormatConfig"] | components["schemas"]["ComposerFormatConfig"] | components["schemas"]["DockerFormatConfig"] | components["schemas"]["GoFormatConfig"] | components["schemas"]["HelmFormatConfig"] | components["schemas"]["HuggingfaceFormatConfig"] | components["schemas"]["MavenFormatConfig"] | components["schemas"]["McpFormatConfig"] | components["schemas"]["NpmFormatConfig"] | components["schemas"]["NugetFormatConfig"] | components["schemas"]["PypiFormatConfig"] | components["schemas"]["RawFormatConfig"] | components["schemas"]["RpmFormatConfig"] | components["schemas"]["RubygemsFormatConfig"] | components["schemas"]["TerraformFormatConfig"];
         };
         /** @description `config.format` of ansible repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Galaxy server or its API root, e.g. `https://galaxy.ansible.com/api/`. */
         AnsibleFormatConfig: {
@@ -3431,6 +3431,10 @@ export interface components {
         };
         /** @description `config.format` of composer repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Composer 2 repository root, `https://repo.packagist.org` for Packagist. */
         ComposerFormatConfig: {
+            [key: string]: unknown;
+        };
+        /** @description `config.format` of mcp repositories (MCP registries): none; any key is rejected. A proxy's `proxy.remote_url` is an MCP registry, `https://registry.modelcontextprotocol.io` for the official one; routing rules choose the servers it lists. */
+        McpFormatConfig: {
             [key: string]: unknown;
         };
         /** @description `config.format` of rubygems repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a gem server, `https://rubygems.org` for RubyGems.org. */

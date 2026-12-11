@@ -4,6 +4,14 @@
 
 ### Features
 
+- **New format: MCP registry** (`mcp`), the seventeenth. Catalogs of
+  Model Context Protocol servers through the registry API v0.1: a hosted
+  repository takes `server.json` documents from `mcp-publisher` (or curl)
+  with a Hangar token; a proxy of registry.modelcontextprotocol.io lists
+  only the servers its routing rules allow, searching the registry per
+  allowed prefix, and caches each version read; a group lists your servers
+  before the approved public ones. Reads answer CORS for GitHub Copilot
+  and VS Code. Guide: `docs/guides/mcp.md`.
 - **AI model security.** Pickle policies cover Keras models: a `.keras` or
   `.h5` model with a `Lambda` layer (Python bytecode that runs on load) is
   refused under `scan` and `deny`. A Hugging Face repository's

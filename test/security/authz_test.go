@@ -626,6 +626,17 @@ var formatRequests = map[string][]formatRequest{
 		{Method: "PUT", Path: "/repository/R/api/v2/symbolpackage", Body: "x", Write: true},
 		{Method: "PUT", Path: "/repository/R/api/v2/symbolpackage/", Body: "x", Write: true},
 	},
+	"mcp": {
+		{Method: "GET", Path: "/repository/R/v0.1/servers"},
+		{Method: "OPTIONS", Path: "/repository/R/v0.1/servers", Public: true},
+		{Method: "OPTIONS", Path: "/repository/R/v0/servers/io.github.acme%2Fweather/versions", Public: true},
+		{Method: "GET", Path: "/repository/R/v0.1/servers/io.github.acme%2Fweather/versions"},
+		{Method: "GET", Path: "/repository/R/v0.1/servers/io.github.acme%2Fweather/versions/latest"},
+		{Method: "POST", Path: "/repository/R/v0.1/publish", Body: `{"name":"io.github.acme/weather","description":"x","version":"1.0.0"}`, Write: true},
+		{Method: "GET", Path: "/repository/R/v0/servers"},
+		{Method: "GET", Path: "/repository/R/v0/servers/io.github.acme/weather/versions/1.0.0"},
+		{Method: "POST", Path: "/repository/R/v0/publish", Body: `{"name":"io.github.acme/weather","description":"x","version":"1.0.1"}`, Write: true},
+	},
 	"huggingface": {
 		{Method: "GET", Path: "/repository/R/api/models/acme/model/revision/main"},
 		{Method: "GET", Path: "/repository/R/acme/model/resolve/main/config.json"},
