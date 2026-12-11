@@ -4,6 +4,10 @@
 
 ### Features
 
+- **Storage quotas.** `config.hosted.quota_bytes` (Storage quota in the
+  web UI) caps a hosted repository's size; uploads over it are refused with
+  507 `quota_exceeded`.
+
 - **Moving from Nexus.** `hangar plan-migration --from nexus` reads a Nexus
   Repository 3 server's repositories and writes the Hangar repositories that
   replace them (hosted, proxy and group, with write policies, remote URLs

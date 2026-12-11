@@ -59,6 +59,11 @@ Formats compiled into the server today: `ansible`, `apt`, `cargo`, `docker`, `go
 - **Credentials**: every client authenticates with HTTP Basic (any username plus a
   personal access token as the password) or `Authorization: Bearer <token>`.
   Tokens start with `hgr_`.
+- **Quotas**: a hosted repository can cap its stored size
+  (`config.hosted.quota_bytes`, **Storage quota** in the settings). An upload
+  that would take it over is refused with `507` and code `quota_exceeded`
+  (Docker clients see `DENIED`); replacing a file with a smaller one and
+  deleting always work. Proxies and groups have no quota.
 - **`server.base_url`** (`HANGAR_SERVER_BASE_URL`) must be the URL clients use.
   Every absolute link Hangar generates is built from it: npm tarball URLs, PyPI
   file links, the Docker token realm, NuGet resource URLs.
