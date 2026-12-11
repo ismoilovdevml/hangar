@@ -71,6 +71,7 @@ function formatFields(fmt: Record<string, unknown>): Partial<RepoForm> {
     goSumdbVia: fmt.sumdb_via === 'remote' ? 'remote' : 'database',
     cargoDownloadUrl: typeof fmt.download_url === 'string' ? fmt.download_url : '',
     remoteKeys: (strings(fmt.remote_keys) ?? []).map((k) => k.trim()).join('\n\n'),
+    ...signaturePolicyFields(fmt.signature_policy),
   };
 }
 
@@ -181,4 +182,13 @@ export const repoClientTarget = (r: Repository, username?: string): ClientTarget
  */
 export function repoClientConfig(r: Repository, username?: string): CodeLine[] {
   return clientLines(repoClientTarget(r, username));
+}
+
+/** The form's docker signature policy fields from a stored config.format.signature_policy. */
+function signaturePolicyFields(v: unknown): Pick<RepoForm, 'dockerEnforceSignatures' | 'dockerSignatureKeys'> {
+  const p = (v && typeof v === 'object' ? v : {}) as { enforce?: unknown; keys?: unknown };
+  return {
+    dockerEnforceSignatures: p.enforce === true,
+    dockerSignatureKeys: (strings(p.keys) ?? []).map((k) => k.trim()).join('\n\n'),
+  };
 }

@@ -216,6 +216,34 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
         </div>
       )}
 
+      {keys.includes('signature_policy') && (
+        <div className="field field--wide">
+          <label className="checkbox">
+            <input type="checkbox" checked={form.dockerEnforceSignatures} onChange={(e) => set('dockerEnforceSignatures', e.target.checked)} />
+            Serve only images signed with these keys
+          </label>
+          <label htmlFor={fieldId('dockerSignatureKeys')} className="field__label">
+            Cosign public keys {!form.dockerEnforceSignatures && <span className="field__optional">optional</span>}
+          </label>
+          <textarea
+            className="input input--mono textarea"
+            rows={5}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder="-----BEGIN PUBLIC KEY-----"
+            value={form.dockerSignatureKeys}
+            onChange={(e) => set('dockerSignatureKeys', e.target.value)}
+            onBlur={blur('dockerSignatureKeys')}
+            {...invalidProps('dockerSignatureKeys', errors, 'repo-dockerSignatureKeys-hint')}
+          />
+          <span id="repo-dockerSignatureKeys-hint" className="field__hint">
+            <code className="inline-code">cosign.pub</code> of the keys your pipeline signs with (<code className="inline-code">cosign sign --key</code>). Pulls with
+            read-only credentials get an image only when one of them verifies its signature; accounts that can push here are not held to it
+          </span>
+          <FieldError field="dockerSignatureKeys" errors={errors} />
+        </div>
+      )}
+
       {relatedHosts && (
         <div className="field field--wide">
           <label htmlFor={fieldId('relatedHosts')} className="field__label">

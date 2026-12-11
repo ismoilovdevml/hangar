@@ -3261,8 +3261,15 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** @description `config.format` of docker repositories: none. Host and port connectors are `config.connector`. */
+        /** @description `config.format` of docker repositories. Host and port connectors are `config.connector`. */
         DockerFormatConfig: {
+            /** @description Hosted and proxy only. With `enforce`, an image manifest is served only when the image (or an index listing it) carries a cosign signature (`sha256-<digest>.sig`) that one of `keys` verifies. Accounts that may write to the repository, HEAD requests, signatures, attestations and referrers are exempt: the policy holds read-only credentials to signed images. */
+            signature_policy?: {
+                enforce: boolean;
+                /** @description PEM public keys (cosign.pub); ECDSA, RSA or Ed25519 */
+                keys?: string[];
+            };
+        } & {
             [key: string]: unknown;
         };
         /** @description `config.format` of go repositories. */

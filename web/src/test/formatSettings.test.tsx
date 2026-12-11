@@ -42,15 +42,40 @@ describe('format settings in the repository form', () => {
     ['ansible', 'proxy', []],
     ['ansible', 'hosted', []],
     ['npm', 'proxy', []],
+    ['docker', 'hosted', ['Cosign public keys']],
+    ['docker', 'proxy', ['Cosign public keys']],
+    ['docker', 'group', []],
   ])('%s %s shows %j', async (format, type, labels) => {
     renderApp(`/repositories/new?format=${format}&type=${type}`);
     const step = await screen.findByRole('region', { name: /Settings/ });
-    const all = ['Architectures', 'Sign with', 'Repodata depth', 'Checksum databases', 'Checksum requests go', 'Crate download URL', 'Chart hosts', 'Remote signing keys'];
+    const all = ['Architectures', 'Sign with', 'Repodata depth', 'Checksum databases', 'Checksum requests go', 'Crate download URL', 'Chart hosts', 'Remote signing keys', 'Cosign public keys'];
     for (const l of all) {
       const re = new RegExp(`^${l}`);
       if (labels.includes(l)) expect(within(step).getByLabelText(re)).toBeInTheDocument();
       else expect(within(step).queryByLabelText(re)).not.toBeInTheDocument();
     }
+  });
+
+  it('creates a docker repository that serves signed images only', async () => {
+    const posts = capture('POST', /^\/api\/v1\/repositories$/);
+    const user = userEvent.setup();
+    renderApp('/repositories/new?format=docker&type=hosted');
+    await user.click(await screen.findByLabelText('Serve only images signed with these keys'));
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    expect(screen.getByLabelText(/^Cosign public keys/)).toHaveAccessibleDescription(/Add the public key that signs your images/);
+    const keys = screen.getByLabelText(/^Cosign public keys/);
+    await user.click(keys);
+    await user.paste('-----BEGIN EC PRIVATE KEY-----\nAAAA\n-----END EC PRIVATE KEY-----');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    expect(keys).toHaveAccessibleDescription(/This is a private key/);
+    await user.clear(keys);
+    await user.click(keys);
+    await user.paste('-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect((posts[0] as RepositoryInput).config.format).toEqual({
+      signature_policy: { enforce: true, keys: ['-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----\n'] },
+    });
   });
 
   it('creates an APT repository with architectures and the shared key, refusing "all"', async () => {

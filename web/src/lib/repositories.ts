@@ -213,6 +213,10 @@ export interface RepoForm {
   cargoDownloadUrl: string;
   /** APT and RPM proxy: the remote's ASCII-armored public keys as pasted (config.format.remote_keys, one entry per block). */
   remoteKeys: string;
+  /** Docker hosted/proxy: serve images only with a cosign signature (config.format.signature_policy.enforce). */
+  dockerEnforceSignatures: boolean;
+  /** Docker hosted/proxy: the cosign public keys (PEM) signatures must verify with. */
+  dockerSignatureKeys: string;
   /** APT and RPM hosted/proxy: the distribution release advisories are checked in (config.scanning.distro); empty = unknown or detected. */
   distro: string;
 }
@@ -238,6 +242,7 @@ export function formatSettingKeys(format: Format | undefined, type: RepositoryTy
   if ((format === 'apt' || format === 'rpm') && type === 'proxy') return ['remote_keys'];
   if (format === 'go' && type === 'proxy') return ['sumdbs', 'sumdb_via'];
   if (format === 'cargo' && type === 'proxy') return ['download_url'];
+  if (format === 'docker' && (type === 'hosted' || type === 'proxy')) return ['signature_policy'];
   return [];
 }
 
@@ -324,6 +329,8 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     goSumdbVia: 'database',
     cargoDownloadUrl: '',
     remoteKeys: '',
+    dockerEnforceSignatures: false,
+    dockerSignatureKeys: '',
     distro: '',
   };
 }
@@ -358,6 +365,7 @@ export type RepoFormField =
   | 'goSumdbs'
   | 'cargoDownloadUrl'
   | 'remoteKeys'
+  | 'dockerSignatureKeys'
   | 'distro';
 
 export type RepoFormErrors = Partial<Record<RepoFormField, string>>;
@@ -508,6 +516,10 @@ export function validateRepoForm(
   if (keys.includes('download_url') && f.cargoDownloadUrl.trim() && !validDownloadTemplate(f.cargoDownloadUrl.trim())) {
     e.cargoDownloadUrl = 'Use an absolute http:// or https:// address.';
   }
+  if (keys.includes('signature_policy')) {
+    const msg = signatureKeysError(f.dockerSignatureKeys, f.dockerEnforceSignatures);
+    if (msg) e.dockerSignatureKeys = msg;
+  }
   if (keys.includes('remote_keys')) {
     const msg = remoteKeysError(f.remoteKeys);
     if (msg) e.remoteKeys = msg;
@@ -550,7 +562,29 @@ export function formatSettings(f: RepoForm): Record<string, unknown> {
     const blocks = armoredKeyBlocks(f.remoteKeys).blocks;
     if (blocks.length) out.remote_keys = blocks;
   }
+  if (keys.includes('signature_policy')) {
+    const pems = pemPublicKeys(f.dockerSignatureKeys).blocks;
+    if (f.dockerEnforceSignatures || pems.length) out.signature_policy = { enforce: f.dockerEnforceSignatures, ...(pems.length ? { keys: pems } : {}) };
+  }
   return out;
+}
+
+const PEM_PUBLIC_KEY = /-----BEGIN PUBLIC KEY-----[\s\S]*?-----END PUBLIC KEY-----/g;
+
+/** The PEM public keys (cosign.pub) in pasted text, one entry each. */
+export function pemPublicKeys(text: string): { blocks: string[]; stray: boolean } {
+  const blocks = [...text.matchAll(PEM_PUBLIC_KEY)].map((m) => m[0] + '\n');
+  const stray = text.replace(PEM_PUBLIC_KEY, '').trim() !== '';
+  return { blocks, stray };
+}
+
+/** What is wrong with the pasted cosign keys; null when they are fine. */
+export function signatureKeysError(text: string, enforce: boolean): string | null {
+  if (/PRIVATE KEY-----/.test(text)) return 'This is a private key. Paste the public key (cosign.pub) only.';
+  const { blocks, stray } = pemPublicKeys(text);
+  if (stray) return 'Paste PEM public keys (-----BEGIN PUBLIC KEY----- … -----END PUBLIC KEY-----), as in cosign.pub.';
+  if (enforce && blocks.length === 0) return 'Add the public key that signs your images (cosign.pub).';
+  return null;
 }
 
 const ARMORED_PUBLIC_KEY = /-----BEGIN PGP PUBLIC KEY BLOCK-----[\s\S]*?-----END PGP PUBLIC KEY BLOCK-----/g;
