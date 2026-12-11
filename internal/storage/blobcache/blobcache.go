@@ -79,6 +79,11 @@ type Cache struct {
 	lru  *list.List // front: most recently used
 	byID map[string]*list.Element
 	size int64
+	// filling are the blobs being copied in from reads, and fillBytes
+	// their total size: one copy per blob, and at most half the bound
+	// in tmp/ at a time, however many readers miss at once.
+	filling   map[string]bool
+	fillBytes int64
 }
 
 type entry struct {
@@ -94,7 +99,7 @@ func New(dir string, max int64, log *slog.Logger) (*Cache, error) {
 	if log == nil {
 		log = slog.Default()
 	}
-	c := &Cache{dir: dir, max: max, log: log, lru: list.New(), byID: map[string]*list.Element{}}
+	c := &Cache{dir: dir, max: max, log: log, lru: list.New(), byID: map[string]*list.Element{}, filling: map[string]bool{}}
 	for _, d := range []string{c.blobDir(), c.tmpDir()} {
 		if err := os.MkdirAll(d, 0o750); err != nil {
 			return nil, fmt.Errorf("blob cache: %w", err)
@@ -193,15 +198,18 @@ func (c *Cache) commit(tmp, hex string, size int64) {
 		_ = os.Remove(tmp)
 		return
 	}
-	if err := os.Rename(tmp, dst); err != nil {
-		_ = os.Remove(tmp)
-		c.log.Warn("blob cache: keeping a blob failed", "digest", hex, "err", err)
-		return
-	}
+	// Renamed under mu: an eviction or remove of the same blob cannot run
+	// between the file appearing and the index knowing it.
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if e, ok := c.byID[hex]; ok {
+		_ = os.Remove(tmp) // kept already (another fill or upload)
 		c.lru.MoveToFront(e)
+		return
+	}
+	if err := os.Rename(tmp, dst); err != nil {
+		_ = os.Remove(tmp)
+		c.log.Warn("blob cache: keeping a blob failed", "digest", hex, "err", err)
 		return
 	}
 	c.byID[hex] = c.lru.PushFront(&entry{hex: hex, size: size})
@@ -283,14 +291,42 @@ func (s *store) Get(ctx context.Context, d core.Digest) (io.ReadSeekCloser, erro
 	if !validHex(d.Hex()) {
 		return rc, nil
 	}
-	if info, err := s.Stat(ctx, d); err == nil && info.Size > s.c.maxBlob() {
-		return rc, nil // too large to keep: do not copy it to tmp/
+	info, err := s.Stat(ctx, d)
+	if err != nil || info.Size > s.c.maxBlob() {
+		return rc, nil //nolint:nilerr // too large to keep, or unknown: served without a copy
+	}
+	if !s.c.startFill(d.Hex(), info.Size) {
+		return rc, nil // copied in by another read already, or tmp/ is full
 	}
 	tmp, err := os.CreateTemp(s.c.tmpDir(), "fill-*")
 	if err != nil {
+		s.c.endFill(d.Hex(), info.Size)
 		return rc, nil //nolint:nilerr // serving matters more than caching
 	}
-	return &fill{ReadSeekCloser: rc, c: s.c, hex: d.Hex(), tmp: tmp, h: sha256.New(), teeing: true}, nil
+	return &fill{ReadSeekCloser: rc, c: s.c, hex: d.Hex(), size: info.Size, tmp: tmp, h: sha256.New(), teeing: true}, nil
+}
+
+// startFill reserves a copy of hex (size bytes) into tmp/: false when one
+// is under way or the copies in progress would take more than half the
+// cache's bound.
+func (c *Cache) startFill(hex string, size int64) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.filling[hex] || c.fillBytes+size > c.max/2 {
+		return false
+	}
+	c.filling[hex] = true
+	c.fillBytes += size
+	return true
+}
+
+func (c *Cache) endFill(hex string, size int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.filling[hex] {
+		delete(c.filling, hex)
+		c.fillBytes -= size
+	}
 }
 
 // Put stores r and copies it into the cache.
@@ -301,7 +337,9 @@ func (s *store) Put(ctx context.Context, r io.Reader) (core.Digest, int64, error
 	}
 	name := tmp.Name()
 	h := sha256.New()
-	w := &failSafeWriter{w: io.MultiWriter(tmp, h), limit: s.c.maxBlob()}
+	// A blob too large to keep frees its partial copy at once rather than
+	// when the store has taken all of it.
+	w := &failSafeWriter{w: io.MultiWriter(tmp, h), limit: s.c.maxBlob(), abandon: func() { _ = tmp.Truncate(0) }}
 	d, n, err := s.BlobStore.Put(ctx, io.TeeReader(r, w))
 	closeErr := tmp.Close()
 	if err != nil || w.err != nil || closeErr != nil || hex.EncodeToString(h.Sum(nil)) != d.Hex() {
@@ -326,6 +364,7 @@ type failSafeWriter struct {
 	err     error
 	limit   int64 // bytes the copy may take; more abandons it
 	written int64
+	abandon func() // called once when the copy is given up
 }
 
 var errTooLarge = errors.New("larger than the cache keeps")
@@ -333,10 +372,16 @@ var errTooLarge = errors.New("larger than the cache keeps")
 func (f *failSafeWriter) Write(p []byte) (int, error) {
 	if f.err == nil && f.limit > 0 && f.written+int64(len(p)) > f.limit {
 		f.err = errTooLarge
+		if f.abandon != nil {
+			f.abandon()
+		}
 	}
 	if f.err == nil {
 		if _, err := f.w.Write(p); err != nil {
 			f.err = err
+			if f.abandon != nil {
+				f.abandon()
+			}
 		}
 		f.written += int64(len(p))
 	}
@@ -349,6 +394,7 @@ type fill struct {
 	io.ReadSeekCloser
 	c      *Cache
 	hex    string
+	size   int64 // reserved with startFill
 	tmp    *os.File
 	h      hash.Hash
 	pos    int64 // read position of the client
@@ -395,6 +441,7 @@ func (f *fill) finish() {
 		return
 	}
 	f.done, f.teeing = true, false
+	defer f.c.endFill(f.hex, f.size)
 	name := f.tmp.Name()
 	if err := f.tmp.Close(); err != nil || hex.EncodeToString(f.h.Sum(nil)) != f.hex {
 		_ = os.Remove(name)
@@ -409,6 +456,7 @@ func (f *fill) abandon() {
 		name := f.tmp.Name()
 		_ = f.tmp.Close()
 		_ = os.Remove(name)
+		f.c.endFill(f.hex, f.size)
 	}
 }
 

@@ -226,3 +226,51 @@ func TestLargeBlobsPassThrough(t *testing.T) {
 		t.Fatalf("delete of a malformed digest: %v", err)
 	}
 }
+
+// Readers that miss the same blob at once copy it to tmp/ once; the others
+// are served straight from the store. The reservation ends with the copy.
+func TestOneFillPerBlob(t *testing.T) {
+	inner := &memStore{blobs: map[string][]byte{}}
+	body := []byte(strings.Repeat("model", 4000))
+	d, _, _ := inner.Put(context.Background(), bytes.NewReader(body))
+	dir := t.TempDir()
+	c := newCache(t, dir)
+	s := c.Wrap(inner)
+	first, err := s.Get(context.Background(), d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := s.Get(context.Background(), d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := first.(*fill); !ok {
+		t.Fatal("the first miss does not fill the cache")
+	}
+	if _, ok := second.(*fill); ok {
+		t.Fatal("a second concurrent miss copies the blob again")
+	}
+	if tmps, _ := os.ReadDir(filepath.Join(dir, "tmp")); len(tmps) != 1 {
+		t.Fatalf("tmp/ holds %d copies, want 1", len(tmps))
+	}
+	_, _ = io.ReadAll(second)
+	_ = second.Close()
+	if b, _ := io.ReadAll(first); !bytes.Equal(b, body) {
+		t.Fatal("first read")
+	}
+	_ = first.Close()
+	if c.Size() != int64(len(body)) || len(c.filling) != 0 || c.fillBytes != 0 {
+		t.Fatalf("after the fill: size %d, filling %v, fillBytes %d", c.Size(), c.filling, c.fillBytes)
+	}
+}
+
+// An upload too large to keep frees its partial copy at once.
+func TestLargeUploadFreesItsCopy(t *testing.T) {
+	var truncated bool
+	w := &failSafeWriter{w: io.Discard, limit: 4, abandon: func() { truncated = true }}
+	_, _ = w.Write([]byte("abc"))
+	_, _ = w.Write([]byte("def"))
+	if !truncated || !errors.Is(w.err, errTooLarge) {
+		t.Fatalf("abandon called = %v, err = %v", truncated, w.err)
+	}
+}
