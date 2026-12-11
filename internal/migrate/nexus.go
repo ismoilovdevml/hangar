@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -216,6 +217,16 @@ func planNexus(base string, repos []nexusRepo) *Plan {
 			p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "unknown repository type " + r.Type})
 			continue
 		}
+		if format == "nuget" && r.Type == "proxy" {
+			// Nexus names the service index (https://api.nuget.org/v3/index.json);
+			// Hangar takes the feed base URL and the index path apart.
+			if base, index, ok := nugetServiceIndex(r.Proxy.RemoteURL); ok {
+				cfg["proxy"].(map[string]any)["remote_url"] = base
+				if index != nugetDefaultIndex {
+					cfg["format"] = map[string]any{"service_index": index}
+				}
+			}
+		}
 		if format == "maven" && r.Maven != nil {
 			mc := map[string]any{}
 			if v := strings.ToLower(r.Maven.VersionPolicy); v == "release" || v == "snapshot" || v == "mixed" {
@@ -232,6 +243,28 @@ func planNexus(base string, repos []nexusRepo) *Plan {
 		p.Repositories = append(p.Repositories, rep)
 	}
 	return p
+}
+
+// nugetDefaultIndex is the service index path Hangar's nuget proxies assume.
+const nugetDefaultIndex = "v3/index.json"
+
+// nugetServiceIndex splits a NuGet V3 service index URL into the feed base
+// URL and the index path under it; ok is false for a URL that names no
+// index.json (a V2 feed or a base URL already).
+func nugetServiceIndex(remote string) (base, index string, ok bool) {
+	u, err := url.Parse(remote)
+	if err != nil || !strings.HasSuffix(u.Path, "/index.json") {
+		return "", "", false
+	}
+	p := strings.TrimPrefix(u.Path, "/")
+	cut := strings.Index(p, "v3/")
+	if cut < 0 {
+		cut = strings.LastIndex(p, "/") + 1 // .../feed/index.json: the base is .../feed/
+	}
+	index = p[cut:]
+	u.Path = "/" + p[:cut]
+	u.RawQuery, u.Fragment = "", ""
+	return strings.TrimSuffix(u.String(), "/"), index, true
 }
 
 // ImportTask is the body of POST /api/v1/tasks that copies a hosted
