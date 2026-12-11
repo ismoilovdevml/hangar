@@ -530,7 +530,13 @@ jobs:
         run: |
           set -euo pipefail
           eval "$RETRY"
-          retry cosign sign --yes --recursive "$REF"
+          # The index and each manifest in it, one transparency log entry
+          # at a time, so a retry redoes only the entry that failed
+          # (cosign sign --recursive starts over).
+          retry cosign sign --yes "$REF"
+          for d in $(docker buildx imagetools inspect "$REF" --raw | jq -r '.manifests[]?.digest'); do
+            retry cosign sign --yes "${REF%@*}@$d"
+          done
           for f in /tmp/sbom/*.spdx.json; do
             retry cosign attest --yes --type spdxjson --predicate "$f" "$REF"
           done
@@ -662,7 +668,13 @@ jobs:
             "$SYFT" scan "registry:$REF" --platform "linux/$arch" -o "spdx-json=$f"
           done
           eval "$RETRY"
-          retry cosign sign --yes --recursive "$REF"
+          # The index and each manifest in it, one transparency log entry
+          # at a time, so a retry redoes only the entry that failed
+          # (cosign sign --recursive starts over).
+          retry cosign sign --yes "$REF"
+          for d in $(docker buildx imagetools inspect "$REF" --raw | jq -r '.manifests[]?.digest'); do
+            retry cosign sign --yes "${REF%@*}@$d"
+          done
           for f in /tmp/sbom/*.spdx.json; do
             retry cosign attest --yes --type spdxjson --predicate "$f" "$REF"
           done
