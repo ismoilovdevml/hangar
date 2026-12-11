@@ -93,6 +93,30 @@ export function RepoSettingsFields({ form, selfName, set, setForm, errors, blur,
           </div>
         )}
 
+        {form.type === 'hosted' && (
+          <div className="field">
+            <label htmlFor={fieldId('quotaGiB')} className="field__label">
+              Storage quota <span className="field__optional">optional</span>
+            </label>
+            <input
+              className="input"
+              type="text"
+              inputMode="decimal"
+              placeholder="No quota"
+              value={form.quotaGiB}
+              onChange={(e) => set('quotaGiB', e.target.value)}
+              onBlur={blur('quotaGiB')}
+              {...invalidProps('quotaGiB', errors, 'repo-quotaGiB-hint')}
+            />
+            {!errors.quotaGiB && (
+              <span id="repo-quotaGiB-hint" className="field__hint">
+                GiB. Uploads that would go over it are refused
+              </span>
+            )}
+            <FieldError field="quotaGiB" errors={errors} />
+          </div>
+        )}
+
         {form.type === 'proxy' && <ProxySettings form={form} set={set} errors={errors} blur={blur} secretKept={secretKept} />}
 
         {form.type === 'group' && <GroupMembers form={form} selfName={selfName} setForm={setForm} set={set} errors={errors} />}

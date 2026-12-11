@@ -171,6 +171,8 @@ export interface RepoForm {
   description: string;
   blobStore: string;
   writePolicy: WritePolicy;
+  /** Hosted: storage quota in GiB as typed (config.hosted.quota_bytes); empty = none. */
+  quotaGiB: string;
   remoteUrl: string;
   metadataTtl: string;
   contentTtl: string;
@@ -302,6 +304,7 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     description: '',
     blobStore: '',
     writePolicy: format === 'docker' ? 'allow' : 'allow_once',
+    quotaGiB: '',
     remoteUrl: format ? DEFAULT_REMOTE[format] : '',
     metadataTtl: '24h',
     contentTtl: '0s',
@@ -362,6 +365,7 @@ export type RepoFormField =
   | 'members'
   | 'writeMember'
   | 'relatedHosts'
+  | 'quotaGiB'
   | 'licenseDeny'
   | 'licenseAllow'
   | 'aptArchitectures'
@@ -497,6 +501,7 @@ export function validateRepoForm(
   }
 
   const badLicense = (l: string) => !l.trim() || /[\s()]/.test(l) || l.length > 256;
+  if (f.type === 'hosted' && f.quotaGiB.trim() && !(Number(f.quotaGiB.trim()) > 0)) e.quotaGiB = 'Use a size in GiB, such as 500 or 0.5; leave it empty for no quota.';
   if (f.licenseDeny.some(badLicense)) e.licenseDeny = 'Use SPDX identifiers such as AGPL-3.0-only; * matches any characters.';
   if (f.licenseAllow.some(badLicense)) e.licenseAllow = 'Use SPDX identifiers such as MIT or BSD-*; * matches any characters.';
   if (f.type === 'proxy' && f.relatedHosts.some((h) => !validHostPattern(h))) {
@@ -645,7 +650,11 @@ export function toRepositoryInput(f: RepoForm): RepositoryInput {
     input.config.license_policy = lp;
   }
 
-  if (type === 'hosted') input.config.hosted = { write_policy: f.writePolicy };
+  if (type === 'hosted') {
+    input.config.hosted = { write_policy: f.writePolicy };
+    const gib = Number(f.quotaGiB.trim());
+    if (f.quotaGiB.trim() && gib > 0) input.config.hosted.quota_bytes = Math.round(gib * 1024 ** 3);
+  }
   if (type === 'proxy') {
     const proxy: NonNullable<RepositoryInput['config']['proxy']> = { remote_url: f.remoteUrl.trim() };
     if (f.metadataTtl.trim()) proxy.metadata_ttl = f.metadataTtl.trim();

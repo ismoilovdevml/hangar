@@ -172,6 +172,21 @@ describe('new repository form', () => {
     expect(posts[0]!.body.config.license_policy).toEqual({ deny: ['AGPL-*'], allow: ['MIT'], unknown: 'quarantine' });
   });
 
+  it('sends a storage quota in bytes and refuses a bad size', async () => {
+    const posts = capturePosts();
+    const user = userEvent.setup();
+    renderApp('/repositories/new?format=raw&type=hosted');
+    const quota = await screen.findByLabelText(/^Storage quota/);
+    await user.type(quota, 'lots');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    expect(quota).toHaveAccessibleDescription(/Use a size in GiB/);
+    await user.clear(quota);
+    await user.type(quota, '0.5');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]!.body.config.hosted).toEqual({ write_policy: 'allow_once', quota_bytes: 536870912 });
+  });
+
   it('offers no license policy for a group', async () => {
     renderApp('/repositories/new?format=npm&type=group');
     await screen.findByLabelText('Repository to add');

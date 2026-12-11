@@ -3235,6 +3235,11 @@ export interface components {
         RepositoryConfig: {
             hosted?: {
                 write_policy?: components["schemas"]["WritePolicy"];
+                /**
+                 * Format: int64
+                 * @description Cap on the repository's stored size; an upload that would take it over is refused with 507 `quota_exceeded`. 0 or absent: no quota.
+                 */
+                quota_bytes?: number;
             };
             proxy?: {
                 /** Format: uri */
