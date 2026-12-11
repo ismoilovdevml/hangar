@@ -66,8 +66,9 @@ type Options struct {
 	// DialGuard checks every address issuer requests dial
 	// (proxy.Guard.CheckServiceAddr). Nil checks nothing (tests).
 	DialGuard func(netip.Addr) error
-	// RateLimit bounds exchanges per client address (IPv6 per /64); the
-	// server passes auth.login_rate. A non-positive PerMinute is no limit.
+	// RateLimit bounds exchanges per client address (IPv6 per /64) across
+	// the cluster (rate_limit_buckets); the server passes auth.login_rate.
+	// A non-positive PerMinute is no limit.
 	RateLimit auth.RateLimit
 	// HTTPClient replaces the guarded client for issuer requests (tests).
 	HTTPClient *http.Client
@@ -83,7 +84,7 @@ type Service struct {
 	opts    Options
 	tokens  Tokens
 	keys    *keyCache
-	limiter *auth.RateLimiter
+	limiter *auth.SharedLimiter
 	log     *slog.Logger
 	now     func() time.Time
 }
@@ -105,7 +106,7 @@ func New(opts Options) (*Service, error) {
 		client = newHTTPClient(opts.DialGuard, opts.AllowHTTPIssuers)
 	}
 	s.keys = newKeyCache(client, opts.AllowHTTPIssuers, s.now)
-	s.limiter = auth.NewRateLimiter(opts.RateLimit, s.now)
+	s.limiter = auth.NewSharedLimiter(s.pool, auth.ScopeOIDCExchange, opts.RateLimit, s.now, s.log)
 	return s, nil
 }
 

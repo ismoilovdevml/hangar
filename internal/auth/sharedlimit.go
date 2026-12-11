@@ -13,8 +13,9 @@ import (
 
 // Scopes of SharedLimiter buckets in rate_limit_buckets.
 const (
-	ScopeLogin      = "login"       // auth.login_rate
-	ScopeFailedAuth = "failed_auth" // security.rate_limit.failed_auth
+	ScopeLogin        = "login"         // auth.login_rate
+	ScopeFailedAuth   = "failed_auth"   // security.rate_limit.failed_auth
+	ScopeOIDCExchange = "oidc_exchange" // CI OIDC token exchanges per address
 )
 
 // bucketStore is satisfied by *pgxpool.Pool.

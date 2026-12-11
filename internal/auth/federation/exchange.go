@@ -111,7 +111,7 @@ func (s *Service) Exchange(ctx context.Context, in ExchangeInput) (*ExchangeResu
 		s.record(ctx, audit)
 		return nil, err
 	}
-	if ok, wait := s.limiter.Allow(auth.AddressKey(core.RequestInfoFrom(ctx).RemoteIP)); !ok {
+	if ok, _, wait := s.limiter.Take(ctx, auth.AddressKey(core.RequestInfoFrom(ctx).RemoteIP)); !ok {
 		audit.Details["reason"] = ReasonRateLimited
 		audit.Outcome = core.OutcomeDenied
 		countExchange(ReasonRateLimited)

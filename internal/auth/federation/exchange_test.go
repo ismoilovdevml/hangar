@@ -351,6 +351,16 @@ func TestExchangeRateLimit(t *testing.T) {
 	if d, ok := core.RetryAfter(err); !errors.Is(err, core.ErrRateLimited) || !ok || d <= 0 {
 		t.Fatalf("second exchange = %v, want rate limited with a wait", err)
 	}
+	// Another node of the cluster draws from the same bucket: the limit was
+	// per node, so N nodes allowed N times as many exchanges.
+	node2, err := federation.New(federation.Options{Pool: e.Pool, Tokens: e.Svc, AuthZ: e.Svc.Authorizer(), Audit: e.Audit,
+		DefaultAudience: audience, HTTPClient: e.is.Client(), Now: e.Clock.Now, RateLimit: auth.RateLimit{PerMinute: 1, Burst: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := node2.Exchange(ctx, federation.ExchangeInput{Token: e.is.Sign(t, e.claims(), jose.RS256, "")}); !errors.Is(err, core.ErrRateLimited) {
+		t.Fatalf("exchange on another node = %v, want rate limited", err)
+	}
 	other := core.WithRequestInfo(context.Background(), core.RequestInfo{RemoteIP: "198.51.100.9"})
 	if _, err := e.svc.Exchange(other, federation.ExchangeInput{Token: e.is.Sign(t, e.claims(), jose.RS256, "")}); err != nil {
 		t.Fatalf("another address: %v", err)
