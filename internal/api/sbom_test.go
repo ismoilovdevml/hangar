@@ -78,7 +78,7 @@ func TestPackageURL(t *testing.T) {
 		{"cargo", core.Component{Name: "serde", Version: "1.0.200"}, "pkg:cargo/serde@1.0.200"},
 		{"raw", core.Component{Name: "tool", Version: "1.0+build"}, "pkg:generic/tool@1.0%2Bbuild"},
 	} {
-		if got := packageURL(tc.format, &tc.c); got != tc.want {
+		if got := core.PackageURL(tc.format, tc.c.Namespace, tc.c.Name, tc.c.Version); got != tc.want {
 			t.Errorf("%s %+v: purl %q, want %q", tc.format, tc.c, got, tc.want)
 		}
 	}

@@ -162,7 +162,7 @@ func (a *API) packageBOM(ctx context.Context, repo *core.Repository, c *core.Com
 	if err != nil {
 		return nil, err
 	}
-	purl := packageURL(repo.Format, c)
+	purl := core.PackageURL(repo.Format, c.Namespace, c.Name, c.Version)
 	main := cdxComponent{Type: "library", BOMRef: purl, Name: c.Name, Version: c.Version, PURL: purl}
 	if repo.Format == "maven" || repo.Format == "npm" {
 		main.Group = c.Namespace
@@ -239,58 +239,4 @@ func cdxLicenseOf(l string) cdxLicense {
 	default:
 		return cdxLicense{License: &cdxLicenseID{Name: l}}
 	}
-}
-
-// packageURL is the purl (github.com/package-url/purl-spec) of version c of
-// a format; formats without a purl type get pkg:generic.
-func packageURL(format string, c *core.Component) string {
-	esc := purlEscape
-	v := "@" + esc(c.Version)
-	switch format {
-	case "npm":
-		if c.Namespace != "" {
-			return "pkg:npm/" + esc(c.Namespace) + "/" + esc(c.Name) + v
-		}
-		return "pkg:npm/" + esc(c.Name) + v
-	case "pypi":
-		return "pkg:pypi/" + esc(strings.ToLower(strings.NewReplacer("_", "-", ".", "-").Replace(c.Name))) + v
-	case "maven":
-		return "pkg:maven/" + esc(c.Namespace) + "/" + esc(c.Name) + v
-	case "nuget":
-		return "pkg:nuget/" + esc(c.Name) + v
-	case "cargo":
-		return "pkg:cargo/" + esc(c.Name) + v
-	case "go":
-		parts := strings.Split(strings.Trim(c.Namespace+"/"+c.Name, "/"), "/")
-		for i := range parts {
-			parts[i] = esc(parts[i])
-		}
-		return "pkg:golang/" + strings.Join(parts, "/") + v
-	case "rpm":
-		return "pkg:rpm/" + esc(c.Name) + v
-	case "apt":
-		return "pkg:deb/" + esc(c.Name) + v
-	case "helm":
-		return "pkg:helm/" + esc(c.Name) + v
-	}
-	name := c.Name
-	if c.Namespace != "" {
-		name = c.Namespace + "/" + c.Name
-	}
-	return "pkg:generic/" + esc(name) + v
-}
-
-// purlEscape percent-encodes a purl segment: everything but letters,
-// digits and ".-_~" (so an npm scope "@acme" is "%40acme").
-func purlEscape(s string) string {
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		ch := s[i]
-		if ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || strings.IndexByte(".-_~", ch) >= 0 {
-			b.WriteByte(ch)
-			continue
-		}
-		fmt.Fprintf(&b, "%%%02X", ch)
-	}
-	return b.String()
 }
