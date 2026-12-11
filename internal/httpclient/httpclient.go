@@ -355,6 +355,10 @@ func (f *Factory) EnvironmentProxy() string {
 	return core.RedactURL(firstEnv(f.opts.environ, "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"))
 }
 
+// RootsFor returns the system roots plus the PEM bundle caFile (http.ca_file;
+// "" for the system roots alone), for clients built outside the factory.
+func RootsFor(caFile string) (*x509.CertPool, error) { return rootsFor(caFile) }
+
 func rootsFor(caFile string) (*x509.CertPool, error) {
 	roots, err := x509.SystemCertPool()
 	if err != nil || roots == nil {

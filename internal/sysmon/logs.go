@@ -6,6 +6,8 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -124,20 +126,23 @@ func NewLogs(node string, ring *observability.LogRing, peers *Peers, log *slog.L
 	}
 	if peers != nil && peers.Client == nil {
 		p := *peers
-		p.Client = nodeClient()
+		p.Client = NodeClient(nil)
 		peers = &p
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	return &Logs{node: node, ring: ring, peers: peers, log: log, sem: make(chan struct{}, maxLogRequests), ctx: ctx, stop: stop}
 }
 
-// nodeClient is the HTTP client for requests to other nodes: they are on
+// NodeClient is the HTTP client for requests to other nodes: they are on
 // the cluster network, so no outbound proxy, and a redirect is an error.
-func nodeClient() *http.Client {
+// roots verifies node URLs served over HTTPS (nil: the system roots), so a
+// cluster behind a private CA passes http.ca_file here.
+func NodeClient(roots *x509.CertPool) *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{
 			Proxy:               nil,
 			DialContext:         (&net.Dialer{Timeout: nodeDialTimeout}).DialContext,
+			TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: roots},
 			TLSHandshakeTimeout: nodeDialTimeout,
 			MaxIdleConnsPerHost: 2,
 			IdleConnTimeout:     90 * time.Second,
@@ -244,8 +249,12 @@ func writeWire(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// Query returns records of node ("" or this node: local buffer).
+// Query returns records of node ("" or this node: local buffer). A long
+// poll ends early when Close is called (shutdown).
 func (l *Logs) Query(ctx context.Context, node string, req LogRequest) (*LogResponse, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	defer context.AfterFunc(l.ctx, cancel)()
 	if node == "" || node == l.node {
 		return l.local(ctx, req)
 	}

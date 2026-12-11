@@ -2,8 +2,11 @@ package sysmon
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -84,4 +87,51 @@ func TestLogsLocal(t *testing.T) {
 	if _, err := l.Query(ctx, "elsewhere", LogRequest{}); !errors.Is(err, ErrUnknownNode) {
 		t.Errorf("remote node without peers = %v", err)
 	}
+}
+
+// Regression: a local long poll (?wait=30) only ended at its deadline or
+// when the client left, and Close ran after the server had stopped, so an
+// open System logs page held graceful shutdown for up to 30 seconds. Close
+// now ends it, and the server calls Close when shutdown starts.
+func TestCloseEndsLocalLongPoll(t *testing.T) {
+	ring, _ := ringWith(t, "one")
+	l := NewLogs("n1", ring, nil, nil)
+	p, err := l.Query(context.Background(), "", LogRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan time.Duration, 1)
+	start := time.Now()
+	go func() {
+		_, _ = l.Query(context.Background(), "", LogRequest{Cursor: p.Cursor, Wait: MaxLogWait})
+		done <- time.Since(start)
+	}()
+	time.Sleep(50 * time.Millisecond)
+	l.Close()
+	select {
+	case d := <-done:
+		if d > 5*time.Second {
+			t.Fatalf("long poll ended %s after Close", d)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("long poll still open after Close")
+	}
+}
+
+// Regression: requests to other nodes ignored http.ca_file, so on a cluster
+// whose node URLs are HTTPS behind a private CA, reading another node's
+// logs failed certificate verification. NodeClient trusts the roots given.
+func TestNodeClientTrustsGivenRoots(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	defer srv.Close()
+	if _, err := NodeClient(nil).Get(srv.URL); err == nil {
+		t.Fatal("system roots trusted the test CA")
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(srv.Certificate())
+	resp, err := NodeClient(roots).Get(srv.URL)
+	if err != nil {
+		t.Fatalf("with the CA: %v", err)
+	}
+	_ = resp.Body.Close()
 }

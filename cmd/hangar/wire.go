@@ -84,8 +84,9 @@ type app struct {
 	// watchConnectorPorts reports the dedicated ports of docker repository
 	// connectors (nil if the docker format is not built in).
 	watchConnectorPorts func(context.Context, func(map[int]string))
-	// closeStreams ends the open SSE streams when shutdown begins: they never
-	// finish on their own and would hold the graceful shutdown.
+	// closeStreams ends the open SSE streams and System logs long-polls
+	// when shutdown begins: they never finish on their own (or wait up to
+	// 30 seconds) and would hold the graceful shutdown.
 	closeStreams func()
 }
 
@@ -529,7 +530,12 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	if err != nil {
 		return nil, err
 	}
-	sysLogs := sysmon.NewLogs(mon.NodeID(), logRing, &sysmon.Peers{NodeURL: sysmon.NodeURLs(pool), Key: nodeKey}, log)
+	nodeRoots, err := httpclient.RootsFor(cfg.HTTP.CAFile)
+	if err != nil {
+		return nil, err
+	}
+	sysLogs := sysmon.NewLogs(mon.NodeID(), logRing, &sysmon.Peers{NodeURL: sysmon.NodeURLs(pool), Key: nodeKey,
+		Client: sysmon.NodeClient(nodeRoots)}, log)
 	a.onClose(sysLogs.Close)
 	internal := http.NewServeMux()
 	internal.Handle(sysmon.NodeLogsPath, sysLogs.Handler())
@@ -592,7 +598,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	// Open event streams end when their session or token stops working.
 	restAPI.Revalidate = httpapi.Revalidate(authSvc)
 	a.onClose(restAPI.Close)
-	a.closeStreams = restAPI.Close
+	a.closeStreams = func() { restAPI.Close(); sysLogs.Close() }
 
 	trusted, err := server.ParseTrustedProxies(cfg.Server.TrustedProxies)
 	if err != nil {
