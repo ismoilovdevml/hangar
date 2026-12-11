@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Changelog · Hangar docs</title>
-<meta name="description" content="Changelog: Security and reliability fixes from a review of the v0.2–v0.3 features, plus webhook chat formats and a dark theme. Two migrations (00400, an…">
+<meta name="description" content="Changelog: Two new formats, Composer and RubyGems (sixteen in all), and pickle policies for AI models. No migration; no configuration change is required…">
 <link rel="canonical" href="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar — self-hosted package registry">
 <meta property="og:title" content="Changelog">
-<meta property="og:description" content="Changelog: Security and reliability fixes from a review of the v0.2–v0.3 features, plus webhook chat formats and a dark theme. Two migrations (00400, an…">
+<meta property="og:description" content="Changelog: Two new formats, Composer and RubyGems (sixteen in all), and pickle policies for AI models. No migration; no configuration change is required…">
 <meta property="og:url" content="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="Hangar, the self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, APT, RPM and raw files">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog">
-<meta name="twitter:description" content="Changelog: Security and reliability fixes from a review of the v0.2–v0.3 features, plus webhook chat formats and a dark theme. Two migrations (00400, an…">
+<meta name="twitter:description" content="Changelog: Two new formats, Composer and RubyGems (sixteen in all), and pickle policies for AI models. No migration; no configuration change is required…">
 <meta name="twitter:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -47,8 +47,8 @@
 <p class="side-h">Start here</p><ul><li><a href="../">Introduction</a></li><li><a href="../guides/getting-started/">Getting started</a></li><li><a href="../guides/">Concepts and guides</a></li><li><a href="../faq/">FAQ</a></li></ul>
 <p class="side-h">Install and run</p><ul><li><a href="../deploy/">Deploying Hangar</a></li><li><a href="../deploy/requirements/">Requirements and sizing</a></li><li><a href="../deploy/install-compose/">Docker Compose</a></li><li><a href="../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../deploy/install-binary/">Binary and systemd</a></li><li><a href="../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../deploy/first-admin/">First administrator</a></li><li><a href="../deploy/backup-restore/">Backup and restore</a></li><li><a href="../deploy/upgrade/">Upgrades</a></li><li><a href="../deploy/verify-release/">Verify a release</a></li><li><a href="../deploy/high-availability/">High availability</a></li><li><a href="../deploy/troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../ui/">The web UI</a></li><li><a href="../ui/repositories/">Repositories</a></li><li><a href="../ui/packages/">Packages &amp; search</a></li><li><a href="../ui/connect/">Connect a client</a></li><li><a href="../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../ui/access/">Access &amp; tokens</a></li><li><a href="../ui/tasks/">Scheduled tasks</a></li><li><a href="../ui/blob-stores/">Blob stores</a></li><li><a href="../ui/system/">Status, logs &amp; audit</a></li><li><a href="../ui/settings/">Settings</a></li></ul>
-<p class="side-h">Package formats</p><ul><li><a href="../guides/docker/">Docker &amp; OCI</a></li><li><a href="../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../guides/pypi/">PyPI</a></li><li><a href="../guides/nuget/">NuGet</a></li><li><a href="../guides/go/">Go modules</a></li><li><a href="../guides/helm/">Helm charts</a></li><li><a href="../guides/cargo/">Cargo</a></li><li><a href="../guides/ansible/">Ansible</a></li><li><a href="../guides/apt/">APT</a></li><li><a href="../guides/rpm/">RPM</a></li><li><a href="../guides/raw/">Raw files</a></li></ul>
-<p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/api/">REST API</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../guides/docker/">Docker &amp; OCI</a></li><li><a href="../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../guides/pypi/">PyPI</a></li><li><a href="../guides/nuget/">NuGet</a></li><li><a href="../guides/go/">Go modules</a></li><li><a href="../guides/helm/">Helm charts</a></li><li><a href="../guides/cargo/">Cargo</a></li><li><a href="../guides/composer/">Composer (PHP)</a></li><li><a href="../guides/rubygems/">RubyGems</a></li><li><a href="../guides/ansible/">Ansible</a></li><li><a href="../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../guides/ai-models/">AI models</a></li><li><a href="../guides/apt/">APT</a></li><li><a href="../guides/rpm/">RPM</a></li><li><a href="../guides/raw/">Raw files</a></li></ul>
+<p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/promotion/">Promotion</a></li><li><a href="../guides/signature-policy/">Signature policies</a></li><li><a href="../guides/license-policy/">License policies</a></li><li><a href="../guides/offline-bundles/">Offline bundles</a></li><li><a href="../guides/cli/">Command line</a></li><li><a href="../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../security/">Security</a></li><li><a href="../operations/monitoring/">Monitoring</a></li><li><a href="../operations/runbooks/">Alert runbooks</a></li><li><a href="../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../architecture/">Architecture</a></li><li><a href="../formats/">Format protocols</a></li><li><a href="../adr/">Decision records</a></li><li><a href="../product-spec/">Product specification</a></li><li><a href="../design-system/">Design system</a></li><li><a href="../roadmap/">Roadmap</a></li><li><a href="./" aria-current="page">Changelog</a></li></ul>
   </nav>
@@ -57,12 +57,405 @@
     <article class="article" id="article">
       <p class="crumb">Project</p>
       <h1>Changelog</h1>
+<h2 id="v050-2026-12-12">v0.5.0 (2026-12-12)<a class="anchor" href="#v050-2026-12-12" aria-label="Link to this section">#</a></h2>
+<p>Two new formats, Composer and RubyGems (sixteen in all), and pickle
+policies for AI models. No migration; no configuration change is
+required.</p>
+<h3 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>New format: Composer (PHP)</strong> (<code>composer</code>), the fifteenth. Hosted
+repositories take zip uploads at <code>packages/upload/{vendor}/{package}/{version}</code>
+(the Nexus path), proxies cache Packagist (metadata for the TTL, archives
+forever, GitHub zipballs from codeload.github.com), groups merge them
+behind one URL for <code>composer install</code>. Guide:
+<a href="../guides/composer/">docs/guides/composer.md</a>.</li>
+<li><strong>New format: RubyGems</strong> (<code>rubygems</code>), the sixteenth. The compact index
+that Bundler and RubyGems 4 install from, and the quick gemspecs gem
+install reads (written from each gem's metadata); <code>gem push</code> and <code>gem yank</code>; proxies of rubygems.org check every gem against the index's sha256;
+groups merge the indexes of their members. Guide:
+<a href="../guides/rubygems/">docs/guides/rubygems.md</a>.</li>
+<li><strong>Pickle policies for AI models.</strong> A Hugging Face repository's
+<code>config.format.pickle</code> is <code>allow</code> (the default), <code>scan</code> (refuse PyTorch
+checkpoints and other pickles that import anything beyond what tensors
+need, such as <code>os.system</code>) or <code>deny</code> (serve only safetensors, GGUF and
+other formats without code). The scan reads pickle opcodes without
+running them. Guide: <a href="../guides/ai-models/#pickle-files">AI models</a>.</li>
+<li><strong>Promotion requires a scan on demand.</strong> The promote dialog offers
+<code>require_scan</code> with a vulnerability gate.</li>
+<li><strong>Package URLs and license reading</strong> for Composer (<code>pkg:composer</code>) and
+RubyGems (<code>pkg:gem</code>): package pages and license policies read
+<code>composer.json</code> and the gemspec.</li>
+<li><strong>Browse</strong> shows Composer packages by vendor, Hugging Face models and
+datasets with their commits as versions, and gems by name.</li>
+</ul>
+<h3 id="reliability-and-security">Reliability and security<a class="anchor" href="#reliability-and-security" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Proxied files are checked before they are stored.</strong> A file that does
+not match the remote's metadata (a gem's sha256, a Packagist sha1) is
+refused and never stored; downloads are bounded in size.</li>
+<li><strong>Routing rules</strong> apply to cached Composer archives and to RubyGems
+gemspecs; a gem is routed by its own name (<code>foo-2fa-1.0.0.gem</code> is a
+version of <code>foo-2fa</code>).</li>
+<li><strong>gem yank</strong> through a group needs delete on the group too.</li>
+<li><strong>Quotas</strong> are checked before a Composer upload or a gem push is stored.</li>
+<li><strong>Promotion and offline bundles</strong> publish a version and the files it
+needs (an image's layers and manifests) in one transaction.</li>
+</ul>
+<h2 id="v042-2026-12-12">v0.4.2 (2026-12-12)<a class="anchor" href="#v042-2026-12-12" aria-label="Link to this section">#</a></h2>
+<p>Hangar is published under the Apache License 2.0 (LICENSE). Security and
+reliability fixes from a review of v0.4.1. One migration
+(00460, decoding stored SBOM package versions); no configuration change is
+required. Some requests that worked before are refused now: see the
+upgrade notes.</p>
+<h3 id="security">Security<a class="anchor" href="#security" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>License expressions could stop the server.</strong> v0.4.1's parser recursed
+once per parenthesis; a package declaring a license of a million nested
+parentheses overflowed the stack and ended the process. Expressions
+longer than 4 KiB or nested deeper than 32 are not accepted.</li>
+<li><strong>License policies and offline bundles.</strong> A bundle's manifest sets a
+version's attributes, and an attribute license was an alternative to
+what the package files declare: <code>MIT</code> written there let an SSPL package
+through. When the files name a license, they decide.</li>
+<li><strong>allow_once and metadata.</strong> A publish that called a released file
+metadata could replace it (an offline bundle names any kind). Only a
+file stored as metadata may change.</li>
+<li><strong>Signature policies.</strong> Only layers of signature, attestation and SBOM
+types exempt a manifest now; a WASM module or another custom layer
+tagged like a signature was served unsigned. sha512 digests of fetched
+content are verified.</li>
+<li><strong>Proxy credentials.</strong> Any URL on a remote's host got the remote's
+credentials; metadata naming another path of a shared host
+(<code>https://corp/admin/</code>) received them. They go only beside the remote's
+own path now.</li>
+<li><strong>Promotion.</strong> With <code>require_scan: true</code> (<code>hangar promote --require-scan</code>), <code>max_severity</code> also refuses a version no scan has
+looked at; write on the target is checked before its format and type
+are told.</li>
+<li><strong>CLI and migration.</strong> <code>hangar upload --to ../x</code> left the repository;
+<code>hangar plan-migration --url https://user:pw@nexus</code> wrote the password
+into <code>repositories.yaml</code>, which is now written readable by its owner
+only, and redirects to another host are not followed.</li>
+</ul>
+<h3 id="reliability">Reliability<a class="anchor" href="#reliability" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Blob cache.</strong> One copy of a blob into the cache at a time, copies in
+progress within half the bound; the rename into place happens under the
+index lock; an upload too large to keep frees its partial copy at once.</li>
+<li><strong>Docker proxies.</strong> Range requests start at most 16 background downloads
+per node.</li>
+<li><strong>SBOMs.</strong> Concurrent requests share one generation; the scan adapter
+stops at the 64 MiB a client reads. Purl versions are decoded
+(<code>1:2.3+dfsg</code>), and a distribution version no longer finds newer ones
+(openssl 3.0 does not list images with 3.0.1).</li>
+<li><strong>Config as code.</strong> An update whose file leaves out a webhook's URL no
+longer sends the redacted value back (it was refused).</li>
+<li><strong>Offline bundles.</strong> A manifest entry larger than its limit is refused
+before it is read.</li>
+<li><strong>Chart.</strong> With <code>storage.cache</code> the pod requests the cache's ephemeral
+storage; a cache with fs storage is refused; the migration job takes
+<code>priorityClassName</code>.</li>
+<li><strong>Dashboards.</strong> Blob evictions, a count, have their own axis.</li>
+</ul>
+<h3 id="web">Web<a class="anchor" href="#web" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Used by opens the image version it lists; a move no longer refetches
+the moved version into 404s; the promote dialog says why repositories
+could not be listed.</li>
+<li>PagerDuty webhooks need the integration key; a quota of Infinity is
+refused in the form; license fields hidden for a group are not checked.</li>
+<li>The PyPI, Ansible and RPM marks are readable on Dusk's raised surfaces;
+collapsed panels are not named by <code>aria-controls</code>.</li>
+</ul>
+<h3 id="upgrade-notes">Upgrade notes<a class="anchor" href="#upgrade-notes" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Migration 00460 runs at startup or with <code>hangar migrate up</code>.</li>
+<li>Refused now: license expressions over 4 KiB or nested over 32 levels;
+replacing a released file by publishing it as metadata; unsigned
+manifests with custom layers under signature tags; <code>hangar upload --to</code> paths
+that leave the repository; a chart with <code>storage.cache.maxSizeGiB</code> and
+<code>storage.kind: fs</code>.</li>
+<li>A version whose files declare a license is judged by them alone: an
+attribute license no longer accepts it.</li>
+</ul>
+<h2 id="v041-2026-12-11">v0.4.1 (2026-12-11)<a class="anchor" href="#v041-2026-12-11" aria-label="Link to this section">#</a></h2>
+<p>Security and reliability fixes from a review of the v0.4.0 features. One
+migration (00450, a table filled from the stored SBOMs); no configuration
+change is required. Some requests that worked before are refused now: see
+the upgrade notes.</p>
+<h3 id="security-1">Security<a class="anchor" href="#security-1" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Offline bundles: content of other repositories.</strong> An imported version
+whose file named a blob missing from the bundle was accepted when the
+shared blob store held that digest, so a writer to one repository who
+knew a file's sha256 could copy it out of another. A bundle may now only
+publish the files it carries (export always includes them); a blob
+listed twice, or of another size than the manifest says, is refused.</li>
+<li><strong>Signature policies: two ways around.</strong> A read-only client could pull
+an unsigned image from a repository that requires signatures by reading
+its manifest as a blob (<code>/v2/&lt;image&gt;/blobs/&lt;digest&gt;</code>), and any manifest
+tagged like a cosign signature or carrying a subject was served
+unchecked. Manifests read as blobs go through the policy now, and the
+exemption holds only for manifests without a filesystem layer.</li>
+<li><strong>License expressions.</strong> <code>(MIT)AND(GPL-3.0)</code>, unbalanced parentheses or
+a lower-case <code>with</code> reached the policy as one unknown identifier that
+no deny pattern matched. Expressions are parsed now; one that does not
+parse is not accepted.</li>
+<li><strong>Promotion and license policies.</strong> A promoted version was published in
+the target before its license check, so it could be downloaded there
+until the check ran. The target's policy is asked first.</li>
+<li><strong>Rotating tokens.</strong> A narrower, read-only or CI token could rotate
+another of its owner's tokens, revoking it and receiving a secret with
+its wider scopes. That needs a token with all of its owner's rights now,
+like listing and revoking them; a token may still rotate itself.</li>
+<li><strong>Hugging Face hosted repositories.</strong> A commit addressed to a commit
+sha rewrote that commit's revision; it is refused, and so is a file
+named <code>..</code>.</li>
+<li><strong>Quotas before storage.</strong> A repository's quota was checked when a
+version was published, after its files were in the blob store: one
+Hugging Face LFS upload, a chunked Docker push, an offline bundle (a
+small gzip stream can expand a lot) or a promotion to another blob store
+could fill the store past the quota. They are refused before the bytes
+are stored now. A bundle may hold at most 160,000 files of at most 1 TiB
+each.</li>
+</ul>
+<h3 id="reliability-1">Reliability<a class="anchor" href="#reliability-1" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Blast radius.</strong> <code>GET /components/{id}/dependents</code> decoded every stored
+SBOM on every request, and one SBOM without a component list (an empty
+image) made it fail for everyone. SBOM packages are indexed when stored
+(<code>component_sbom_packages</code>, migration 00450); fixed findings no longer
+count, nor the SBOM of a tag's earlier image once the tag is pushed
+again.</li>
+<li><strong>Blob cache.</strong> With <code>storage.cache</code> on, blob GC did not reach the
+store: S3's abandoned multipart uploads stayed and the orphan scan
+answered 501. Blobs larger than a quarter of the cache are no longer
+copied to its <code>tmp/</code> first. The chart's emptyDir leaves room for copies
+in progress, so the kubelet does not evict a pod with a warm cache.</li>
+<li><strong>Docker proxies.</strong> A model manifest's config is read only up to 1 MiB
+from the remote, whatever size the manifest gives; a range request
+starts the background download only once the remote has the blob.</li>
+<li><strong>Moving from Nexus.</strong> A skipped proxy or group no longer stays a member
+of the planned groups (which made <code>hangar apply</code> fail); names made
+unique stay within 63 characters.</li>
+<li><strong><code>hangar bundle export -o FILE</code></strong> keeps an existing FILE when the export
+fails.</li>
+<li><strong>Chart.</strong> The migration job mounts the service account token as the
+pods do (<code>serviceAccount.automountServiceAccountToken</code>); it was always
+off.</li>
+<li><strong>Dusk.</strong> A theme chosen in a browser that keeps no storage (some private
+windows) holds for the tab; code blocks are darker than the panel they
+sit on.</li>
+<li><strong>Hugging Face commits</strong> lock a fixed set of stripes instead of one lock
+per model kept forever; preupload no longer scans the file list per
+file.</li>
+</ul>
+<h3 id="web-ui">Web UI<a class="anchor" href="#web-ui" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Used by</strong>: a package's page lists the container images that contain
+it and who downloaded it lately (the blast radius).</li>
+<li>After a move, the page opens the target repository instead of a 404;
+Promote shows only to users who can write to another repository.</li>
+<li>Dusk is applied before the first paint; format marks reach 3:1 against
+the glass in both themes.</li>
+<li>The repository form keeps a type the format has (Hugging Face after
+Group), the YAML keeps the storage quota, PagerDuty asks for its routing
+key, and a failed SBOM download shows an alert, not a check.</li>
+<li>Hugging Face datasets install with <code>--repo-type dataset</code>; the demo
+offers Terraform and Hugging Face repositories.</li>
+</ul>
+<h3 id="operations">Operations<a class="anchor" href="#operations" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><code>HangarUpstreamCircuitOpen</code> counts the failures of the repository it is
+about, not of any proxy on the node.</li>
+<li>Dashboards show the blob cache, CI OIDC exchanges and webhook delivery
+metrics.</li>
+<li>Releases scan the scan adapter's arm64 image; govulncheck is pinned.</li>
+<li>The strict CI run of the acceptance tests passes again: the runner has
+<code>hf</code>; Ollama (1.6 GB) and Nexus are optional.</li>
+</ul>
+<h3 id="upgrade-notes-1">Upgrade notes<a class="anchor" href="#upgrade-notes-1" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Migration 00450 runs at startup or with <code>hangar migrate up</code>; it reads
+every stored SBOM once, so it takes a moment where there are many.</li>
+<li>Refused now: a bundle whose versions name files it does not carry;
+unsigned images from a signature-policy repository through
+<code>/v2/&lt;image&gt;/blobs/&lt;digest&gt;</code> or under signature-like tags; license
+expressions that do not parse (in a repository with a policy); rotating
+another of one's tokens with a restricted token; Hugging Face commits to
+a commit sha.</li>
+</ul>
+<h2 id="v040-2026-12-11">v0.4.0 (2026-12-11)<a class="anchor" href="#v040-2026-12-11" aria-label="Link to this section">#</a></h2>
+<p>The biggest release so far: AI models (a Hugging Face Hub format, Ollama
+and Docker Model Runner models in docker repositories), Terraform and
+OpenTofu, supply-chain policies (licenses, Docker signatures, SBOMs),
+artifact promotion, offline bundles, storage quotas, a blob cache on each
+node, a plan for moving from Nexus, and client commands. Fourteen formats.
+Three migrations; no configuration change is required. See the upgrade
+notes.</p>
+<h3 id="features-1">Features<a class="anchor" href="#features-1" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>
+<p><strong>AI models.</strong> A <code>huggingface</code> proxy repository caches models and
+datasets from the Hugging Face Hub for <code>hf</code>, <code>huggingface_hub</code>,
+<code>transformers</code> and <code>datasets</code> (<code>HF_ENDPOINT</code>): revisions resolved to
+commits, files cached per commit and checked against the Hub's sha256,
+with the Hub's task, library, gating and license kept. A hosted one takes
+your own models and datasets from <code>hf upload</code>, <code>upload_folder</code> and
+<code>push_to_hub</code> (with <code>HF_HUB_DISABLE_XET=1</code>), one version per commit. Docker
+repositories describe the Ollama, Docker Model Runner and CNCF ModelPack
+models they hold (format, architecture, parameters, quantization,
+context length, weights) on a Model card, with <code>ollama pull</code>, <code>docker model pull</code> or <code>oras pull</code> commands; <code>ollama pull</code> works through a
+registry.ollama.ai proxy on a connector port. <code>docker.challenge: basic</code>
+serves Docker Model Runner on private networks. Guide:
+<a href="../guides/ai-models/">docs/guides/ai-models.md</a>.</p>
+</li>
+<li>
+<p><strong>Storage quotas.</strong> <code>config.hosted.quota_bytes</code> (Storage quota in the
+web UI) caps a hosted repository's size; uploads over it are refused with
+507 <code>quota_exceeded</code>.</p>
+</li>
+<li>
+<p><strong>Moving from Nexus.</strong> <code>hangar plan-migration --from nexus</code> reads a Nexus
+Repository 3 server's repositories and writes the Hangar repositories that
+replace them (hosted, proxy and group, with write policies, remote URLs
+and Maven policies) for <code>hangar apply</code>, and an import task per hosted
+repository. Guide: <a href="../guides/migrate/">docs/guides/migrate.md</a>.</p>
+</li>
+<li>
+<p><strong>Config-as-Code: trust policies and webhooks.</strong> <code>kind: TrustPolicy</code> and
+<code>kind: Webhook</code> documents manage CI OIDC trust policies and outgoing
+webhooks with <code>hangar apply</code>, <code>diff</code> and <code>export</code> (a webhook's URL and
+secret are write-only, exported as references); both carry resource
+labels, so apply sets own and prune them.</p>
+</li>
+<li>
+<p><strong>Offline bundles.</strong> <code>hangar bundle export</code> writes versions of a
+repository, with every file they need (Docker manifests, layers and
+signatures included), to a gzip tar; <code>hangar bundle import</code> publishes
+them into a hosted repository on a server that cannot reach the first,
+checking every blob's sha256. REST: <code>POST /api/v1/repositories/{name}/bundle:export</code>
+and <code>:import</code>. Guide: <a href="../guides/offline-bundles/">docs/guides/offline-bundles.md</a>.</p>
+</li>
+<li>
+<p><strong>Blast radius.</strong> <code>GET /api/v1/components/{id}/dependents</code> lists the
+container images whose SBOM or findings contain a version and, for
+<code>system:security:read</code>, who downloaded it within a window.</p>
+</li>
+<li>
+<p><strong>Docker proxy mirrors.</strong> <code>config.format.mirrors</code> of a docker proxy lists
+registries asked in order when the remote is rate limited (429), fails or
+cannot be reached, e.g. mirror.gcr.io for Docker Hub. Settings in the web
+UI.</p>
+</li>
+<li>
+<p><strong>Client commands.</strong> <code>hangar login</code> (saves the server and a checked
+token, private to the user), <code>logout</code>, <code>search</code>, <code>promote</code>, <code>upload</code> (raw
+repositories) and <code>doctor</code> (health with exit codes for scripts). Guide:
+<a href="../guides/cli/">docs/guides/cli.md</a>.</p>
+</li>
+<li>
+<p><strong>SBOMs.</strong> <code>GET /api/v1/components/{id}/sbom</code> (and <strong>SBOM</strong> on a
+version's page): for container images every OS and language package the
+image scanner finds, as CycloneDX with the vulnerabilities or SPDX, per
+platform, kept until the tag moves (migration 00430); for other versions a
+CycloneDX document of the package with its purl, licenses and file
+hashes. Update the hangar-scanner image together with the server.</p>
+</li>
+<li>
+<p><strong>Signature policies for Docker.</strong> <code>config.format.signature_policy</code>
+(<code>enforce</code>, <code>keys</code>) serves an image manifest only when a cosign signature
+(<code>sha256-&lt;digest&gt;.sig</code>) verifies with one of the repository's public keys
+and names the image; a signed index covers its platform manifests.
+Accounts that may push are exempt, so read-only credentials get signed
+images only. Settings in the web UI. Guide:
+<a href="../guides/signature-policy/">docs/guides/signature-policy.md</a>.</p>
+</li>
+<li>
+<p><strong>License policies.</strong> A repository's <code>license_policy</code> (<code>deny</code>, <code>allow</code>,
+<code>unknown</code>) quarantines versions whose declared licenses it does not
+accept, for uploads and for versions a proxy caches; SPDX expressions are
+evaluated and common license names mapped to their identifiers. Changing
+the policy re-checks the repository and releases what it now accepts;
+quarantines from the scanner or set by hand stay. Settings in the web UI.
+Guide: <a href="../guides/license-policy/">docs/guides/license-policy.md</a>.</p>
+</li>
+<li>
+<p><strong>Artifact promotion.</strong> <code>POST /api/v1/components/{id}:promote</code> (and
+Promote in the web UI) copies a version into another hosted repository of
+its format without rebuilding it: zero-copy within a blob store, copied
+and checked between stores. Docker tags bring their manifests, layers,
+signatures, attestations and SBOMs; npm versions update the target's
+dist-tags. Quarantined versions are refused, and <code>max_severity</code> refuses
+versions with open findings at or above it. Audited as
+<code>component.promote</code>. Guide: <a href="../guides/promotion/">docs/guides/promotion.md</a>.</p>
+</li>
+<li>
+<p><strong>Blob cache on each node.</strong> <code>storage.cache.path</code> and <code>max_size</code> keep
+blobs of S3 stores on the node's disk with least-recently-used eviction:
+repeated pulls of a layer or jar no longer read the bucket, and uploads
+are copied in. Helm: <code>storage.cache.maxSizeGiB</code>. Metrics
+<code>hangar_blob_cache_*</code>.</p>
+</li>
+<li>
+<p><strong>PagerDuty webhooks.</strong> The <code>pagerduty</code> format sends Events API v2
+alerts, with the integration's routing key as the webhook secret; one
+incident per event, <code>error</code> for quarantine and findings. Migration 00420.</p>
+</li>
+<li>
+<p><strong>RPM security advisories.</strong> A hosted repository takes an
+<code>updateinfo.xml</code> per repodata root and lists it in its signed
+<code>repomd.xml</code>; a group merges the advisories of its hosted members and of
+its proxy members (verified with their <code>remote_keys</code>), so
+<code>dnf update --security</code> and <code>dnf updateinfo</code> work through a group.</p>
+</li>
+<li>
+<p><strong>New format: Terraform and OpenTofu</strong> (<code>terraform</code>), the thirteenth.
+Providers through the provider network mirror protocol: hosted uploads
+(one zip per platform), proxies of registry.terraform.io and
+registry.opentofu.org that verify each archive against the publisher's
+GPG-signed SHA256SUMS (fail closed), groups. Modules through the module
+registry protocol with version constraints, at the host root as
+<code>&lt;host&gt;/&lt;repo&gt;__&lt;namespace&gt;/&lt;name&gt;/&lt;system&gt;</code> (service discovery at
+<code>/.well-known/terraform.json</code>). Terraform downloads archives without
+credentials, so archive URLs of private repositories are signed for the
+caller and expire after 15 minutes. <code>terraform init</code> and <code>tofu init</code> are
+in the real-client tests. Guide: <a href="../guides/terraform/">docs/guides/terraform.md</a>.</p>
+</li>
+<li>
+<p><strong>PyPI JSON API.</strong> <code>pypi/&lt;project&gt;/json</code> and <code>pypi/&lt;project&gt;/&lt;version&gt;/json</code>
+answer like pypi.org, so Renovate, Dependabot and other tools that read a
+project's releases work against hosted, proxy and group repositories. The
+latest release is the highest final release that is not yanked; <code>info</code>
+comes from the wheel metadata (PEP 658) or, for a hosted release without a
+wheel, from the upload. Guide: <a href="../guides/pypi/">docs/guides/pypi.md</a>.</p>
+</li>
+</ul>
+<h3 id="reliability-2">Reliability<a class="anchor" href="#reliability-2" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Byte ranges of uncached proxy blobs.</strong> A range request for a blob a
+docker proxy had not cached got the whole blob, so clients that download
+in parallel parts (Ollama) wrote wrong bytes. The range now comes from
+the remote, and the blob is cached once in the background.</li>
+</ul>
+<h3 id="upgrade-notes-2">Upgrade notes<a class="anchor" href="#upgrade-notes-2" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Migrations 00420 (the PagerDuty webhook format), 00430 (container image
+SBOMs, a new table) and 00440 (labels of trust policies and webhooks) run
+at startup or with <code>hangar migrate up</code>; all are quick.</li>
+<li>Update the <code>hangar-scanner</code> image together with the server: image SBOMs
+need the new scanner.</li>
+<li>Nothing changes until you use a new setting: license and signature
+policies, quotas, mirrors and the blob cache are off by default, and
+<code>docker.challenge</code> stays <code>bearer</code>.</li>
+<li>A docker proxy now answers a byte-range request for a blob it has not
+cached with that range (206) instead of the whole blob.</li>
+</ul>
 <h2 id="v031-2026-12-11">v0.3.1 (2026-12-11)<a class="anchor" href="#v031-2026-12-11" aria-label="Link to this section">#</a></h2>
 <p>Security and reliability fixes from a review of the v0.2–v0.3 features,
 plus webhook chat formats and a dark theme. Two migrations (00400, an
 index; 00410, a check constraint); no configuration change is required. Some
 administrators can do less than before: see the upgrade notes.</p>
-<h3 id="security">Security<a class="anchor" href="#security" aria-label="Link to this section">#</a></h3>
+<h3 id="security-2">Security<a class="anchor" href="#security-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Sign-in provider settings need every role the provider can reach.</strong>
 Saving an enabled OIDC or LDAP provider checked only the roles in the
@@ -105,7 +498,7 @@ bound drops from 1 GiB to 512 MiB.</li>
 publishers choose; a trust policy glob such as <code>/*</code> no longer counts as
 fixing the owner.</li>
 </ul>
-<h3 id="reliability">Reliability<a class="anchor" href="#reliability" aria-label="Link to this section">#</a></h3>
+<h3 id="reliability-3">Reliability<a class="anchor" href="#reliability-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Job queue: two jobs of one key could run at once.</strong> While one worker
 re-claimed a job whose node had died, another took the queued job of the
@@ -129,7 +522,7 @@ a feed key); <code>hangar apply</code> skips a group whose member group failed.<
 <li>Search text of one or two characters matches words that start with it
 through the full-text index, instead of comparing every package name.</li>
 </ul>
-<h3 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h3>
+<h3 id="features-2">Features<a class="anchor" href="#features-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Webhooks for Discord, Mattermost and Telegram</strong>, besides Slack and
 Teams. Mentions such as <code>@everyone</code> in package names never ping a
@@ -141,7 +534,7 @@ the operating system), Light or Dark.</li>
 (alert <code>HangarWebhookDisabled</code>) and <code>hangar_oidc_exchanges_total</code>; the
 Jobs dashboard shows dead jobs.</li>
 </ul>
-<h3 id="web-ui">Web UI<a class="anchor" href="#web-ui" aria-label="Link to this section">#</a></h3>
+<h3 id="web-ui-1">Web UI<a class="anchor" href="#web-ui-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>Next on paged lists (audit log, repositories, all tokens, webhook
 deliveries) waits for the page to load: a double click broke Previous.</li>
@@ -175,10 +568,12 @@ dashboards for the Grafana sidecar.</li>
 <code>restore.sh</code> puts back missing ones; releases attach the scripts as
 <code>hangar-backup.tar.gz</code>. <code>install.sh</code> takes its pre-upgrade dump before
 writing any file, so a failed dump leaves the installation untouched.</li>
+<li>Built with Go 1.27.5 and golang.org/x/net 0.64.0 (GO-2026-7052, CPU use
+in HTTP/2 trailer handling).</li>
 <li>Dependency updates: React 19, ESLint 10, jest-dom 8, OpenTelemetry 1.48,
 go-oidc 3.22, goose 3.30.2.</li>
 </ul>
-<h3 id="upgrade-notes">Upgrade notes<a class="anchor" href="#upgrade-notes" aria-label="Link to this section">#</a></h3>
+<h3 id="upgrade-notes-3">Upgrade notes<a class="anchor" href="#upgrade-notes-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>Migrations 00400 (an index on finished task runs) and 00410 (webhook
 formats) run at startup or with <code>hangar migrate up</code>; both are quick.</li>
@@ -237,7 +632,7 @@ who may list users.</li>
 </ul>
 </li>
 </ul>
-<h3 id="upgrade-notes-1">Upgrade notes<a class="anchor" href="#upgrade-notes-1" aria-label="Link to this section">#</a></h3>
+<h3 id="upgrade-notes-4">Upgrade notes<a class="anchor" href="#upgrade-notes-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>Migration 00390 replaces the audit log's actor index with one on
 <code>lower(actor)</code>. It runs at startup (or with <code>hangar migrate up</code>); on a
@@ -269,7 +664,7 @@ shares. Also new: webhooks, CI OIDC trusted publishing, <code>hangar apply</code
 context-bound secrets, faster search, and signed releases with the Helm chart
 on OCI. <strong>Read the upgrade notes before upgrading</strong>; full steps are in
 <a href="../deploy/upgrade/#upgrading-to-020">upgrade.md</a>.</p>
-<h3 id="upgrade-notes-2">Upgrade notes<a class="anchor" href="#upgrade-notes-2" aria-label="Link to this section">#</a></h3>
+<h3 id="upgrade-notes-5">Upgrade notes<a class="anchor" href="#upgrade-notes-5" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Upgrade every node together.</strong> v0.1 and v0.2 nodes share neither events
 nor jobs. With Helm, add <code>--set updateStrategy.type=Recreate --set updateStrategy.rollingUpdate=null</code> to this one upgrade to avoid a mixed
@@ -368,7 +763,7 @@ signature (InRelease/Release.gpg, repomd.xml.asc) is verified with
 <code>format.remote_keys</code>; quarantine, routing rules and offline members are
 respected. The web UI has a &quot;Remote signing keys&quot; field.</li>
 </ul>
-<h3 id="security-1">Security<a class="anchor" href="#security-1" aria-label="Link to this section">#</a></h3>
+<h3 id="security-3">Security<a class="anchor" href="#security-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Secrets bound to their place (<code>hgs2</code>)</strong>: a sealed value copied to another
 row or field can no longer be opened there, closing the replay path that
@@ -404,7 +799,7 @@ transaction, and a blob GC run racing a publish no longer fails it.</li>
 cache is bounded.</li>
 <li>System status shows OIDC and LDAP enabled from the web UI.</li>
 </ul>
-<h3 id="web-ui-1">Web UI<a class="anchor" href="#web-ui-1" aria-label="Link to this section">#</a></h3>
+<h3 id="web-ui-2">Web UI<a class="anchor" href="#web-ui-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>One System area</strong> (<code>/system</code>: Status, Nodes, Logs, About) replaces
 Cluster, System status, System logs and Settings › System; users without
@@ -445,7 +840,7 @@ of conduct, issue forms and a pull request template were added.</li>
 <h2 id="v019-2026-11-20">v0.1.9 (2026-11-20)<a class="anchor" href="#v019-2026-11-20" aria-label="Link to this section">#</a></h2>
 <p>A security and reliability release. Upgrading is recommended for every
 installation; read <strong>Upgrade notes</strong> first.</p>
-<h3 id="upgrade-notes-3">Upgrade notes<a class="anchor" href="#upgrade-notes-3" aria-label="Link to this section">#</a></h3>
+<h3 id="upgrade-notes-6">Upgrade notes<a class="anchor" href="#upgrade-notes-6" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Repository-level proxies are checked like remote URLs.</strong> A repository
 whose <code>config.proxy.http.proxy</code> points at a private, loopback or
@@ -480,7 +875,7 @@ store is missing no longer writes to the <code>default</code> store.</li>
 <li>The development compose project is now <code>hangar-dev</code>, so its old volumes
 (<code>hangar_postgres</code>, …) are no longer used.</li>
 </ul>
-<h3 id="security-2">Security<a class="anchor" href="#security-2" aria-label="Link to this section">#</a></h3>
+<h3 id="security-4">Security<a class="anchor" href="#security-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>SSRF through a repository proxy (critical)</strong>: a repository's own
 <code>http.proxy</code> was added to the server-wide list of trusted proxy addresses,
@@ -548,7 +943,7 @@ packages; the indexes are regenerated instead of failing with 403.</li>
 never served): the service index has no <code>SymbolPackagePublish</code>, and a
 symbol push returns 400.</li>
 </ul>
-<h3 id="reliability-1">Reliability<a class="anchor" href="#reliability-1" aria-label="Link to this section">#</a></h3>
+<h3 id="reliability-4">Reliability<a class="anchor" href="#reliability-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Stopping the server no longer hangs while a web UI tab is open</strong>: event
 streams end when shutdown begins, instead of holding it for
@@ -571,7 +966,7 @@ minutes are ended, unless PostgreSQL or the database URL
 holding a batch of row locks across storage calls;
 <code>storage.gc.batch_size</code> is now how many candidates are listed at a time.</li>
 </ul>
-<h3 id="web-ui-2">Web UI<a class="anchor" href="#web-ui-2" aria-label="Link to this section">#</a></h3>
+<h3 id="web-ui-3">Web UI<a class="anchor" href="#web-ui-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>Dialogs keep their own size and padding; the new-token dialog scrolls with
 Create and Cancel always visible, and only the chosen expiry is
@@ -2263,7 +2658,7 @@ fallback page is served.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../roadmap/" rel="prev"><small>Previous</small><b>Roadmap</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#v031-2026-12-11">v0.3.1 (2026-12-11)</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#features">Features</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#build-and-release">Build and release</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l2"><a href="#v030-2026-12-09">v0.3.0 (2026-12-09)</a></li><li class="l2"><a href="#v022-2026-12-06">v0.2.2 (2026-12-06)</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes-2">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-3">Upgrade notes</a></li><li class="l3"><a href="#security-2">Security</a></li><li class="l3"><a href="#reliability-1">Reliability</a></li><li class="l3"><a href="#web-ui-2">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#v050-2026-12-12">v0.5.0 (2026-12-12)</a></li><li class="l3"><a href="#features">Features</a></li><li class="l3"><a href="#reliability-and-security">Reliability and security</a></li><li class="l2"><a href="#v042-2026-12-12">v0.4.2 (2026-12-12)</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#web">Web</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l2"><a href="#v041-2026-12-11">v0.4.1 (2026-12-11)</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#reliability-1">Reliability</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#operations">Operations</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l2"><a href="#v040-2026-12-11">v0.4.0 (2026-12-11)</a></li><li class="l3"><a href="#features-1">Features</a></li><li class="l3"><a href="#reliability-2">Reliability</a></li><li class="l3"><a href="#upgrade-notes-2">Upgrade notes</a></li><li class="l2"><a href="#v031-2026-12-11">v0.3.1 (2026-12-11)</a></li><li class="l3"><a href="#security-2">Security</a></li><li class="l3"><a href="#reliability-3">Reliability</a></li><li class="l3"><a href="#features-2">Features</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#build-and-release">Build and release</a></li><li class="l3"><a href="#upgrade-notes-3">Upgrade notes</a></li><li class="l2"><a href="#v030-2026-12-09">v0.3.0 (2026-12-09)</a></li><li class="l2"><a href="#v022-2026-12-06">v0.2.2 (2026-12-06)</a></li><li class="l3"><a href="#upgrade-notes-4">Upgrade notes</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes-5">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security-3">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui-2">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-6">Upgrade notes</a></li><li class="l3"><a href="#security-4">Security</a></li><li class="l3"><a href="#reliability-4">Reliability</a></li><li class="l3"><a href="#web-ui-3">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

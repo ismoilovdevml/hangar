@@ -7,7 +7,8 @@ Hangar is a self-hosted package registry. It keeps every package your builds nee
 ## Why teams use it
 
 - **Builds stop depending on the internet.** Once a package is cached, a public registry that is down no longer breaks CI: proxy repositories keep serving what they have.
-- **One registry for twelve formats.** Docker/OCI, npm, Maven, PyPI, NuGet, Go modules, Helm, Cargo, Ansible collections, APT, RPM and raw files share one sign-in, one set of roles and one audit log.
+- **One registry for sixteen formats and AI models.** Docker/OCI, npm, Maven, PyPI, NuGet, Go modules, Helm, Cargo, Composer, RubyGems, Ansible collections, Terraform providers and modules, Hugging Face models, APT, RPM and raw files share one sign-in, one set of roles and one audit log.
+- **A supply chain you can trust.** Promote tested versions without copying bytes, serve only signed images and licenses you accept, refuse model checkpoints that run code, and see which images contain a vulnerable package.
 - **You see what is risky.** Packages are checked against [OSV](https://osv.dev) advisories and container images with Trivy. The fix plan shows what to upgrade first, and a repository can quarantine versions with critical findings.
 - **It is small.** One Go binary with the web UI built in, PostgreSQL for metadata, and package files on a filesystem or in S3. No JVM.
 
@@ -21,7 +22,7 @@ Hangar is a self-hosted package registry. It keeps every package your builds nee
 ## Find your way around the docs
 
 - [**Using the UI**](/docs/ui/): Every page of the web UI, with screenshots from the live demo.
-- [**Package formats**](/docs/guides/docker/): Client set-up and publishing for Docker, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Ansible, APT, RPM and raw.
+- [**Package formats**](/docs/guides/docker/): Client set-up and publishing for Docker, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Ansible, Terraform, Hugging Face, APT, RPM and raw.
 - [**Move to Hangar**](/docs/guides/migrate/): Import packages from another registry and pre-warm the proxies.
 - [**Operations**](/docs/security/): Security hardening, monitoring, alert runbooks and performance.
 

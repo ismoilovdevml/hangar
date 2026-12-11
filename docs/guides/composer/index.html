@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Composer (PHP) · Hangar docs</title>
+<meta name="description" content="Hangar serves Composer repositories for PHP: your own packages in a hosted repository, Packagist through a proxy that caches every archive, and both behind…">
+<link rel="canonical" href="https://ismoilovdevml.github.io/hangar/docs/guides/composer/">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Hangar — self-hosted package registry">
+<meta property="og:title" content="Composer (PHP)">
+<meta property="og:description" content="Hangar serves Composer repositories for PHP: your own packages in a hosted repository, Packagist through a proxy that caches every archive, and both behind…">
+<meta property="og:url" content="https://ismoilovdevml.github.io/hangar/docs/guides/composer/">
+<meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hangar, the self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, APT, RPM and raw files">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Composer (PHP)">
+<meta name="twitter:description" content="Hangar serves Composer repositories for PHP: your own packages in a hosted repository, Packagist through a proxy that caches every archive, and both behind…">
+<meta name="twitter:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="../../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/docs.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hangar","item":"https://ismoilovdevml.github.io/hangar/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://ismoilovdevml.github.io/hangar/docs/"},{"@type":"ListItem","position":3,"name":"Composer (PHP)","item":"https://ismoilovdevml.github.io/hangar/docs/guides/composer/"}]}</script>
+<script src="../../../assets/docs-ui.js" defer></script>
+</head>
+<body data-root="../../../">
+<a class="skip" href="#article">Skip to content</a>
+<header class="top">
+  <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="side">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <a class="brand" href="../../../"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#111"/><path d="M8 24V13l8-5 8 5v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg> Hangar <small>Docs</small></a>
+  <button class="search-btn" type="button" id="search-btn" aria-haspopup="dialog">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2"/></svg><span>Search docs</span><kbd>⌘K</kbd>
+  </button>
+  <nav class="top-links" aria-label="Site">
+    <a class="hide-sm" href="../../../">Home</a>
+    <a class="hide-sm" href="../../../demo/">Demo</a>
+    <a class="hide-sm" href="https://github.com/ismoilovdevml/hangar">GitHub</a>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Documentation">
+<p class="side-h">Start here</p><ul><li><a href="../../">Introduction</a></li><li><a href="../getting-started/">Getting started</a></li><li><a href="../">Concepts and guides</a></li><li><a href="../../faq/">FAQ</a></li></ul>
+<p class="side-h">Install and run</p><ul><li><a href="../../deploy/">Deploying Hangar</a></li><li><a href="../../deploy/requirements/">Requirements and sizing</a></li><li><a href="../../deploy/install-compose/">Docker Compose</a></li><li><a href="../../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../../deploy/install-binary/">Binary and systemd</a></li><li><a href="../../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../../deploy/first-admin/">First administrator</a></li><li><a href="../../deploy/backup-restore/">Backup and restore</a></li><li><a href="../../deploy/upgrade/">Upgrades</a></li><li><a href="../../deploy/verify-release/">Verify a release</a></li><li><a href="../../deploy/high-availability/">High availability</a></li><li><a href="../../deploy/troubleshooting/">Troubleshooting</a></li></ul>
+<p class="side-h">Using the UI</p><ul><li><a href="../../ui/">The web UI</a></li><li><a href="../../ui/repositories/">Repositories</a></li><li><a href="../../ui/packages/">Packages &amp; search</a></li><li><a href="../../ui/connect/">Connect a client</a></li><li><a href="../../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../../ui/access/">Access &amp; tokens</a></li><li><a href="../../ui/tasks/">Scheduled tasks</a></li><li><a href="../../ui/blob-stores/">Blob stores</a></li><li><a href="../../ui/system/">Status, logs &amp; audit</a></li><li><a href="../../ui/settings/">Settings</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../docker/">Docker &amp; OCI</a></li><li><a href="../npm/">npm, pnpm, yarn</a></li><li><a href="../maven/">Maven &amp; Gradle</a></li><li><a href="../pypi/">PyPI</a></li><li><a href="../nuget/">NuGet</a></li><li><a href="../go/">Go modules</a></li><li><a href="../helm/">Helm charts</a></li><li><a href="../cargo/">Cargo</a></li><li><a href="./" aria-current="page">Composer (PHP)</a></li><li><a href="../rubygems/">RubyGems</a></li><li><a href="../ansible/">Ansible</a></li><li><a href="../terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../ai-models/">AI models</a></li><li><a href="../apt/">APT</a></li><li><a href="../rpm/">RPM</a></li><li><a href="../raw/">Raw files</a></li></ul>
+<p class="side-h">Guides</p><ul><li><a href="../migrate/">Move to Hangar</a></li><li><a href="../ci/">CI integration</a></li><li><a href="../ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../config-as-code/">Configuration as code</a></li><li><a href="../webhooks/">Webhooks</a></li><li><a href="../access/">Access management</a></li><li><a href="../sso/">Single sign-on</a></li><li><a href="../routing-rules/">Routing rules</a></li><li><a href="../vulnerabilities/">Vulnerability scanning</a></li><li><a href="../promotion/">Promotion</a></li><li><a href="../signature-policy/">Signature policies</a></li><li><a href="../license-policy/">License policies</a></li><li><a href="../offline-bundles/">Offline bundles</a></li><li><a href="../cli/">Command line</a></li><li><a href="../api/">REST API</a></li></ul>
+<p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
+<p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
+  </nav>
+  <div class="scrim" id="scrim"></div>
+  <main class="content">
+    <article class="article" id="article">
+      <p class="crumb">Package formats</p>
+      <h1>Composer (PHP)</h1>
+<p class="lead">Hangar serves Composer repositories for PHP: your own packages in a hosted
+repository, Packagist through a proxy that caches every archive, and both
+behind one group URL. It speaks the Composer 2 repository protocol
+(<code>packages.json</code> with a <code>metadata-url</code>, <code>p2/</code> metadata), so Composer 2 works
+without plugins.</p>
+<p>Placeholders:</p>
+<ul>
+<li><code>hangar.example.com</code>: the host of <code>server.base_url</code>.</li>
+<li><code>&lt;user&gt;</code>, <code>&lt;token&gt;</code>: your user name and a personal access token
+(<code>hgr_...</code>); uploads need write access.</li>
+</ul>
+<p>URLs of a repository <code>&lt;repo&gt;</code>:</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead>
+<tr>
+<th>Purpose</th>
+<th>URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Repository (composer.json <code>url</code>)</td>
+<td><code>https://hangar.example.com/repository/&lt;repo&gt;</code></td>
+</tr>
+<tr>
+<td>Upload a version (hosted, or a group with a write member)</td>
+<td><code>PUT https://hangar.example.com/repository/&lt;repo&gt;/packages/upload/&lt;vendor&gt;/&lt;package&gt;/&lt;version&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="repositories">Repositories<a class="anchor" href="#repositories" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code>H=https://hangar.example.com
+curl -X POST <span class="hljs-variable">$H</span>/api/v1/repositories -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;php-hosted&quot;, &quot;format&quot;: &quot;composer&quot;, &quot;type&quot;: &quot;hosted&quot;}&#x27;</span>
+curl -X POST <span class="hljs-variable">$H</span>/api/v1/repositories -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;packagist&quot;, &quot;format&quot;: &quot;composer&quot;, &quot;type&quot;: &quot;proxy&quot;,
+       &quot;config&quot;: {&quot;proxy&quot;: {&quot;remote_url&quot;: &quot;https://repo.packagist.org&quot;}}}&#x27;</span>
+curl -X POST <span class="hljs-variable">$H</span>/api/v1/repositories -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;php&quot;, &quot;format&quot;: &quot;composer&quot;, &quot;type&quot;: &quot;group&quot;,
+       &quot;config&quot;: {&quot;group&quot;: {&quot;members&quot;: [&quot;php-hosted&quot;, &quot;packagist&quot;], &quot;write_member&quot;: &quot;php-hosted&quot;}}}&#x27;</span></code></pre></div>
+<ul>
+<li><strong>Hosted</strong> holds your packages. A released version is not replaced by an
+upload of other bytes (write policy <code>allow_once</code>, the default); the same
+bytes again are accepted.</li>
+<li><strong>Proxy</strong> stands in for Packagist (or any Composer 2 repository). A
+package's metadata is fetched when a client asks for it and trusted for
+the repository's <code>metadata_ttl</code> (10 minutes by default); while the remote
+cannot be reached the last copy is served. Archives are downloaded once,
+from where Packagist says (GitHub, GitLab, Bitbucket), and kept. GitHub
+API zipballs are fetched from <code>codeload.github.com</code>, so the GitHub API's
+limit for anonymous clients does not apply.</li>
+<li><strong>Group</strong> merges the versions of its members; the first member listing a
+version wins. Uploads to the group go to its write member.</li>
+</ul>
+<h2 id="point-composer-at-hangar">Point Composer at Hangar<a class="anchor" href="#point-composer-at-hangar" aria-label="Link to this section">#</a></h2>
+<p>In the project's <code>composer.json</code>, replace Packagist with the group:</p>
+<div class="code"><div class="code-head"><span>json</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="json"><code><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;repositories&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;composer&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;url&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://hangar.example.com/repository/php&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;packagist.org&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>Credentials go to <code>auth.json</code> (here the global one, <code>~/.composer/auth.json</code>,
+or <code>COMPOSER_AUTH</code> in CI), never to <code>composer.json</code>:</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code>composer config --global --auth http-basic.hangar.example.com &lt;user&gt; &lt;token&gt;</code></pre></div>
+<p>Then <code>composer install</code>, <code>composer require acme/widget:^1.2</code> and
+<code>composer update</code> work as with Packagist. Composer insists on HTTPS; for a
+test server on plain HTTP add <code>&quot;config&quot;: {&quot;secure-http&quot;: false}</code>.</p>
+<p>For CI, the same as an environment variable:</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code><span class="hljs-built_in">export</span> COMPOSER_AUTH=<span class="hljs-string">&#x27;{&quot;http-basic&quot;: {&quot;hangar.example.com&quot;: {&quot;username&quot;: &quot;ci&quot;, &quot;password&quot;: &quot;&#x27;</span><span class="hljs-string">&quot;<span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span><span class="hljs-string">&#x27;&quot;}}}&#x27;</span></code></pre></div>
+<h2 id="publish-a-package">Publish a package<a class="anchor" href="#publish-a-package" aria-label="Link to this section">#</a></h2>
+<p>Upload a zip of the package with <code>composer.json</code> at its root (or in its
+only top-level directory, as GitHub's zipballs have it):</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code>git archive --format=zip -o widget.zip v1.2.0
+curl -fu &lt;user&gt;:&lt;token&gt; --upload-file widget.zip \
+  https://hangar.example.com/repository/php/packages/upload/acme/widget/1.2.0</code></pre></div>
+<ul>
+<li>The name in <code>composer.json</code>, if it has one, must match the upload path;
+so must its <code>version</code>, if it has one.</li>
+<li>Versions such as <code>dev-main</code> or <code>2.0.x-dev</code> are branches: Composer reads
+them from the <code>~dev</code> metadata and installs them with
+<code>minimum-stability: dev</code> or an explicit <code>dev-</code> constraint.</li>
+<li>The metadata Composer gets is the package's <code>composer.json</code> (require,
+autoload, license, ...) with the archive's sha1 as <code>shasum</code> and dist
+<code>reference</code>.</li>
+<li>The upload path is the one Nexus uses, so scripts written for a Nexus
+composer repository work with a changed URL.</li>
+</ul>
+<h2 id="governance">Governance<a class="anchor" href="#governance" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><a href="../license-policy/">License policies</a> read the <code>license</code> of
+<code>composer.json</code> (and of Packagist's metadata for proxied packages).</li>
+<li><a href="../routing-rules/">Routing rules</a> keep your vendor names off the
+Packagist proxy: a rule <code>acme/*</code> on the proxy member stops dependency
+confusion.</li>
+<li>Quarantined versions are left out of the metadata and their archives are
+refused.</li>
+</ul>
+<h2 id="limits">Limits<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Composer 1 is not supported (no <code>provider-includes</code>).</li>
+<li>Archives are zip (or tar from a remote); an upload must be a zip.</li>
+<li><code>composer audit</code> asks Packagist's advisories API, which Hangar does not
+serve; vulnerability scanning of PHP packages is not available yet.</li>
+<li>Moving a Nexus composer repository: <code>hangar plan-migration</code> creates the
+repository, but its content is not imported; proxy the old repository
+from Hangar meanwhile.</li>
+</ul>
+
+      <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/guides/composer.md"><code>docs/guides/composer.md</code></a> on main · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/guides/composer.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../cargo/" rel="prev"><small>Previous</small><b>Cargo</b></a><a class="next" href="../rubygems/" rel="next"><small>Next</small><b>RubyGems</b></a></nav>
+    </article>
+  </main>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#repositories">Repositories</a></li><li class="l2"><a href="#point-composer-at-hangar">Point Composer at Hangar</a></li><li class="l2"><a href="#publish-a-package">Publish a package</a></li><li class="l2"><a href="#governance">Governance</a></li><li class="l2"><a href="#limits">Limits</a></li></ul></aside>
+</div>
+<div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
+  <div class="search-box">
+    <label>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2"/></svg>
+      <span class="sr-only">Search the docs</span>
+      <input id="search-input" type="search" placeholder="Search: proxy, OIDC, npm, backup…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="results" aria-autocomplete="list">
+      <kbd>Esc</kbd>
+    </label>
+    <ul class="results" id="results" role="listbox" aria-label="Results"></ul>
+  </div>
+</div>
+</body>
+</html>

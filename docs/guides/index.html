@@ -47,8 +47,8 @@
 <p class="side-h">Start here</p><ul><li><a href="../">Introduction</a></li><li><a href="getting-started/">Getting started</a></li><li><a href="./" aria-current="page">Concepts and guides</a></li><li><a href="../faq/">FAQ</a></li></ul>
 <p class="side-h">Install and run</p><ul><li><a href="../deploy/">Deploying Hangar</a></li><li><a href="../deploy/requirements/">Requirements and sizing</a></li><li><a href="../deploy/install-compose/">Docker Compose</a></li><li><a href="../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../deploy/install-binary/">Binary and systemd</a></li><li><a href="../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../deploy/first-admin/">First administrator</a></li><li><a href="../deploy/backup-restore/">Backup and restore</a></li><li><a href="../deploy/upgrade/">Upgrades</a></li><li><a href="../deploy/verify-release/">Verify a release</a></li><li><a href="../deploy/high-availability/">High availability</a></li><li><a href="../deploy/troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../ui/">The web UI</a></li><li><a href="../ui/repositories/">Repositories</a></li><li><a href="../ui/packages/">Packages &amp; search</a></li><li><a href="../ui/connect/">Connect a client</a></li><li><a href="../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../ui/access/">Access &amp; tokens</a></li><li><a href="../ui/tasks/">Scheduled tasks</a></li><li><a href="../ui/blob-stores/">Blob stores</a></li><li><a href="../ui/system/">Status, logs &amp; audit</a></li><li><a href="../ui/settings/">Settings</a></li></ul>
-<p class="side-h">Package formats</p><ul><li><a href="docker/">Docker &amp; OCI</a></li><li><a href="npm/">npm, pnpm, yarn</a></li><li><a href="maven/">Maven &amp; Gradle</a></li><li><a href="pypi/">PyPI</a></li><li><a href="nuget/">NuGet</a></li><li><a href="go/">Go modules</a></li><li><a href="helm/">Helm charts</a></li><li><a href="cargo/">Cargo</a></li><li><a href="ansible/">Ansible</a></li><li><a href="apt/">APT</a></li><li><a href="rpm/">RPM</a></li><li><a href="raw/">Raw files</a></li></ul>
-<p class="side-h">Guides</p><ul><li><a href="migrate/">Move to Hangar</a></li><li><a href="ci/">CI integration</a></li><li><a href="ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="config-as-code/">Configuration as code</a></li><li><a href="webhooks/">Webhooks</a></li><li><a href="access/">Access management</a></li><li><a href="sso/">Single sign-on</a></li><li><a href="routing-rules/">Routing rules</a></li><li><a href="vulnerabilities/">Vulnerability scanning</a></li><li><a href="api/">REST API</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="docker/">Docker &amp; OCI</a></li><li><a href="npm/">npm, pnpm, yarn</a></li><li><a href="maven/">Maven &amp; Gradle</a></li><li><a href="pypi/">PyPI</a></li><li><a href="nuget/">NuGet</a></li><li><a href="go/">Go modules</a></li><li><a href="helm/">Helm charts</a></li><li><a href="cargo/">Cargo</a></li><li><a href="composer/">Composer (PHP)</a></li><li><a href="rubygems/">RubyGems</a></li><li><a href="ansible/">Ansible</a></li><li><a href="terraform/">Terraform &amp; OpenTofu</a></li><li><a href="ai-models/">AI models</a></li><li><a href="apt/">APT</a></li><li><a href="rpm/">RPM</a></li><li><a href="raw/">Raw files</a></li></ul>
+<p class="side-h">Guides</p><ul><li><a href="migrate/">Move to Hangar</a></li><li><a href="ci/">CI integration</a></li><li><a href="ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="config-as-code/">Configuration as code</a></li><li><a href="webhooks/">Webhooks</a></li><li><a href="access/">Access management</a></li><li><a href="sso/">Single sign-on</a></li><li><a href="routing-rules/">Routing rules</a></li><li><a href="vulnerabilities/">Vulnerability scanning</a></li><li><a href="promotion/">Promotion</a></li><li><a href="signature-policy/">Signature policies</a></li><li><a href="license-policy/">License policies</a></li><li><a href="offline-bundles/">Offline bundles</a></li><li><a href="cli/">Command line</a></li><li><a href="api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../security/">Security</a></li><li><a href="../operations/monitoring/">Monitoring</a></li><li><a href="../operations/runbooks/">Alert runbooks</a></li><li><a href="../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../architecture/">Architecture</a></li><li><a href="../formats/">Format protocols</a></li><li><a href="../adr/">Decision records</a></li><li><a href="../product-spec/">Product specification</a></li><li><a href="../design-system/">Design system</a></li><li><a href="../roadmap/">Roadmap</a></li><li><a href="../changelog/">Changelog</a></li></ul>
   </nav>
@@ -107,8 +107,24 @@
 <td>Sparse registry: <code>.cargo/config.toml</code>, <code>cargo login</code>, publish, yank, crates.io proxy</td>
 </tr>
 <tr>
+<td><a href="composer/">Composer</a></td>
+<td>PHP: Packagist proxy, hosted packages uploaded with curl, one group URL in composer.json, auth.json</td>
+</tr>
+<tr>
+<td><a href="rubygems/">RubyGems</a></td>
+<td>Ruby: rubygems.org proxy, gem push and yank, Bundler and gem install through one group URL</td>
+</tr>
+<tr>
 <td><a href="ansible/">Ansible</a></td>
 <td>Collections: <code>ansible.cfg</code> Galaxy servers, <code>ansible-galaxy collection install</code> and <code>publish</code>, galaxy.ansible.com proxy</td>
+</tr>
+<tr>
+<td><a href="terraform/">Terraform</a></td>
+<td>Terraform and OpenTofu: providers through the network mirror, modules with version constraints, registry.terraform.io and registry.opentofu.org proxies, signed checksums</td>
+</tr>
+<tr>
+<td><a href="ai-models/">AI models</a></td>
+<td>Hugging Face Hub proxy and hosted repositories (<code>hf download</code>, <code>hf upload</code>, <code>transformers</code>), Ollama models through a registry.ollama.ai proxy, Docker Model Runner and ModelPack artifacts, model facts and license policies</td>
 </tr>
 <tr>
 <td><a href="apt/">APT</a></td>
@@ -123,12 +139,32 @@
 <td>Arbitrary files with curl and wget, directory listings</td>
 </tr>
 <tr>
+<td><a href="signature-policy/">Signature policies</a></td>
+<td>Serve Docker images to deployments only when your pipeline signed them with cosign: keys per repository, multi-platform indexes, proxies</td>
+</tr>
+<tr>
+<td><a href="offline-bundles/">Offline bundles</a></td>
+<td>Carry packages and images to an air-gapped Hangar: export from a proxy or hosted repository, import with sha256 checks</td>
+</tr>
+<tr>
+<td><a href="license-policy/">License policies</a></td>
+<td>Keep copyleft or unlicensed packages out: deny and allow lists of SPDX licenses per repository, for uploads and proxied packages</td>
+</tr>
+<tr>
+<td><a href="promotion/">Artifact promotion</a></td>
+<td>Promote a tested version from dev or staging to prod without rebuilding: zero-copy, Docker signatures included, vulnerability gate, REST API and UI</td>
+</tr>
+<tr>
 <td><a href="ci/">CI integration</a></td>
 <td>GitLab CI, GitHub Actions, Jenkins and Gitea Actions with tokens</td>
 </tr>
 <tr>
 <td><a href="ci-oidc/">CI OIDC token exchange</a></td>
 <td>Trusted publishing: GitHub Actions and GitLab CI ID tokens traded for short-lived tokens, trust policies</td>
+</tr>
+<tr>
+<td><a href="cli/">Command line</a></td>
+<td><code>hangar login</code>, <code>search</code>, <code>promote</code>, <code>upload</code> and <code>doctor</code> against a running server</td>
 </tr>
 <tr>
 <td><a href="api/">REST API</a></td>
@@ -163,7 +199,7 @@
 <p>Operators also need <a href="../security/">docs/security.md</a> (secret key, hardening,
 rate limits) and <a href="../operations/monitoring/">docs/operations/monitoring.md</a>
 (metrics, logs, tracing).</p>
-<p>Formats compiled into the server today: <code>ansible</code>, <code>apt</code>, <code>cargo</code>, <code>docker</code>, <code>go</code>, <code>helm</code>, <code>maven</code>, <code>npm</code>, <code>nuget</code>, <code>pypi</code>, <code>raw</code> and <code>rpm</code>
+<p>Formats compiled into the server today: <code>ansible</code>, <code>apt</code>, <code>cargo</code>, <code>composer</code>, <code>docker</code>, <code>go</code>, <code>helm</code>, <code>huggingface</code>, <code>maven</code>, <code>npm</code>, <code>nuget</code>, <code>pypi</code>, <code>raw</code>, <code>rpm</code>, <code>rubygems</code> and <code>terraform</code>
 (<code>GET /api/v1/formats</code> lists them). Other formats are not supported yet.</p>
 <h2 id="concepts-in-one-minute">Concepts in one minute<a class="anchor" href="#concepts-in-one-minute" aria-label="Link to this section">#</a></h2>
 <ul>
@@ -186,6 +222,11 @@ repository can also get its own host name or port (a connector, see
 <li><strong>Credentials</strong>: every client authenticates with HTTP Basic (any username plus a
 personal access token as the password) or <code>Authorization: Bearer &lt;token&gt;</code>.
 Tokens start with <code>hgr_</code>.</li>
+<li><strong>Quotas</strong>: a hosted repository can cap its stored size
+(<code>config.hosted.quota_bytes</code>, <strong>Storage quota</strong> in the settings). An upload
+that would take it over is refused with <code>507</code> and code <code>quota_exceeded</code>
+(Docker clients see <code>DENIED</code>); replacing a file with a smaller one and
+deleting always work. Proxies and groups have no quota.</li>
 <li><strong><code>server.base_url</code></strong> (<code>HANGAR_SERVER_BASE_URL</code>) must be the URL clients use.
 Every absolute link Hangar generates is built from it: npm tarball URLs, PyPI
 file links, the Docker token realm, NuGet resource URLs.</li>
@@ -308,12 +349,28 @@ folder in client paths:</p>
 <td>crate, version, <code>.crate</code></td>
 </tr>
 <tr>
+<td>Composer</td>
+<td><code>dists</code>, vendor, package, version, archive</td>
+</tr>
+<tr>
+<td>RubyGems</td>
+<td><code>gems</code>, the gem files</td>
+</tr>
+<tr>
 <td>Ansible</td>
 <td><code>collections</code>, namespace, collection, <code>.tar.gz</code></td>
 </tr>
 <tr>
+<td>Terraform</td>
+<td><code>providers</code>, hostname, namespace, type, version, <code>.zip</code>; <code>v1/modules</code>, namespace, name, system, <code>.tar.gz</code></td>
+</tr>
+<tr>
 <td>Docker</td>
 <td>image path, then <code>manifests</code> (tags and digests) and <code>blobs</code></td>
+</tr>
+<tr>
+<td>Hugging Face</td>
+<td><code>models</code> or <code>datasets</code>, org, name, commit, files</td>
 </tr>
 <tr>
 <td>Helm</td>

@@ -36,7 +36,11 @@
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/go/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/helm/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/cargo/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/composer/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/rubygems/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/ansible/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/terraform/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/ai-models/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/apt/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/rpm/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/raw/</loc></url>
@@ -49,6 +53,11 @@
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/sso/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/routing-rules/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/vulnerabilities/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/promotion/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/signature-policy/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/license-policy/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/offline-bundles/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/cli/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/api/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/security/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/operations/monitoring/</loc></url>

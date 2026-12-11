@@ -20,7 +20,7 @@ A hosted repository stores what your team publishes.
 
 2. **Step 1: What will it store?**
 
-    Pick the format: Docker, npm, Maven, PyPI, Go, Helm, NuGet, Cargo, APT, RPM or Raw.
+    Pick the format: Docker, npm, Maven, PyPI, Go, Helm, NuGet, Cargo, Composer, RubyGems, Ansible, Terraform, Hugging Face, APT, RPM or Raw.
 
 3. **Step 2: How should it behave?**
 

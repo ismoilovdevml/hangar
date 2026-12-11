@@ -1,1 +1,0 @@
-import{Ma as e,To as t}from"./index-DlvQTI7g.js";import{t as n}from"./FormatIcon-CcY5wX7v.js";var r=t();function i(t,i){let a=t.map(t=>({value:t,label:e[t].label,icon:(0,r.jsx)(n,{format:t,size:16,label:null})}));return i===void 0?a:[{value:``,label:i},...a]}export{i as t};
