@@ -211,6 +211,14 @@ Store usage is computed every 5 minutes in the background by one aggregate
 query over the `blobs` table, so scrapes never wait for it. Until the first
 run finishes after start the usage gauges are absent.
 
+With `storage.cache` (a per-node disk cache in front of S3 stores):
+
+| Metric | Type | Labels | Meaning |
+|---|---|---|---|
+| `hangar_blob_cache_reads_total` | counter | `result` | Reads of cached stores: `hit` (served from this node's disk) or `miss` (read from the bucket, and kept when read whole). The hit ratio is what the cache saves in bucket egress. |
+| `hangar_blob_cache_size_bytes` | gauge | | Bytes the cache holds. |
+| `hangar_blob_cache_evictions_total` | counter | | Blobs dropped to stay within `storage.cache.max_size`. A steady rate with a low hit ratio means the cache is too small for the working set. |
+
 ### Proxy remotes
 
 | Metric | Type | Labels | Meaning |

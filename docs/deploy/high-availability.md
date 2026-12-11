@@ -60,6 +60,37 @@ job queue (the `jobs` table); there is no other stateful service
   makes all nodes unready at once; the load balancer then answers 503 until
   it returns.
 
+## Blob cache on each node (S3)
+
+With S3 storage every download reads the bucket: fifty CI runners pulling
+the same 500 MB layer through three nodes read it fifty times. A per-node
+disk cache reads it at most once per node:
+
+```yaml
+storage:
+  cache:
+    path: /var/cache/hangar      # a local disk: NVMe, instance store, emptyDir
+    max_size: 53687091200        # 50 GiB; at least 64 MiB
+```
+
+With the Helm chart set `storage.cache.maxSizeGiB` (an `emptyDir` of that
+size is mounted for it).
+
+- Covers the default S3 store and S3 stores added through the API; an `fs`
+  store is already local and is not cached.
+- A download that misses streams from the bucket and is kept once the client
+  has read it whole and its sha256 matches. Uploads are copied in, so a push
+  followed by pulls on the same node never reads the bucket.
+- Least recently used blobs are evicted at the bound; one blob may use at
+  most a quarter of it. The cache survives restarts.
+- Range requests are served from the bucket and not cached. Garbage
+  collection removes a deleted blob from the cache of the node that runs it;
+  other nodes keep their copy until it is evicted, which is harmless:
+  content-addressed bytes never change and nothing refers to them any more.
+- `hangar_blob_cache_reads_total{result}` gives the hit ratio,
+  `hangar_blob_cache_evictions_total` says whether the cache is too small
+  ([monitoring](../operations/monitoring.md#blob-storage)).
+
 ## PgBouncer
 
 Each node keeps one PostgreSQL session open for as long as it runs, the event

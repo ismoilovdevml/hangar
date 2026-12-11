@@ -4,6 +4,12 @@
 
 ### Features
 
+- **Blob cache on each node.** `storage.cache.path` and `max_size` keep
+  blobs of S3 stores on the node's disk with least-recently-used eviction:
+  repeated pulls of a layer or jar no longer read the bucket, and uploads
+  are copied in. Helm: `storage.cache.maxSizeGiB`. Metrics
+  `hangar_blob_cache_*`.
+
 - **PagerDuty webhooks.** The `pagerduty` format sends Events API v2
   alerts, with the integration's routing key as the webhook secret; one
   incident per event, `error` for quarantine and findings. Migration 00420.
