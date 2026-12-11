@@ -161,6 +161,9 @@ offline render.
 {{- if .Values.storage.s3.partSize -}}{{- $_ := set $s3 "part_size" (int64 .Values.storage.s3.partSize) -}}{{- end -}}
 {{- if .Values.storage.s3.caFile -}}{{- $_ := set $s3 "ca_file" .Values.storage.s3.caFile -}}{{- end -}}
 {{- $_ := set $storage "s3" $s3 -}}
+{{- if gt (int .Values.storage.cache.maxSizeGiB) 0 -}}
+{{- $_ := set $storage "cache" (dict "path" "/var/cache/hangar" "max_size" (mul (int64 .Values.storage.cache.maxSizeGiB) 1073741824)) -}}
+{{- end -}}
 {{- end -}}
 {{- $_ := set $cfg "storage" $storage -}}
 {{- /* nats was removed in 0.2.0: Hangar would only warn about it. */ -}}

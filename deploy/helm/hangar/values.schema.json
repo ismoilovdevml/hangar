@@ -504,6 +504,16 @@
               }
             }
           }
+        },
+        "cache": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxSizeGiB": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },

@@ -10,6 +10,8 @@ database:
   existingSecretKey: uri
 storage:
   kind: s3
+  cache:
+    maxSizeGiB: 20
   s3:
     endpoint: https://minio.storage.svc:9000
     bucket: hangar-blobs

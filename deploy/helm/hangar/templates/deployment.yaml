@@ -202,6 +202,10 @@ spec:
               mountPath: /var/lib/hangar
             - name: tmp
               mountPath: /tmp
+            {{- if and (eq .Values.storage.kind "s3") (gt (int .Values.storage.cache.maxSizeGiB) 0) }}
+            - name: blob-cache
+              mountPath: /var/cache/hangar
+            {{- end }}
             {{- with .Values.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -221,6 +225,11 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 1Gi
+        {{- if and (eq .Values.storage.kind "s3") (gt (int .Values.storage.cache.maxSizeGiB) 0) }}
+        - name: blob-cache
+          emptyDir:
+            sizeLimit: {{ add (int .Values.storage.cache.maxSizeGiB) 1 }}Gi
+        {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
