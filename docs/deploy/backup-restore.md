@@ -25,6 +25,14 @@ a restore. Hangar keeps running during the backup.
 ## The scripts
 
 `deploy/scripts/backup.sh` and `deploy/scripts/restore.sh` implement this.
+Each release also attaches them as `hangar-backup.tar.gz` (with `lib.sh`), for
+hosts without a checkout:
+
+```bash
+curl -fsSLO https://github.com/ismoilovdevml/hangar/releases/latest/download/hangar-backup.tar.gz
+mkdir -p /opt/hangar-backup && tar -xzf hangar-backup.tar.gz -C /opt/hangar-backup
+```
+
 Configuration is by environment variables:
 
 | Variable | Meaning |
@@ -35,11 +43,13 @@ Configuration is by environment variables:
 | `BACKUP_DIR` | Parent directory (default `./backups`). |
 | `BACKUP_KEEP` | Keep this many backups, delete older ones (default 0: keep all). |
 | `HANGAR_URL` | Optional: records the running version in `MANIFEST`. |
+| `SECRETS_DIR` | Key files to keep with the backup and restore to. Unset with `HANGAR_COMPOSE_FILE`: the stack's `secrets/` next to it. `none` skips them. |
 | `RESTORE_YES=1` | `restore.sh` without the confirmation prompt. |
 
-Each run writes `BACKUP_DIR/hangar-<UTC time>/` with `db.dump`, `blobs/` and
-`MANIFEST` (time, version, checksum of the dump, blob count) and prints the
-path. A run that fails leaves `*.partial` and exits non-zero. For filesystem
+Each run writes `BACKUP_DIR/hangar-<UTC time>/` with `db.dump`, `blobs/`,
+`secrets/` (when there is a secrets directory, mode 700) and `MANIFEST` (time,
+version, checksum of the dump, blob count, where the secrets came from) and
+prints the path. A run that fails leaves `*.partial` and exits non-zero. For filesystem
 stores, unchanged blobs are hard-linked to the previous backup, so daily
 backups cost only the new bytes.
 
@@ -53,9 +63,10 @@ BACKUP_DIR=/srv/backups/hangar BACKUP_KEEP=14 HANGAR_URL=http://127.0.0.1:8080 \
   deploy/scripts/backup.sh
 ```
 
-Also keep a copy of `/srv/hangar/secrets/` (it does not change after the
-install): `security.secret_key` decrypts credentials stored in the database.
-A stopped stack can simply be backed up as the whole data directory.
+This also copies `/srv/hangar/secrets/` into the backup:
+`security.secret_key` decrypts credentials stored in the database. The backup
+directory therefore holds keys; keep it as private as the data directory. A
+stopped stack can simply be backed up as the whole data directory.
 
 ### Kubernetes / external services
 
@@ -106,8 +117,10 @@ Copy finished backups off the host, and test a restore regularly.
      deploy/scripts/restore.sh /srv/backups/hangar/hangar-20261104T023000Z
    ```
 
-   It verifies the dump's checksum, copies the blobs back without deleting
-   anything, then restores the database in one transaction
+   It verifies the dump's checksum, puts back key files missing from
+   `secrets/` (an existing file is kept, and reported when it differs),
+   copies the blobs back without deleting anything, then restores the
+   database in one transaction
    (`pg_restore --clean --if-exists --single-transaction`).
 4. Set the same `HANGAR_SECRET_KEY` and `HANGAR_DOCKER_TOKEN_KEY` as before.
 5. Start Hangar. If the running version is newer than the backup, migrations

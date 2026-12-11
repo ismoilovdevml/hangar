@@ -13,7 +13,8 @@
 #   BACKUP_DIR=/srv/backups/hangar deploy/scripts/backup.sh
 #
 # Writes BACKUP_DIR/hangar-<UTC timestamp>/ with db.dump (pg_dump custom
-# format), blobs/ and MANIFEST, and prints that path. Hangar keeps running.
+# format), blobs/, secrets/ (when there is a secrets directory) and MANIFEST,
+# and prints that path. Hangar keeps running.
 #
 # Why this order is consistent: blobs are content-addressed and never change.
 # A blob referenced by the dump is only deleted by blob GC after it has been
@@ -25,6 +26,10 @@
 #   BACKUP_DIR       parent directory for backups (default ./backups)
 #   BACKUP_KEEP      number of backups to keep; older ones are deleted (default 0 = keep all)
 #   HANGAR_URL       optional; records the running Hangar version in MANIFEST
+#   SECRETS_DIR      directory of key files to keep with the backup (the
+#                    compose stack's secrets/, found next to HANGAR_COMPOSE_FILE
+#                    when unset); security.secret_key decrypts the credentials
+#                    stored in the database. "none" skips it.
 
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -52,6 +57,20 @@ log "dumping database ($(db_mode))"
 db_dump "$partial/db.dump"
 [[ -s "$partial/db.dump" ]] || die "database dump is empty"
 
+secrets=${SECRETS_DIR:-}
+if [[ -z "$secrets" && -n "${HANGAR_COMPOSE_FILE:-}" && -d "$(dirname "$HANGAR_COMPOSE_FILE")/secrets" ]]; then
+	secrets=$(dirname "$HANGAR_COMPOSE_FILE")/secrets
+fi
+if [[ -n "$secrets" && "$secrets" != none ]]; then
+	[[ -d "$secrets" ]] || die "SECRETS_DIR $secrets is not a directory"
+	log "copying secrets from $secrets"
+	mkdir -p "$partial/secrets"
+	cp -Rp "$secrets/." "$partial/secrets/"
+	chmod 700 "$partial/secrets"
+else
+	secrets=none
+fi
+
 log "copying blobs from $BLOB_SOURCE"
 blobs_copy "$BLOB_SOURCE" "$partial/blobs" backup "${previous:+$(cd "$previous" && pwd)/blobs}"
 
@@ -68,6 +87,7 @@ db_mode=$(db_mode)
 db_dump_sha256=$(sha256 "$partial/db.dump")
 blob_source=$BLOB_SOURCE
 blob_files=$blob_count
+secrets_source=$secrets
 EOF
 
 mv "$partial" "$dest"

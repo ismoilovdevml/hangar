@@ -775,6 +775,9 @@ jobs:
           tar -C "$stack" --sort=name --owner=0 --group=0 --numeric-owner --mtime='@0' \
             -czf assets/hangar-compose.tar.gz compose.yaml hangar.yaml Caddyfile \
             compose.connectors.example.yaml registry.caddy
+          # The backup and restore scripts, for hosts without a checkout.
+          tar -C deploy/scripts --sort=name --owner=0 --group=0 --numeric-owner --mtime='@0' \
+            -czf assets/hangar-backup.tar.gz backup.sh restore.sh lib.sh
           cp deploy/install.sh assets/install.sh
           chmod +x assets/hangar-linux-amd64 assets/hangar-linux-arm64 assets/install.sh
           (cd assets && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)

@@ -135,9 +135,10 @@ docker-scanner: ## Build the scan adapter image (hangar-scanner:dev)
 	docker build -f deploy/scanner/Dockerfile -t hangar-scanner:dev --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) .
 
 .PHONY: deploy-scripts-check
-deploy-scripts-check: ## shellcheck the deploy scripts and run the installer tests
+deploy-scripts-check: ## shellcheck the deploy scripts and run the installer and backup tests
 	shellcheck -x deploy/scripts/*.sh deploy/install.sh deploy/tests/*.sh test/e2e/run-docker.sh test/e2e/ldap/run.sh
 	bash deploy/tests/install_test.sh
+	bash deploy/tests/backup_test.sh
 
 ALERT_RULES := deploy/observability/prometheus/hangar-alerts.yml
 ALERT_TESTS := deploy/observability/prometheus/hangar-alerts.test.yml
