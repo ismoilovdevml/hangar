@@ -39,8 +39,8 @@ const maxRemoteRepomds = 256
 type remoteRepomd struct {
 	key     string
 	updated time.Time
-	// docs are the primary, filelists and other documents by type: href
-	// (relative to the root) and sha256.
+	// docs are the primary, filelists, other and updateinfo documents by
+	// type: href (relative to the root) and sha256.
 	docs map[string][2]string
 }
 
@@ -103,7 +103,7 @@ func (h *handler) remoteRoot(ctx context.Context, group, member *core.Repository
 	}
 	rm = &remoteRepomd{key: key, updated: md.UpdatedAt, docs: map[string][2]string{}}
 	for _, d := range parsed.Data {
-		if d.Type != "primary" && d.Type != "filelists" && d.Type != "other" {
+		if d.Type != "primary" && d.Type != "filelists" && d.Type != "other" && d.Type != "updateinfo" {
 			continue
 		}
 		if !strings.EqualFold(d.Checksum.Type, "sha256") {
@@ -169,7 +169,7 @@ func (h *handler) remotePackages(ctx context.Context, l repokit.Leaf, root strin
 	left := &byteBudget{left: maxRemoteRepodataBytes}
 	byID := map[string]*fragments{}
 	var out []pkgFile
-	err := h.remoteDoc(ctx, m, root, rm.docs["primary"], left, "metadata", nsCommon, true, func(dec *xml.Decoder, se *xml.StartElement) error {
+	err := h.remoteDoc(ctx, m, root, rm.docs["primary"], left, "metadata", nsCommon, true, "package", func(dec *xml.Decoder, se *xml.StartElement) error {
 		var p remotePackage
 		if err := dec.DecodeElement(&p, se); err != nil {
 			return err
@@ -197,7 +197,7 @@ func (h *handler) remotePackages(ctx context.Context, l repokit.Leaf, root strin
 		if !ok {
 			continue
 		}
-		err := h.remoteDoc(ctx, m, root, doc, left, side.root, side.ns, false, func(dec *xml.Decoder, se *xml.StartElement) error {
+		err := h.remoteDoc(ctx, m, root, doc, left, side.root, side.ns, false, "package", func(dec *xml.Decoder, se *xml.StartElement) error {
 			var s remoteSide
 			if err := dec.DecodeElement(&s, se); err != nil {
 				return err
@@ -255,11 +255,12 @@ type byteBudget struct{ left int64 }
 
 // remoteDoc fetches a repodata document of a proxy member (href, sha256)
 // through its cache, checks it against repomd.xml and streams its
-// <package> elements to fn. The root element must be rootName in ns; its
+// elem elements (<package>, <update>) to fn. The root element must be
+// rootName in ns; its
 // only prefixed namespace may be rpm (primary) or none (filelists, other),
 // since the entries are copied into documents that declare just those.
 func (h *handler) remoteDoc(ctx context.Context, m *core.Repository, root string, doc [2]string, b *byteBudget, rootName, ns string, rpmPrefix bool,
-	fn func(*xml.Decoder, *xml.StartElement) error) error {
+	elem string, fn func(*xml.Decoder, *xml.StartElement) error) error {
 	href, want := doc[0], doc[1]
 	a, err := h.proxyRepodataFile(ctx, m, root+href, want)
 	if err != nil {
@@ -328,7 +329,7 @@ func (h *handler) remoteDoc(ctx context.Context, m *core.Repository, root string
 			}
 			continue
 		}
-		if se.Name.Local != "package" {
+		if se.Name.Local != elem {
 			if err := dec.Skip(); err != nil {
 				return fmt.Errorf("%s on %s: %w", href, m.Name, upstreamErr(err))
 			}
@@ -377,4 +378,37 @@ func (c *countingReader) Read(p []byte) (int, error) {
 	k, err := c.r.Read(p)
 	c.n += int64(k)
 	return k, err
+}
+
+// maxUpdateinfoBytes bounds the uncompressed updateinfo read from one
+// proxy member (Rocky's BaseOS has some tens of MiB).
+const maxUpdateinfoBytes = 256 << 20
+
+// rawUpdate is one <update> of an updateinfo.xml, copied as the remote
+// wrote it.
+type rawUpdate struct {
+	Attrs []xml.Attr `xml:",any,attr"`
+	ID    string     `xml:"id"`
+	Inner string     `xml:",innerxml"`
+}
+
+// remoteUpdates reads the advisories of a proxy member's verified
+// updateinfo and appends those whose id is not in seen yet.
+func (h *handler) remoteUpdates(ctx context.Context, m *core.Repository, root string, rm *remoteRepomd, seen map[string]bool, out *[]string) error {
+	doc, ok := rm.docs["updateinfo"]
+	if !ok {
+		return nil
+	}
+	left := &byteBudget{left: maxUpdateinfoBytes}
+	collect := collectUpdates(seen, out)
+	return h.remoteDoc(ctx, m, root, doc, left, "updates", "", false, "update", func(dec *xml.Decoder, se *xml.StartElement) error {
+		var u rawUpdate
+		if err := dec.DecodeElement(&u, se); err != nil {
+			return err
+		}
+		if strings.TrimSpace(u.ID) == "" {
+			return nil
+		}
+		return collect(u)
+	})
 }

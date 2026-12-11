@@ -169,8 +169,14 @@ func repodata(t *testing.T, f *fixture, repo, root string) (*primary, []byte) {
 	if err := xml.Unmarshal(md, &doc); err != nil {
 		t.Fatalf("repomd.xml: %v\n%s", err, md)
 	}
-	if len(doc.Data) != 3 {
-		t.Fatalf("repomd lists %d documents", len(doc.Data))
+	types := map[string]bool{}
+	for _, d := range doc.Data {
+		types[d.Type] = true
+	}
+	// primary, filelists and other always; updateinfo when there are advisories.
+	if len(doc.Data) != len(types) || !types["primary"] || !types["filelists"] || !types["other"] || len(doc.Data) > 4 ||
+		(len(doc.Data) == 4 && !types["updateinfo"]) {
+		t.Fatalf("repomd lists %d documents: %v", len(doc.Data), types)
 	}
 	var prim primary
 	for _, d := range doc.Data {

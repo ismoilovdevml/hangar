@@ -163,7 +163,11 @@ func (h *handler) reindex(ctx context.Context, repo *core.Repository, root strin
 		_, err := h.Sync(ctx, repo, root+"repodata/", nil, nil)
 		return err
 	}
-	rd, err := buildRepodata(pkgs, h.fragmentsOf, h.Now().Unix())
+	var updates []string
+	if err := h.hostedUpdates(ctx, repo, root, map[string]bool{}, &updates); err != nil {
+		return err
+	}
+	rd, err := buildRepodata(pkgs, h.fragmentsOf, h.Now().Unix(), updateinfoDoc(updates)...)
 	if err != nil {
 		return err
 	}
@@ -231,6 +235,10 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 	p, err := repokit.RequestPath(r, "")
 	if err != nil {
 		h.Fail(w, r, err)
+		return
+	}
+	if isUpdateinfoPath(p) {
+		h.receiveUpdateinfo(w, r, p)
 		return
 	}
 	h.receive(w, r, p, "")

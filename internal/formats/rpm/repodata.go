@@ -169,7 +169,13 @@ type repoData struct {
 // buildRepodata renders the repodata of pkgs (sorted for determinism);
 // frags returns the cached fragments of a package. revision is the
 // repomd revision and timestamp.
-func buildRepodata(pkgs []pkgFile, frags func(pkgFile) fragments, revision int64) (*repoData, error) {
+// extraDoc is a repodata document besides primary, filelists and other
+// (a group's merged updateinfo).
+type extraDoc struct {
+	typ, doc string
+}
+
+func buildRepodata(pkgs []pkgFile, frags func(pkgFile) fragments, revision int64, extras ...extraDoc) (*repoData, error) {
 	sort.Slice(pkgs, func(i, j int) bool {
 		a, b := pkgs[i].Header, pkgs[j].Header
 		if a.Name != b.Name {
@@ -202,10 +208,8 @@ func buildRepodata(pkgs []pkgFile, frags func(pkgFile) fragments, revision int64
 	rd := &repoData{Files: map[string]repokit.File{}, Revision: revision, Open: map[string]string{}}
 	var repomd strings.Builder
 	fmt.Fprintf(&repomd, `%s<repomd xmlns="%s" xmlns:rpm="%s">`+"\n  <revision>%d</revision>\n", xmlHead, nsRepo, nsRPM, revision)
-	for _, d := range []struct {
-		typ string
-		doc string
-	}{{"primary", primary.String()}, {"filelists", filelists.String()}, {"other", other.String()}} {
+	docs := append([]extraDoc{{"primary", primary.String()}, {"filelists", filelists.String()}, {"other", other.String()}}, extras...)
+	for _, d := range docs {
 		plain := []byte(d.doc)
 		gz, err := gzipBytes(plain)
 		if err != nil {

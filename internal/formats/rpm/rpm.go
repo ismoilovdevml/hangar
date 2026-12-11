@@ -33,8 +33,8 @@
 // the proxy's own cache; because the group signs what it lists, the
 // remote's repomd.xml must carry a detached signature (repomd.xml.asc)
 // that verifies with the proxy's format.remote_keys, and a proxy member
-// without them is refused. Other repodata of a remote (modules, comps,
-// updateinfo) is not merged. Package downloads go to the first member, in
+// without them is refused. The members' advisories (updateinfo) are merged
+// too; other repodata of a remote (modules, comps) is not. Package downloads go to the first member, in
 // group order, that has the file (for a proxy: in its cache or on its
 // remote).
 package rpm

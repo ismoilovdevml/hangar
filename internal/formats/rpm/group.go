@@ -158,12 +158,30 @@ func (h *handler) buildGroup(ctx context.Context, root string, sources []groupSo
 			}
 		}
 	}
+	// Advisories of the proxy members, so dnf update --security works
+	// through the group. A member whose updateinfo cannot be read only
+	// loses its advisories: its packages are still listed.
+	var updates []string
+	seenUpdates := map[string]bool{}
+	for _, s := range sources {
+		var err error
+		switch {
+		case s.leaf.Proxy() && s.remote != nil:
+			err = h.remoteUpdates(ctx, s.leaf.Repo, root, s.remote, seenUpdates, &updates)
+		case !s.leaf.Proxy():
+			err = h.hostedUpdates(ctx, s.leaf.Repo, root, seenUpdates, &updates)
+		}
+		if err != nil {
+			h.Log.WarnContext(ctx, "group: a member's updateinfo is left out", "member", s.leaf.Repo.Name, "root", root, "err", err)
+		}
+	}
+	extras := updateinfoDoc(updates)
 	rd, err := buildRepodata(pkgs, func(p pkgFile) fragments {
 		if p.Frags != nil {
 			return *p.Frags
 		}
 		return h.fragmentsOf(p)
-	}, latest)
+	}, latest, extras...)
 	if err != nil {
 		return groupBuild{}, err
 	}
