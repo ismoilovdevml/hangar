@@ -449,6 +449,13 @@ func (h *handler) storeManifest(ctx context.Context, repo *core.Repository, imag
 	if at != "" {
 		compAttrs["artifact_type"] = at
 	}
+	if rt := modelRuntime(m, mt); rt != "" {
+		model, licenses := modelAttributes(rt, m, h.modelConfig(ctx, repo, image, m))
+		compAttrs["model"] = model
+		if len(licenses) > 0 {
+			compAttrs["license"] = licenses
+		}
+	}
 	tagAsset := &core.Asset{
 		Path: manifestPath(image, tag), Kind: core.AssetContent, BlobDigest: stored,
 		ContentType: mt, Size: size, Attributes: map[string]any{"digest": string(d), "media_type": mt},
