@@ -254,6 +254,7 @@ export const FORMAT_META: Record<Format, { label: string; code: string; tone: To
   helm: { label: 'Helm', code: 'HELM', tone: 'info', bar: 'var(--fmt-helm)' },
   nuget: { label: 'NuGet', code: 'NUGET', tone: 'violet', bar: 'var(--fmt-nuget)' },
   cargo: { label: 'Cargo', code: 'CRATE', tone: 'peach', bar: 'var(--fmt-cargo)' },
+  composer: { label: 'Composer', code: 'PHP', tone: 'peach', bar: 'var(--fmt-composer)' },
   ansible: { label: 'Ansible', code: 'ANSIBLE', tone: 'neutral', bar: 'var(--fmt-ansible)' },
   terraform: { label: 'Terraform', code: 'TF', tone: 'violet', bar: 'var(--fmt-terraform)' },
   huggingface: { label: 'Hugging Face', code: 'HF', tone: 'peach', bar: 'var(--fmt-huggingface)' },

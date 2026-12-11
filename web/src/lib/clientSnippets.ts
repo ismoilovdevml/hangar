@@ -229,6 +229,29 @@ export function clientSetup(t: ClientTarget): ClientSetup {
           : [],
       };
     }
+    case 'composer': {
+      // A "composer" repository in composer.json; credentials in auth.json (http-basic).
+      const host = dockerHost(url);
+      const repoURL = url.replace(/\/$/, '');
+      return {
+        shell: [l(`composer config --global --auth http-basic.${host} ${user} ${tok}`)],
+        setup: [
+          c('# composer.json'),
+          l('"repositories": ['),
+          l(`    { "type": "composer", "url": "${repoURL}" }${mirrors(t) ? ',' : ''}`),
+          ...(mirrors(t) ? [l('    { "packagist.org": false }')] : []),
+          l('],'),
+          ...(plainHttp(url) ? [l('"config": { "secure-http": false },')] : []),
+        ],
+        publish: t.publishes
+          ? [
+              c('# a zip of the package with composer.json at its root (git archive does it)'),
+              l(`git archive --format=zip -o package.zip HEAD`),
+              l(`curl -fu ${user}:${tok} --upload-file package.zip ${repoURL}/packages/upload/<vendor>/<package>/<version>`),
+            ]
+          : [],
+      };
+    }
     case 'huggingface': {
       // huggingface_hub, transformers, datasets and the hf CLI read HF_ENDPOINT and HF_TOKEN.
       return {
@@ -463,6 +486,8 @@ export function installCommands(
         },
       ];
     }
+    case 'composer':
+      return [{ id: 'composer', label: 'composer', lines: [l(`composer require ${full}:${v}`)] }];
     case 'huggingface': {
       const id = p.namespace ? `${p.namespace}/${p.name}` : p.name;
       const env = `HF_ENDPOINT=${url.replace(/\/$/, '')} HF_TOKEN=${tok}`;

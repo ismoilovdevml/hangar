@@ -150,4 +150,17 @@ describe('client snippets follow the repository type', () => {
     );
     expect(text(installCommands(t, { namespace: 'acme', name: 'bot', version: 'abc', kind: 'model' })[0]!.lines)[0]).not.toContain('--repo-type');
   });
+
+  it('Composer: a composer repository, auth.json credentials, uploads with curl', () => {
+    const group = clientSetup({ format: 'composer', repository: 'php', url: 'https://h/repository/php/', type: 'group', publishes: true, username: 'ci' });
+    expect(text(group.shell ?? [])).toEqual(['composer config --global --auth http-basic.h ci <token>']);
+    expect(text(group.setup)).toContain('    { "packagist.org": false }');
+    expect(text(group.publish)[2]).toBe('curl -fu ci:<token> --upload-file package.zip https://h/repository/php/packages/upload/<vendor>/<package>/<version>');
+    const hosted = clientSetup({ format: 'composer', repository: 'php', url: 'http://localhost:8080/repository/php/', type: 'hosted' });
+    expect(text(hosted.setup)).toContain('"config": { "secure-http": false },');
+    expect(text(hosted.setup)).not.toContain('    { "packagist.org": false }');
+    expect(text(installCommands({ format: 'composer', url: 'https://h/repository/php/' }, { namespace: 'acme', name: 'widget', version: '1.2.0' })[0]!.lines)).toEqual([
+      'composer require acme/widget:1.2.0',
+    ]);
+  });
 });

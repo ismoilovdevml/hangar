@@ -3,7 +3,7 @@
 ## Format marks (`src/components/FormatIcon.tsx`)
 
 The Docker, npm, Apache Maven, NuGet, Python (shown for PyPI), Helm, Go, Rust
-(shown for Cargo), Ansible, Terraform, Hugging Face, Debian (shown for APT) and Red Hat (shown for RPM) marks are SVG path data
+(shown for Cargo), Composer, Ansible, Terraform, Hugging Face, Debian (shown for APT) and Red Hat (shown for RPM) marks are SVG path data
 copied from [Simple Icons](https://simpleicons.org) 13.21.0
 (https://github.com/simple-icons/simple-icons).
 

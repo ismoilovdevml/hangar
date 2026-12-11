@@ -188,6 +188,9 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
     case 'huggingface':
       // models/{org}/{name}/{commit}/{file} (datasets/... for datasets, found from the tree)
       return `models/${full}/`;
+    case 'composer':
+      // dists/{vendor}/{package}/{version}/{file}
+      return ns ? `dists/${ns}/${name}/` : undefined;
     case 'ansible':
       // collections/{namespace}/{name}/{namespace}-{name}-{version}.tar.gz
       return ns ? `collections/${ns}/${name}/` : undefined;
