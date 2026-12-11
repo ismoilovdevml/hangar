@@ -227,6 +227,14 @@ export function clientSetup(t: ClientTarget): ClientSetup {
           : [],
       };
     }
+    case 'huggingface': {
+      // huggingface_hub, transformers, datasets and the hf CLI read HF_ENDPOINT and HF_TOKEN.
+      return {
+        shell: [],
+        setup: [l(`export HF_ENDPOINT=${url.replace(/\/$/, '')}`), l(`export HF_TOKEN=${tok}`)],
+        publish: [],
+      };
+    }
     case 'terraform': {
       // Providers come through the network mirror (HTTPS only); modules through the
       // registry at the host root, addressed <host>/<repo>__<namespace>/<name>/<system>.
@@ -424,6 +432,18 @@ export function installCommands(t: Pick<ClientTarget, 'format' | 'url' | 'userna
             l(`  - name: ${fqcn}`),
             l(`    version: "==${v}"`),
           ],
+        },
+      ];
+    }
+    case 'huggingface': {
+      const id = p.namespace ? `${p.namespace}/${p.name}` : p.name;
+      const env = `HF_ENDPOINT=${url.replace(/\/$/, '')} HF_TOKEN=${tok}`;
+      return [
+        { id: 'cli', label: 'hf', lines: [l(`${env} hf download ${id} --revision ${v}`)] },
+        {
+          id: 'python',
+          label: 'Python',
+          lines: [c('# with HF_ENDPOINT and HF_TOKEN set'), l('from huggingface_hub import snapshot_download'), l(`snapshot_download("${id}", revision="${v}")`)],
         },
       ];
     }

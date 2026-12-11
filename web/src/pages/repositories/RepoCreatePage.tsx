@@ -22,7 +22,7 @@ import {
   initialRepoForm,
   isFormat,
   previewUrl,
-  REPO_TYPES,
+  typesFor,
   repositoryYaml,
   toRepositoryInput,
   TYPE_META,
@@ -106,6 +106,8 @@ export function RepoCreatePage() {
       writePolicy: initialRepoForm(f).writePolicy,
       members: prev.format === f ? prev.members : [],
       writeMember: prev.format === f ? prev.writeMember : '',
+      // A format with one type (Hugging Face: proxies) chooses it.
+      type: typesFor(f).length === 1 ? typesFor(f)[0] : prev.type,
     }));
 
   const serverError = create.error instanceof ApiRequestError ? create.error : null;
@@ -245,7 +247,7 @@ export function RepoCreatePage() {
 
           <Step n={2} title="How should it behave?" id="step-type">
             <div className="choice-grid choice-grid--types" role="radiogroup" aria-labelledby="step-type" aria-describedby={shownErrors.type ? errorId('type') : undefined}>
-              {REPO_TYPES.map((t) => (
+              {typesFor(form.format).map((t) => (
                 <label key={t} className={['choice', 'choice--type', form.type === t ? 'is-selected' : ''].join(' ')}>
                   <span className="choice__row">
                     <span className="choice__title">{TYPE_META[t].label}</span>

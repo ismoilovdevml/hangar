@@ -13,7 +13,10 @@ import type {
 import { formatBytes, type Tone } from './format';
 import { toYaml, YamlComment, type YamlValue } from './yaml';
 
-export const ALL_FORMATS: Format[] = ['docker', 'npm', 'maven', 'pypi', 'go', 'helm', 'nuget', 'cargo', 'ansible', 'terraform', 'apt', 'rpm', 'raw'];
+export const ALL_FORMATS: Format[] = ['docker', 'npm', 'maven', 'pypi', 'go', 'helm', 'nuget', 'cargo', 'ansible', 'terraform', 'huggingface', 'apt', 'rpm', 'raw'];
+
+/** The repository types a format offers: Hugging Face repositories are Hub proxies only. */
+export const typesFor = (format: Format | undefined): RepositoryType[] => (format === 'huggingface' ? ['proxy'] : REPO_TYPES);
 export const REPO_TYPES: RepositoryType[] = ['hosted', 'proxy', 'group'];
 
 export const isFormat = (v: unknown): v is Format => ALL_FORMATS.includes(v as Format);
@@ -37,6 +40,7 @@ export const FORMAT_HINT: Record<Format, string> = {
   cargo: 'Rust',
   ansible: 'Collections',
   terraform: 'Providers, modules',
+  huggingface: 'Models, datasets',
   apt: 'Debian, Ubuntu',
   rpm: 'RHEL, Rocky, Fedora',
   raw: 'Any file',
@@ -54,6 +58,7 @@ export const DEFAULT_REMOTE: Record<Format, string> = {
   cargo: 'https://index.crates.io',
   ansible: 'https://galaxy.ansible.com/api/',
   terraform: 'https://registry.terraform.io',
+  huggingface: 'https://huggingface.co',
   apt: 'http://deb.debian.org/debian',
   rpm: 'https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/',
   raw: '',
