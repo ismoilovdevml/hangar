@@ -1513,17 +1513,26 @@ paths:
     get:
       tags: [components]
       operationId: listComponentDependents
-      x-status: planned
-      description: Planned; not implemented yet (answers 501).
+      description: >-
+        Blast radius of a version: the container images, in repositories the
+        caller may read, that contain it (their generated SBOM lists its package
+        URL, or the image scanner reported a vulnerability of it), at most 500,
+        and, with `system:security:read`, who downloaded it within `window`.
+        Images without an SBOM are only found through their findings;
+        `sbom_images` says how many have one.
       parameters:
-        - $ref: "#/components/parameters/Cursor"
-        - $ref: "#/components/parameters/Limit"
+        - name: window
+          in: query
+          schema: { type: string, default: 7d, examples: [30d] }
+          description: Days of downloads counted, 1d to 90d
       responses:
         "200":
-          description: Components that depend on this one
+          description: Images and pulls
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/PublishedComponentPage" }
+              schema: { $ref: "#/components/schemas/ComponentDependents" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "501": { $ref: "#/components/responses/NotImplemented" }
   /components/{id}/sbom:
     parameters:
@@ -4427,6 +4436,33 @@ components:
         disable_http2:
           type: boolean
           description: Speak HTTP/1.1 only (remotes or TLS-inspecting proxies with broken HTTP/2)
+    ComponentDependents:
+      type: object
+      required: [component_id, package_url, items, sbom_images]
+      properties:
+        component_id: { type: string }
+        package_url: { type: string, description: The purl image SBOMs were searched for }
+        items:
+          type: array
+          items:
+            type: object
+            required: [component_id, repository, namespace, name, version, sources]
+            properties:
+              component_id: { type: string }
+              repository: { type: string }
+              namespace: { type: string }
+              name: { type: string }
+              version: { type: string, description: The image tag }
+              sources:
+                type: array
+                items: { type: string, enum: [findings, sbom] }
+        truncated: { type: boolean }
+        sbom_images: { type: integer, description: Images in the searched repositories that have an SBOM }
+        pulls:
+          description: Who downloaded the version; only for system:security:read
+          oneOf:
+            - $ref: "#/components/schemas/Pullers"
+            - type: "null"
     LicensePolicy:
       type: object
       description: >-

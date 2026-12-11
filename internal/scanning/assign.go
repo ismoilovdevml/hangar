@@ -45,6 +45,12 @@ const maxPullers = 10
 // Pullers lists who downloaded the component of f in the last windowDays
 // days, busiest first.
 func (s *Service) Pullers(ctx context.Context, f *Finding, windowDays int) (*Pullers, error) {
+	return s.ComponentPullers(ctx, f.Component.ID, windowDays)
+}
+
+// ComponentPullers lists who downloaded version componentID within the
+// last windowDays days.
+func (s *Service) ComponentPullers(ctx context.Context, componentID string, windowDays int) (*Pullers, error) {
 	if windowDays < 1 || windowDays > MaxWindowDays {
 		return nil, fmt.Errorf("window %dd: want 1d..%dd: %w", windowDays, MaxWindowDays, core.ErrInvalid)
 	}
@@ -52,7 +58,7 @@ func (s *Service) Pullers(ctx context.Context, f *Finding, windowDays int) (*Pul
 		(array_agg(address ORDER BY last_at DESC))[1], (array_agg(agent ORDER BY last_at DESC))[1],
 		sum(pulls)::bigint, max(last_at)
 		FROM component_pulls WHERE component_id = $1 AND day >= $2::date
-		GROUP BY client ORDER BY 5 DESC, 6 DESC, 1, 3`, f.Component.ID, windowStart(s.now(), windowDays))
+		GROUP BY client ORDER BY 5 DESC, 6 DESC, 1, 3`, componentID, windowStart(s.now(), windowDays))
 	if err != nil {
 		return nil, fmt.Errorf("pullers: %w", err)
 	}
@@ -75,7 +81,7 @@ func (s *Service) Pullers(ctx context.Context, f *Finding, windowDays int) (*Pul
 	if err != nil {
 		return nil, fmt.Errorf("pullers: %w", err)
 	}
-	out := &Pullers{ComponentID: f.Component.ID, WindowDays: windowDays, Clients: len(list), Items: list}
+	out := &Pullers{ComponentID: componentID, WindowDays: windowDays, Clients: len(list), Items: list}
 	for _, p := range list {
 		out.Pulls += p.Pulls
 	}

@@ -1,0 +1,57 @@
+package scanning_test
+
+import (
+	"context"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/scanning/pulls"
+)
+
+// The images whose SBOM or findings show a package version, and who pulled it.
+func TestDependents(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	now := time.Now()
+	other := e.seed.Component(e.dockerRepo, "team", "worker", "2.0", now, 0, "alice")
+	unrelated := e.seed.Component(e.dockerRepo, "team", "web", "3.0", now, 0, "alice")
+	// team/api:1.0 lists @acme/ui 1.0.0 in its SBOM; team/worker:2.0 has a
+	// finding of it; team/web:3.0 has another version.
+	sbom := func(id, purl string) {
+		e.exec(`INSERT INTO component_sboms (component_id, format, digest, document) VALUES ($1, 'cyclonedx', 'sha256:x', convert_to($2, 'UTF8'))`,
+			id, `{"bomFormat":"CycloneDX","components":[{"name":"ui","version":"x","purl":"`+purl+`"}]}`)
+	}
+	sbom(e.image, "pkg:npm/%40acme/ui@1.0.0?arch=noarch")
+	sbom(unrelated, "pkg:npm/%40acme/ui@1.0.1")
+	e.exec(`INSERT INTO findings (component_id, advisory_id, severity, package, installed, source) VALUES ($1, 'GHSA-1', 'high', '@acme/ui', '1.0.0', 'trivy')`, other)
+
+	rec := pulls.New(e.pool, pulls.Options{})
+	pull(rec, e.ui, "deploy-bot", "10.0.0.5", "npm/11.0.0")
+	if err := rec.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	c := &core.Component{ID: e.ui, Namespace: "@acme", Name: "ui", Version: "1.0.0"}
+	d, err := e.svc.Dependents(ctx, c, "npm", nil, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.PackageURL != "pkg:npm/%40acme/ui@1.0.0" || d.SBOMImages != 2 || len(d.Items) != 2 {
+		t.Fatalf("dependents = %+v", d)
+	}
+	if d.Items[0].Name != "api" || !slices.Equal(d.Items[0].Sources, []string{"sbom"}) ||
+		d.Items[1].Name != "worker" || !slices.Equal(d.Items[1].Sources, []string{"findings"}) {
+		t.Fatalf("items = %+v", d.Items)
+	}
+	if d.Pulls == nil || d.Pulls.Pulls != 1 || d.Pulls.Items[0].Label != "deploy-bot" {
+		t.Fatalf("pulls = %+v", d.Pulls)
+	}
+
+	// Only repositories the caller may read are searched.
+	d, err = e.svc.Dependents(ctx, c, "npm", []string{e.npmRepo}, 7)
+	if err != nil || len(d.Items) != 0 || d.SBOMImages != 0 {
+		t.Fatalf("scoped = %+v, %v", d, err)
+	}
+}

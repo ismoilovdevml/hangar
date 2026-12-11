@@ -162,6 +162,8 @@ type API struct {
 	Promoter Promoter
 	// ImageSBOMs generates SBOMs of container images; nil answers 501 for them.
 	ImageSBOMs ImageSBOMs
+	// BlastRadius serves GET /components/{id}/dependents; nil answers 501.
+	BlastRadius BlastRadius
 	// AuthMiddleware authenticates every /api/v1 request (session cookie,
 	// CSRF, Bearer/Basic) and stores the principal with core.WithPrincipal.
 	// When nil, only Basic/Bearer credentials are accepted, via Deps.Auth.
@@ -274,6 +276,7 @@ func (a *API) Mount(r chi.Router) {
 		r.Get("/components/{id}/versions", a.listComponentVersions)
 		r.Get("/components/{id}/info", a.getComponentInfo)
 		r.Get("/components/{id}/sbom", a.getComponentSBOM)
+		r.Get("/components/{id}/dependents", a.listComponentDependents)
 		r.Get("/components/{id}/readme-images/{sig}", a.getReadmeImage)
 		r.Get("/assets/{id}", a.getAsset)
 		r.Delete("/assets/{id}", a.deleteAsset)

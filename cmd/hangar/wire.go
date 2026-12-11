@@ -741,6 +741,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	a.onClose(func() { stopSweep(); <-sweepDone })
 	restAPI.Scanning = scanner
 	restAPI.ImageSBOMs = scanner
+	restAPI.BlastRadius = scanner
 	// License policies: versions a repository's policy refuses are
 	// quarantined by a job queued when they arrive or the policy changes.
 	licenses := licensepolicy.New(licensepolicy.Options{Pool: pool, Repos: repos, Components: deps.Components,
