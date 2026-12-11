@@ -64,8 +64,8 @@ type SignaturePolicy struct {
 	Keys []string `json:"keys,omitempty"`
 }
 
-// formatConfig is config.format of docker repositories.
-type formatConfig struct {
+// Config is config.format of docker repositories.
+type Config struct {
 	SignaturePolicy *SignaturePolicy `json:"signature_policy,omitempty"`
 	// Mirrors are registries a proxy asks, in order, when its remote is
 	// rate limited (429), fails or cannot be reached: mirror.gcr.io for
@@ -78,7 +78,7 @@ const maxMirrors = 5
 
 // validateMirrors checks config.format.mirrors.
 func validateMirrors(repo *core.Repository) error {
-	var cfg formatConfig
+	var cfg Config
 	if err := repo.Config.DecodeFormat(&cfg); err != nil {
 		return fmt.Errorf("repository %q: %w", repo.Name, err)
 	}
@@ -103,7 +103,7 @@ func validateMirrors(repo *core.Repository) error {
 // signaturePolicy returns the repository's enforced policy and its keys,
 // or nil when it has none.
 func signaturePolicy(repo *core.Repository) (*SignaturePolicy, []crypto.PublicKey, error) {
-	var cfg formatConfig
+	var cfg Config
 	if err := repo.Config.DecodeFormat(&cfg); err != nil {
 		return nil, nil, err
 	}
@@ -117,7 +117,7 @@ func signaturePolicy(repo *core.Repository) (*SignaturePolicy, []crypto.PublicKe
 
 // validateSignaturePolicy checks config.format.signature_policy.
 func validateSignaturePolicy(repo *core.Repository) error {
-	var cfg formatConfig
+	var cfg Config
 	if err := repo.Config.DecodeFormat(&cfg); err != nil {
 		return fmt.Errorf("repository %q: %w", repo.Name, err)
 	}
@@ -156,7 +156,7 @@ func parsePublicKeys(pems []string) ([]crypto.PublicKey, error) {
 			}
 			k, err := x509.ParsePKIXPublicKey(b.Bytes)
 			if err != nil {
-				return nil, fmt.Errorf("public key: %v: %w", err, core.ErrInvalid)
+				return nil, fmt.Errorf("public key: %w: %w", err, core.ErrInvalid)
 			}
 			switch k.(type) {
 			case *ecdsa.PublicKey, *rsa.PublicKey, ed25519.PublicKey:
@@ -356,7 +356,7 @@ func (h *handler) verifyDigest(ctx context.Context, repo *core.Repository, image
 	}
 	var m manifest
 	if json.Unmarshal(body, &m) != nil {
-		return false, nil
+		return false, nil //nolint:nilerr // an unreadable signature manifest signs nothing
 	}
 	for _, l := range m.Layers {
 		sigB64 := l.Annotations[annotationSignature]

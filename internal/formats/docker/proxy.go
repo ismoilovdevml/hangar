@@ -114,7 +114,7 @@ func proxyMirrors(repo *core.Repository) []string {
 	if repo.Type != core.RepoProxy {
 		return nil
 	}
-	var cfg formatConfig
+	var cfg Config
 	if repo.Config.DecodeFormat(&cfg) != nil {
 		return nil
 	}

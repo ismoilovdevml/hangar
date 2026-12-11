@@ -13,6 +13,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats/apt"
 	"github.com/ismoilovdevml/hangar/internal/formats/cargo"
+	"github.com/ismoilovdevml/hangar/internal/formats/docker"
 	"github.com/ismoilovdevml/hangar/internal/formats/gomod"
 	"github.com/ismoilovdevml/hangar/internal/formats/maven"
 	"github.com/ismoilovdevml/hangar/internal/formats/npm"
@@ -28,7 +29,7 @@ var formatConfigTypes = map[string]reflect.Type{
 	"ansible":   nil,
 	"apt":       reflect.TypeFor[apt.Config](),
 	"cargo":     reflect.TypeFor[cargo.Config](),
-	"docker":    nil,
+	"docker":    reflect.TypeFor[docker.Config](),
 	"go":        reflect.TypeFor[gomod.Config](),
 	"helm":      nil,
 	"maven":     reflect.TypeFor[maven.Config](),
@@ -186,6 +187,8 @@ func goKind(t reflect.Type) string {
 		return "integer"
 	case reflect.Slice:
 		return "array of " + goKind(t.Elem())
+	case reflect.Struct, reflect.Map:
+		return "object"
 	default:
 		return t.Kind().String()
 	}
