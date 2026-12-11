@@ -336,7 +336,7 @@ func (h *handler) resolve(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	asset, err := h.file(ctx, repo, t, info.Sha, file, sib)
+	asset, err := h.file(ctx, repo, t, info, file, sib)
 	if err != nil {
 		h.writeError(w, r, err)
 		return
@@ -405,9 +405,73 @@ type sibling struct {
 }
 
 type revisionInfo struct {
-	Sha      string    `json:"sha"`
-	Siblings []sibling `json:"siblings"`
-	raw      []byte
+	Sha         string    `json:"sha"`
+	Siblings    []sibling `json:"siblings"`
+	PipelineTag string    `json:"pipeline_tag"`
+	LibraryName string    `json:"library_name"`
+	Gated       any       `json:"gated"` // false, "auto" or "manual"
+	Tags        []string  `json:"tags"`
+	CardData    struct {
+		License any `json:"license"` // an identifier or a list of them
+	} `json:"cardData"`
+	raw []byte
+}
+
+// maxTags bounds the Hub tags kept on a version.
+const maxTags = 40
+
+// attributes describes the model or dataset for its version: what the Hub
+// says it is for, the library that loads it, whether it is gated, its
+// tags, and its license (which license policies read).
+func (i *revisionInfo) attributes(kind string) map[string]any {
+	out := map[string]any{"kind": strings.TrimSuffix(kind, "s")}
+	if i.PipelineTag != "" {
+		out["pipeline_tag"] = i.PipelineTag
+	}
+	if i.LibraryName != "" {
+		out["library_name"] = i.LibraryName
+	}
+	switch g := i.Gated.(type) {
+	case string:
+		if g != "" {
+			out["gated"] = g
+		}
+	case bool:
+		if g {
+			out["gated"] = "true"
+		}
+	}
+	var licenses []string
+	switch l := i.CardData.License.(type) {
+	case string:
+		licenses = append(licenses, l)
+	case []any:
+		for _, x := range l {
+			if s, ok := x.(string); ok {
+				licenses = append(licenses, s)
+			}
+		}
+	}
+	var tags []string
+	for _, t := range i.Tags {
+		if lic, ok := strings.CutPrefix(t, "license:"); ok && len(licenses) == 0 {
+			licenses = append(licenses, lic)
+		}
+		if len(tags) < maxTags {
+			tags = append(tags, t)
+		}
+	}
+	if len(tags) > 0 {
+		out["tags"] = tags
+	}
+	switch len(licenses) {
+	case 0:
+	case 1:
+		out["license"] = licenses[0]
+	default:
+		out["license"] = licenses
+	}
+	return out
 }
 
 func (i *revisionInfo) file(name string) (sibling, bool) {
@@ -509,8 +573,8 @@ func filePath(t target, commit, file string) string {
 }
 
 // file returns the cached asset of a file at commit, fetching it first.
-func (h *handler) file(ctx context.Context, repo *core.Repository, t target, commit, file string, sib sibling) (*core.Asset, error) {
-	p := filePath(t, commit, file)
+func (h *handler) file(ctx context.Context, repo *core.Repository, t target, info *revisionInfo, file string, sib sibling) (*core.Asset, error) {
+	p := filePath(t, info.Sha, file)
 	if a, err := h.deps.Components.GetAsset(ctx, repo.ID, p); err == nil {
 		proxy.NoteCacheHit(ctx, a.Size)
 		return a, nil
@@ -521,7 +585,7 @@ func (h *handler) file(ctx context.Context, repo *core.Repository, t target, com
 		if a, err := h.deps.Components.GetAsset(ctx, repo.ID, p); err == nil {
 			return a, nil
 		}
-		return h.fetchFile(context.WithoutCancel(ctx), repo, t, commit, file, sib, p)
+		return h.fetchFile(context.WithoutCancel(ctx), repo, t, info, file, sib, p)
 	})
 	if err != nil {
 		return nil, err
@@ -529,7 +593,8 @@ func (h *handler) file(ctx context.Context, repo *core.Repository, t target, com
 	return v.(*core.Asset), nil
 }
 
-func (h *handler) fetchFile(ctx context.Context, repo *core.Repository, t target, commit, file string, sib sibling, p string) (*core.Asset, error) {
+func (h *handler) fetchFile(ctx context.Context, repo *core.Repository, t target, info *revisionInfo, file string, sib sibling, p string) (*core.Asset, error) {
+	commit := info.Sha
 	if sib.Size > maxFileBytes {
 		return nil, fmt.Errorf("%s is larger than %d GiB: %w", file, maxFileBytes>>30, core.ErrInvalid)
 	}
@@ -575,7 +640,7 @@ func (h *handler) fetchFile(ctx context.Context, repo *core.Repository, t target
 	}
 	attrs := map[string]any{"kind": t.kind, "file": file, "blob_id": sib.BlobID}
 	_, assets, err := h.deps.Components.Publish(ctx, repo, core.PublishRequest{
-		Component: &core.Component{Namespace: t.org, Name: t.name, Version: commit, Attributes: map[string]any{"kind": strings.TrimSuffix(t.kind, "s")}},
+		Component: &core.Component{Namespace: t.org, Name: t.name, Version: commit, Attributes: info.attributes(t.kind)},
 		Assets: []*core.Asset{{Path: p, Kind: core.AssetContent, BlobDigest: d, Size: n, ContentType: "application/octet-stream",
 			Checksums: map[string]string{"sha256": d.Hex()}, Attributes: attrs}},
 	})

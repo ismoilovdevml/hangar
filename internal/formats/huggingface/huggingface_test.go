@@ -43,7 +43,9 @@ func (h *fakeHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			sibs = append(sibs, s)
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"id": "acme/tiny", "sha": commit, "siblings": sibs})
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": "acme/tiny", "sha": commit, "siblings": sibs,
+			"pipeline_tag": "text-generation", "library_name": "transformers", "gated": "manual",
+			"tags": []string{"transformers", "safetensors", "license:apache-2.0"}, "cardData": map[string]any{"license": "mit"}})
 	case strings.HasPrefix(r.URL.Path, "/acme/tiny/resolve/"+commit+"/") || strings.HasPrefix(r.URL.Path, "/datasets/acme/data/resolve/"+commit+"/"):
 		name := r.URL.Path[strings.Index(r.URL.Path, commit)+len(commit)+1:]
 		body, ok := h.files[name]
@@ -129,6 +131,12 @@ func TestHubProxy(t *testing.T) {
 	c, err := env.Components.GetComponent(t.Context(), repo.ID, "acme", "tiny", commit)
 	if err != nil || c.Attributes["kind"] != "model" {
 		t.Fatalf("component = %+v, %v", c, err)
+	}
+	// What the Hub says about the model; the model card's license wins over the tag.
+	for k, want := range map[string]any{"pipeline_tag": "text-generation", "library_name": "transformers", "gated": "manual", "license": "mit"} {
+		if c.Attributes[k] != want {
+			t.Errorf("attribute %s = %#v, want %#v", k, c.Attributes[k], want)
+		}
 	}
 	if rec = do(http.MethodGet, "/repository/hf/acme/tiny/resolve/main/missing.bin", true); rec.Code != http.StatusNotFound {
 		t.Fatalf("missing file = %d", rec.Code)
