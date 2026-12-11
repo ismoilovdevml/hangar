@@ -1,7 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { initTheme } from './lib/theme';
 import './styles/index.css';
+
+// Before the first render, so a dark theme never flashes light.
+initTheme();
 
 // A tab opened before an upgrade asks for page scripts the server no longer
 // has: load the new release instead of failing. At most once a minute, so a

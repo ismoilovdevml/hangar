@@ -159,6 +159,13 @@ export const IconKey = (p: IconProps) => (
     <path d="m10.8 12.2 8.2-8.2M16 7l2.5 2.5M14 9l2 2" {...s} strokeLinecap="round" />
   </Svg>
 );
+/** A half-filled circle: the colour theme. */
+export const IconContrast = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" {...s} />
+    <path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor" />
+  </Svg>
+);
 export const IconUser = (p: IconProps) => (
   <Svg {...p}>
     <circle cx="12" cy="8" r="4" {...s} />

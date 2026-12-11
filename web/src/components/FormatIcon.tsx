@@ -91,7 +91,7 @@ export function FormatIcon({ format, size = 18, tone = 'brand', label, className
   const mark = MARKS[key];
   const name = label === undefined ? (FORMAT_META[key as keyof typeof FORMAT_META]?.label ?? format) : label;
   const a11y = name ? { role: 'img', 'aria-label': name } : { 'aria-hidden': true as const };
-  const classes = ['format-icon', className ?? ''].filter(Boolean).join(' ');
+  const classes = ['format-icon', mark && tone === 'brand' ? `format-icon--brand-${key}` : '', className ?? ''].filter(Boolean).join(' ');
   if (mark) {
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" className={classes} focusable="false" {...a11y} {...rest}>

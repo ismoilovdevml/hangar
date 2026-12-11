@@ -277,6 +277,7 @@ describe('account menu', () => {
       'Password & sessions',
       'Settings',
       'API reference',
+      'Appearance: System',
       'Sign out',
     ]);
     expect(within(menu).getByRole('menuitem', { name: 'My account' })).toHaveAttribute('href', '/account');
@@ -290,6 +291,29 @@ describe('account menu', () => {
     await user.click(within(menu).getByRole('menuitem', { name: 'My account' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'My account' })).toBeInTheDocument();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('switches the colour theme and remembers it', async () => {
+    const user = userEvent.setup();
+    window.localStorage.removeItem('hangar:theme');
+    delete document.documentElement.dataset.theme;
+    renderApp('/');
+    await user.click(await screen.findByRole('button', { name: 'Account: Dilshod Ismoilov' }));
+    const menu = screen.getByRole('menu', { name: 'Dilshod Ismoilov' });
+    const item = within(menu).getByRole('menuitem', { name: /^Appearance: System/ });
+    await user.click(item);
+    expect(item).toHaveTextContent('Appearance: Light');
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    await user.click(item);
+    expect(item).toHaveTextContent('Appearance: Dark');
+    expect(document.documentElement.dataset.theme).toBe('dusk');
+    expect(window.localStorage.getItem('hangar:theme')).toBe('dusk');
+    await user.click(item);
+    expect(item).toHaveTextContent('Appearance: System');
+    expect(window.localStorage.getItem('hangar:theme')).toBeNull();
+    // The menu stays open while the theme is changed.
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    delete document.documentElement.dataset.theme;
   });
 
   it('works from the keyboard and returns focus to the avatar', async () => {

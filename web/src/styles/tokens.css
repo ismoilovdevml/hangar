@@ -124,7 +124,8 @@
 
 /*
  * "Dusk" — the dark variant. Same structure, darker glass and lighter ink.
- * Enabled with <html data-theme="dusk">; not wired to a toggle yet. The
+ * Enabled with <html data-theme="dusk">: the account menu's Appearance item
+ * picks System (prefers-color-scheme), Light or Dark (src/lib/theme.ts). The
  * wallpaper variant (lake-dusk.jpg) does not exist yet, so the solid wall
  * colour shows. Every text/background pair is held to WCAG AA in both themes
  * by src/styles/tokens.test.ts.
@@ -179,3 +180,8 @@
   --sage-bg: #2C3B25; --sage-ink: #BFDBAE;
   --org-bg: #4A3022; --org-ink: #F2BE9C;
 }
+
+/* Brand marks too dark to see on Dusk glass: the Rust (cargo) mark is black
+   and Helm's navy. Presentation attributes yield to any CSS rule. */
+:root[data-theme='dusk'] .format-icon--brand-cargo path { fill: #E2E8EF; }
+:root[data-theme='dusk'] .format-icon--brand-helm path { fill: #8EA2F0; }

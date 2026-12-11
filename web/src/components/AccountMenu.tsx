@@ -3,7 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { useSession } from '../api/hooks';
 import { initials } from '../lib/format';
 import { GATES, passes } from '../lib/gates';
-import { IconKey, IconLogout, IconShield, IconTerminal, IconUser } from './icons';
+import { nextThemePref, setThemePref, THEME_LABEL, useThemePref } from '../lib/theme';
+import { IconContrast, IconKey, IconLogout, IconShield, IconTerminal, IconUser } from './icons';
 import { IconSettings } from './opsIcons';
 
 const ITEM = '[role="menuitem"]';
@@ -28,6 +29,7 @@ export function AccountMenu({ onSignOut, compact }: { onSignOut: () => void; com
 
   const s = session.data;
   const user = s?.user;
+  const theme = useThemePref();
 
   useEffect(() => {
     if (!open) return;
@@ -152,6 +154,20 @@ export function AccountMenu({ onSignOut, compact }: { onSignOut: () => void; com
             <MenuLink icon={<IconTerminal size={16} />} to="/api-docs" onPick={() => close(false)}>
               API reference
             </MenuLink>
+            {/* Cycles System → Light → Dark; the menu stays open so the change is seen. */}
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className="account-menu__item"
+              aria-label={`Appearance: ${THEME_LABEL[theme]}. Switch to ${THEME_LABEL[nextThemePref(theme)]}`}
+              onClick={() => setThemePref(nextThemePref(theme))}
+            >
+              <span className="account-menu__tile" aria-hidden="true">
+                <IconContrast size={16} />
+              </span>
+              Appearance: {THEME_LABEL[theme]}
+            </button>
           </div>
           <div className="account-menu__group" role="group" aria-label="Session">
             <button
