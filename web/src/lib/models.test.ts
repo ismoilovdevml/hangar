@@ -10,4 +10,10 @@ describe('modelOf', () => {
     expect(modelOf({ format: 'docker', attributes: { model: { format: 'gguf' } } })).toBeUndefined();
     expect(modelOf({ format: 'docker', attributes: {} })).toBeUndefined();
   });
+
+  it('describes Hugging Face models, not datasets', () => {
+    const attributes = { kind: 'model', pipeline_tag: 'text-generation', library_name: 'transformers', gated: 'manual' };
+    expect(modelOf({ format: 'huggingface', attributes })).toEqual({ runtime: 'huggingface', task: 'text-generation', library: 'transformers', gated: 'manual' });
+    expect(modelOf({ format: 'huggingface', attributes: { kind: 'dataset' } })).toBeUndefined();
+  });
 });

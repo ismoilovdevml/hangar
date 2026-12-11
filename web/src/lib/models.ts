@@ -13,12 +13,17 @@ export interface ModelInfo {
   context_length?: number;
   weights_bytes?: number;
   weight_files?: number;
+  /** Hugging Face: what the model is for (the Hub's pipeline tag), the library that loads it, and how access is gated. */
+  task?: string;
+  library?: string;
+  gated?: string;
 }
 
 export const RUNTIME_LABEL: Record<string, string> = {
   ollama: 'Ollama',
   docker: 'Docker Model Runner',
   modelpack: 'CNCF ModelPack',
+  huggingface: 'Hugging Face',
 };
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
@@ -26,6 +31,11 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : u
 
 /** The model a version holds, or undefined for anything that is not a model. */
 export function modelOf(c: Pick<ComponentDetail, 'format' | 'attributes'>): ModelInfo | undefined {
+  if (c.format === 'huggingface') {
+    const a = c.attributes ?? {};
+    if (a.kind !== 'model') return undefined;
+    return { runtime: 'huggingface', task: str(a.pipeline_tag), library: str(a.library_name), gated: str(a.gated) };
+  }
   const m = c.format === 'docker' ? c.attributes?.model : undefined;
   if (!m || typeof m !== 'object') return undefined;
   const r = m as Record<string, unknown>;

@@ -13,6 +13,9 @@ export function ModelCard({ model: m }: { model: ModelInfo }) {
       <dl className="facts facts--stack">
         {m.name && <Fact label="Name">{m.name}</Fact>}
         <Fact label="Layout">{RUNTIME_LABEL[m.runtime] ?? m.runtime}</Fact>
+        {m.task && <Fact label="Task">{m.task}</Fact>}
+        {m.library && <Fact label="Library">{m.library}</Fact>}
+        {m.gated && <Fact label="Access">Gated on the Hub ({m.gated === 'true' ? 'approval' : m.gated})</Fact>}
         {m.format && <Fact label="Format">{FORMAT_LABEL[m.format] ?? m.format}</Fact>}
         {arch && <Fact label="Architecture">{arch}</Fact>}
         {m.parameters && <Fact label="Parameters">{m.parameters}</Fact>}
