@@ -17,9 +17,8 @@ Earlier releases have `SHA256SUMS` only.
 
 You need [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
 for signatures and SBOMs, and the [GitHub CLI](https://cli.github.com/) (`gh`)
-for build provenance. The commands below have not yet been run against a
-published release: v0.2.0 is the first one signed this way. If a command
-fails on a release that should be signed, report it as described in
+for build provenance. Releases are signed this way since v0.2.0. If a
+command fails on a release that should be signed, report it as described in
 [SECURITY.md](../../SECURITY.md).
 
 ## The identity to trust
@@ -79,11 +78,13 @@ attestation:
 ```bash
 cosign verify-attestation --type spdxjson "ghcr.io/ismoilovdevml/hangar:$VERSION" \
   --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" |
-  jq -r '.payload' | base64 -d | jq -r '.predicate.name'
+  jq -r '.payload | @base64d | fromjson | .predicate.name'
 ```
 
+There is one attestation per platform, so the command prints two names.
 To feed an SBOM to a scanner, take the predicate of one of them
-(`... | base64 -d | jq '.predicate' > hangar.spdx.json`), or download
+(`... | jq -s '.[0].payload | @base64d | fromjson | .predicate' > hangar.spdx.json`),
+or download
 `hangar-image-linux-amd64.spdx.json` (and `arm64`, and the
 `hangar-scanner-image-*` files) from the release page and verify its bundle
 like any other release file.
