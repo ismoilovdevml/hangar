@@ -156,7 +156,10 @@ describe('format marks stand out', () => {
     const rule = name === 'dusk' ? ":root\\[data-theme='dusk'\\]" : ":root:not\\(\\[data-theme='dusk'\\]\\)";
     it.each(marks)('%s', (key, brand) => {
       const fill = override(rule, key) ?? brand;
-      expect(contrast(color({ x: fill }, 'x'), surface(theme, '--glass-bg'))).toBeGreaterThanOrEqual(3);
+      // On panels and on raised surfaces (menus, the selected row).
+      for (const bg of ['--glass-bg', '--glass-bg-strong']) {
+        expect(contrast(color({ x: fill }, 'x'), surface(theme, bg)), bg).toBeGreaterThanOrEqual(3);
+      }
     });
   });
 });

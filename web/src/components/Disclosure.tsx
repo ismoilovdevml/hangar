@@ -37,7 +37,7 @@ export function Disclosure({ label, buttonClassName, buttonContent, panelLabel, 
         className={buttonClassName}
         aria-label={label}
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
       >
         {buttonContent}

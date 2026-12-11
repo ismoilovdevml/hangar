@@ -100,7 +100,7 @@ function Summary({ items, open, onToggle, controls }: { items: string[]; open: b
           </li>
         ))}
       </ul>
-      <button type="button" className="link-button auth-summary__toggle" aria-expanded={open} aria-controls={controls} onClick={onToggle}>
+      <button type="button" className="link-button auth-summary__toggle" aria-expanded={open} aria-controls={open ? controls : undefined} onClick={onToggle}>
         {open ? 'Hide details' : 'Customize'}
       </button>
     </div>
@@ -236,7 +236,7 @@ function Footer(p: {
           'New users get no role until a group matches'
         )}
         {' · '}
-        <button type="button" className="link-button" aria-expanded={p.rolesOpen} aria-controls={`${p.id}-roles`} onClick={p.onRoles}>
+        <button type="button" className="link-button" aria-expanded={p.rolesOpen} aria-controls={p.rolesOpen ? `${p.id}-roles` : undefined} onClick={p.onRoles}>
           Groups and roles{mapped > 0 && ` (${mapped} mapped)`}
         </button>
       </p>

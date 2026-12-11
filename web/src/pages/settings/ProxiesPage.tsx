@@ -513,7 +513,7 @@ function ProxyEditor({
         {err('default') && <span className="field__error">{err('default')}</span>}
 
         <div className="proxy-more">
-          <button type="button" className="proxy-more__toggle" aria-expanded={authOpen} aria-controls={`${id}-auth`} onClick={() => setAuthOpen((v) => !v)}>
+          <button type="button" className="proxy-more__toggle" aria-expanded={authOpen} aria-controls={authOpen ? `${id}-auth` : undefined} onClick={() => setAuthOpen((v) => !v)}>
             <Caret open={authOpen} /> Needs a username and password
           </button>
           {authOpen && (
@@ -543,7 +543,7 @@ function ProxyEditor({
             </div>
           )}
 
-          <button type="button" className="proxy-more__toggle" aria-expanded={moreOpen} aria-controls={`${id}-more`} onClick={() => setMoreOpen((v) => !v)}>
+          <button type="button" className="proxy-more__toggle" aria-expanded={moreOpen} aria-controls={moreOpen ? `${id}-more` : undefined} onClick={() => setMoreOpen((v) => !v)}>
             <Caret open={moreOpen} /> Exceptions and certificates
           </button>
           {moreOpen && (

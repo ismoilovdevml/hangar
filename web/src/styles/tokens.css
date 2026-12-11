@@ -195,6 +195,9 @@
 :root[data-theme='dusk'] .format-icon--brand-maven path { fill: #F28B9B; }
 :root[data-theme='dusk'] .format-icon--brand-terraform path { fill: #B99CE8; }
 :root[data-theme='dusk'] .format-icon--brand-npm path { fill: #F2918F; }
+:root[data-theme='dusk'] .format-icon--brand-pypi path { fill: #8DB4E0; }
+:root[data-theme='dusk'] .format-icon--brand-ansible path { fill: #F28B8B; }
+:root[data-theme='dusk'] .format-icon--brand-rpm path { fill: #F28B8B; }
 /* Light marks lost on Dawn's light glass, darkened there to 3:1: Hugging
    Face yellow, Docker blue and the Go gopher's cyan. */
 :root:not([data-theme='dusk']) .format-icon--brand-huggingface path { fill: #9C7400; }
