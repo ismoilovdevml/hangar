@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -176,6 +177,57 @@ func tamper(t *testing.T, data []byte) []byte {
 			done = true
 		}
 		_ = tw.WriteHeader(hdr)
+		_, _ = tw.Write(b)
+	}
+	_ = tw.Close()
+	_ = zw.Close()
+	return out.Bytes()
+}
+
+// A bundle may only publish files it carries: naming the digest of content
+// another repository holds in the same blob store does not copy it (the
+// digest of a private or quarantined file can leak through logs and SBOMs).
+func TestImportRefusesBlobsNotInTheBundle(t *testing.T) {
+	f, repo := setup(t)
+	secret := repo("raw-secret", "raw", "airgapped")
+	repo("raw-attacker", "raw", "airgapped")
+	f.publish(t, secret, "keys", "1.0", map[string]string{"keys/1.0/id_rsa": "PRIVATE KEY"})
+	a, err := f.comps.GetAsset(context.Background(), secret.ID, "keys/1.0/id_rsa")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := bundle.Manifest{Version: bundle.Version, Format: "raw", Components: []bundle.Component{{Name: "stolen", Version: "1.0",
+		Assets: []bundle.Asset{{Path: "stolen/1.0/id_rsa", Kind: core.AssetContent, BlobDigest: a.BlobDigest, Size: a.Size}}}}}
+	if _, err := f.svc.Import(f.dev, bytes.NewReader(bundleOf(t, m, nil)), "raw-attacker"); !errors.Is(err, core.ErrInvalid) {
+		t.Fatalf("import naming another repository's blob = %v", err)
+	}
+
+	// A blob listed twice, or of another size than the manifest says, is refused too.
+	body := []byte("tool")
+	d := core.SHA256Of(body)
+	twice := bundle.Manifest{Version: bundle.Version, Format: "raw", Blobs: []bundle.Blob{{Digest: d, Size: 4}},
+		Components: []bundle.Component{{Name: "t", Version: "1", Assets: []bundle.Asset{{Path: "t/1/t", Kind: core.AssetContent, BlobDigest: d, Size: 4}}}}}
+	if _, err := f.svc.Import(f.dev, bytes.NewReader(bundleOf(t, twice, [][]byte{body, body})), "raw-attacker"); !errors.Is(err, core.ErrInvalid) {
+		t.Fatalf("a blob twice = %v", err)
+	}
+	twice.Blobs[0].Size = 3
+	if _, err := f.svc.Import(f.dev, bytes.NewReader(bundleOf(t, twice, [][]byte{body})), "raw-attacker"); !errors.Is(err, core.ErrInvalid) {
+		t.Fatalf("a blob of another size = %v", err)
+	}
+}
+
+// bundleOf writes a bundle with manifest m and the given blobs.
+func bundleOf(t *testing.T, m bundle.Manifest, blobs [][]byte) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	zw := gzip.NewWriter(&out)
+	tw := tar.NewWriter(zw)
+	head, _ := json.Marshal(m)
+	_ = tw.WriteHeader(&tar.Header{Name: bundle.ManifestName, Mode: 0o644, Size: int64(len(head)), Typeflag: tar.TypeReg})
+	_, _ = tw.Write(head)
+	for _, b := range blobs {
+		name := "blobs/sha256/" + core.SHA256Of(b).Hex()
+		_ = tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: int64(len(b)), Typeflag: tar.TypeReg})
 		_, _ = tw.Write(b)
 	}
 	_ = tw.Close()

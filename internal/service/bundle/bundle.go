@@ -268,9 +268,9 @@ func (s *Service) Import(ctx context.Context, r io.Reader, target string) (*Impo
 	case len(m.Components) > MaxComponents:
 		return nil, fmt.Errorf("the bundle holds %d versions, more than %d: %w", len(m.Components), MaxComponents, core.ErrInvalid)
 	}
-	want := map[core.Digest]bool{}
+	want := map[core.Digest]int64{} // declared size
 	for _, b := range m.Blobs {
-		want[b.Digest] = true
+		want[b.Digest] = b.Size
 	}
 	bs, err := s.opts.Blobs.ForRepository(ctx, repo)
 	if err != nil {
@@ -287,8 +287,12 @@ func (s *Service) Import(ctx context.Context, r io.Reader, target string) (*Impo
 			return res, fmt.Errorf("read the bundle: %w: %w", err, core.ErrInvalid)
 		}
 		d, ok := digestOf(hdr.Name)
-		if !ok || !want[d] || hdr.Typeflag != tar.TypeReg {
-			return res, fmt.Errorf("unexpected bundle entry %q: %w", hdr.Name, core.ErrInvalid)
+		size, listed := want[d]
+		if !ok || !listed || hdr.Typeflag != tar.TypeReg || have[d] {
+			return res, fmt.Errorf("unexpected bundle entry %q (not listed, or twice): %w", hdr.Name, core.ErrInvalid)
+		}
+		if hdr.Size != size {
+			return res, fmt.Errorf("bundle entry %q has %d bytes, the manifest lists %d: %w", hdr.Name, hdr.Size, size, core.ErrInvalid)
 		}
 		got, n, err := bs.Put(ctx, tr)
 		if err != nil {
@@ -304,10 +308,11 @@ func (s *Service) Import(ctx context.Context, r io.Reader, target string) (*Impo
 	promoter := s.promoter(repo.Format)
 	for _, c := range m.Components {
 		for _, a := range append(append([]Asset{}, c.Assets...), c.Extra...) {
+			// Only content the bundle carries: the blob store is shared by
+			// repositories, and a digest alone must not copy another
+			// repository's file.
 			if !have[a.BlobDigest] {
-				if _, err := bs.Stat(ctx, a.BlobDigest); err != nil {
-					return res, fmt.Errorf("%s: blob %s of %s is missing from the bundle: %w", coordinates(c.Namespace, c.Name, c.Version), a.BlobDigest, a.Path, core.ErrInvalid)
-				}
+				return res, fmt.Errorf("%s: blob %s of %s is missing from the bundle: %w", coordinates(c.Namespace, c.Name, c.Version), a.BlobDigest, a.Path, core.ErrInvalid)
 			}
 		}
 		if len(c.Extra) > 0 {
