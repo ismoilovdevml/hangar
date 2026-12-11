@@ -6,7 +6,7 @@
 //
 // (`make e2e` does this.) The tests call the real clients (docker, npm,
 // pnpm, yarn, mvn, gradle, pip, twine, uv, poetry, ansible-galaxy, go, helm,
-// dotnet, cargo, curl, wget, crane, cosign) found on PATH of the machine
+// dotnet, cargo, terraform, tofu, curl, wget, crane, cosign) found on PATH of the machine
 // running `go test`.
 // Only the APT and RPM tests start containers of their own (Debian and
 // Rocky Linux); they and the Docker tests need a Docker daemon. CI runs

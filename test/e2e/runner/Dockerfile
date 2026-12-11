@@ -2,7 +2,8 @@
 #
 # Every client the real-client acceptance tests (test/e2e) call, in one
 # image: docker CLI with buildx, npm, pnpm, yarn, python3 (pip, venv), uv,
-# poetry, mvn, gradle, go, helm, dotnet, cargo, crane, cosign, curl, wget.
+# poetry, mvn, gradle, go, helm, dotnet, cargo, crane, cosign, terraform,
+# tofu, curl, wget.
 # test/e2e/run-docker.sh builds it and runs `go test -tags e2e` inside it
 # against a Hangar container; the host's Docker daemon is reached through
 # /var/run/docker.sock.
@@ -31,6 +32,8 @@ ARG PNPM_VERSION=10.20.0
 ARG YARN_VERSION=1.22.22
 ARG POETRY_VERSION=2.2.1
 ARG ANSIBLE_CORE_VERSION=2.22.1
+ARG TERRAFORM_VERSION=1.17.3
+ARG TOFU_VERSION=1.13.11
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -88,8 +91,18 @@ RUN curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-${TARGETARCH}.tar
  && GOBIN=/usr/local/bin go install "github.com/google/go-containerregistry/cmd/crane@${CRANE_VERSION}" \
  && go clean -cache -modcache
 
+# Terraform and OpenTofu, checked against their release SHA256SUMS.
+RUN set -e; cd /tmp \
+ && curl -fsSLO "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_${TARGETARCH}.zip" \
+ && curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_SHA256SUMS" | grep "_linux_${TARGETARCH}.zip$" | sha256sum -c - \
+ && curl -fsSLO "https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_${TARGETARCH}.zip" \
+ && curl -fsSL "https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_SHA256SUMS" | grep "_linux_${TARGETARCH}.zip$" | sha256sum -c - \
+ && unzip -o -q "terraform_${TERRAFORM_VERSION}_linux_${TARGETARCH}.zip" terraform -d /usr/local/bin \
+ && unzip -o -q "tofu_${TOFU_VERSION}_linux_${TARGETARCH}.zip" tofu -d /usr/local/bin \
+ && rm -f ./*.zip
+
 # Every client must answer; a broken install fails the build, not the tests.
-RUN set -e; for c in docker npm pnpm yarn python3 uv poetry ansible-galaxy mvn gradle go helm dotnet cargo crane cosign curl wget; do \
+RUN set -e; for c in docker npm pnpm yarn python3 uv poetry ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu curl wget; do \
       command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 1; }; \
     done; docker buildx version; helm version; dotnet --version; cargo --version; ansible-galaxy --version
 
