@@ -16,7 +16,7 @@ const iso = (offsetMs = 0) => new Date(Date.now() + offsetMs).toISOString();
 const MIN = 60_000;
 const INSTANCE = 'https://pkg.acme.io';
 const EVENTS: WebhookEvent[] = ['component.published', 'component.deleted', 'component.quarantined', 'component.released', 'repository.created', 'repository.deleted', 'scan.finding'];
-const FORMATS: WebhookFormat[] = ['generic', 'slack', 'teams', 'discord', 'mattermost', 'telegram'];
+const FORMATS: WebhookFormat[] = ['generic', 'slack', 'teams', 'discord', 'mattermost', 'telegram', 'pagerduty'];
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$/;
 const REPO_RE = /^[a-z0-9*?[\]^!-]{1,64}$/;
 const MAX_ATTEMPTS = 8;

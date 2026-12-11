@@ -53,7 +53,12 @@ curl -sS -X POST "$HANGAR/api/v1/webhooks" -H "Authorization: Bearer $TOKEN" \
   - `mattermost`: a Mattermost incoming webhook URL;
   - `telegram`: the Bot API method with the chat in the query,
     `https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>` (add
-    the bot to the chat first).
+    the bot to the chat first);
+  - `pagerduty`: `https://events.pagerduty.com/v2/enqueue`, with the
+    integration's routing key (Events API v2) as the `secret`, which is then
+    required and sent in the body instead of signing. Every event opens one
+    incident (`dedup_key` is the event id, so retries do not open more);
+    quarantine and new findings are `error`, the rest `info`.
 
   Package names and other text publishers choose are escaped, so they cannot
   turn into links or formatting in any of them.

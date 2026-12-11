@@ -22,6 +22,7 @@ export const WEBHOOK_FORMATS: { value: WebhookFormat; label: string; hint: strin
   { value: 'discord', label: 'Discord', hint: 'A Discord channel webhook URL' },
   { value: 'mattermost', label: 'Mattermost', hint: 'A Mattermost incoming webhook URL' },
   { value: 'telegram', label: 'Telegram', hint: 'https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>' },
+  { value: 'pagerduty', label: 'PagerDuty', hint: 'https://events.pagerduty.com/v2/enqueue, with the routing key as the secret' },
 ];
 
 export const formatLabel = (f: WebhookFormat) => WEBHOOK_FORMATS.find((x) => x.value === f)?.label ?? f;

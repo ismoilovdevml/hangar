@@ -5007,10 +5007,15 @@ export interface components {
          *     `mattermost`: a Mattermost incoming-webhook message (`text`).
          *     `telegram`: a Telegram Bot API `sendMessage` body (HTML); the URL is
          *     `https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>`.
+         *     `pagerduty`: a PagerDuty Events API v2 alert (one incident per event,
+         *     `error` for quarantine and findings, `info` otherwise); the URL is
+         *     `https://events.pagerduty.com/v2/enqueue` and the secret, required,
+         *     is the integration's routing key, sent in the body instead of a
+         *     signature.
          * @default generic
          * @enum {string}
          */
-        WebhookFormat: "generic" | "slack" | "teams" | "discord" | "mattermost" | "telegram";
+        WebhookFormat: "generic" | "slack" | "teams" | "discord" | "mattermost" | "telegram" | "pagerduty";
         /** @enum {string} */
         WebhookEvent: "component.published" | "component.deleted" | "component.quarantined" | "component.released" | "repository.created" | "repository.deleted" | "scan.finding";
         WebhookDelivery: {

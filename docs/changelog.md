@@ -4,6 +4,10 @@
 
 ### Features
 
+- **PagerDuty webhooks.** The `pagerduty` format sends Events API v2
+  alerts, with the integration's routing key as the webhook secret; one
+  incident per event, `error` for quarantine and findings. Migration 00420.
+
 - **RPM security advisories.** A hosted repository takes an
   `updateinfo.xml` per repodata root and lists it in its signed
   `repomd.xml`; a group merges the advisories of its hosted members and of
