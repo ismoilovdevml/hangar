@@ -116,6 +116,13 @@ type Docker struct {
 	// value; use at least 32 random bytes. Empty: a random per-process key,
 	// so registry tokens and unfinished uploads do not survive a restart.
 	TokenKey string `yaml:"token_key"` // from env; masked by Redacted
+	// Challenge is how /v2/ asks clients to authenticate
+	// (HANGAR_DOCKER_CHALLENGE): "bearer" (default) offers the registry
+	// token service and HTTP Basic; "basic" offers HTTP Basic only. Docker
+	// Model Runner refuses token services on private or loopback addresses
+	// (CVE-2026-33990), so a registry on an internal network serves it with
+	// "basic"; docker, podman, crane and containerd work with either.
+	Challenge string `yaml:"challenge"`
 }
 
 // Bootstrap creates the first administrator when none exists.
@@ -699,6 +706,11 @@ func (c *Config) Validate() error {
 		errs = append(errs, fmt.Errorf("server.base_url %q must be an absolute URL", c.Server.BaseURL))
 	}
 	c.Server.BaseURL = strings.TrimSuffix(c.Server.BaseURL, "/")
+	switch c.Docker.Challenge {
+	case "", "bearer", "basic":
+	default:
+		errs = append(errs, fmt.Errorf("docker.challenge %q: want bearer or basic", c.Docker.Challenge))
+	}
 	if c.Log.BufferSize < 100 || c.Log.BufferSize > 100000 {
 		errs = append(errs, fmt.Errorf("log.buffer_size %d: want 100 to 100000", c.Log.BufferSize))
 	}

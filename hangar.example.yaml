@@ -337,6 +337,10 @@ docker:
   # a random per-process key, so registry logins and unfinished uploads do not
   # survive a restart or work across nodes.
   token_key: "" # use HANGAR_DOCKER_TOKEN_KEY
+  # How /v2/ asks clients to authenticate: bearer (the registry token service
+  # and HTTP Basic) or basic (HTTP Basic only). Docker Model Runner refuses a
+  # token service on a private or loopback address; serve it with basic.
+  challenge: bearer
 
 # First administrator, created on start when both are set and no enabled
 # administrator exists. Nothing changes once one exists; remove them after

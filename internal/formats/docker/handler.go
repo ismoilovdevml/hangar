@@ -32,6 +32,8 @@ type handler struct {
 	conns *connectors
 	// reload is Options.Reload.
 	reload func(ctx context.Context, p *core.Principal) (*core.Principal, error)
+	// basicOnly is Options.BasicChallenge.
+	basicOnly bool
 }
 
 // authResult is who sent a request and, for registry tokens, what the token grants.
@@ -275,14 +277,16 @@ func (h *handler) service(r *http.Request) string {
 
 // unauthorized answers 401 with Bearer (and Basic) challenges.
 func (h *handler) unauthorized(w http.ResponseWriter, r *http.Request, scope, errCode, msg string) {
-	v := fmt.Sprintf(`Bearer realm=%q,service=%q`, h.realm(r), h.service(r))
-	if scope != "" {
-		v += fmt.Sprintf(`,scope=%q`, scope)
+	if !h.basicOnly {
+		v := fmt.Sprintf(`Bearer realm=%q,service=%q`, h.realm(r), h.service(r))
+		if scope != "" {
+			v += fmt.Sprintf(`,scope=%q`, scope)
+		}
+		if errCode != "" {
+			v += fmt.Sprintf(`,error=%q`, errCode)
+		}
+		w.Header().Add("WWW-Authenticate", v)
 	}
-	if errCode != "" {
-		v += fmt.Sprintf(`,error=%q`, errCode)
-	}
-	w.Header().Add("WWW-Authenticate", v)
 	w.Header().Add("WWW-Authenticate", `Basic realm="Hangar"`)
 	var detail any
 	if scope != "" {

@@ -50,6 +50,10 @@ type Options struct {
 	// current roles. Nil refuses to renew registry tokens; clients then sign
 	// in again with their credentials.
 	Reload func(ctx context.Context, p *core.Principal) (*core.Principal, error)
+	// BasicChallenge answers unauthenticated requests with an HTTP Basic
+	// challenge only, without the registry token service (config
+	// docker.challenge: basic).
+	BasicChallenge bool
 	// Now overrides the clock (tests).
 	Now func() time.Time
 }
@@ -131,7 +135,8 @@ func (f *Format) newHandler(deps core.Deps) *handler {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	h := &handler{deps: deps, log: log, sign: signer{key: key}, tokenTTL: o.TokenTTL, uploadTTL: o.UploadTTL, now: o.Now, reload: o.Reload}
+	h := &handler{deps: deps, log: log, sign: signer{key: key}, tokenTTL: o.TokenTTL, uploadTTL: o.UploadTTL, now: o.Now, reload: o.Reload,
+		basicOnly: o.BasicChallenge}
 	h.conns = newConnectors(deps.Repos, o.Now)
 	if deps.Events != nil {
 		// A changed remote URL or credentials may serve names the old one did not.
