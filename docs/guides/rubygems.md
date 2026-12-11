@@ -72,9 +72,10 @@ gem install acme-widget -v 1.2.0 --clear-sources \
   --source https://<user>:<token>@hangar.example.com/repository/gems/
 ```
 
-RubyGems before 4 reads Marshal specs instead of the compact index;
-proxies pass those through from their remote, hosted repositories serve
-the compact index only. Use Bundler or RubyGems 4 with hosted gems.
+gem install reads the gem's quick gemspec (`quick/Marshal.4.8/...`) for
+each gem it installs: a hosted repository makes it from the gem's own
+metadata, a proxy passes its remote's through, and a group answers from
+its first member that has the gem.
 
 ## Publish a gem
 
@@ -102,7 +103,7 @@ RubyGems versions and checksum are what the index lists.
 
 ## Limits
 
-- No dependency API (`/api/v1/dependencies`) and no full Marshal index of
-  hosted gems: clients older than Bundler 2 and RubyGems 4 cannot install
-  hosted gems.
+- No dependency API (`/api/v1/dependencies`) and no full Marshal index
+  (`specs.4.8.gz`) of hosted gems: clients that need them (Bundler 1, old
+  RubyGems) cannot install hosted gems. Proxies pass the remote's through.
 - `gem owner` and signed gems (`gem cert`) are not supported.

@@ -352,8 +352,12 @@ func (h *handler) passThrough(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if f := chi.URLParam(r, "file"); f != "" && repo.Type != core.RepoProxy {
+		h.serveQuickSpec(w, r, repo, f)
+		return
+	}
 	if repo.Type != core.RepoProxy {
-		h.fail(w, r, fmt.Errorf("%s: this repository serves the compact index only (Bundler, RubyGems 4): %w", r.URL.Path, core.ErrNotFound))
+		h.fail(w, r, fmt.Errorf("%s: this repository serves the compact index (Bundler, RubyGems 4) and gemspecs, not the full Marshal index: %w", r.URL.Path, core.ErrNotFound))
 		return
 	}
 	p := chi.URLParam(r, "specs")
@@ -523,4 +527,98 @@ func (h *handler) proxyInfo(ctx context.Context, repo *core.Repository, name str
 		return nil, err
 	}
 	return h.ReadAsset(ctx, repo, a, maxIndexBytes)
+}
+
+// serveQuickSpec serves quick/Marshal.4.8/<file> of a hosted repository,
+// made from the gem's own metadata, or of a group: from its first member
+// that has the gem (a proxy passes its remote's through). gem install reads
+// it for every gem it installs.
+func (h *handler) serveQuickSpec(w http.ResponseWriter, r *http.Request, repo *core.Repository, file string) {
+	base, ok := strings.CutSuffix(file, ".gemspec.rz")
+	if !ok || strings.ContainsAny(file, "/\\") || len(candidates(base)) == 0 {
+		h.fail(w, r, fmt.Errorf("no gemspec %q: %w", file, core.ErrNotFound))
+		return
+	}
+	ctx := r.Context()
+	leaves := []repokit.Leaf{{Repo: repo}}
+	if repo.Type == core.RepoGroup {
+		var err error
+		if leaves, err = h.Leaves(ctx, repo); err != nil {
+			h.fail(w, r, err)
+			return
+		}
+	}
+	for _, l := range leaves {
+		name := h.gemNameIn(ctx, l.Repo, base)
+		if name != "" && l.Block(name) != nil {
+			continue // the member's routing rules keep this gem out
+		}
+		switch l.Repo.Type {
+		case core.RepoHosted:
+			body, err := h.hostedQuickSpec(ctx, l.Repo, base)
+			if errors.Is(err, core.ErrNotFound) {
+				continue
+			}
+			if err != nil {
+				h.fail(w, r, err)
+				return
+			}
+			h.ServeBytes(w, r, body, "application/octet-stream", time.Time{})
+			return
+		case core.RepoProxy:
+			if err := routing.Check(ctx, l.Repo, name); err != nil {
+				continue
+			}
+			a, err := h.ProxyGet(ctx, l.Repo, repokit.Fetch{Path: "quick/Marshal.4.8/" + file, ContentType: "application/octet-stream"})
+			if errors.Is(err, core.ErrNotFound) {
+				continue
+			}
+			if err != nil {
+				h.fail(w, r, err)
+				return
+			}
+			h.ServeAsset(w, r, l.Repo, a)
+			return
+		}
+	}
+	h.fail(w, r, fmt.Errorf("no gemspec %q: %w", file, core.ErrNotFound))
+}
+
+// gemNameIn is the name of the gem whose file is base+".gem" in repo: the
+// split for which repo has that version, else the shortest.
+func (h *handler) gemNameIn(ctx context.Context, repo *core.Repository, base string) string {
+	cs := candidates(base)
+	if repo.Type == core.RepoHosted {
+		for _, c := range cs {
+			if _, err := h.Deps.Components.GetComponent(ctx, repo.ID, "", c[0], c[1]); err == nil {
+				return c[0]
+			}
+		}
+	}
+	return cs[0][0]
+}
+
+// hostedQuickSpec makes the quick gemspec of base+".gem" in hosted repo.
+func (h *handler) hostedQuickSpec(ctx context.Context, repo *core.Repository, base string) ([]byte, error) {
+	a, err := h.Deps.Components.GetAsset(ctx, repo.ID, "gems/"+base+".gem")
+	if err != nil {
+		return nil, err
+	}
+	if err := h.CheckQuarantine(ctx, a); err != nil {
+		return nil, err
+	}
+	bs, err := h.Deps.Blobs.ForRepository(ctx, repo)
+	if err != nil {
+		return nil, err
+	}
+	rc, err := bs.Get(ctx, a.BlobDigest)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rc.Close() }()
+	s, err := readSpec(rc)
+	if err != nil {
+		return nil, err
+	}
+	return quickSpec(s)
 }

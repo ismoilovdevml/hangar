@@ -95,7 +95,9 @@ proxy and group repositories.
 - Hosted: `POST api/v1/gems` (the .gem body; name, version, platform and dependencies from its
   `metadata.gz`), `DELETE api/v1/gems/yank`; one file per version and platform, `allow_once` refuses other bytes.
 - Proxy: rubygems.org; index files for `metadata_ttl`, stale while the remote fails; gems checked against the
-  info file's sha256, cached forever; Marshal quick specs and `specs.4.8.gz` passed through for older RubyGems.
+  info file's sha256, cached forever; quick gemspecs and `specs.4.8.gz` passed through.
+- Quick gemspecs (`quick/Marshal.4.8/{gem}.gemspec.rz`, which gem install reads): hosted repositories write them
+  from the gem's metadata (Ruby Marshal of a Gem::Specification, zlib), groups answer from their first member.
 - Group: info files merged (first member wins for a version), `versions` built from the proxy's and the
   hosted gems; pushes and yanks to the write member.
 - Acceptance: `gem push` through a group, `bundle install` of the pushed gem and of rack from rubygems.org
