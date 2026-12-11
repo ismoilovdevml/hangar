@@ -416,7 +416,9 @@ func bundleCmd(ctx context.Context, args []string, stdout, stderr io.Writer) err
 			return errors.New("-o FILE is required")
 		}
 		body, _ := json.Marshal(map[string]any{"components": []string(ids)})
-		f, err := os.OpenFile(*out, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) //nolint:gosec // the user names the output file
+		// Written beside the target and renamed over it when complete: a
+		// failed export leaves an existing file as it was.
+		f, err := os.CreateTemp(filepath.Dir(*out), "."+filepath.Base(*out)+".*.part")
 		if err != nil {
 			return err
 		}
@@ -424,8 +426,11 @@ func bundleCmd(ctx context.Context, args []string, stdout, stderr io.Writer) err
 		if cerr := f.Close(); err == nil {
 			err = cerr
 		}
+		if err == nil {
+			err = os.Rename(f.Name(), *out) //nolint:gosec // the user names the output file; the part file is beside it
+		}
 		if err != nil {
-			_ = os.Remove(*out) //nolint:gosec // the file this command just created
+			_ = os.Remove(f.Name()) //nolint:gosec // the part file this command created
 			return err
 		}
 		st, err := os.Stat(*out) //nolint:gosec // the file this command just wrote

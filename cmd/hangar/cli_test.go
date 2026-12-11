@@ -122,8 +122,15 @@ func TestClientCommands(t *testing.T) {
 	if code, out, stderr := exec("", "bundle", "import", "--repository", "raw-offline", bundleFile); code != 0 || !strings.Contains(out, "Imported 2 versions into raw-offline") {
 		t.Fatalf("bundle import: %d %s %s", code, out, stderr)
 	}
-	if code, _, _ := exec("", "bundle", "export", "--repository", "nope", "-o", filepath.Join(t.TempDir(), "x")); code != 1 {
+	if code, _, _ := exec("", "bundle", "export", "--repository", "nope", "-o", bundleFile); code != 1 {
 		t.Fatal("export of an unknown repository succeeded")
+	}
+	// A failed export leaves the file that was there, and no part file.
+	if b, err := os.ReadFile(bundleFile); err != nil || string(b) != "BUNDLE-BYTES" {
+		t.Fatalf("existing bundle after a failed export: %q %v", b, err)
+	}
+	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(bundleFile), ".*.part")); len(left) != 0 {
+		t.Fatalf("part files left: %v", left)
 	}
 
 	if code, _, _ := exec("", "logout"); code != 0 {
