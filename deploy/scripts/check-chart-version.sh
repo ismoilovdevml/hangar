@@ -30,6 +30,13 @@ app=$(field appVersion)
 [[ "$version" == "$app" ]] ||
 	die "$chart: version $version and appVersion $app differ; set both to the release version"
 
+# The web UI's package.json carries the same version, so npm output and
+# bundle metadata do not say 0.0.0.
+web=$(cd "$(dirname "$chart")/../../../web" && pwd)/package.json
+webv=$(awk -F'"' '$2 == "version" { print $4; exit }' "$web")
+[[ "$webv" == "$app" ]] ||
+	die "$web: version $webv differs from the chart's $app; set it to \"$app\" (and run npm install to update package-lock.json)"
+
 tag=${1:-}
 if [[ -z "$tag" ]]; then
 	tag=$(git describe --tags --exact-match --match 'v[0-9]*' HEAD 2>/dev/null || true)
