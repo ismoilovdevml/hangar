@@ -6,6 +6,7 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -156,7 +157,7 @@ type fakePackagist struct {
 
 func (f *fakePackagist) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
-	case r.URL.Host == "codeload.github.com" && r.URL.Path == "/psr/log/legacy.zip/abc123":
+	case r.URL.Host == "codeload.github.com" && (r.URL.Path == "/psr/log/legacy.zip/abc123" || r.URL.Path == "/psr/log/legacy.zip/def456"):
 		f.codeload.Add(1)
 		_, _ = w.Write(f.zip)
 	case r.URL.Host == "api.github.com":
@@ -167,7 +168,8 @@ func (f *fakePackagist) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			map[string]any{"name": "psr/log", "version": "3.0.1", "license": []string{"MIT"}, "require": map[string]any{"php": ">=8.0.0"},
 				"dist": map[string]any{"type": "zip", "url": "https://api.github.com/repos/psr/log/zipball/abc123", "reference": "abc123", "shasum": ""}},
 			map[string]any{"version": "3.0.0", "require": "__unset",
-				"dist": map[string]any{"type": "zip", "url": "https://api.github.com/repos/psr/log/zipball/def456", "reference": "def456", "shasum": ""}},
+				// A sha1 the archive does not have.
+				"dist": map[string]any{"type": "zip", "url": "https://api.github.com/repos/psr/log/zipball/def456", "reference": "def456", "shasum": "0000000000000000000000000000000000000000"}},
 		}}})
 	default:
 		w.WriteHeader(http.StatusNotFound)
@@ -212,6 +214,13 @@ func TestProxyAndGroup(t *testing.T) {
 	}
 	if c, err := e.env.Components.GetComponent(t.Context(), proxyRepo.ID, "psr", "log", "3.0.1"); err != nil || c.Attributes["license"] == nil {
 		t.Fatalf("cached version keeps no license: %+v %v", c, err)
+	}
+	// An archive whose sha1 is not the one the metadata lists is refused, not stored.
+	if rec := e.do(http.MethodGet, "/repository/packagist/dists/psr/log/3.0.0/def456.zip", nil); rec.Code != http.StatusBadGateway {
+		t.Fatalf("archive with another sha1 = %d %s", rec.Code, rec.Body)
+	}
+	if _, err := e.env.Components.GetAsset(t.Context(), proxyRepo.ID, "dists/psr/log/3.0.0/def456.zip"); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("archive with another sha1 was stored: %v", err)
 	}
 
 	// Group: uploads through the group land in the write member; both are listed.

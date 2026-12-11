@@ -21,6 +21,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/archive"
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats/internal/repokit"
+	"github.com/ismoilovdevml/hangar/internal/routing"
 )
 
 // distRequest is a parsed dists/{vendor}/{package}/{version}/{ref}.{ext} path.
@@ -90,6 +91,10 @@ func (h *handler) serveDist(w http.ResponseWriter, r *http.Request) {
 // proxyDist returns repo's cached copy of an archive, downloading it from
 // the URL the remote's metadata lists for that version and reference.
 func (h *handler) proxyDist(ctx context.Context, repo *core.Repository, d distRequest) (*core.Asset, error) {
+	// Routing rules apply to cached archives too.
+	if err := routing.Check(ctx, repo, d.name); err != nil {
+		return nil, err
+	}
 	if a, err := h.Deps.Components.GetAsset(ctx, repo.ID, d.path); err == nil {
 		return a, nil
 	} else if !errors.Is(err, core.ErrNotFound) {
@@ -128,9 +133,33 @@ func (h *handler) proxyDist(ctx context.Context, repo *core.Repository, d distRe
 	if d.typ == "tar" {
 		ct = "application/x-tar"
 	}
+	// Packagist lists a sha1 for some archives (GitHub zipballs have
+	// none): one that does not match is not stored.
+	var shasum string
+	if dist, ok := meta["dist"].(map[string]any); ok {
+		shasum, _ = dist["shasum"].(string)
+	}
 	return h.ProxyGet(ctx, repo, repokit.Fetch{
 		Path: d.path, URL: origin, RelatedHosts: related, Package: d.name,
-		Kind: core.AssetContent, ContentType: ct,
+		Kind: core.AssetContent, ContentType: ct, MaxBytes: maxArchiveBytes,
+		Verify: func(ctx context.Context, bs core.BlobStore, a *core.Asset) error {
+			if shasum == "" {
+				return nil
+			}
+			rc, err := bs.Get(ctx, a.BlobDigest)
+			if err != nil {
+				return err
+			}
+			defer func() { _ = rc.Close() }()
+			sum := sha1.New() //nolint:gosec // Composer's shasum
+			if _, err := io.Copy(sum, rc); err != nil {
+				return err
+			}
+			if got := hex.EncodeToString(sum.Sum(nil)); !strings.EqualFold(got, shasum) {
+				return fmt.Errorf("sha1 %s, the metadata lists %s", got, shasum)
+			}
+			return nil
+		},
 		Attributes: map[string]any{repokit.AttrRemoteURL: origin},
 		Describe: func(_ context.Context, _ core.BlobStore, _ *core.Asset) (*core.Component, map[string]any) {
 			attrs := map[string]any{attrRef: d.ref, attrDistType: d.typ}
@@ -203,6 +232,14 @@ func (h *handler) upload(w http.ResponseWriter, r *http.Request) {
 	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
 		h.fail(w, r, err)
 		return
+	}
+	// The quota is checked before the archive is stored, not only when the
+	// version is published.
+	if st, err := tmp.Stat(); err == nil {
+		if err := core.CheckQuota(ctx, h.Deps.Components, target, st.Size()); err != nil {
+			h.fail(w, r, err)
+			return
+		}
 	}
 	bs, err := h.Deps.Blobs.ForRepository(ctx, target)
 	if err != nil {
