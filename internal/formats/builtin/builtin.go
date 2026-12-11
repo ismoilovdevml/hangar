@@ -19,6 +19,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/formats/pypi"
 	"github.com/ismoilovdevml/hangar/internal/formats/raw"
 	"github.com/ismoilovdevml/hangar/internal/formats/rpm"
+	"github.com/ismoilovdevml/hangar/internal/formats/rubygems"
 	"github.com/ismoilovdevml/hangar/internal/formats/terraform"
 	"github.com/ismoilovdevml/hangar/internal/signing"
 )
@@ -51,6 +52,7 @@ func FormatsWith(o Options) []core.Format {
 		maven.New(),
 		npm.New(),
 		nuget.New(),
+		rubygems.New(),
 		pypi.New(),
 		raw.New(),
 		rpm.New(o.Signing),

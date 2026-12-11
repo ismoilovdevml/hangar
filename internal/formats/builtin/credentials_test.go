@@ -23,6 +23,7 @@ var publicPaths = map[string][]string{
 	"helm":        {"/repository/helm-hosted/index.yaml"},
 	"huggingface": {"/repository/huggingface-hosted/api/models/acme/model/revision/main"},
 	"composer":    {"/repository/composer-hosted/packages.json", "/repository/composer-hosted/p2/acme/widget.json"},
+	"rubygems":    {"/repository/rubygems-hosted/versions", "/repository/rubygems-hosted/info/widget"},
 	"maven":       {"/repository/maven-hosted/com/acme/lib/maven-metadata.xml"},
 	"npm":         {"/repository/npm-hosted/lodash", "/repository/npm-hosted/-/ping"},
 	"nuget":       {"/repository/nuget-hosted/index.json", "/repository/nuget-hosted/v3-flatcontainer/acme/index.json"},
