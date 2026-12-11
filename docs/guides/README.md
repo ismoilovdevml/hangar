@@ -16,6 +16,7 @@ Practical, copy-paste guides for running Hangar and connecting package clients t
 | [Cargo](cargo.md) | Sparse registry: `.cargo/config.toml`, `cargo login`, publish, yank, crates.io proxy |
 | [Ansible](ansible.md) | Collections: `ansible.cfg` Galaxy servers, `ansible-galaxy collection install` and `publish`, galaxy.ansible.com proxy |
 | [Terraform](terraform.md) | Terraform and OpenTofu: providers through the network mirror, modules with version constraints, registry.terraform.io and registry.opentofu.org proxies, signed checksums |
+| [AI models](ai-models.md) | Hugging Face Hub proxy (`hf`, `transformers`), Ollama models through a registry.ollama.ai proxy, Docker Model Runner and ModelPack artifacts, model facts and license policies |
 | [APT](apt.md) | Debian and Ubuntu: signed `InRelease`, deb822 `.sources` with `Signed-By`, `auth.conf.d`, `.deb` upload, Debian/Ubuntu mirror proxy |
 | [RPM](rpm.md) | RHEL, Rocky, AlmaLinux, Fedora: `.repo` files with `repo_gpgcheck`, `.rpm` upload, per-directory repodata, Rocky/EPEL mirror proxy |
 | [Raw](raw.md) | Arbitrary files with curl and wget, directory listings |
@@ -38,7 +39,7 @@ Operators also need [docs/security.md](../security.md) (secret key, hardening,
 rate limits) and [docs/operations/monitoring.md](../operations/monitoring.md)
 (metrics, logs, tracing).
 
-Formats compiled into the server today: `ansible`, `apt`, `cargo`, `docker`, `go`, `helm`, `maven`, `npm`, `nuget`, `pypi`, `raw`, `rpm` and `terraform`
+Formats compiled into the server today: `ansible`, `apt`, `cargo`, `docker`, `go`, `helm`, `huggingface`, `maven`, `npm`, `nuget`, `pypi`, `raw`, `rpm` and `terraform`
 (`GET /api/v1/formats` lists them). Other formats are not supported yet.
 
 ## Concepts in one minute
@@ -126,6 +127,7 @@ folder in client paths:
 | Ansible | `collections`, namespace, collection, `.tar.gz` |
 | Terraform | `providers`, hostname, namespace, type, version, `.zip`; `v1/modules`, namespace, name, system, `.tar.gz` |
 | Docker | image path, then `manifests` (tags and digests) and `blobs` |
+| Hugging Face | `models` or `datasets`, org, name, commit, files |
 | Helm | chart, version, `.tgz` / `.prov` |
 | raw | directories and files |
 

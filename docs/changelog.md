@@ -4,6 +4,19 @@
 
 ### Features
 
+- **AI models.** A `huggingface` proxy repository caches models and
+  datasets from the Hugging Face Hub for `hf`, `huggingface_hub`,
+  `transformers` and `datasets` (`HF_ENDPOINT`): revisions resolved to
+  commits, files cached per commit and checked against the Hub's sha256,
+  with the Hub's task, library, gating and license kept. Docker
+  repositories describe the Ollama, Docker Model Runner and CNCF ModelPack
+  models they hold (format, architecture, parameters, quantization,
+  context length, weights) on a Model card, with `ollama pull`, `docker
+  model pull` or `oras pull` commands; `ollama pull` works through a
+  registry.ollama.ai proxy on a connector port. `docker.challenge: basic`
+  serves Docker Model Runner on private networks. Guide:
+  [docs/guides/ai-models.md](guides/ai-models.md).
+
 - **Storage quotas.** `config.hosted.quota_bytes` (Storage quota in the
   web UI) caps a hosted repository's size; uploads over it are refused with
   507 `quota_exceeded`.
@@ -107,6 +120,13 @@
   latest release is the highest final release that is not yanked; `info`
   comes from the wheel metadata (PEP 658) or, for a hosted release without a
   wheel, from the upload. Guide: [docs/guides/pypi.md](guides/pypi.md).
+
+### Reliability
+
+- **Byte ranges of uncached proxy blobs.** A range request for a blob a
+  docker proxy had not cached got the whole blob, so clients that download
+  in parallel parts (Ollama) wrote wrong bytes. The range now comes from
+  the remote, and the blob is cached once in the background.
 
 ## v0.3.1 (2026-12-11)
 

@@ -15,6 +15,11 @@ proxy and group repositories.
   `_catalog` (filtered by RBAC). Proxy: Docker Hub token dance, `library/` prefix, rate-limit headers.
 - Acceptance: `docker login/push/pull`, multi-arch `docker buildx --push`, `crane copy`,
   `cosign sign/verify`, `helm push oci://` (OCI charts), pull through `dockerhub-proxy`.
+- AI models as OCI artifacts (Ollama, Docker Model Runner, CNCF ModelPack): a tagged model gets a
+  `model` attribute from its manifest and config; byte ranges of uncached proxy blobs come from the
+  remote while the blob is cached once in the background; Ollama gets a `Location` on blob GETs.
+  `docker.challenge: basic` for Docker Model Runner on private networks.
+  Acceptance: `ollama pull` through a registry.ollama.ai proxy on a connector port ([guide](guides/ai-models.md)).
 
 ## npm (`npm`) — M1
 - Registry API: https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md
@@ -101,6 +106,17 @@ proxy and group repositories.
 - Group: versions merged, first member wins per version and archive.
 - Acceptance: `terraform init` and `tofu init` installing a hosted module and providers from a hosted
   repository and from both public registries through a group.
+
+## Hugging Face (`huggingface`)
+- Hub API as huggingface_hub uses it: `api/{models,datasets}/{id}[/revision/{rev}]` (with
+  `?blobs=true`), `api/{models,datasets}/{id}/tree/{rev}[/{path}]`, and HEAD/GET
+  `[datasets/]{id}/resolve/{rev}/{file}` with `X-Repo-Commit`, `ETag`, `X-Linked-Etag`, `X-Linked-Size`.
+- Proxy only: revisions resolved to commits (branch or tag for `metadata_ttl`, commits forever, stale
+  served when the Hub is down); files cached per commit, checked against the listed size and the LFS
+  sha256; downloads from the Hub's CDN hosts. Xet is not offered, so clients download over HTTP.
+  The Hub's pipeline tag, library, gating, tags and license are kept on the version.
+- Acceptance: `hf download` and `huggingface_hub.snapshot_download` through the proxy, a second client
+  served from the cache.
 
 ## APT (`apt`) — M3
 - Debian repository format: https://wiki.debian.org/DebianRepository/Format — Release/InRelease (GPG-signed), Packages(.gz).

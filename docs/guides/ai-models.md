@@ -1,0 +1,170 @@
+# AI models: Hugging Face, Ollama, Docker Model Runner and ModelPack
+
+Hangar keeps AI models next to your packages: model weights are large,
+immutable files, which is what a registry's cache, sha256 checks, access
+control, quotas and offline bundles are for.
+
+| Where the models come from | Hangar repository | Clients |
+|---|---|---|
+| Hugging Face Hub (models, datasets) | `huggingface` proxy | `hf`, `huggingface_hub`, `transformers`, `datasets`, anything that honours `HF_ENDPOINT` |
+| registry.ollama.ai | `docker` proxy on a connector port | `ollama pull` |
+| Docker Hub `ai/` models, your own model artifacts | `docker` proxy or hosted | `docker model pull` / `push`, `oras` |
+| CNCF ModelPack artifacts | `docker` hosted or proxy | `modctl`, `oras` |
+
+Placeholders:
+
+- `hangar.example.com`: the host of `server.base_url`.
+- `<token>`: a personal access token (`hgr_...`) with read access on the repository.
+
+## Hugging Face Hub
+
+A `huggingface` repository is a proxy of a Hub. The first download of a file
+fetches it from huggingface.co; every later one, by anyone, is served from
+Hangar. Files are stored per commit, so a cached commit never changes.
+
+### Create the repository
+
+```bash
+curl -X POST https://hangar.example.com/api/v1/repositories \
+  -H "Authorization: Bearer $HANGAR_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "hf", "format": "huggingface", "type": "proxy",
+       "config": {"proxy": {"remote_url": "https://huggingface.co"}}}'
+```
+
+Gated or private models need a Hub token: set `proxy.auth` to
+`{"kind": "bearer", "token": "hf_..."}`. Everyone
+who may read the Hangar repository then gets those models, so give the
+repository the same audience the Hub token has.
+
+### Point the clients at it
+
+```bash
+export HF_ENDPOINT=https://hangar.example.com/repository/hf
+export HF_TOKEN=<token>          # your Hangar token, not a Hub token
+
+hf download Qwen/Qwen2.5-0.5B-Instruct --local-dir ./qwen
+python -c 'from huggingface_hub import snapshot_download; snapshot_download("Qwen/Qwen2.5-0.5B-Instruct")'
+python -c 'from transformers import AutoModel; AutoModel.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct")'
+```
+
+What Hangar does:
+
+- **Revisions.** A branch or tag (`main`, `v1.0`) is resolved to its commit
+  with the Hub's revision API and trusted for the repository's
+  `metadata_ttl` (10 minutes by default); a commit sha is cached forever.
+  When the Hub cannot be reached, the last known commit is served.
+- **Files.** Each file is downloaded once per commit, checked against the
+  size the Hub lists and, for LFS files (the weights), against their sha256.
+  Downloads of a file in progress are shared by everyone asking for it.
+- **Xet.** Hangar does not offer the Hub's Xet protocol, so clients download
+  over plain HTTP from Hangar, whatever the Hub would use.
+- **What you see.** A cached commit is one version of the model
+  (`org/name`, version = commit) with its files. The Model card shows the
+  Hub's task (pipeline tag), the library that loads it and whether it is
+  gated; the version keeps the Hub's tags and its license.
+
+The repository is read-only: uploads (`hf upload`, `push_to_hub`) are not
+supported. Keep your own models in a `docker` hosted repository as OCI
+artifacts (below), or in a `raw` repository.
+
+## Ollama
+
+registry.ollama.ai is an OCI registry, so a `docker` proxy repository
+caches it. Ollama names models `host/namespace/model:tag` and cannot take a
+repository name in the path, so the repository needs its own port (or host
+name) through a connector.
+
+```bash
+curl -X POST https://hangar.example.com/api/v1/repositories \
+  -H "Authorization: Bearer $HANGAR_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "ollama", "format": "docker", "type": "proxy",
+       "config": {"anonymous_read": true,
+                  "proxy": {"remote_url": "https://registry.ollama.ai"},
+                  "connector": {"http_port": 5051}}}'
+```
+
+```bash
+ollama pull --insecure hangar.example.com:5051/library/qwen2.5:0.5b
+ollama cp hangar.example.com:5051/library/qwen2.5:0.5b qwen2.5:0.5b   # optional short name
+```
+
+- `--insecure` lets Ollama use the plain-HTTP connector port. Ollama also
+  refuses a registry on a private address (10/8, 172.16/12, 192.168/16)
+  without it, so on an internal network this is the way to run it.
+- Ollama downloads large weights in up to 16 parallel byte ranges. Hangar
+  answers each range from the remote while it downloads the whole file into
+  the cache once; later pulls come from the cache.
+- Ollama does not send credentials to a registry it was not signed in to:
+  give the repository `anonymous_read`, and keep the port on your network.
+
+## Docker Model Runner
+
+`docker model` stores models as OCI artifacts (GGUF or safetensors layers
+with an `application/vnd.docker.ai.model.config.*` config). Pull Docker
+Hub's `ai/` models through your Docker Hub proxy, and push your own to a
+hosted repository:
+
+```bash
+docker model pull hangar.example.com/docker-hub/ai/smollm2:135M-Q4_K_M
+docker model tag ai/smollm2:135M-Q4_K_M hangar.example.com/models/acme/smollm2:1
+docker model push hangar.example.com/models/acme/smollm2:1
+```
+
+Docker Model Runner talks only HTTPS to registries other than `localhost`,
+and it refuses a registry token service on a private or loopback address.
+For a Hangar on an internal network, serve it over HTTPS (a TLS terminator
+in front is fine) and set
+
+```yaml
+docker:
+  challenge: basic   # HANGAR_DOCKER_CHALLENGE=basic
+```
+
+so `/v2/` asks for HTTP Basic credentials only. docker, podman, crane and
+containerd work with either setting.
+
+## CNCF ModelPack
+
+ModelPack artifacts (`artifactType: application/vnd.cncf.model.manifest.v1+json`,
+weights in `application/vnd.cncf.model.weight.*` layers) are ordinary OCI
+artifacts to Hangar: push them with `modctl` or `oras` to a hosted `docker`
+repository and pull them the same way.
+
+```bash
+oras pull hangar.example.com/models/acme/qwen2:0.5b
+```
+
+The licenses in the ModelPack config become the version's licenses.
+
+## Model facts, licenses and governance
+
+For every tagged model in a `docker` repository Hangar reads the manifest
+and its config and records, in the version's `model` attribute (and on the
+Model card in the web UI):
+
+| Field | From |
+|---|---|
+| `runtime` | `ollama`, `docker` (Docker Model Runner) or `modelpack` |
+| `format` | `gguf` or `safetensors` |
+| `architecture`, `family` | the config (`model_family`, `architecture`, `family`) |
+| `parameters` | `model_type` (Ollama), `parameters` (Docker), `paramSize` (ModelPack) |
+| `quantization`, `precision` | `file_type` (Ollama), `quantization` (Docker), `quantization` / `precision` (ModelPack) |
+| `context_length`, `name` | the GGUF metadata Docker Model Runner records |
+| `weights_bytes`, `weight_files` | the weight layers of the manifest |
+
+A proxy reads the config from the remote when the manifest arrives first,
+and caches it.
+
+The features that govern packages govern models too:
+
+- [License policies](license-policy.md) check a model's licenses: ModelPack
+  licenses and the license of a Hugging Face model. Ollama and Docker Model
+  Runner artifacts carry their license as a text layer without an
+  identifier, so a policy treats them as `unknown`.
+- [Storage quotas](README.md#concepts-in-one-minute) cap a hosted model
+  repository.
+- [Offline bundles](offline-bundles.md) carry model artifacts of `docker`
+  repositories to an air-gapped Hangar.
+- [Promotion](promotion.md) moves a tested model from staging to prod
+  without copying the weights.
+- Access control, routing rules and audit work as for any repository.
