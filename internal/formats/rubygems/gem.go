@@ -225,3 +225,19 @@ func requirementOf(n *yaml.Node) []string {
 	sort.Strings(out)
 	return out
 }
+
+// Summary is what a gem's metadata says about it, for package pages and
+// license policies.
+type Summary struct {
+	Licenses          []string
+	Summary, Homepage string
+}
+
+// ReadSummary reads the metadata of the .gem file r.
+func ReadSummary(r io.Reader) (Summary, error) {
+	s, err := readSpec(r)
+	if err != nil {
+		return Summary{}, err
+	}
+	return Summary{Licenses: s.Licenses, Summary: s.Summary, Homepage: s.Homepage}, nil
+}

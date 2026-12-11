@@ -7,6 +7,7 @@ import (
 	"crypto/md5"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -128,8 +129,17 @@ func newEnv(t *testing.T) *env {
 
 func (e *env) do(method, path string, body []byte, hdr ...string) *httptest.ResponseRecorder {
 	e.t.Helper()
+	return e.doAs("alice", method, path, body, hdr...)
+}
+
+// doAs sends a request as user (password "secret", added on first use).
+func (e *env) doAs(user, method, path string, body []byte, hdr ...string) *httptest.ResponseRecorder {
+	e.t.Helper()
+	if user != "alice" {
+		e.env.Auth.AddUser(user, "secret")
+	}
 	req := httptest.NewRequest(method, path, bytes.NewReader(body))
-	req.SetBasicAuth("alice", "secret")
+	req.SetBasicAuth(user, "secret")
 	for i := 0; i+1 < len(hdr); i += 2 {
 		req.Header.Set(hdr[i], hdr[i+1])
 	}
@@ -287,7 +297,17 @@ func TestProxyAndGroup(t *testing.T) {
 	if rec := e.do(http.MethodGet, "/repository/rubygems-org/gems/rack-2.0.0.gem", nil); rec.Code != http.StatusBadGateway {
 		t.Fatalf("gem not matching its checksum = %d", rec.Code)
 	}
+	// Nor is it stored, to be served or browsed later.
+	proxyRepo, _ := e.env.Repos.Get(t.Context(), "rubygems-org")
+	if _, err := e.env.Components.GetAsset(t.Context(), proxyRepo.ID, "gems/rack-2.0.0.gem"); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("a gem not matching its checksum was stored: %v", err)
+	}
 	hub.lies = false
+	// A proxied gem records the licenses of its gemspec.
+	c, err := e.env.Components.GetComponent(t.Context(), proxyRepo.ID, "", "rack", "3.1.0")
+	if err != nil || fmt.Sprint(c.Attributes["license"]) != "[MIT]" {
+		t.Fatalf("proxied gem's license = %+v %v", c, err)
+	}
 
 	// The group: the remote's index with the hosted gems added; widget is in
 	// both, so its info merges (hosted first) and its line names the merge.
@@ -307,6 +327,13 @@ func TestProxyAndGroup(t *testing.T) {
 	}
 	if got := e.get("/repository/ruby/gems/rack-2.0.0.gem"); got != string(hub.gems["rack-2.0.0.gem"]) {
 		t.Fatal("group gem from the proxy differs")
+	}
+
+	// A yank through the group needs delete on the group too.
+	e.env.AuthZ.Grant("bob", "repo:ruby:read", "repo:ruby:write", "repo:gems:read", "repo:gems:write", "repo:gems:delete")
+	rec := e.doAs("bob", http.MethodDelete, "/repository/ruby/api/v1/gems/yank", []byte("gem_name=widget&version=1.0.0"), "Content-Type", "application/x-www-form-urlencoded")
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("yank through the group without delete on it = %d %s", rec.Code, rec.Body)
 	}
 }
 

@@ -64,6 +64,14 @@ func (h *handler) push(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
+	// The quota is checked before the archive is stored, not only when the
+	// version is published.
+	if st, err := tmp.Stat(); err == nil {
+		if err := core.CheckQuota(ctx, h.Deps.Components, target, st.Size()); err != nil {
+			h.fail(w, r, err)
+			return
+		}
+	}
 	bs, err := h.Deps.Blobs.ForRepository(ctx, target)
 	if err != nil {
 		h.fail(w, r, err)
@@ -152,6 +160,10 @@ func (h *handler) yank(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil {
 		err = h.Deps.AuthZ.Authorize(ctx, p, core.ActionDelete, core.RepoResource(target.Name))
+	}
+	if err == nil && target != repo {
+		// Through a group: delete on the group too, as a push needs write on both.
+		err = h.Deps.AuthZ.Authorize(ctx, p, core.ActionDelete, core.RepoResource(repo.Name))
 	}
 	if err != nil {
 		h.fail(w, r, err)

@@ -363,6 +363,14 @@ func (h *handler) passThrough(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		p = "quick/Marshal.4.8/" + f
+		// A gemspec belongs to a gem: routing rules that block any name it
+		// could be a version of refuse it.
+		for _, c := range candidates(strings.TrimSuffix(f, ".gemspec.rz")) {
+			if err := routing.Check(r.Context(), repo, c[0]); err != nil {
+				h.fail(w, r, err)
+				return
+			}
+		}
 	}
 	ttl := repokit.MetadataTTL(repo, DefaultMetadataTTL)
 	if strings.HasPrefix(p, "quick/") {
@@ -404,7 +412,9 @@ func (h *handler) serveGem(w http.ResponseWriter, r *http.Request) {
 	default:
 		var leaves []repokit.Leaf
 		if leaves, err = h.Leaves(ctx, repo); err == nil {
-			name, _, _ := splitFile(base)
+			// Routing rules see the gem's own name: foo-2fa-1.0.0.gem is
+			// a version of foo-2fa, not of foo.
+			name := h.gemName(ctx, repo, base)
 			a, owner, err = h.FindInLeaves(ctx, leaves, p, name, func(ctx context.Context, m *core.Repository) (*core.Asset, error) {
 				return h.proxyGem(ctx, m, base)
 			})
@@ -418,6 +428,27 @@ func (h *handler) serveGem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.ServeAsset(w, r, owner, a)
+}
+
+// gemName is the name of the gem whose file is base+".gem" in group repo:
+// the split whose info lists the version, else the shortest.
+func (h *handler) gemName(ctx context.Context, repo *core.Repository, base string) string {
+	cs := candidates(base)
+	for _, c := range cs {
+		if !nameRE.MatchString(c[0]) {
+			continue
+		}
+		info, _, err := h.groupInfo(ctx, repo, c[0])
+		if err != nil {
+			continue
+		}
+		for _, l := range parseInfo(info) {
+			if l.Full == c[1] {
+				return c[0]
+			}
+		}
+	}
+	return cs[0][0]
 }
 
 // proxyGem returns repo's cached copy of the gem file base+".gem",
@@ -452,9 +483,22 @@ func (h *handler) proxyGem(ctx context.Context, repo *core.Repository, base stri
 		valid := func(a *core.Asset) bool { return a.BlobDigest.Hex() == want }
 		a, err := h.ProxyGet(ctx, repo, repokit.Fetch{
 			Path: p, URL: remote, RelatedHosts: DefaultGemHosts, Package: name, Kind: core.AssetContent,
-			ContentType: contentTypeGem, Valid: valid,
-			Describe: func(_ context.Context, _ core.BlobStore, _ *core.Asset) (*core.Component, map[string]any) {
-				return &core.Component{Name: name, Version: full, Attributes: map[string]any{attrChecksum: want}}, nil
+			ContentType: contentTypeGem, Valid: valid, MaxBytes: maxGemBytes,
+			Describe: func(ctx context.Context, bs core.BlobStore, a *core.Asset) (*core.Component, map[string]any) {
+				attrs := map[string]any{attrChecksum: want}
+				// The licenses the gem declares: license policies read them.
+				if rc, err := bs.Get(ctx, a.BlobDigest); err == nil {
+					if s, err := readSpec(rc); err == nil {
+						if len(s.Licenses) > 0 {
+							attrs["license"] = s.Licenses
+						}
+						if s.Summary != "" {
+							attrs["description"] = s.Summary
+						}
+					}
+					_ = rc.Close()
+				}
+				return &core.Component{Name: name, Version: full, Attributes: attrs}, nil
 			},
 		})
 		if err != nil {
