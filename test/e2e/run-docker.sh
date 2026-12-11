@@ -130,5 +130,7 @@ docker run --rm --network host \
     echo "--- S3 blob store conformance against MinIO"
     go test -count=1 -v -run TestConformanceRealS3 ./internal/storage/s3/
     echo "--- real-client acceptance tests (HANGAR_E2E_STRICT=1)"
+    go build -o "$TMPDIR/hangar" ./cmd/hangar
+    export HANGAR_E2E_HANGAR_BIN="$TMPDIR/hangar" # the CLI tests (hangar apply, ...)
     go test -tags e2e -count=1 -timeout 60m -v -skip "TestImageScan|TestLDAP" "$@" ./test/e2e/...
   ' bash "$@"
