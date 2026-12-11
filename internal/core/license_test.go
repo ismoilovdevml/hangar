@@ -56,6 +56,15 @@ func TestLicensePolicyCheck(t *testing.T) {
 	if r := allow.Check([]string{"MPL-2.0"}); !strings.Contains(r, "MPL-2.0") {
 		t.Errorf("reason = %q, want the license named", r)
 	}
+	// A package declares what it likes: deep nesting or a huge expression is
+	// refused, not parsed (it used to overflow the stack).
+	deep := strings.Repeat("(", 1_000_000) + "MIT" + strings.Repeat(" AND a)", 1_000_000)
+	if r := allow.Check([]string{deep}); r == "" || len(r) > 1024 {
+		t.Errorf("deep expression accepted or reason too long: %d bytes", len(r))
+	}
+	if r := allow.Check([]string{strings.Repeat("(", 20) + "MIT AND Apache-2.0" + strings.Repeat(")", 20)}); r != "" {
+		t.Errorf("modest nesting refused: %q", r)
+	}
 	if (&LicensePolicy{}).Active() || (*LicensePolicy)(nil).Check([]string{"AGPL-3.0"}) != "" {
 		t.Error("an empty or absent policy refuses nothing")
 	}

@@ -85,7 +85,11 @@ func (p *LicensePolicy) Check(licenses []string) string {
 			return ""
 		}
 	}
-	return "License not accepted: " + strings.Join(declared, ", ")
+	reason := strings.Join(declared, ", ")
+	if len(reason) > 200 {
+		reason = strings.ToValidUTF8(reason[:200], "") + "…"
+	}
+	return "License not accepted: " + reason
 }
 
 // acceptsExpr evaluates an SPDX expression: OR binds looser than AND,
@@ -94,6 +98,11 @@ func (p *LicensePolicy) Check(licenses []string) string {
 // License", "(GPL-3.0)") is one identifier. An expression that does not parse
 // (unbalanced parentheses, a missing operand) is not accepted.
 func (p *LicensePolicy) acceptsExpr(expr string) bool {
+	// Real expressions are short; a long or deeply nested one (a package
+	// can declare anything) is not accepted rather than parsed.
+	if len(expr) > maxLicenseExpr {
+		return false
+	}
 	toks := licenseTokens(expr)
 	structured := false
 	var words []string
@@ -114,6 +123,12 @@ func (p *LicensePolicy) acceptsExpr(expr string) bool {
 	ok := ps.or()
 	return ps.err == nil && ps.pos == len(toks) && ok
 }
+
+// Limits on the expressions evaluated.
+const (
+	maxLicenseExpr  = 4096 // bytes
+	maxLicenseDepth = 32   // nested parentheses
+)
 
 // licenseTokens splits an expression into parentheses and words.
 func licenseTokens(expr string) []string {
@@ -151,10 +166,11 @@ func licenseOperator(t string) string {
 // licenseParser is a recursive descent parser of SPDX expressions that
 // evaluates them against a policy as it goes.
 type licenseParser struct {
-	toks []string
-	pos  int
-	p    *LicensePolicy
-	err  error
+	toks  []string
+	pos   int
+	depth int
+	p     *LicensePolicy
+	err   error
 }
 
 func (ps *licenseParser) peek() string {
@@ -200,8 +216,13 @@ func (ps *licenseParser) atom() bool {
 	t := ps.peek()
 	switch {
 	case t == "(":
+		if ps.depth >= maxLicenseDepth {
+			return ps.fail()
+		}
 		ps.pos++
+		ps.depth++
 		ok := ps.or()
+		ps.depth--
 		if ps.peek() != ")" {
 			return ps.fail()
 		}
