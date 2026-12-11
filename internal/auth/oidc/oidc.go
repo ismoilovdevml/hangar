@@ -28,11 +28,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	gooidc "github.com/coreos/go-oidc/v3/oidc"
@@ -93,6 +95,11 @@ type Options struct {
 	StateKey []byte
 	// HTTPClient replaces the client built from the TLS settings (tests).
 	HTTPClient *http.Client
+	// DialControl, when set, checks every connection of the client built
+	// from the TLS settings (the SSRF guard for service addresses), so
+	// the issuer, the URLs its discovery document names and redirects
+	// cannot reach the cloud metadata endpoint.
+	DialControl func(network, address string, c syscall.RawConn) error
 	// RetryInterval is the least time between discovery attempts after a
 	// failure (default 15s).
 	RetryInterval time.Duration
@@ -161,6 +168,13 @@ func New(cfg auth.OIDCConfig, opts Options) (*Provider, error) {
 	if p.client == nil {
 		if p.client, err = NewHTTPClient(cfg); err != nil {
 			return nil, err
+		}
+		if opts.DialControl != nil {
+			tr, ok := p.client.Transport.(*http.Transport)
+			if !ok {
+				return nil, fmt.Errorf("oidc: client transport %T cannot be guarded", p.client.Transport)
+			}
+			tr.DialContext = (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: opts.DialControl}).DialContext
 		}
 	}
 	return p, nil

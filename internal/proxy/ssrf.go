@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"net/url"
 	"strings"
+	"syscall"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 )
@@ -186,6 +187,25 @@ func (g *Guard) CheckServiceAddr(a netip.Addr) error {
 		return fmt.Errorf("address %s: %w", a, ErrBlocked)
 	}
 	return nil
+}
+
+// ServiceDialControl returns a net.Dialer Control function that applies
+// CheckServiceAddr to every connection, for the clients of services an
+// administrator points Hangar at (the OIDC provider, the LDAP directory).
+// Checking at dial time covers redirects and the URLs a discovery document
+// names, and every address a host name resolves to.
+func (g *Guard) ServiceDialControl() func(network, address string, c syscall.RawConn) error {
+	return func(_, address string, _ syscall.RawConn) error {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil {
+			return err
+		}
+		a, err := netip.ParseAddr(host)
+		if err != nil {
+			return fmt.Errorf("dial %s: not an IP address", address)
+		}
+		return g.CheckServiceAddr(a.WithZone(""))
+	}
 }
 
 var (

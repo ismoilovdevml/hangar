@@ -482,11 +482,12 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	if err != nil {
 		return nil, err
 	}
+	ssoOpts.DialControl = guard.ServiceDialControl()
 	sso, err := openOIDC(ctx, cfg, ssoOpts, log)
 	if err != nil {
 		return nil, err
 	}
-	signIn := settings.NewAuthRuntime(authSvc, sso, ssoOpts, ldap.Options{Logger: log})
+	signIn := settings.NewAuthRuntime(authSvc, sso, ssoOpts, ldap.Options{Logger: log, DialControl: guard.ServiceDialControl()})
 	settingsSvc, err = settings.New(pool, settings.Options{
 		File:    settings.FileConfig{OIDC: cfg.Auth.OIDC, LDAP: cfg.Auth.LDAP, HTTP: httpOpts},
 		BaseURL: cfg.Server.BaseURL, Keyring: keyring, AuthZ: authz, Audit: auditLog, Roles: authSvc, Events: bus,

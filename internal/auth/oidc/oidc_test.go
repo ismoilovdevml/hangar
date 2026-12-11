@@ -6,7 +6,9 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -415,4 +417,33 @@ func mustQuery(t *testing.T, s string) url.Values {
 		t.Fatalf("URL %q: %v", s, err)
 	}
 	return u.Query()
+}
+
+// Regression (audit F5): only the :test probe was guarded; the provider in
+// effect dialled whatever the issuer URL and its discovery document named,
+// the cloud metadata endpoint included. DialControl checks every
+// connection the provider makes.
+func TestDialControlGuardsEveryConnection(t *testing.T) {
+	is := oidctest.New(t)
+	var dialled []string
+	var mu sync.Mutex
+	opts := oidc.Options{RedirectURL: redirectURL, StateKey: []byte("0123456789abcdef0123456789abcdef"), RetryInterval: time.Millisecond,
+		DialControl: func(_, address string, _ syscall.RawConn) error {
+			mu.Lock()
+			dialled = append(dialled, address)
+			mu.Unlock()
+			return errors.New("blocked by test guard")
+		}}
+	p, err := oidc.New(config(is), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := p.Begin(context.Background(), "/"); err == nil || !strings.Contains(err.Error(), "blocked by test guard") {
+		t.Fatalf("begin through a refusing guard = %v, want the guard's error", err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(dialled) == 0 {
+		t.Fatal("the guard saw no connection")
+	}
 }
