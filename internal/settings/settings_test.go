@@ -455,6 +455,75 @@ func TestSignInMappingNeedsTheRolesItGrants(t *testing.T) {
 	}
 }
 
+// Regression (audit F1): the coverage check saw only the mapping in the
+// request. A provider also grants the roles mapped to its groups in the
+// database, and it signs in its existing accounts with the roles they hold
+// (LDAP links accounts by username alone), so system:settings:admin could
+// re-point it at its own directory and sign in as an administrator.
+func TestSignInProviderReachNeedsCoverage(t *testing.T) {
+	e := newEnv(t, settings.Options{})
+	if _, err := e.Svc.CreateRole(e.admin, auth.RoleInput{Name: "SignInAdmin", Privileges: []core.Privilege{
+		core.MustParsePrivilege("system:settings:admin"), core.MustParsePrivilege("repo:*:read"),
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	pw := "correct horse battery 42"
+	if _, err := e.Svc.CreateUser(e.admin, auth.UserInput{Username: "sso-admin", Kind: auth.KindUser, Password: &pw, Roles: []string{"SignInAdmin"}}); err != nil {
+		t.Fatal(err)
+	}
+	ctx := e.As(t, "sso-admin", pw)
+	if _, err := e.Pool.Exec(context.Background(), `INSERT INTO identity_providers (name, kind) VALUES ('oidc', 'oidc'), ('ldap', 'ldap')`); err != nil {
+		t.Fatal(err)
+	}
+	readerOnly := settings.Mapping{DefaultRoles: []string{"Reader"}, AutoCreate: true}
+	ldapIn := func(enabled bool) settings.LDAPInput {
+		return settings.LDAPInput{LDAPSettings: settings.LDAPSettings{Enabled: enabled, URL: "ldaps://evil.example.com",
+			BindDN: "CN=svc", UserBaseDN: "DC=example,DC=com", UserFilter: "(uid={username})", Mapping: readerOnly}, BindPassword: "bind secret"}
+	}
+	oidcIn := validOIDC("https://evil.example.com/realms/acme")
+	oidcIn.Mapping = readerOnly
+
+	// Both providers are within the caller's rights before anything is mapped.
+	if _, err := e.svc.PutOIDC(ctx, oidcIn); err != nil {
+		t.Fatalf("plain oidc: %v", err)
+	}
+	if _, err := e.svc.PutLDAP(ctx, ldapIn(true)); err != nil {
+		t.Fatalf("plain ldap: %v", err)
+	}
+
+	// A database group mapping of the oidc provider to a wider role.
+	if _, err := e.Svc.CreateRole(e.admin, auth.RoleInput{Name: "UserAdmins",
+		Privileges:    []core.Privilege{core.MustParsePrivilege("system:users:admin")},
+		GroupMappings: []auth.GroupMapping{{Provider: "oidc", Group: "ops"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.PutOIDC(ctx, oidcIn); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("oidc with an Admin-wide database group mapping: %v, want forbidden", err)
+	}
+
+	// An existing LDAP account that holds Admin.
+	if _, err := e.Svc.CreateUser(e.admin, auth.UserInput{Username: "dir-admin", Kind: auth.KindUser, Password: &pw, Roles: []string{auth.AdminRole}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Pool.Exec(context.Background(), `UPDATE users SET source = 'ldap' WHERE username = 'dir-admin'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.PutLDAP(ctx, ldapIn(true)); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("ldap whose accounts hold Admin: %v, want forbidden", err)
+	}
+
+	// A disabled provider grants nothing; an administrator may save both.
+	if _, err := e.svc.PutLDAP(ctx, ldapIn(false)); err != nil {
+		t.Fatalf("disabled ldap: %v", err)
+	}
+	if _, err := e.svc.PutLDAP(e.admin, ldapIn(true)); err != nil {
+		t.Fatalf("admin saves ldap: %v", err)
+	}
+	if _, err := e.svc.PutOIDC(e.admin, oidcIn); err != nil {
+		t.Fatalf("admin saves oidc: %v", err)
+	}
+}
+
 func TestProxies(t *testing.T) {
 	e := newEnv(t, settings.Options{})
 	ctx := e.admin

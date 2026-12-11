@@ -84,6 +84,9 @@ type Roles interface {
 	// RequireCoversRoles fails with core.ErrForbidden unless the context
 	// principal holds every privilege the named roles grant.
 	RequireCoversRoles(ctx context.Context, auditAction, target string, roles []string) error
+	// SourceRoles returns every role the sign-in provider named source can
+	// grant: its database group mappings and the roles of its accounts.
+	SourceRoles(ctx context.Context, source string) ([]string, error)
 }
 
 // Options are the collaborators of a Service.

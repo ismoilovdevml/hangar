@@ -285,6 +285,31 @@ func (s *Service) RolesForGroups(ctx context.Context, provider string, groups []
 	return names, dbErr(err, "roles for groups")
 }
 
+// SourceRoles returns every role a sign-in provider named source can put
+// in a principal it signs in: the roles bound to that provider's groups,
+// and the roles already held, manually or by mapping, by the accounts that
+// provider signs in. Whoever controls the provider controls which of those
+// accounts sign in and with which groups, so configuring it reaches all of
+// these roles.
+func (s *Service) SourceRoles(ctx context.Context, source string) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT r.name FROM role_bindings b
+		JOIN roles r ON r.id = b.role_id
+		JOIN identity_providers ip ON ip.id = b.provider_id
+		WHERE b.subject_kind = 'group' AND ip.name = $1
+		UNION
+		SELECT r.name FROM role_bindings b
+		JOIN roles r ON r.id = b.role_id
+		JOIN users u ON u.id = b.user_id
+		WHERE b.subject_kind = 'user' AND u.source = $1
+		ORDER BY 1`, source)
+	if err != nil {
+		return nil, dbErr(err, "roles of sign-in source")
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	return names, dbErr(err, "roles of sign-in source")
+}
+
 // BindRole grants the named role (built-in or custom) to a user
 // (system:users:write). Binding a role the user already has is a no-op,
 // except that a role granted by group mapping becomes a manual binding.

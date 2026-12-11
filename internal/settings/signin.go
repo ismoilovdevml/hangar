@@ -375,7 +375,7 @@ func (s *Service) PutOIDC(ctx context.Context, in OIDCInput) (*OIDC, error) {
 		cfg := in.config(secret)
 		s.problems(fe, cfg.Problems())
 		checkPreset(fe, in.Preset)
-		if err := s.checkMapping(ctx, fe, in.Mapping, in.Enabled, AuditOIDCUpdate, "settings:oidc"); err != nil {
+		if err := s.checkMapping(ctx, fe, auth.SourceOIDC, in.Mapping, in.Enabled, AuditOIDCUpdate, "settings:oidc"); err != nil {
 			return err
 		}
 		if err := fe.err(); err != nil {
@@ -444,7 +444,7 @@ func (s *Service) PutLDAP(ctx context.Context, in LDAPInput) (*LDAP, error) {
 		cfg := in.config(password)
 		s.problems(fe, cfg.Problems())
 		checkPreset(fe, in.Preset)
-		if err := s.checkMapping(ctx, fe, in.Mapping, in.Enabled, AuditLDAPUpdate, "settings:ldap"); err != nil {
+		if err := s.checkMapping(ctx, fe, auth.SourceLDAP, in.Mapping, in.Enabled, AuditLDAPUpdate, "settings:ldap"); err != nil {
 			return err
 		}
 		if err := fe.err(); err != nil {
@@ -588,9 +588,11 @@ func (s *Service) problems(fe FieldErrors, ps []auth.FieldError) {
 // those roles grant, as binding them to a user does: otherwise
 // system:settings:admin alone could map a group (or everyone) to Admin.
 // The whole mapping is checked on every save, not only changed rows,
-// because changing the issuer or directory re-points the existing grants.
+// because changing the issuer or directory re-points the existing grants;
+// so are the provider's database group mappings and the roles its existing
+// accounts hold (see auth.Service.SourceRoles).
 // A disabled provider grants nothing and may always be saved.
-func (s *Service) checkMapping(ctx context.Context, fe FieldErrors, m Mapping, enabled bool, auditAction, target string) error {
+func (s *Service) checkMapping(ctx context.Context, fe FieldErrors, source string, m Mapping, enabled bool, auditAction, target string) error {
 	if len(m.GroupRoles) > 1000 {
 		fe.add("group_roles", "has more than 1000 rows")
 	}
@@ -638,8 +640,16 @@ func (s *Service) checkMapping(ctx context.Context, fe FieldErrors, m Mapping, e
 	if !enabled {
 		return nil
 	}
+	// The provider also reaches the roles mapped to its groups in the
+	// database and every role its existing accounts hold: a re-pointed
+	// issuer or directory can assert any group and sign in as any of those
+	// accounts.
+	reach, err := s.opts.Roles.SourceRoles(ctx, source)
+	if err != nil {
+		return err
+	}
 	var granted []string
-	for _, role := range append(names, m.DefaultRoles...) {
+	for _, role := range slices.Concat(names, m.DefaultRoles, reach) {
 		if auth.ValidRoleName(role) && !slices.Contains(missing, role) && !slices.Contains(granted, role) {
 			granted = append(granted, role)
 		}
