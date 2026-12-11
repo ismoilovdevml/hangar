@@ -1,4 +1,17 @@
 {{- $rwo := and (eq .Values.storage.kind "fs") (not (has "ReadWriteMany" .Values.storage.fs.persistence.accessModes)) -}}
+{{- $cacheGiB := int .Values.storage.cache.maxSizeGiB -}}
+{{- if and (gt $cacheGiB 0) (ne .Values.storage.kind "s3") -}}
+{{- fail "storage.cache.maxSizeGiB caches an S3 store: set storage.kind s3, or 0" -}}
+{{- end -}}
+{{- $resources := deepCopy (default dict .Values.resources) -}}
+{{- if gt $cacheGiB 0 -}}
+{{- /* The cache's emptyDir counts against the pod's ephemeral storage: request it, so the scheduler places the pod where it fits. */ -}}
+{{- $requests := default dict $resources.requests -}}
+{{- if not (hasKey $requests "ephemeral-storage") -}}
+{{- $_ := set $requests "ephemeral-storage" (printf "%dGi" (add $cacheGiB (div $cacheGiB 2) 1)) -}}
+{{- end -}}
+{{- $_ := set $resources "requests" $requests -}}
+{{- end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -191,7 +204,7 @@ spec:
                 seconds: {{ .Values.lifecycle.preStopSleepSeconds }}
           {{- end }}
           resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+            {{- toYaml $resources | nindent 12 }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           volumeMounts:

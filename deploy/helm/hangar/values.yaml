@@ -159,8 +159,9 @@ storage:
   # repeated pulls of a layer or jar are served from the pod's disk instead
   # of the bucket. An emptyDir at /var/cache/hangar of this size plus half
   # of it and 1 GiB for copies in progress (each at most a quarter of the
-  # cache); least recently used blobs are evicted. Give the node that much
-  # ephemeral storage. 0 turns it off.
+  # cache); least recently used blobs are evicted. The pod requests that
+  # much ephemeral storage (unless resources.requests names it). Needs
+  # kind s3. 0 turns it off.
   cache:
     maxSizeGiB: 0
   fs:

@@ -622,7 +622,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Cache size and evictions",
+      "title": "Cache size (bytes) and evictions (blobs)",
       "description": "Bytes held on each node, and blobs evicted to stay within storage.cache.max_size.",
       "id": 13,
       "datasource": {
@@ -669,7 +669,28 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* evicted"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "blobs evicted"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
