@@ -19,6 +19,7 @@ Practical, copy-paste guides for running Hangar and connecting package clients t
 | [APT](apt.md) | Debian and Ubuntu: signed `InRelease`, deb822 `.sources` with `Signed-By`, `auth.conf.d`, `.deb` upload, Debian/Ubuntu mirror proxy |
 | [RPM](rpm.md) | RHEL, Rocky, AlmaLinux, Fedora: `.repo` files with `repo_gpgcheck`, `.rpm` upload, per-directory repodata, Rocky/EPEL mirror proxy |
 | [Raw](raw.md) | Arbitrary files with curl and wget, directory listings |
+| [Signature policies](signature-policy.md) | Serve Docker images to deployments only when your pipeline signed them with cosign: keys per repository, multi-platform indexes, proxies |
 | [License policies](license-policy.md) | Keep copyleft or unlicensed packages out: deny and allow lists of SPDX licenses per repository, for uploads and proxied packages |
 | [Artifact promotion](promotion.md) | Promote a tested version from dev or staging to prod without rebuilding: zero-copy, Docker signatures included, vulnerability gate, REST API and UI |
 | [CI integration](ci.md) | GitLab CI, GitHub Actions, Jenkins and Gitea Actions with tokens |

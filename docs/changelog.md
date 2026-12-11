@@ -4,6 +4,14 @@
 
 ### Features
 
+- **Signature policies for Docker.** `config.format.signature_policy`
+  (`enforce`, `keys`) serves an image manifest only when a cosign signature
+  (`sha256-<digest>.sig`) verifies with one of the repository's public keys
+  and names the image; a signed index covers its platform manifests.
+  Accounts that may push are exempt, so read-only credentials get signed
+  images only. Settings in the web UI. Guide:
+  [docs/guides/signature-policy.md](guides/signature-policy.md).
+
 - **License policies.** A repository's `license_policy` (`deny`, `allow`,
   `unknown`) quarantines versions whose declared licenses it does not
   accept, for uploads and for versions a proxy caches; SPDX expressions are
