@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,6 +20,7 @@ import (
 	"github.com/sony/gobreaker/v2"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/httpclient"
 )
 
 // upstream implements core.Upstream for one proxy repository.
@@ -182,7 +184,13 @@ func (u *upstream) target(req core.UpstreamRequest) (*url.URL, bool, error) {
 		return nil, false, fmt.Errorf("upstream url %q: %w", core.RedactURL(req.URL), core.ErrInvalid)
 	}
 	if t.Scheme == u.base.Scheme && strings.EqualFold(t.Host, u.base.Host) {
-		return t, true, nil
+		// The remote's credentials go to URLs beside its own path (an index
+		// at .../pypi/simple/ serves its files from .../pypi/packages/),
+		// not anywhere on the host: metadata of https://corp/repository/
+		// composer/ naming https://corp/admin/ is fetched without them.
+		dir := path.Dir(strings.TrimSuffix(u.base.EscapedPath(), "/"))
+		p := t.EscapedPath()
+		return t, dir == "/" || dir == "." || p == dir || strings.HasPrefix(p, dir+"/"), nil
 	}
 	if core.MatchHost(u.related, t.Host) || core.MatchHost(req.RelatedHosts, t.Host) {
 		return t, false, nil
@@ -505,7 +513,9 @@ func (u *upstream) attempt(ctx context.Context, method string, target *url.URL, 
 		hreq.Header.Set("If-Modified-Since", req.Conditional.LastModified.UTC().Format(http.TimeFormat))
 	}
 	if !primary {
-		return u.client.Do(hreq)
+		// A related host, or a path of the remote's host outside its own:
+		// the client must not add the remote's credentials.
+		return u.client.Do(hreq.WithContext(httpclient.WithoutCredentials(hreq.Context())))
 	}
 	// An Authorization header set by the caller is theirs to manage.
 	callerAuth := hreq.Header.Get("Authorization") != ""

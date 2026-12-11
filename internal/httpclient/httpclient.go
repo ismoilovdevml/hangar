@@ -714,6 +714,14 @@ func cacheKey(remote *url.URL, cfg core.UpstreamHTTP, auth *core.UpstreamAuth) s
 	return hex.EncodeToString(h.Sum(nil))
 }
 
+type noCredentialsKey struct{}
+
+// WithoutCredentials marks requests made with ctx as not the remote's own:
+// the client adds no credentials to them, even on the remote's host.
+func WithoutCredentials(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noCredentialsKey{}, true)
+}
+
 // decorate adds the User-Agent and, for the remote's own origin only, credentials.
 type decorate struct {
 	base      http.RoundTripper
@@ -725,7 +733,8 @@ type decorate struct {
 
 func (d *decorate) RoundTrip(r *http.Request) (*http.Response, error) {
 	needUA := r.Header.Get("User-Agent") == ""
-	needAuth := d.auth != nil && r.URL.Scheme == d.scheme && strings.EqualFold(r.URL.Host, d.host) &&
+	withheld, _ := r.Context().Value(noCredentialsKey{}).(bool)
+	needAuth := d.auth != nil && !withheld && r.URL.Scheme == d.scheme && strings.EqualFold(r.URL.Host, d.host) &&
 		r.Header.Get("Authorization") == "" && (d.auth.Kind != core.UpstreamAuthHeader || r.Header.Get(d.auth.HeaderName) == "")
 	if !needUA && !needAuth {
 		return d.base.RoundTrip(r)

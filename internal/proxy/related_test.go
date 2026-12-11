@@ -237,3 +237,27 @@ func TestMaxConcurrentRequests(t *testing.T) {
 		t.Fatalf("want context.Canceled, got %v", err)
 	}
 }
+
+// On a host the remote shares with other services, its credentials go only
+// to URLs beside its own path.
+func TestOwnOriginCredentialsStayBesideTheRemotePath(t *testing.T) {
+	var auth sync.Map
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth.Store(r.URL.Path, r.Header.Get("Authorization"))
+		_, _ = io.WriteString(w, "ok")
+	}))
+	defer remote.Close()
+	m := newManager(t, nil)
+	repo := proxyRepo("composer-proxy", remote.URL+"/repository/composer/", func(c *core.ProxyConfig) {
+		c.Auth = &core.UpstreamAuth{Kind: core.UpstreamAuthBasic, Username: "u", Password: "secret"}
+	})
+	u := upstreamFor(t, m, repo)
+	fetchOK(t, u, core.UpstreamRequest{URL: remote.URL + "/repository/dists/a.zip"})
+	fetchOK(t, u, core.UpstreamRequest{URL: remote.URL + "/admin/secrets"})
+	if v, _ := auth.Load("/repository/dists/a.zip"); v == "" {
+		t.Error("a URL beside the remote's path got no credentials")
+	}
+	if v, _ := auth.Load("/admin/secrets"); v != "" {
+		t.Errorf("a URL elsewhere on the host got the credentials: %v", v)
+	}
+}
