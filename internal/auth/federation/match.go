@@ -113,8 +113,8 @@ func ownerClaimsFor(issuer string) []string {
 }
 
 // anchored reports whether value fixes an owner: an exact value, or a glob
-// with a "/" before its first wildcard ("acme/*" but not "acme*", which
-// also matches "acme-evil/app").
+// with a non-empty owner and a "/" before its first wildcard ("acme/*" but
+// not "acme*", which also matches "acme-evil/app", nor "/*").
 func anchored(match, value string) bool {
 	if match != MatchGlob {
 		return true
@@ -124,7 +124,7 @@ func anchored(match, value string) bool {
 		return true
 	}
 	slash := strings.IndexByte(value, '/')
-	return slash >= 0 && slash < wild
+	return slash > 0 && slash < wild
 }
 
 // Matches reports whether the ID token claims satisfy c.

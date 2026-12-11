@@ -74,6 +74,7 @@ func TestValidateConditions(t *testing.T) {
 		{"glob matching anything", "https://ci.example.com", []federation.Condition{cond("project", "glob", "**")}, "matches anything"},
 		{"github without owner condition", github, []federation.Condition{cond("ref", "", "refs/heads/main")}, "every account"},
 		{"github owner glob without slash", github, []federation.Condition{cond("repository", "glob", "acme*")}, "every account"},
+		{"github owner glob with an empty owner", github, []federation.Condition{cond("repository", "glob", "/*")}, "every account"},
 		{"github owner glob under owner", github, []federation.Condition{cond("repository", "glob", "acme/*")}, ""},
 		{"github exact repository", github, []federation.Condition{cond("repository", "", "acme/app"), cond("ref", "", "refs/heads/main")}, ""},
 		{"github enterprise issuer", github + "/acme", []federation.Condition{cond("environment", "", "prod")}, "every account"},
