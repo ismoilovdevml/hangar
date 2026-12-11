@@ -19,6 +19,7 @@ Practical, copy-paste guides for running Hangar and connecting package clients t
 | [APT](apt.md) | Debian and Ubuntu: signed `InRelease`, deb822 `.sources` with `Signed-By`, `auth.conf.d`, `.deb` upload, Debian/Ubuntu mirror proxy |
 | [RPM](rpm.md) | RHEL, Rocky, AlmaLinux, Fedora: `.repo` files with `repo_gpgcheck`, `.rpm` upload, per-directory repodata, Rocky/EPEL mirror proxy |
 | [Raw](raw.md) | Arbitrary files with curl and wget, directory listings |
+| [Artifact promotion](promotion.md) | Promote a tested version from dev or staging to prod without rebuilding: zero-copy, Docker signatures included, vulnerability gate, REST API and UI |
 | [CI integration](ci.md) | GitLab CI, GitHub Actions, Jenkins and Gitea Actions with tokens |
 | [CI OIDC token exchange](ci-oidc.md) | Trusted publishing: GitHub Actions and GitLab CI ID tokens traded for short-lived tokens, trust policies |
 | [REST API](api.md) | Authentication, common calls, pagination, errors |

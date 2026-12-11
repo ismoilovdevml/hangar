@@ -4,6 +4,15 @@
 
 ### Features
 
+- **Artifact promotion.** `POST /api/v1/components/{id}:promote` (and
+  Promote in the web UI) copies a version into another hosted repository of
+  its format without rebuilding it: zero-copy within a blob store, copied
+  and checked between stores. Docker tags bring their manifests, layers,
+  signatures, attestations and SBOMs; npm versions update the target's
+  dist-tags. Quarantined versions are refused, and `max_severity` refuses
+  versions with open findings at or above it. Audited as
+  `component.promote`. Guide: [docs/guides/promotion.md](guides/promotion.md).
+
 - **Blob cache on each node.** `storage.cache.path` and `max_size` keep
   blobs of S3 stores on the node's disk with least-recently-used eviction:
   repeated pulls of a layer or jar no longer read the bucket, and uploads
