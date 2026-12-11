@@ -181,6 +181,18 @@ func TestHostedUploads(t *testing.T) {
 		t.Fatalf("second commit version = %+v %v", c, err)
 	}
 
+	// Commits do not change: committing to a commit sha is refused, and the
+	// first commit still serves its own files.
+	nd := `{"key":"header","value":{"summary":"rewrite"}}` + "\n" + `{"key":"deletedFile","value":{"path":"model.safetensors"}}` + "\n"
+	if rec := alice.do(http.MethodPost, "/repository/models/api/models/acme/tiny/commit/"+sha1, "application/x-ndjson", []byte(nd)); rec.Code != http.StatusBadRequest {
+		t.Fatalf("commit to a commit sha = %d %s", rec.Code, rec.Body)
+	}
+	// A file named ".." is refused.
+	nd = `{"key":"header","value":{"summary":"x"}}` + "\n" + `{"key":"file","value":{"path":"..","content":"","encoding":"base64"}}` + "\n"
+	if rec := alice.do(http.MethodPost, "/repository/models/api/models/acme/tiny/commit/main", "application/x-ndjson", []byte(nd)); rec.Code != http.StatusBadRequest {
+		t.Fatalf("file named .. = %d %s", rec.Code, rec.Body)
+	}
+
 	// A commit on a stale parent is refused.
 	if code, out := alice.upload("acme/tiny", map[string]string{"x.bin": "X"}, nil, sha1); code != http.StatusConflict {
 		t.Fatalf("stale parent = %d %v", code, out)
@@ -193,7 +205,7 @@ func TestHostedUploads(t *testing.T) {
 		t.Fatalf("other upload = %d", code)
 	}
 	sum := sha256.Sum256([]byte("TOP-SECRET"))
-	nd := `{"key":"header","value":{"summary":"steal"}}` + "\n" +
+	nd = `{"key":"header","value":{"summary":"steal"}}` + "\n" +
 		`{"key":"lfsFile","value":{"path":"stolen.bin","algo":"sha256","oid":"` + hex.EncodeToString(sum[:]) + `","size":10}}` + "\n"
 	if rec := alice.do(http.MethodPost, "/repository/models/api/models/acme/tiny/commit/main", "application/x-ndjson", []byte(nd)); rec.Code != http.StatusBadRequest {
 		t.Fatalf("commit of another repository's content = %d %s", rec.Code, rec.Body)

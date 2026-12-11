@@ -39,6 +39,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"net/http"
 	"net/url"
@@ -79,13 +80,15 @@ const gitattributes = `*.bin filter=lfs diff=lfs merge=lfs -text
 *.safetensors filter=lfs diff=lfs merge=lfs -text
 `
 
-// commitLocks serialises commits per model on this node; a commit names
-// its parent, so one that lost a race is refused with 412.
-var commitLocks sync.Map
+// commitLocks serialise commits per model on this node (striped: a fixed
+// set, whatever the number of models); a commit names its parent, so one
+// that lost a race between nodes is refused with 409.
+var commitLocks [64]sync.Mutex
 
 func lockModel(key string) func() {
-	v, _ := commitLocks.LoadOrStore(key, &sync.Mutex{})
-	mu := v.(*sync.Mutex)
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(key))
+	mu := &commitLocks[h.Sum32()%uint32(len(commitLocks))]
 	mu.Lock()
 	return mu.Unlock
 }
@@ -235,6 +238,10 @@ func (h *handler) apiPost(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, r, fmt.Errorf("unknown Hub API path %q: %w", r.URL.Path, core.ErrNotFound))
 		return
 	}
+	if op == "commit" && commitRE.MatchString(rev) {
+		h.writeError(w, r, fmt.Errorf("commit to a branch such as main; %s is a commit, and commits do not change: %w", rev, core.ErrInvalid))
+		return
+	}
 	if r.URL.Query().Get("create_pr") == "1" {
 		h.writeError(w, r, fmt.Errorf("pull requests: %w", core.ErrNotImplemented))
 		return
@@ -263,13 +270,17 @@ func (h *handler) preupload(w http.ResponseWriter, r *http.Request, ctx context.
 		h.writeError(w, r, fmt.Errorf("preupload: %w: %w", err, core.ErrInvalid))
 		return
 	}
+	byPath := make(map[string]sibling, len(head.Siblings))
+	for _, sb := range head.Siblings {
+		byPath[sb.RFilename] = sb
+	}
 	out := make([]map[string]any, 0, len(in.Files))
 	for _, f := range in.Files {
 		e := map[string]any{"path": f.Path, "uploadMode": "lfs", "shouldIgnore": false}
 		if f.Size == 0 {
 			e["uploadMode"] = "regular"
 		}
-		if s, ok := head.file(f.Path); ok && s.LFS != nil {
+		if s, ok := byPath[f.Path]; ok && s.LFS != nil {
 			e["oid"] = s.LFS.SHA256 // unchanged files are left out of the commit
 		}
 		out = append(out, e)
@@ -569,7 +580,7 @@ func (h *handler) commit(ctx context.Context, repo *core.Repository, t target, h
 	fmt.Fprintf(digest, "parent %s\nrevision %s\ntime %d\nsummary %s\n", parent, t.revision, h.now().UnixNano(), hdr.Summary)
 	for _, op := range ops {
 		p := path.Clean(strings.TrimPrefix(op.path, "/"))
-		if op.key != "deletedFolder" && (p == "." || strings.HasPrefix(p, "../") || strings.HasPrefix(p, uploadPrefix)) {
+		if op.key != "deletedFolder" && (p == "." || p == ".." || strings.HasPrefix(p, "../") || strings.HasPrefix(p, uploadPrefix)) {
 			return "", fmt.Errorf("commit: path %q: %w", op.path, core.ErrInvalid)
 		}
 		fmt.Fprintf(digest, "%s %s %s\n", op.key, p, op.oid)

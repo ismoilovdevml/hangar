@@ -739,7 +739,10 @@ func TestFormatAuthorizationSweep(t *testing.T) {
 		for _, rq := range formatRequests[f] {
 			targets := []string{f + "-victim"}
 			if !rq.Write && !rq.Public && !rq.Self {
-				targets = append(targets, f+"-vgroup", f+"-vproxy")
+				targets = append(targets, f+"-vproxy")
+				if !noGroups[f] {
+					targets = append(targets, f+"-vgroup")
+				}
 			}
 			for _, repo := range targets {
 				path := strings.ReplaceAll(rq.Path, "R", repo)

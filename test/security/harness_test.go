@@ -34,7 +34,10 @@ const (
 )
 
 // formatsUnderTest are the package formats the server ships.
-var formatsUnderTest = []string{"docker", "npm", "maven", "raw", "pypi", "nuget", "helm", "go", "cargo", "ansible", "apt", "rpm", "terraform"}
+var formatsUnderTest = []string{"docker", "npm", "maven", "raw", "pypi", "nuget", "helm", "go", "cargo", "ansible", "apt", "rpm", "terraform", "huggingface"}
+
+// noGroups are the formats without group repositories.
+var noGroups = map[string]bool{"huggingface": true}
 
 // harness is the running server and the fixtures created in it.
 type harness struct {
@@ -361,8 +364,10 @@ func (h *harness) fixtures() (err error) {
 		}
 		repo(map[string]any{"name": f + "-vproxy", "format": f, "type": "proxy", "blob_store": "default",
 			"config": map[string]any{"proxy": map[string]any{"remote_url": "http://localhost:9/"}}})
-		repo(map[string]any{"name": f + "-vgroup", "format": f, "type": "group",
-			"config": map[string]any{"group": map[string]any{"members": []string{f + "-victim", f + "-vproxy"}}}})
+		if !noGroups[f] {
+			repo(map[string]any{"name": f + "-vgroup", "format": f, "type": "group",
+				"config": map[string]any{"group": map[string]any{"members": []string{f + "-victim", f + "-vproxy"}}}})
+		}
 		for _, a := range []string{"read", "write", "delete"} {
 			otherScopes = append(otherScopes, "repo:"+f+"-other:"+a)
 		}
