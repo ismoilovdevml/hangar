@@ -62,6 +62,23 @@ type RootMounter interface {
 	MountRoot(r chi.Router, deps Deps)
 }
 
+// Promoter is implemented by formats whose versions need more than their
+// component's own assets to be promoted (copied to another repository of
+// the same format, see the promote service), or whose repository metadata
+// must learn about a version that arrived that way.
+type Promoter interface {
+	// PromotionAssets returns the assets besides the component's own that
+	// the version needs in the target, as stored in src: a Docker tag's
+	// manifest by digest, its child manifests, layers, config and
+	// referrers. They are published to the target without a component,
+	// under the same paths.
+	PromotionAssets(ctx context.Context, deps Deps, src *Repository, c *Component) ([]*Asset, error)
+	// Promoted runs after the version was published to dst: npm records it
+	// in the package's dist-tags and times, Maven regenerates
+	// maven-metadata.xml.
+	Promoted(ctx context.Context, deps Deps, dst *Repository, c *Component) error
+}
+
 // Challenger is implemented by formats whose clients expect the format's own
 // 401 answer. A request to a repository that carries Basic or Bearer
 // credentials which fail authentication answers 401 on every route, public

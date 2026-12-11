@@ -1476,6 +1476,37 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /components/{id}:promote:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [components]
+      operationId: promoteComponent
+      description: >-
+        Copies the version into another hosted repository of the same format
+        (artifact promotion, e.g. dev to prod) without rebuilding it. Within
+        one blob store no bytes are copied: the target references the same
+        blobs; between stores they are copied once and checked. A Docker tag
+        brings its manifests, layers and attached signatures, attestations and
+        SBOMs; npm records the version in the target's dist-tags. Requires
+        read access to the source, write access to the target, and delete
+        access to the source with `move`. A quarantined version is refused
+        (403), and so is one with open findings at or above `max_severity`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromotionRequest" }
+      responses:
+        "200":
+          description: Promoted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromotionResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /components/{id}/dependents:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -5225,6 +5256,40 @@ components:
             mode the remote https URL itself. Relative paths are resolved
             inside the package, else in the source repository (github.com,
             gitlab.com). Sources left out are shown as their alternative text.
+    PromotionRequest:
+      type: object
+      required: [repository]
+      properties:
+        repository: { type: string, description: The target, a hosted repository of the same format }
+        move: { type: boolean, default: false, description: Delete the version from its source after the copy }
+        max_severity:
+          type: string
+          enum: [low, medium, high, critical]
+          description: Refuse a version with open findings of this severity or worse (the promotion gate)
+    PromotionResult:
+      type: object
+      required: [component, from, to, assets, bytes_copied, moved]
+      properties:
+        component:
+          type: object
+          description: The version in the target repository
+          required: [id, repository_id, name, version, format]
+          properties:
+            id: { type: string, format: uuid }
+            repository_id: { type: string, format: uuid }
+            repository: { type: string }
+            format: { type: string }
+            namespace: { type: string }
+            name: { type: string }
+            version: { type: string }
+            attributes: { type: object, additionalProperties: true, description: "The source's, with `promoted_from`" }
+            quarantined: { type: boolean }
+            created_at: { type: string, format: date-time }
+        from: { type: string }
+        to: { type: string }
+        assets: { type: integer, description: Assets copied, the version's own and those it needs (Docker layers, signatures) }
+        bytes_copied: { type: integer, format: int64, description: Bytes copied between blob stores; 0 within one store }
+        moved: { type: boolean }
     ComponentInfo:
       type: object
       required: [licenses, keywords, readme_images]

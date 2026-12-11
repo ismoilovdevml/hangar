@@ -158,6 +158,8 @@ type API struct {
 	Logs    SystemLogs
 	// Scanning finds vulnerabilities and manages findings and waivers.
 	Scanning Scanner
+	// Promoter serves POST /components/{id}:promote; nil answers 501.
+	Promoter Promoter
 	// AuthMiddleware authenticates every /api/v1 request (session cookie,
 	// CSRF, Bearer/Basic) and stores the principal with core.WithPrincipal.
 	// When nil, only Basic/Bearer credentials are accepted, via Deps.Auth.
@@ -274,6 +276,7 @@ func (a *API) Mount(r chi.Router) {
 		r.Delete("/assets/{id}", a.deleteAsset)
 		r.Get("/components/{id}/findings", a.listComponentFindings)
 		r.Post("/components/{id}:scan", a.scanComponent)
+		r.Post("/components/{id}:promote", a.promoteComponent)
 
 		r.Get("/findings", a.listFindings)
 		r.Get("/findings/trend", a.findingTrend)
