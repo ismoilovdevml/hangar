@@ -37,6 +37,12 @@ type Findings interface {
 	OpenSeverities(ctx context.Context, componentID string) (map[string]int, error)
 }
 
+// Scans is a Findings that also knows whether a version was scanned, for
+// Request.RequireScan.
+type Scans interface {
+	Scanned(ctx context.Context, componentID string) (bool, error)
+}
+
 // Options are the services the promoter uses.
 type Options struct {
 	Repos      core.RepositoryService
@@ -86,6 +92,10 @@ type Request struct {
 	// MaxSeverity refuses a version with open findings of this severity or
 	// worse (low, medium, high, critical). Empty: no gate.
 	MaxSeverity string `json:"max_severity,omitempty"`
+	// RequireScan, with MaxSeverity, also refuses a version no scan has
+	// looked at yet: no findings is not the same as clean. Off by default,
+	// as a server without the image scanner never scans images.
+	RequireScan bool `json:"require_scan,omitempty"`
 }
 
 // Result describes a promotion.
@@ -124,6 +134,11 @@ func (s *Service) Promote(ctx context.Context, req Request) (*Result, error) {
 	if err := s.opts.AuthZ.Authorize(ctx, p, core.ActionRead, core.RepoResource(src.Name)); err != nil {
 		return fail(err)
 	}
+	// Write on the target first: its format and type are not told to a
+	// caller who may not write there.
+	if err := s.opts.AuthZ.Authorize(ctx, p, core.ActionWrite, core.RepoResource(req.Repository)); err != nil {
+		return fail(err)
+	}
 	dst, err := s.opts.Repos.Get(ctx, req.Repository)
 	if err != nil {
 		return fail(err)
@@ -138,15 +153,15 @@ func (s *Service) Promote(ctx context.Context, req Request) (*Result, error) {
 	case c.Quarantined:
 		return fail(fmt.Errorf("%s is quarantined: %w", coordinates(c), core.ErrQuarantined))
 	}
-	if err := s.opts.AuthZ.Authorize(ctx, p, core.ActionWrite, core.RepoResource(dst.Name)); err != nil {
-		return fail(err)
-	}
 	if req.Move {
 		if err := s.opts.AuthZ.Authorize(ctx, p, core.ActionDelete, core.RepoResource(src.Name)); err != nil {
 			return fail(err)
 		}
 	}
-	if err := s.gate(ctx, c, req.MaxSeverity); err != nil {
+	if req.RequireScan && req.MaxSeverity == "" {
+		return fail(fmt.Errorf("require_scan applies with max_severity: %w", core.ErrInvalid))
+	}
+	if err := s.gate(ctx, c, req.MaxSeverity, req.RequireScan); err != nil {
 		return fail(err)
 	}
 	if s.opts.Licenses != nil {
@@ -202,13 +217,13 @@ func (s *Service) Promote(ctx context.Context, req Request) (*Result, error) {
 		}
 	}
 	s.record(ctx, target, core.OutcomeSuccess, map[string]any{
-		"to": dst.Name, "assets": len(own) + len(extra), "bytes_copied": copied, "move": req.Move, "max_severity": req.MaxSeverity,
+		"to": dst.Name, "assets": len(own) + len(extra), "bytes_copied": copied, "move": req.Move, "max_severity": req.MaxSeverity, "require_scan": req.RequireScan,
 	})
 	return &Result{Component: comp, From: src.Name, To: dst.Name, Assets: len(own) + len(extra), BytesCopied: copied, Moved: req.Move}, nil
 }
 
 // gate refuses a version with open findings at or above max.
-func (s *Service) gate(ctx context.Context, c *core.Component, max string) error {
+func (s *Service) gate(ctx context.Context, c *core.Component, max string, requireScan bool) error {
 	if max == "" {
 		return nil
 	}
@@ -218,6 +233,15 @@ func (s *Service) gate(ctx context.Context, c *core.Component, max string) error
 	}
 	if s.opts.Findings == nil {
 		return fmt.Errorf("the severity gate needs vulnerability scanning, which this server does not run: %w", core.ErrInvalid)
+	}
+	if sc, ok := s.opts.Findings.(Scans); ok && requireScan {
+		scanned, err := sc.Scanned(ctx, c.ID)
+		if err != nil {
+			return err
+		}
+		if !scanned {
+			return fmt.Errorf("%s has not been scanned yet (require_scan): %w", coordinates(c), core.ErrForbidden)
+		}
 	}
 	counts, err := s.opts.Findings.OpenSeverities(ctx, c.ID)
 	if err != nil {

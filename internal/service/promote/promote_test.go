@@ -237,6 +237,24 @@ func TestPromoteRefusals(t *testing.T) {
 		t.Errorf("medium findings with max_severity high: %v, want allowed", err)
 	}
 
+	// With require_scan, a version no scan has looked at is refused too: no
+	// findings is not the same as clean.
+	scanned := promote.New(promote.Options{Repos: f.repos, Components: f.comps, Blobs: f.stores, AuthZ: f.authz, Audit: f.audit,
+		Deps: core.Deps{Repos: f.repos, Components: f.comps, Blobs: f.stores}, Findings: promote.PGFindings{Pool: f.pool}})
+	other := f.publish(t, dev, "unscanned", "1.0.0")
+	if _, err := scanned.Promote(f.dev, promote.Request{ComponentID: other.ID, Repository: "raw-prod", MaxSeverity: "critical", RequireScan: true}); !errors.Is(err, core.ErrForbidden) {
+		t.Errorf("unscanned with require_scan: %v, want forbidden", err)
+	}
+	if _, err := scanned.Promote(f.dev, promote.Request{ComponentID: other.ID, Repository: "raw-prod", RequireScan: true}); !errors.Is(err, core.ErrInvalid) {
+		t.Errorf("require_scan without max_severity: %v, want invalid", err)
+	}
+	if _, err := f.pool.Exec(context.Background(), `INSERT INTO component_scans (component_id, status, ok_at) VALUES ($1, 'ok', now())`, other.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := scanned.Promote(f.dev, promote.Request{ComponentID: other.ID, Repository: "raw-prod", MaxSeverity: "critical", RequireScan: true}); err != nil {
+		t.Errorf("scanned and clean: %v", err)
+	}
+
 	// Quarantined versions never move.
 	if _, err := f.pool.Exec(context.Background(), `UPDATE components SET quarantined = true WHERE id = $1`, c.ID); err != nil {
 		t.Fatal(err)

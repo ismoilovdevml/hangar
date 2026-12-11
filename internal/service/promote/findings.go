@@ -32,3 +32,13 @@ func (f PGFindings) OpenSeverities(ctx context.Context, componentID string) (map
 	}
 	return out, rows.Err()
 }
+
+// Scanned implements Scans: whether a scan of the version has succeeded.
+func (f PGFindings) Scanned(ctx context.Context, componentID string) (bool, error) {
+	var ok bool
+	if err := f.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM component_scans WHERE component_id = $1 AND ok_at IS NOT NULL)`,
+		componentID).Scan(&ok); err != nil {
+		return false, fmt.Errorf("promote: scan state: %w", err)
+	}
+	return ok, nil
+}

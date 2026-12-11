@@ -15,7 +15,10 @@ that reaches production is the one that was tested.
   indexes and APT/RPM repodata of the target are regenerated as for any
   publish.
 - **Gates.** A quarantined version is never promoted. `max_severity` refuses a
-  version with open findings of that severity or worse.
+  version with open findings of that severity or worse; with
+  `require_scan: true` (`hangar promote --require-scan`) also one no scan has
+  looked at yet (no findings is not the same as clean). Leave it off where
+  a format is not scanned (images without the image scanner).
 - **Audited.** Every promotion and every refusal is an audit event
   (`component.promote`), and the target publishes `component.published`, so
   webhooks fire as for an upload.
@@ -60,7 +63,7 @@ The answer names the version in the target and what was copied:
 | Status | When |
 |---|---|
 | `400` | The target is the source, of another format, not hosted, or `max_severity` is unknown |
-| `403` | Missing rights, a quarantined version, or findings at or above `max_severity` |
+| `403` | Missing rights, a quarantined version, findings at or above `max_severity`, or `require_scan` with a version not scanned yet |
 | `404` | No such version or target repository |
 | `409` | The target already holds the version with other bytes (`allow_once` or `deny`) |
 

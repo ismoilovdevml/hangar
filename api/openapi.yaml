@@ -1559,7 +1559,8 @@ paths:
         SBOMs; npm records the version in the target's dist-tags. Requires
         read access to the source, write access to the target, and delete
         access to the source with `move`. A quarantined version is refused
-        (403), and so is one with open findings at or above `max_severity`.
+        (403), and so is one with open findings at or above `max_severity`
+        or, with `require_scan`, one no scan has looked at yet.
       requestBody:
         required: true
         content:
@@ -5461,6 +5462,10 @@ components:
           type: string
           enum: [low, medium, high, critical]
           description: Refuse a version with open findings of this severity or worse (the promotion gate)
+        require_scan:
+          type: boolean
+          default: false
+          description: With max_severity, also refuse a version no scan has looked at yet
     PromotionResult:
       type: object
       required: [component, from, to, assets, bytes_copied, moved]

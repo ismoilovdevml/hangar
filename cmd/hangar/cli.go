@@ -201,6 +201,7 @@ func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	to := fs.String("to", "", "target hosted repository (required)")
 	move := fs.Bool("move", false, "delete the version from the source after copying")
 	maxSev := fs.String("max-severity", "", "refuse versions with open findings this severe or worse: critical, high, medium, low")
+	requireScan := fs.Bool("require-scan", false, "with --max-severity, refuse versions not scanned yet")
 	asJSON := fs.Bool("json", false, "print the API answer as JSON")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -219,6 +220,9 @@ func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	body := map[string]any{"repository": *to, "move": *move}
 	if *maxSev != "" {
 		body["max_severity"] = *maxSev
+	}
+	if *requireScan {
+		body["require_scan"] = true
 	}
 	var raw json.RawMessage
 	if err := c.Do(ctx, http.MethodPost, "/components/"+url.PathEscape(id)+":promote", body, &raw); err != nil {
