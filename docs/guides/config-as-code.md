@@ -26,10 +26,14 @@ Each resource is one YAML document; a file may hold several, separated by
 | `Role` | `/roles` | `RoleInput` |
 | `Repository` | `/repositories` | `RepositoryInput` |
 | `CleanupPolicy` | `/cleanup-policies` | `CleanupPolicyInput` (apply previews the policy and sends `preview_token` itself) |
+| `TrustPolicy` | `/trust-policies` | `TrustPolicyInput` ([CI OIDC trust policies](ci-oidc.md); the service account must exist) |
 
 Routing rules are `config.routing` of the proxy or group repository they
-protect (see [routing-rules.md](routing-rules.md)); they are not a kind of
-their own.
+protect (see [routing-rules.md](routing-rules.md)), and license and
+signature policies are `config.license_policy` and
+`config.format.signature_policy` of their repository; they are not kinds of
+their own. Webhooks, signing keys, users and sign-in settings are not
+managed by `apply` yet.
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ismoilovdevml/hangar/main/api/hangar-config.schema.json

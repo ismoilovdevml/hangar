@@ -4,6 +4,10 @@
 
 ### Features
 
+- **Config-as-Code: trust policies.** `kind: TrustPolicy` documents manage
+  CI OIDC trust policies with `hangar apply`, `diff` and `export`; trust
+  policies carry resource labels, so apply sets own and prune them.
+
 - **Offline bundles.** `hangar bundle export` writes versions of a
   repository, with every file they need (Docker manifests, layers and
   signatures included), to a gzip tar; `hangar bundle import` publishes
