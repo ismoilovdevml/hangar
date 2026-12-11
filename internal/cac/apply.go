@@ -7,23 +7,30 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"slices"
 )
 
 // Apply carries out the plan and reports each step on w. Changes run in
 // plan order. When one fails, the changes of later stages are skipped, as
 // they may depend on it (a repository on its blob store), and so is every
 // delete; the other changes of the same stage still run. The error says how
-// many changes failed.
+// many changes failed. Groups share a stage, so a group whose member
+// group failed (or was skipped) is skipped by name.
 func Apply(ctx context.Context, d Doer, p *Plan, w io.Writer) error {
 	failedStage := -1
 	var failed, skipped, done int
+	missing := map[string]bool{} // repositories that failed or were skipped
 	for _, c := range p.Changes {
 		if c.Action == ActionUnchanged {
 			continue
 		}
-		if failedStage >= 0 && (c.Action == ActionDelete || stageOf(c) > failedStage) {
+		if (failedStage >= 0 && (c.Action == ActionDelete || stageOf(c) > failedStage)) ||
+			slices.ContainsFunc(c.group, func(m string) bool { return missing[m] }) {
 			fmt.Fprintf(w, "  %s skipped: an earlier change failed\n", c.ID())
 			skipped++
+			if c.Kind == KindRepository && c.Action != ActionDelete {
+				missing[c.Name] = true
+			}
 			continue
 		}
 		if err := ctx.Err(); err != nil {
@@ -36,6 +43,9 @@ func Apply(ctx context.Context, d Doer, p *Plan, w io.Writer) error {
 		if err != nil {
 			fmt.Fprintf(w, "! %s %s failed: %s\n", c.ID(), c.Action, errText(err))
 			failed++
+			if c.Kind == KindRepository && c.Action != ActionDelete {
+				missing[c.Name] = true
+			}
 			switch {
 			case c.Action == ActionDelete:
 				failedStage = 0 // deletes run last: this skips the remaining ones

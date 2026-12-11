@@ -120,6 +120,12 @@ func TestMaskAndRender(t *testing.T) {
 	if strings.Contains(u, "pw") {
 		t.Fatalf("URL = %s", u)
 	}
+	// Audit: a sensitive setting (a service_index carrying a feed key) was
+	// printed as is by diff.
+	idx := render(repo.mask(Path{"config", "format", "service_index"}, "feed-key/v3/index.json", nil), true)
+	if strings.Contains(idx, "feed-key") || idx != secretText {
+		t.Fatalf("service_index = %s", idx)
+	}
 	if render(nil, false) != "(unset)" || len(render(strings.Repeat("x", 500), true)) > 120 {
 		t.Fatal("render limits")
 	}

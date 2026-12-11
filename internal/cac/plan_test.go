@@ -22,6 +22,8 @@ type fakeAPI struct {
 	labels  map[string]map[string]map[string]string
 	calls   []string
 	fail    map[string]error // "METHOD path" -> error
+	// failCreate fails the create of the named object with the message.
+	failCreate map[string]string
 }
 
 func newFakeAPI() *fakeAPI {
@@ -72,6 +74,9 @@ func (f *fakeAPI) Do(_ context.Context, method, path string, body, out any) erro
 	if body != nil {
 		j, _ := toJSON(body)
 		b, _ = j.(map[string]any)
+	}
+	if name, _ := b["name"].(string); method == http.MethodPost && f.failCreate[name] != "" {
+		return &APIError{Status: 400, Code: "invalid_argument", Message: f.failCreate[name]}
 	}
 	if u.Path == "/resource-labels" && method == http.MethodGet {
 		var items []map[string]any
@@ -344,6 +349,32 @@ func TestApplyStopsDependentStages(t *testing.T) {
 	}
 	if _, ok := f.objects["/roles"]["stale"]; !ok {
 		t.Fatal("pruned after a failure")
+	}
+}
+
+// Regression: groups share a stage, so when a member group failed the
+// group holding it was still created (and failed, or held a missing
+// member). It is skipped now.
+func TestApplySkipsGroupOfFailedGroup(t *testing.T) {
+	f := newFakeAPI()
+	docs := docsOf(t, doc(KindRepository, "outer", "{format: npm, type: group, config: {group: {members: [inner]}}}")+
+		doc(KindRepository, "inner", "{format: npm, type: group, config: {group: {members: [zz-hosted]}}}")+
+		doc(KindRepository, "zz-hosted", "{format: npm, type: hosted, config: {hosted: {}}}"))
+	p, err := MakePlan(context.Background(), f, "srv", docs, Options{ApplySet: "s"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.failCreate = map[string]string{"inner": "member missing"}
+	var out bytes.Buffer
+	err = Apply(context.Background(), f, p, &out)
+	if err == nil || err.Error() != "1 of 3 changes failed" {
+		t.Fatalf("Apply = %v\n%s", err, out.String())
+	}
+	if !strings.Contains(out.String(), "Repository/outer skipped") {
+		t.Fatalf("outer not skipped:\n%s", out.String())
+	}
+	if _, ok := f.objects["/repositories"]["outer"]; ok {
+		t.Fatal("the outer group was created around a failed member")
 	}
 }
 

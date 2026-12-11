@@ -287,7 +287,9 @@ const secretText = "(secret)"
 // write-only fields, values that came from a secret reference (secrets)
 // and passwords in URLs.
 func (k *kind) mask(p Path, v any, secrets []Path) any {
-	if k.isWriteOnly(p) || slices.ContainsFunc(secrets, p.equal) {
+	// Sensitive settings (a NuGet service_index may embed a feed key) are
+	// masked like secrets: diff output often lands in CI logs.
+	if k.isWriteOnly(p) || containsPath(k.sensitive, p) || slices.ContainsFunc(secrets, p.equal) {
 		if isZero(v) {
 			return v
 		}
