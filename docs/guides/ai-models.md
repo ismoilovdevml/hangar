@@ -141,6 +141,11 @@ A model can also ship Python code that `transformers` runs with
 model cannot load from Hangar; the model's weights and configuration are
 served as usual.
 
+`config.format.gated: deny` refuses models whose authors gate access
+behind accepting their terms. For licenses, a repository's license policy
+reads each model's license (from its card); `commercial_only: true` keeps
+CC-BY-NC and research-only models out ([license policies](license-policy.md)).
+
 The scan reads the pickle's opcodes without running them: zip checkpoints
 (`torch.save` since PyTorch 1.6) through their `data.pkl`, older ones as
 pickle streams. A hosted repository refuses a commit that adds a file its

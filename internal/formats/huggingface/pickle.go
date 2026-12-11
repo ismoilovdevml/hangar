@@ -19,13 +19,23 @@ type Config struct {
 	// RemoteCode rules Python files (modeling_*.py, ...) that
 	// trust_remote_code=True runs: allow (the default) or deny.
 	RemoteCode string `json:"remote_code,omitempty"`
+	// Gated rules models whose authors gate access behind accepting their
+	// terms: allow (the default) or deny.
+	Gated string `json:"gated,omitempty"`
 }
 
 // The keys of Config.
 const (
 	settingPickle     = "pickle"
 	settingRemoteCode = "remote_code"
+	settingGated      = "gated"
 )
+
+// denyGated reports whether repo refuses gated models.
+func denyGated(repo *core.Repository) bool {
+	s, _ := repo.Config.Format[settingGated].(string)
+	return s == "deny"
+}
 
 // denyRemoteCode reports whether repo refuses Python files.
 func denyRemoteCode(repo *core.Repository) bool {

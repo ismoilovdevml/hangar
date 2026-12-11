@@ -84,3 +84,21 @@ func TestLicensePolicyValidate(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// commercial_only refuses licenses that forbid commercial use, as many AI
+// models and datasets have, alone and in expressions.
+func TestLicensePolicyCommercialOnly(t *testing.T) {
+	p := &LicensePolicy{CommercialOnly: true}
+	if !p.Active() {
+		t.Fatal("commercial_only alone is not active")
+	}
+	for lic, accepted := range map[string]bool{
+		"cc-by-nc-4.0": false, "CC-BY-NC-SA-4.0": false, "deepfloyd-if-license": false, "apple-amlr": false,
+		"MIT": true, "apache-2.0": true, "llama3.1": true, "gemma": true, "openrail": true, "cc-by-4.0": true,
+		"MIT OR cc-by-nc-4.0": true, "MIT AND cc-by-nc-4.0": false,
+	} {
+		if got := p.Check([]string{lic}) == ""; got != accepted {
+			t.Errorf("Check(%q) accepted = %v, want %v", lic, got, accepted)
+		}
+	}
+}

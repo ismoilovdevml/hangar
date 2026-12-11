@@ -9,6 +9,10 @@
   refused under `scan` and `deny`. A Hugging Face repository's
   `config.format.remote_code: deny` refuses the Python files
   `trust_remote_code=True` would run (`modeling_*.py`).
+- **Commercial-use license policies.** `license_policy.commercial_only`
+  refuses licenses that forbid commercial use (CC-BY-NC and research-only
+  model licenses), for AI models and packages alike. A Hugging Face
+  repository's `config.format.gated: deny` refuses gated models.
 
 ## v0.5.0 (2026-12-12)
 

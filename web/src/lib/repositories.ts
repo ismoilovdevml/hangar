@@ -206,6 +206,8 @@ export interface RepoForm {
   licenseAllow: string[];
   /** License policy: quarantine versions that declare no license. */
   licenseUnknownQuarantine: boolean;
+  /** License policy: refuse licenses that forbid commercial use. */
+  licenseCommercialOnly: boolean;
   anonymousRead: boolean;
   /** Proxy: other hosts the remote links to (config.proxy.related_hosts). */
   relatedHosts: string[];
@@ -224,6 +226,8 @@ export interface RepoForm {
   hfPickle: PicklePolicy;
   /** Hugging Face: refuse Python files trust_remote_code would run (config.format.remote_code). */
   hfDenyRemoteCode: boolean;
+  /** Hugging Face: refuse gated models (config.format.gated). */
+  hfDenyGated: boolean;
   /** Cargo proxy: crate download template; empty = the remote's config.json "dl". */
   cargoDownloadUrl: string;
   /** APT and RPM proxy: the remote's ASCII-armored public keys as pasted (config.format.remote_keys, one entry per block). */
@@ -262,7 +266,7 @@ export function formatSettingKeys(format: Format | undefined, type: RepositoryTy
   if (format === 'cargo' && type === 'proxy') return ['download_url'];
   if (format === 'docker' && type === 'proxy') return ['signature_policy', 'mirrors'];
   if (format === 'docker' && type === 'hosted') return ['signature_policy'];
-  if (format === 'huggingface') return ['pickle', 'remote_code'];
+  if (format === 'huggingface') return ['pickle', 'remote_code', 'gated'];
   return [];
 }
 
@@ -341,6 +345,7 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     licenseDeny: [],
     licenseAllow: [],
     licenseUnknownQuarantine: false,
+    licenseCommercialOnly: false,
     anonymousRead: false,
     relatedHosts: [],
     aptArchitectures: [],
@@ -350,6 +355,7 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     goSumdbVia: 'database',
     hfPickle: 'allow',
     hfDenyRemoteCode: false,
+    hfDenyGated: false,
     cargoDownloadUrl: '',
     remoteKeys: '',
     dockerEnforceSignatures: false,
@@ -595,6 +601,7 @@ export function formatSettings(f: RepoForm): Record<string, unknown> {
   if (keys.includes('sumdb_via') && f.goSumdbVia === 'remote') out.sumdb_via = 'remote';
   if (keys.includes('pickle') && f.hfPickle !== 'allow') out.pickle = f.hfPickle;
   if (keys.includes('remote_code') && f.hfDenyRemoteCode) out.remote_code = 'deny';
+  if (keys.includes('gated') && f.hfDenyGated) out.gated = 'deny';
   if (keys.includes('download_url') && f.cargoDownloadUrl.trim()) out.download_url = f.cargoDownloadUrl.trim();
   if (keys.includes('remote_keys')) {
     const blocks = armoredKeyBlocks(f.remoteKeys).blocks;
@@ -668,8 +675,11 @@ export function toRepositoryInput(f: RepoForm): RepositoryInput {
   if (type !== 'group' && f.blobStore) input.blob_store = f.blobStore;
   if (f.cleanupPolicy) input.config.cleanup_policies = [f.cleanupPolicy];
   // Group repositories hold no versions of their own: their members' policies apply.
-  if (type !== 'group' && (f.licenseDeny.length || f.licenseAllow.length || f.licenseUnknownQuarantine)) {
-    const lp: NonNullable<RepositoryInput['config']['license_policy']> = { unknown: f.licenseUnknownQuarantine ? 'quarantine' : 'allow' };
+  if (type !== 'group' && (f.licenseDeny.length || f.licenseAllow.length || f.licenseUnknownQuarantine || f.licenseCommercialOnly)) {
+    const lp: NonNullable<RepositoryInput['config']['license_policy']> = {
+      unknown: f.licenseUnknownQuarantine ? 'quarantine' : 'allow',
+      commercial_only: f.licenseCommercialOnly,
+    };
     if (f.licenseDeny.length) lp.deny = [...f.licenseDeny];
     if (f.licenseAllow.length) lp.allow = [...f.licenseAllow];
     input.config.license_policy = lp;
@@ -758,7 +768,7 @@ export function repositoryYaml(input: RepositoryInput, chosen: { format: boolean
   if (config.scanning?.distro) cfg.scanning = { distro: config.scanning.distro };
   if (config.license_policy) {
     const lp = config.license_policy;
-    cfg.license_policy = { deny: lp.deny?.length ? lp.deny : undefined, allow: lp.allow?.length ? lp.allow : undefined, unknown: lp.unknown };
+    cfg.license_policy = { deny: lp.deny?.length ? lp.deny : undefined, allow: lp.allow?.length ? lp.allow : undefined, unknown: lp.unknown, commercial_only: lp.commercial_only || undefined };
   }
   if (config.cleanup_policies?.length) cfg.cleanup_policies = config.cleanup_policies;
   if (config.format && Object.keys(config.format).length) cfg.format = config.format as { [k: string]: YamlValue };

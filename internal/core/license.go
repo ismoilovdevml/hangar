@@ -23,6 +23,29 @@ type LicensePolicy struct {
 	// Unknown decides versions that declare no license: "allow" (default)
 	// or "quarantine".
 	Unknown string `json:"unknown,omitempty" yaml:"unknown,omitempty"`
+	// CommercialOnly refuses licenses that forbid commercial use: the
+	// Creative Commons NonCommercial family (CC-BY-NC-4.0, ...) many AI
+	// models and datasets are published under, and other research-only
+	// model licenses.
+	CommercialOnly bool `json:"commercial_only,omitempty" yaml:"commercial_only,omitempty"`
+}
+
+// nonCommercial are license identifiers (lower case, '*' matches) that
+// forbid commercial use.
+var nonCommercial = []string{
+	"cc-by-nc*", "cc-nc*", "*-nc-*", "*-nc", "deepfloyd-if-license", "apple-amlr", "apple-ascl",
+	"cc-by-nc-sa*", "cc-by-nc-nd*", "research-only*", "*-research-only*", "*noncommercial*", "*non-commercial*",
+}
+
+// NonCommercial reports a license identifier that forbids commercial use.
+func NonCommercial(id string) bool {
+	id = strings.ToLower(strings.TrimSpace(id))
+	for _, p := range nonCommercial {
+		if glob(p, id) {
+			return true
+		}
+	}
+	return false
 }
 
 // Unknown license decisions.
@@ -56,7 +79,7 @@ func (p *LicensePolicy) Validate() error {
 
 // Active reports whether the policy can refuse anything.
 func (p *LicensePolicy) Active() bool {
-	return p != nil && (len(p.Deny) > 0 || len(p.Allow) > 0 || p.Unknown == LicenseUnknownQuarantine)
+	return p != nil && (len(p.Deny) > 0 || len(p.Allow) > 0 || p.Unknown == LicenseUnknownQuarantine || p.CommercialOnly)
 }
 
 // Check decides a version declaring licenses (identifiers or expressions).
@@ -244,6 +267,9 @@ func (ps *licenseParser) atom() bool {
 
 func (p *LicensePolicy) acceptsID(id string) bool {
 	id = strings.TrimSuffix(id, "+")
+	if p.CommercialOnly && NonCommercial(id) {
+		return false
+	}
 	for _, d := range p.Deny {
 		if glob(strings.ToLower(d), strings.ToLower(id)) {
 			return false

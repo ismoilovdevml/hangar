@@ -92,4 +92,18 @@ func TestRemoteCodePolicy(t *testing.T) {
 	if rec := get("config.json"); rec.Code != http.StatusOK {
 		t.Fatalf("config.json = %d %s", rec.Code, rec.Body)
 	}
+
+	// gated deny: acme/tiny is gated ("manual") on the fake Hub.
+	env.AddRepo(t, &core.Repository{Name: "hf-ungated", Format: huggingface.Name, Type: core.RepoProxy,
+		Config: core.RepoConfig{Format: map[string]any{"gated": "deny"},
+			Proxy: &core.ProxyConfig{RemoteURL: "https://huggingface.co", MetadataTTL: core.Duration(time.Hour)}}})
+	env.Upstreams.Set("hf-ungated", hub)
+	env.AuthZ.Grant("bob", "repo:hf-ungated:read")
+	req := httptest.NewRequest(http.MethodGet, "/repository/hf-ungated/acme/tiny/resolve/main/config.json", nil)
+	req.SetBasicAuth("bob", "secret")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "gated") {
+		t.Fatalf("gated model = %d %s", rec.Code, rec.Body)
+	}
 }

@@ -69,6 +69,10 @@ export function LicensePolicyFields({ form, set, errors, blur }: { form: RepoFor
         <input type="checkbox" checked={form.licenseUnknownQuarantine} onChange={(e) => set('licenseUnknownQuarantine', e.target.checked)} />
         Quarantine packages that declare no license
       </label>
+      <label className="checkbox">
+        <input type="checkbox" checked={form.licenseCommercialOnly} onChange={(e) => set('licenseCommercialOnly', e.target.checked)} />
+        Quarantine licenses that forbid commercial use (CC-BY-NC and research-only model licenses)
+      </label>
     </fieldset>
   );
 }

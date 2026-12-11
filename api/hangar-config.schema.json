@@ -552,6 +552,22 @@
       "additionalProperties": true,
       "description": "`config.format` of huggingface repositories. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, with `HF_HUB_DISABLE_XET=1`); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups.",
       "properties": {
+        "gated": {
+          "anyOf": [
+            {
+              "default": "allow",
+              "description": "deny refuses the files of models whose authors gate access behind accepting their terms (403).",
+              "enum": [
+                "allow",
+                "deny"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
         "pickle": {
           "anyOf": [
             {
@@ -629,6 +645,11 @@
           },
           "maxItems": 256,
           "type": "array"
+        },
+        "commercial_only": {
+          "default": false,
+          "description": "Refuse licenses that forbid commercial use: the Creative Commons NonCommercial family (CC-BY-NC-4.0, CC-BY-NC-SA-4.0, ...) that many AI models and datasets use, and research-only model licenses.",
+          "type": "boolean"
         },
         "deny": {
           "description": "Licenses never accepted, e.g. `AGPL-*`, `SSPL-1.0`",

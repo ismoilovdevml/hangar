@@ -81,6 +81,7 @@ describe('YAML preview', () => {
     expect(toRepositoryInput(f).config.format).toBeUndefined();
     expect(toRepositoryInput({ ...f, hfPickle: 'scan' }).config.format).toEqual({ pickle: 'scan' });
     expect(toRepositoryInput({ ...f, hfDenyRemoteCode: true }).config.format).toEqual({ remote_code: 'deny' });
+    expect(toRepositoryInput({ ...f, hfDenyGated: true, licenseCommercialOnly: true }).config).toMatchObject({ format: { gated: 'deny' }, license_policy: { commercial_only: true } });
   });
 
   it('refuses a quota the server cannot hold, and checks no hidden license fields', () => {

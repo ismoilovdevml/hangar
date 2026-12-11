@@ -169,7 +169,7 @@ describe('new repository form', () => {
     expect(yamlText()).toContain('license_policy:');
     await user.click(screen.getByRole('button', { name: 'Create repository' }));
     await waitFor(() => expect(posts).toHaveLength(1));
-    expect(posts[0]!.body.config.license_policy).toEqual({ deny: ['AGPL-*'], allow: ['MIT'], unknown: 'quarantine' });
+    expect(posts[0]!.body.config.license_policy).toEqual({ deny: ['AGPL-*'], allow: ['MIT'], unknown: 'quarantine', commercial_only: false });
   });
 
   it('sends a storage quota in bytes and refuses a bad size', async () => {

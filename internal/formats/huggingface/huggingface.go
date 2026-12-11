@@ -185,12 +185,12 @@ func (f *Format) Validate(repo *core.Repository) error {
 			if !modelscan.Policy(s).Valid() {
 				return fmt.Errorf("repository %q: %s must be allow, scan or deny: %w", repo.Name, settingPickle, core.ErrInvalid)
 			}
-		case settingRemoteCode:
+		case settingRemoteCode, settingGated:
 			if s != "" && s != "allow" && s != "deny" {
-				return fmt.Errorf("repository %q: %s must be allow or deny: %w", repo.Name, settingRemoteCode, core.ErrInvalid)
+				return fmt.Errorf("repository %q: %s must be allow or deny: %w", repo.Name, k, core.ErrInvalid)
 			}
 		default:
-			return fmt.Errorf("repository %q: unknown huggingface setting %q (%s, %s): %w", repo.Name, k, settingPickle, settingRemoteCode, core.ErrInvalid)
+			return fmt.Errorf("repository %q: unknown huggingface setting %q (%s, %s, %s): %w", repo.Name, k, settingPickle, settingRemoteCode, settingGated, core.ErrInvalid)
 		}
 	}
 	return nil
@@ -495,6 +495,18 @@ const maxTags = 40
 // attributes describes the model or dataset for its version: what the Hub
 // says it is for, the library that loads it, whether it is gated, its
 // tags, and its license (which license policies read).
+// gated reports a model whose files the Hub serves only after its terms
+// are accepted.
+func (i *revisionInfo) gated() bool {
+	switch g := i.Gated.(type) {
+	case string:
+		return g != "" && g != "false"
+	case bool:
+		return g
+	}
+	return false
+}
+
 func (i *revisionInfo) attributes(kind string) map[string]any {
 	out := map[string]any{"kind": strings.TrimSuffix(kind, "s")}
 	if i.PipelineTag != "" {
@@ -649,6 +661,9 @@ func filePath(t target, commit, file string) string {
 
 // file returns the cached asset of a file at commit, fetching it first.
 func (h *handler) file(ctx context.Context, repo *core.Repository, t target, info *revisionInfo, file string, sib sibling) (*core.Asset, error) {
+	if denyGated(repo) && info.gated() {
+		return nil, fmt.Errorf("%s is gated: its terms must be accepted, and this repository serves no gated models (gated policy deny): %w", t.id(), core.ErrQuarantined)
+	}
 	p := filePath(t, info.Sha, file)
 	if a, err := h.deps.Components.GetAsset(ctx, repo.ID, p); err == nil {
 		if err := h.checkPickle(ctx, repo, file, a.BlobDigest, a.Size); err != nil {

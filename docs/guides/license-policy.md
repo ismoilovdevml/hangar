@@ -17,6 +17,7 @@ config:
     deny: [AGPL-*, SSPL-1.0, GPL-3.0*]   # never accepted
     allow: [MIT, Apache-2.0, BSD-*, ISC] # when set, the only licenses accepted
     unknown: quarantine                  # versions declaring no license (default: allow)
+    commercial_only: true                # licenses that forbid commercial use
 ```
 
 In the web UI: repository **Settings → License policy**. Groups have no policy
@@ -24,6 +25,12 @@ of their own; the policies of their members apply.
 
 - Patterns are SPDX identifiers, case-insensitive, with `*` for any run of
   characters. `deny` wins over `allow`.
+- `commercial_only` refuses licenses that forbid commercial use: the
+  Creative Commons NonCommercial family (`CC-BY-NC-4.0`, `CC-BY-NC-SA-4.0`,
+  ...), which many AI models and datasets on the Hugging Face Hub use, and
+  research-only model licenses. Licenses that allow commercial use with
+  conditions (Llama, Gemma, OpenRAIL) are not refused by it; deny them by
+  name if your legal team asks.
 - Licenses are read as packages declare them: SPDX expressions are evaluated.
   `MIT OR AGPL-3.0` is accepted when one alternative is (you may choose MIT),
   `MIT AND AGPL-3.0` only when every part is, and in

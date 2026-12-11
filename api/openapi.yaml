@@ -4558,6 +4558,13 @@ components:
           enum: [allow, quarantine]
           default: allow
           description: Versions that declare no license
+        commercial_only:
+          type: boolean
+          default: false
+          description: >-
+            Refuse licenses that forbid commercial use: the Creative Commons
+            NonCommercial family (CC-BY-NC-4.0, CC-BY-NC-SA-4.0, ...) that many
+            AI models and datasets use, and research-only model licenses.
     ConnectorConfig:
       type: object
       description: Dedicated entry point, mainly for Docker clients that need a host root
@@ -4905,6 +4912,11 @@ components:
           enum: [allow, deny]
           default: allow
           description: "deny refuses the Python files (.py, .pyc) of a model, such as modeling_*.py, that transformers runs with trust_remote_code=True (403; a commit adding one is refused)."
+        gated:
+          type: string
+          enum: [allow, deny]
+          default: allow
+          description: "deny refuses the files of models whose authors gate access behind accepting their terms (403)."
     TerraformFormatConfig:
       type: object
       description: "`config.format` of terraform repositories. A proxy's `proxy.remote_url` is a provider registry: `https://registry.terraform.io` or `https://registry.opentofu.org`."

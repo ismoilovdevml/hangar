@@ -184,6 +184,13 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
         </label>
       )}
 
+      {keys.includes('gated') && (
+        <label className="checkbox field">
+          <input type="checkbox" checked={form.hfDenyGated} onChange={(e) => set('hfDenyGated', e.target.checked)} />
+          <span>Refuse gated models (their terms must be accepted first)</span>
+        </label>
+      )}
+
       {keys.includes('sumdb_via') && (
         <div className="field">
           <label htmlFor="repo-goSumdbVia" className="field__label">Checksum requests go</label>

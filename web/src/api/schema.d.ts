@@ -3223,6 +3223,11 @@ export interface components {
              * @enum {string}
              */
             unknown: "allow" | "quarantine";
+            /**
+             * @description Refuse licenses that forbid commercial use: the Creative Commons NonCommercial family (CC-BY-NC-4.0, CC-BY-NC-SA-4.0, ...) that many AI models and datasets use, and research-only model licenses.
+             * @default false
+             */
+            commercial_only: boolean;
         };
         /** @description Dedicated entry point, mainly for Docker clients that need a host root */
         ConnectorConfig: {
@@ -3446,6 +3451,12 @@ export interface components {
              * @enum {string}
              */
             remote_code: "allow" | "deny";
+            /**
+             * @description deny refuses the files of models whose authors gate access behind accepting their terms (403).
+             * @default allow
+             * @enum {string}
+             */
+            gated: "allow" | "deny";
         } & {
             [key: string]: unknown;
         };
