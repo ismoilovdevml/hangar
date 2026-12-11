@@ -19,8 +19,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// LockKey is the advisory lock id of the scheduler leader.
-const LockKey int64 = 0x68616e676172 // "hangar"
+// lockKeySQL is the default advisory lock id of the scheduler leader. It
+// includes the schema: two Hangar installations in schemas of one database
+// each elect their own leader (one fixed id let only one of them schedule).
+const lockKeySQL = `SELECT hashtextextended('hangar.scheduler:' || coalesce(current_schema(), ''), 0)`
 
 // DefaultRetryEvery is how often a follower tries to become the leader and
 // the leader checks that it still holds the lock.
@@ -47,7 +49,8 @@ const minTickGap = time.Second
 type Options struct {
 	Tickers    []Ticker
 	RetryEvery time.Duration
-	// LockKey overrides the advisory lock id (default LockKey).
+	// LockKey overrides the advisory lock id (default: one derived from
+	// the schema).
 	LockKey int64
 	Logger  *slog.Logger
 	// OnLeader, if set, is called with true on gaining and false on losing
@@ -64,9 +67,6 @@ type Scheduler struct {
 
 // New returns a scheduler that elects its leader on the database of pool.
 func New(pool *pgxpool.Pool, opts Options) *Scheduler {
-	if opts.LockKey == 0 {
-		opts.LockKey = LockKey
-	}
 	if opts.RetryEvery <= 0 {
 		opts.RetryEvery = DefaultRetryEvery
 	}
@@ -103,8 +103,14 @@ func (s *Scheduler) lead(ctx context.Context) error {
 	// The lock lives as long as this session: never return the connection to
 	// the pool while it may hold the lock.
 	defer conn.Release()
+	key := s.opts.LockKey
+	if key == 0 {
+		if err := conn.QueryRow(ctx, lockKeySQL).Scan(&key); err != nil {
+			return err
+		}
+	}
 	var got bool
-	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, s.opts.LockKey).Scan(&got); err != nil {
+	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, key).Scan(&got); err != nil {
 		return err
 	}
 	if !got {
@@ -113,7 +119,7 @@ func (s *Scheduler) lead(ctx context.Context) error {
 	defer func() {
 		uctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if _, err := conn.Exec(uctx, `SELECT pg_advisory_unlock($1)`, s.opts.LockKey); err != nil {
+		if _, err := conn.Exec(uctx, `SELECT pg_advisory_unlock($1)`, key); err != nil {
 			// Closing the session releases the lock as well.
 			_ = conn.Conn().Close(uctx)
 		}

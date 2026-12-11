@@ -77,3 +77,23 @@ func TestTickersRunOnlyOnLeader(t *testing.T) {
 	waitFor(t, "failover", b.leader.Load)
 	waitFor(t, "new leader ticks", func() bool { return b.ticks.Load() >= 1 })
 }
+
+// Regression: the default lock id was one constant, so of two Hangar
+// installations in schemas of the same database only one ever scheduled.
+// The default id is derived from the schema.
+func TestDefaultLockIsPerSchema(t *testing.T) {
+	var leaders atomic.Int32
+	for range 2 {
+		var leader atomic.Bool
+		s := scheduler.New(pgtest.Pool(t), scheduler.Options{RetryEvery: 50 * time.Millisecond, OnLeader: func(b bool) {
+			if b && !leader.Swap(true) {
+				leaders.Add(1)
+			}
+		}})
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() { s.Run(ctx); close(done) }()
+		t.Cleanup(func() { cancel(); <-done })
+	}
+	waitFor(t, "a leader in each schema", func() bool { return leaders.Load() == 2 })
+}
