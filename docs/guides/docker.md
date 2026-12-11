@@ -108,6 +108,24 @@ docker pull hangar.example.com/docker-hub/library/alpine:3.20
   followed.
 - Proxy repositories are read-only (`405` on push).
 
+### Mirrors: when Docker Hub limits or fails
+
+`config.format.mirrors` lists registries the proxy asks, in order, when its
+remote answers `429`, a server error, or cannot be reached:
+
+```json
+"config": {
+  "proxy": { "remote_url": "https://registry-1.docker.io" },
+  "format": { "mirrors": ["https://mirror.gcr.io"] }
+}
+```
+
+Mirrors are asked anonymously and must serve the same names (mirror.gcr.io
+serves Docker Hub's `library/` images; another site's Hangar can serve
+yours). A remote that answers, even `404`, is not replaced. What a mirror
+serves is cached like the remote's content, and the server log notes each
+request a mirror answered. Repository settings in the web UI edit the list.
+
 ## Group repository
 
 ```bash
@@ -237,6 +255,9 @@ cosign verify --key cosign.pub hangar.example.com/docker-hosted/team/app:1.0
 For an isolated setup without a transparency log, add `--tlog-upload=false` to
 `sign` and `--insecure-ignore-tlog=true` to `verify`. Against a plain-HTTP server
 add `--allow-insecure-registry --allow-http-registry` to both.
+
+To serve only signed images to deployments, see
+[Signature policies](signature-policy.md).
 
 ## Plain HTTP (insecure registry)
 

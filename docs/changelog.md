@@ -4,6 +4,11 @@
 
 ### Features
 
+- **Docker proxy mirrors.** `config.format.mirrors` of a docker proxy lists
+  registries asked in order when the remote is rate limited (429), fails or
+  cannot be reached, e.g. mirror.gcr.io for Docker Hub. Settings in the web
+  UI.
+
 - **Client commands.** `hangar login` (saves the server and a checked
   token, private to the user), `logout`, `search`, `promote`, `upload` (raw
   repositories) and `doctor` (health with exit codes for scripts). Guide:
