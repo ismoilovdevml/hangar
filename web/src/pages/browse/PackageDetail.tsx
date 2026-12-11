@@ -8,6 +8,7 @@ import {
   downloadSbom,
   useComponent,
   useComponentAssets,
+  useComponentDependents,
   useComponentFindings,
   useComponentVersions,
   useDeleteComponent,
@@ -124,7 +125,8 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
   const cached = repo.data?.type === 'proxy';
   const base = { repo: search.repo ?? c.repository, path: search.path, member: search.member, ns: c.namespace || undefined, name: c.name };
   // The tab is always there: without findings to list it says why (not scanned yet, no advisory source…).
-  const available: BrowseTab[] = ['readme', 'versions', 'files', 'repositories', 'security'];
+  // Used by: the images that contain a package (an image contains none).
+  const available: BrowseTab[] = ['readme', 'versions', 'files', 'repositories', 'security', ...(c.format === 'docker' ? [] : ['dependents' as const])];
   const tab: BrowseTab = search.tab && available.includes(search.tab) ? search.tab : 'readme';
   const setTab = (t: BrowseTab) => void navigate({ to: '/browse', search: (s) => ({ ...s, tab: t === 'readme' ? undefined : t }), replace: true });
 
@@ -288,6 +290,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
           {tab === 'files' && (c.format === 'docker' && c.image ? <LayersTable image={c.image} /> : <FilesTable c={c} now={now} />)}
           {tab === 'repositories' && <RepositoriesTab c={c} now={now} />}
           {tab === 'security' && <SecurityTab c={c} q={findings} />}
+          {tab === 'dependents' && <DependentsTab c={c} />}
         </div>
       </Panel>
 
@@ -371,6 +374,7 @@ const TAB_LABEL: Record<BrowseTab, string> = {
   files: 'Files',
   repositories: 'Repositories',
   security: 'Vulnerabilities',
+  dependents: 'Used by',
 };
 
 function Tabs({
@@ -918,6 +922,79 @@ function RepositoriesTab({ c, now }: { c: ComponentDetail; now: Date }) {
 const SEVERITY_TONE = { critical: 'bad', high: 'warn', medium: 'warn', low: 'neutral', unknown: 'neutral' } as const;
 
 /** The Vulnerabilities tab: the findings, or why there are none to list. */
+/** The blast radius of a version: the images that contain it and who downloaded it. */
+function DependentsTab({ c }: { c: ComponentDetail }) {
+  const q = useComponentDependents(c.id, true);
+  const now = useNow();
+  if (q.isPending) return <Loading label="Looking for the images that contain it…" />;
+  if (q.isError) return <ErrorNote what="the images that contain it" error={q.error} onRetry={() => void q.refetch()} />;
+  const d = q.data;
+  if (!d) return <EmptyState title="Not available">This server cannot tell which images contain a package.</EmptyState>;
+  const pulls = d.pulls;
+  return (
+    <div className="dependents">
+      <p className="meta">
+        {d.items.length === 0
+          ? `No image contains ${componentName(c)} ${c.version}`
+          : `${d.items.length}${d.truncated ? '+' : ''} image${d.items.length === 1 ? '' : 's'} contain ${componentName(c)} ${c.version}`}
+        {` · searched ${formatCompact(d.sbom_images)} image SBOM${d.sbom_images === 1 ? '' : 's'} and the image scanner's findings`}
+      </p>
+      {d.items.length > 0 && (
+        <DataTable
+          caption="Images that contain it"
+          rows={d.items}
+          rowKey={(r) => r.component_id}
+          columns={[
+            {
+              key: 'image',
+              header: 'Image',
+              cell: (r) => (
+                <Link to="/browse" search={{ repo: r.repository, ns: r.namespace || undefined, name: r.name }}>
+                  {r.namespace ? `${r.namespace}/${r.name}` : r.name}:{r.version}
+                </Link>
+              ),
+            },
+            { key: 'repository', header: 'Repository', cell: (r) => r.repository },
+            {
+              key: 'sources',
+              header: 'Found in',
+              cell: (r) =>
+                r.sources.map((s) => (
+                  <Pill key={s} tone="neutral">
+                    {s === 'sbom' ? 'SBOM' : 'Findings'}
+                  </Pill>
+                )),
+            },
+          ]}
+        />
+      )}
+      {pulls && (
+        <>
+          <h3 className="dependents__title">Downloads, last {pulls.window_days} days</h3>
+          <p className="meta">
+            {pulls.pulls === 0
+              ? 'Nobody downloaded this version.'
+              : `${formatCompact(pulls.pulls)} downloads by ${formatCompact(pulls.clients)} client${pulls.clients === 1 ? '' : 's'}.`}
+          </p>
+          {pulls.items.length > 0 && (
+            <DataTable
+              caption="Who downloaded it"
+              rows={pulls.items}
+              rowKey={(r) => `${r.label}|${r.address}|${r.agent}`}
+              columns={[
+                { key: 'who', header: 'Who', cell: (r) => r.label },
+                { key: 'agent', header: 'Client', cell: (r) => r.agent },
+                { key: 'pulls', header: 'Downloads', cell: (r) => formatCompact(r.pulls) },
+                { key: 'last', header: 'Last', cell: (r) => <Time value={r.last_at} mode="relative" now={now} /> },
+              ]}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function SecurityTab({ c, q }: { c: ComponentDetail; q: ReturnType<typeof useComponentFindings> }) {
   const canRescan = usePermissions().can('write', 'system', 'security');
   if (q.isPending) return <Loading label="Loading vulnerabilities…" />;

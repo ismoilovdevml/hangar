@@ -219,6 +219,17 @@ describe('package browser: package', () => {
     expect(screen.queryByRole('dialog', { name: 'Promote payments-api' })).not.toBeInTheDocument();
   });
 
+  it('lists the images that contain a package and who downloaded it', async () => {
+    const user = userEvent.setup();
+    renderApp('/browse?repo=npm-internal&ns=@acme&name=ui-kit');
+    await user.click(await screen.findByRole('tab', { name: 'Used by' }));
+    const images = await screen.findByRole('table', { name: 'Images that contain it' });
+    expect(within(images).getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByText(/2 images contain @acme\/ui-kit 5\.3\.1/)).toBeInTheDocument();
+    const who = screen.getByRole('table', { name: 'Who downloaded it' });
+    expect(within(who).getByText('ci-publisher')).toBeInTheDocument();
+  });
+
   it('saves the SBOM of a version', async () => {
     const urls: string[] = [];
     const create = vi.fn(() => 'blob:sbom');

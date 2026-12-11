@@ -13,28 +13,7 @@ import {
 } from '@tanstack/react-query';
 import { apiFetch, ApiRequestError } from './client';
 import { queryKeys } from './hooks';
-import type {
-  PromotionRequest,
-  PromotionResult,
-  AssetPage,
-  BlobStore,
-  BlobStoreInput,
-  CacheInvalidation,
-  ConnectionTestResult,
-  ComponentDetail,
-  ComponentFindings,
-  FindingPage,
-  PublishedComponentPage,
-  Repository,
-  RepositoryInput,
-  RepositoryList,
-  RoutingRules,
-  RoutingSuggestions,
-  RoutingTest,
-  SearchResult,
-  SearchSort,
-  SigningKey,
-} from './types';
+import type { AssetPage, BlobStore, BlobStoreInput, CacheInvalidation, ComponentDependents, ComponentDetail, ComponentFindings, ConnectionTestResult, FindingPage, PromotionRequest, PromotionResult, PublishedComponentPage, Repository, RepositoryInput, RepositoryList, RoutingRules, RoutingSuggestions, RoutingTest, SearchResult, SearchSort, SigningKey } from './types';
 
 export const catalogKeys = {
   components: ['components'] as const,
@@ -43,6 +22,7 @@ export const catalogKeys = {
   versions: (id: string) => ['components', 'versions', id] as const,
   assets: (id: string) => ['components', 'assets', id] as const,
   findings: (id: string) => ['components', 'findings', id] as const,
+  dependents: (id: string) => ['components', 'dependents', id] as const,
   search: ['search'] as const,
   searchQuery: (q: string, sort: SearchSort) => ['search', 'query', q, sort] as const,
   packages: (repo: string) => ['search', 'packages', repo] as const,
@@ -61,14 +41,14 @@ const isUnsupported = (err: unknown) => err instanceof ApiRequestError && err.st
  * for the page's lifetime so every package view does not ask again; a server
  * upgrade is picked up on the next load.
  */
-const unsupported = new Set<'findings'>();
+const unsupported = new Set<'findings' | 'dependents'>();
 
 /** Forgets what the server did not support (tests). */
 export function resetUnsupported(): void {
   unsupported.clear();
 }
 
-async function optional<T>(kind: 'findings', load: () => Promise<T>): Promise<T | null> {
+async function optional<T>(kind: 'findings' | 'dependents', load: () => Promise<T>): Promise<T | null> {
   if (unsupported.has(kind)) return null;
   try {
     return await load();
@@ -147,6 +127,21 @@ export function useComponentAssets(id: string | undefined) {
  * component has not been scanned successfully yet and has no findings. An
  * empty list therefore always means "scanned, nothing known".
  */
+/**
+ * The blast radius of a version: the images that contain it and who
+ * downloaded it lately. Null when the server cannot tell (501). Loaded only
+ * when shown.
+ */
+export function useComponentDependents(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: catalogKeys.dependents(id ?? ''),
+    enabled: !!id && enabled,
+    retry: false,
+    queryFn: ({ signal }) =>
+      optional('dependents', () => apiFetch<ComponentDependents>(`/components/${encodeURIComponent(id!)}/dependents`, { query: { window: '7d' }, signal })),
+  });
+}
+
 export function useComponentFindings(id: string | undefined) {
   return useQuery({
     queryKey: catalogKeys.findings(id ?? ''),

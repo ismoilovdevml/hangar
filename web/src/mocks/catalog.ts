@@ -689,6 +689,40 @@ export function catalogHandlers(guard: Guard, readableRepos: () => string[], rep
       }),
     ),
 
+    // GET /components/{id}/dependents: the docker images whose SBOM lists the package, and who pulled it.
+    http.get(
+      api('/components/:id/dependents'),
+      withGuard(({ params }) => {
+        const c = find(String(params.id));
+        if (!c) return error(404, { code: 'not_found', message: 'component not found' });
+        const images = state.components.filter((x) => x.format === 'docker').slice(0, 2);
+        return HttpResponse.json({
+          component_id: c.id,
+          package_url: `pkg:${c.format}/${c.namespace ? `${c.namespace}/` : ''}${c.name}@${c.version}`,
+          items: images.map((x, i) => ({
+            component_id: x.id,
+            repository: x.repository,
+            namespace: x.namespace,
+            name: x.name,
+            version: x.version,
+            sources: i === 0 ? ['findings', 'sbom'] : ['sbom'],
+          })),
+          sbom_images: 6,
+          pulls: {
+            component_id: c.id,
+            window_days: 7,
+            pulls: 42,
+            clients: 2,
+            pulls_since: '2026-11-01',
+            items: [
+              { label: 'ci-publisher', principal: 'ci-publisher', kind: 'service_account', address: '10.0.4.12', agent: 'npm', pulls: 40, last_at: new Date().toISOString() },
+              { label: '10.0.9.3 · Browser', principal: null, kind: 'anonymous', address: '10.0.9.3', agent: 'Browser', pulls: 2, last_at: new Date().toISOString() },
+            ],
+          },
+        });
+      }),
+    ),
+
     // POST /components/{id}:promote: a copy of the version in another hosted repository of its format.
     http.post(
       api('/components/:idAction'),
