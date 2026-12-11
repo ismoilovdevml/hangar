@@ -423,19 +423,25 @@ test_latest_version_with_token() {
 	check "latest image" env_is "$T/d" HANGAR_IMAGE ghcr.io/ismoilovdevml/hangar:9.9.11
 }
 
-# A failed pre-upgrade backup, then a re-run: .env already names the new
-# version, but the database is still at the old one and is backed up now.
+# A failed pre-upgrade backup leaves the installation as it was (the dump
+# runs before any file is written); a re-run backs up and upgrades.
 test_backup_retried_after_failed_upgrade() {
 	local D=$T/srv/hangar
 	run_install --data-dir "$D" --version v9.9.9 --yes
 	check "first run" ok
+	echo "# local edit" >>"$D/compose.yaml"
+	local compose_before env_before
+	compose_before=$(cat "$D/compose.yaml")
+	env_before=$(cat "$D/.env")
 	make_release v9.9.10
 	export FAKE_PG_RUNNING=1 FAKE_DUMP_FAILS=1
 	: >"$T/log/docker.log"
 	run_install --data-dir "$D" --version v9.9.10 --yes
 	check "backup failure stops the upgrade" failed_with "database backup failed"
 	check "not started" absent "$T/log/docker.log" "compose up"
-	check "upgrade start recorded" env_is "$D" HANGAR_UPGRADE_FROM v9.9.9
+	check "nothing pulled" absent "$T/log/docker.log" "compose pull"
+	check "compose.yaml untouched" test "$(cat "$D/compose.yaml")" = "$compose_before"
+	check ".env untouched" test "$(cat "$D/.env")" = "$env_before"
 	unset FAKE_DUMP_FAILS
 	rm -f "$D"/backups/pre-upgrade-*.dump
 	: >"$T/log/docker.log"
@@ -451,6 +457,24 @@ test_backup_retried_after_failed_upgrade() {
 	run_install --data-dir "$D" --version v9.9.10 --yes
 	check "third run" ok
 	check "no second dump" absent "$T/log/docker.log" "pg_dump"
+}
+
+# An installation an older installer left mid-upgrade (.env names the new
+# version, HANGAR_UPGRADE_FROM the one the database is at) is backed up as
+# that version, and the marker goes.
+test_upgrade_marker_from_older_installer() {
+	local D=$T/srv/hangar
+	run_install --data-dir "$D" --version v9.9.9 --yes
+	check "first run" ok
+	sed -i.tmp 's/^HANGAR_VERSION=.*/HANGAR_VERSION=v9.9.10/' "$D/.env" && rm -f "$D/.env.tmp"
+	echo "HANGAR_UPGRADE_FROM=v9.9.9" >>"$D/.env"
+	make_release v9.9.10
+	export FAKE_PG_RUNNING=1
+	: >"$T/log/docker.log"
+	run_install --data-dir "$D" --version v9.9.10 --yes
+	check "exit 0" ok
+	check "dump named after the marker" test -n "$(find "$D/backups" -name 'pre-upgrade-v9.9.9-*.dump')"
+	check "marker removed" absent "$D/.env" "HANGAR_UPGRADE_FROM"
 }
 
 test_interactive_domain_with_caddy() {

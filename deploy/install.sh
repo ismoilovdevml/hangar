@@ -466,9 +466,9 @@ pg_db=$(stored POSTGRES_DB || true)
 pg_db=${pg_db:-hangar}
 previous_version=""
 if ((installed)); then
-	# HANGAR_UPGRADE_FROM is set while an upgrade has not yet backed up the
-	# database: a re-run after a failed backup still knows the version the
-	# database is at, and backs it up.
+	# HANGAR_UPGRADE_FROM: installers before v0.3.1 wrote the new version to
+	# .env before the pre-upgrade backup and kept the old one here until the
+	# backup succeeded.
 	previous_version=$(stored HANGAR_UPGRADE_FROM || true)
 	[[ -n "$previous_version" ]] || previous_version=$(stored HANGAR_VERSION || true)
 fi
@@ -615,6 +615,24 @@ if [[ "$trivy" == on ]]; then
 	make_dir "$data/scanner" 750 "$HANGAR_UID"
 fi
 
+# Before an upgrade to another version: a database dump to fall back on, as
+# migrations run on start. It runs before any file of the installation is
+# written, so a failed dump leaves the installation as it was and a re-run
+# tries again. The three newest are kept.
+if ((installed)) && [[ "$previous_version" != "$version" ]] && [[ -n "$(compose ps --status running -q postgres 2>/dev/null)" ]]; then
+	dump=$data/backups/pre-upgrade-${previous_version:-unknown}-$(date -u +%Y%m%dT%H%M%SZ).dump
+	log "backing up the database to $dump"
+	(umask 077 && compose exec -T postgres pg_dump -U "$pg_user" -d "$pg_db" --format=custom </dev/null >"$dump") ||
+		die "database backup failed; nothing was changed (remove $dump and retry)"
+	# shellcheck disable=SC2012
+	ls -1t "$data"/backups/pre-upgrade-*.dump | tail -n +4 | while IFS= read -r old; do rm -f -- "$old"; done
+fi
+# Installers before v0.3.1 wrote .env first and marked the pending backup
+# with HANGAR_UPGRADE_FROM (read above); it is done now.
+if [[ -f "$data/.env" && -n "$(env_get "$data/.env" HANGAR_UPGRADE_FROM)" ]]; then
+	env_unset "$data/.env" HANGAR_UPGRADE_FROM
+fi
+
 if [[ -n "$legacy" ]]; then
 	# Secrets of the old .env become files; the rest of it stays behind.
 	# The long name wins over the HANGAR_SECRET_KEY alias, as in the server.
@@ -713,9 +731,6 @@ trusted_all=$subnet
 profiles=""
 [[ "$tls" == caddy ]] && profiles=caddy
 [[ "$trivy" == on ]] && profiles=${profiles:+$profiles,}trivy
-if ((installed)) && [[ "$previous_version" != "$version" ]]; then
-	env_set "$env_file" HANGAR_UPGRADE_FROM "${previous_version:-unknown}"
-fi
 env_set "$env_file" HANGAR_VERSION "$version"
 env_set "$env_file" HANGAR_IMAGE "$image"
 env_set "$env_file" HANGAR_DOMAIN "$domain"
@@ -747,18 +762,6 @@ if ! compose pull --quiet; then
 	warn "could not pull every image; using the local copies"
 fi
 
-# Before an upgrade to another version: a database dump to fall back on, as
-# migrations run on start. The three newest are kept.
-if ((installed)) && [[ "$previous_version" != "$version" ]] && [[ -n "$(compose ps --status running -q postgres 2>/dev/null)" ]]; then
-	dump=$data/backups/pre-upgrade-${previous_version:-unknown}-$(date -u +%Y%m%dT%H%M%SZ).dump
-	log "backing up the database to $dump"
-	(umask 077 && compose exec -T postgres pg_dump -U "$pg_user" -d "$pg_db" --format=custom </dev/null >"$dump") ||
-		die "database backup failed; nothing was changed (remove $dump and retry)"
-	# shellcheck disable=SC2012
-	ls -1t "$data"/backups/pre-upgrade-*.dump | tail -n +4 | while IFS= read -r old; do rm -f -- "$old"; done
-fi
-# Backed up (or nothing to back up): a re-run no longer needs to.
-[[ -z "$(env_get "$env_file" HANGAR_UPGRADE_FROM)" ]] || env_unset "$env_file" HANGAR_UPGRADE_FROM
 
 # ---- Migration: stop the old stack, copy its volumes ------------------------------
 # copy_volume VOLUME SUBDIR DEST: copies VOLUME/SUBDIR into DEST, from the
