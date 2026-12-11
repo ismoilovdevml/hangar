@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -52,7 +53,13 @@ type Fetch struct {
 	// false refetches it without validators (it no longer matches the
 	// metadata that lists it).
 	Valid func(*core.Asset) bool
-	Kind  core.AssetKind
+	// Verify, when set, checks a downloaded file before it is stored (a
+	// checksum the metadata gives); an error refuses it as an upstream
+	// error.
+	Verify func(ctx context.Context, bs core.BlobStore, a *core.Asset) error
+	// MaxBytes bounds a downloaded file; 0 means no bound.
+	MaxBytes int64
+	Kind     core.AssetKind
 	// ContentType of the stored file; empty takes the remote's.
 	ContentType string
 	// Attributes are added to the stored asset.
@@ -181,9 +188,19 @@ func (b *Base) fetch(ctx context.Context, repo *core.Repository, f Fetch, cached
 		if err != nil {
 			return fillResult{}, err
 		}
-		d, n, err := bs.Put(ctx, resp.Body)
+		var body io.Reader = resp.Body
+		if f.MaxBytes > 0 {
+			if resp.ContentLength > f.MaxBytes {
+				return stale(fmt.Errorf("download %s: %d bytes, more than %d: %w", f.Path, resp.ContentLength, f.MaxBytes, core.ErrUpstream))
+			}
+			body = io.LimitReader(resp.Body, f.MaxBytes+1)
+		}
+		d, n, err := bs.Put(ctx, body)
 		if err != nil {
 			return stale(fmt.Errorf("download %s: %w: %w", f.Path, err, core.ErrUpstream))
+		}
+		if f.MaxBytes > 0 && n > f.MaxBytes {
+			return stale(fmt.Errorf("download %s: more than %d bytes: %w", f.Path, f.MaxBytes, core.ErrUpstream))
 		}
 		if resp.ContentLength >= 0 && n != resp.ContentLength {
 			return stale(fmt.Errorf("download %s: got %d of %d bytes: %w", f.Path, n, resp.ContentLength, core.ErrUpstream))
@@ -204,6 +221,16 @@ func (b *Base) fetch(ctx context.Context, repo *core.Repository, f Fetch, cached
 			comp, extra = f.Describe(ctx, bs, a)
 			for k, v := range extra {
 				a.Attributes[k] = v
+			}
+		}
+		// A file that does not match its metadata is never stored, so it
+		// cannot be served or browsed later.
+		if f.Valid != nil && !f.Valid(a) {
+			return fillResult{}, fmt.Errorf("download %s: does not match the remote's metadata: %w", f.Path, core.ErrUpstream)
+		}
+		if f.Verify != nil {
+			if err := f.Verify(ctx, bs, a); err != nil {
+				return fillResult{}, fmt.Errorf("download %s: %w: %w", f.Path, err, core.ErrUpstream)
 			}
 		}
 		out, err := b.publish(ctx, repo, a, comp)
