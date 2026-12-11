@@ -56,6 +56,11 @@ func (h *handler) getBlob(w http.ResponseWriter, r *http.Request, rq *request) {
 			}
 		}
 		if err == nil {
+			// A manifest read as a blob is an image to the signature
+			// policy as much as one read from manifests/.
+			if a.Path == manifestPath(rq.image, string(d)) && !h.allowSigned(w, r, rq, &manifestHit{repo: m, asset: a, digest: d}) {
+				return
+			}
 			if m.Type == core.RepoProxy {
 				proxy.NoteCacheHit(ctx, a.Size)
 			}

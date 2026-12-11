@@ -137,6 +137,31 @@ func TestSignaturePolicy(t *testing.T) {
 		}
 	}
 
+	// The policy cannot be stepped around: an unsigned image read as a blob
+	// by its digest (HEAD tells the digest), tagged like a signature, or
+	// carrying a subject like an attestation is still refused.
+	evil := newImage("evil")
+	tr.pushImage("docker-prod/app", "4.0", evil, alice)
+	if resp, _ := tr.do(http.MethodGet, "/v2/docker-prod/app/blobs/"+string(evil.digest), nil, bob); resp.StatusCode != http.StatusForbidden {
+		t.Errorf("unsigned manifest read as a blob = %d, want 403", resp.StatusCode)
+	}
+	if resp, _ := tr.do(http.MethodGet, "/v2/docker-prod/app/blobs/"+string(img.digest), nil, bob); resp.StatusCode != http.StatusOK {
+		t.Errorf("signed manifest read as a blob = %d, want 200", resp.StatusCode)
+	}
+	if resp, _ := tr.do(http.MethodGet, "/v2/docker-prod/app/blobs/"+string(core.SHA256Of(evil.layer)), nil, bob); resp.StatusCode != http.StatusOK {
+		t.Errorf("a layer blob = %d, want 200 (layers are content, not images)", resp.StatusCode)
+	}
+	fakeSig := "sha256-" + strings.Repeat("e", 64) + ".sig"
+	tr.pushImage("docker-prod/app", fakeSig, evil, alice)
+	if code := get(fakeSig, http.MethodGet); code != http.StatusForbidden {
+		t.Errorf("unsigned image tagged like a signature = %d, want 403", code)
+	}
+	withSubject := newImage("subject", "subject", `{"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"`+string(img.digest)+`","size":1}`)
+	tr.pushImage("docker-prod/app", "5.0", withSubject, alice)
+	if code := get(string(withSubject.digest), http.MethodGet); code != http.StatusForbidden {
+		t.Errorf("unsigned image with a subject = %d, want 403", code)
+	}
+
 	// Repositories without a policy serve unsigned images.
 	tr.pushImage("docker-hosted/app", "1.0", newImage("plain"), alice)
 	if resp, _ := tr.do(http.MethodGet, "/v2/docker-hosted/app/manifests/1.0", nil, alice); resp.StatusCode != http.StatusOK {

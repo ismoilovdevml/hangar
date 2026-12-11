@@ -246,21 +246,59 @@ func (c *signatureCache) put(key string, ok bool, now time.Time) {
 	c.entries[key] = signatureEntry{ok: ok, expires: now.Add(ttl)}
 }
 
-// signatureExempt reports requests the policy does not apply to.
-func signatureExempt(r *http.Request, ref string, a *core.Asset) bool {
-	if r.Method != http.MethodGet || isScanner(r.Context()) {
+// signatureExempt reports requests the policy does not apply to: other
+// than GET (HEAD tells clients the digest), and the image scanner.
+func signatureExempt(r *http.Request) bool {
+	return r.Method != http.MethodGet || isScanner(r.Context())
+}
+
+// signatureArtifact reports a manifest the policy lets through unsigned
+// because it is about an image rather than one: a cosign signature,
+// attestation or SBOM (tag sha256-<hex>.sig, .att, .sbom, or a manifest
+// with a subject) that carries no filesystem layer. An image tagged or
+// shaped like one is still checked.
+func (h *handler) signatureArtifact(ctx context.Context, repo *core.Repository, ref string, a *core.Asset) bool {
+	tagged := strings.HasPrefix(ref, "sha256-") && (strings.HasSuffix(ref, ".sig") || strings.HasSuffix(ref, ".att") || strings.HasSuffix(ref, ".sbom"))
+	if !tagged && attrString(a.Attributes, "subject") == "" {
+		return false
+	}
+	return !h.runnable(ctx, repo, a)
+}
+
+// runnable reports whether a stored manifest is an image (or an index of
+// images): it has a filesystem layer. Unreadable manifests count as images.
+func (h *handler) runnable(ctx context.Context, repo *core.Repository, a *core.Asset) bool {
+	if isIndex(a.ContentType) || isIndex(attrString(a.Attributes, "media_type")) {
 		return true
 	}
-	if strings.HasPrefix(ref, "sha256-") && (strings.HasSuffix(ref, ".sig") || strings.HasSuffix(ref, ".att") || strings.HasSuffix(ref, ".sbom")) {
+	bs, err := h.deps.Blobs.ForRepository(ctx, repo)
+	if err != nil {
 		return true
 	}
-	return attrString(a.Attributes, "subject") != ""
+	rc, err := bs.Get(ctx, a.BlobDigest)
+	if err != nil {
+		return true
+	}
+	defer func() { _ = rc.Close() }()
+	var m manifest
+	if json.NewDecoder(io.LimitReader(rc, maxManifestSize)).Decode(&m) != nil {
+		return true
+	}
+	if len(m.Manifests) > 0 || isIndex(m.MediaType) {
+		return true
+	}
+	for _, l := range m.Layers {
+		if strings.Contains(l.MediaType, ".tar") || strings.Contains(l.MediaType, "rootfs.diff") {
+			return true
+		}
+	}
+	return false
 }
 
 // allowSigned answers 403 DENIED (or 500) and returns false when the
 // manifest hit may not be served under its repository's signature policy.
 func (h *handler) allowSigned(w http.ResponseWriter, r *http.Request, rq *request, hit *manifestHit) bool {
-	if signatureExempt(r, rq.ref, hit.asset) {
+	if signatureExempt(r) {
 		return true
 	}
 	p, keys, err := signaturePolicy(hit.repo)
@@ -268,7 +306,7 @@ func (h *handler) allowSigned(w http.ResponseWriter, r *http.Request, rq *reques
 		h.internal(w, r, "signature policy", err)
 		return false
 	}
-	if p == nil {
+	if p == nil || h.signatureArtifact(r.Context(), hit.repo, rq.ref, hit.asset) {
 		return true
 	}
 	who := rq.auth.p
