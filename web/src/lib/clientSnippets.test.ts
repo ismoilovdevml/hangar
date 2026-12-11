@@ -54,6 +54,23 @@ describe('client snippets follow the repository type', () => {
     );
   });
 
+  it('Terraform: a credentials block for the host, the network mirror for providers, module addresses with the repository', () => {
+    const group = clientSetup({ format: 'terraform', repository: 'tf-all', url: 'https://hangar.example.com/repository/tf-all', type: 'group', token: 'hgr_x' });
+    const setup = text(group.setup).join('\n');
+    expect(setup).toContain('credentials "hangar.example.com" {\n  token = "hgr_x"\n}');
+    expect(setup).toContain('    url = "https://hangar.example.com/repository/tf-all/providers/"');
+    expect(setup).toContain('source = "hangar.example.com/tf-all__<namespace>/<name>/<system>"');
+    expect(group.publish).toEqual([]);
+    const hosted = clientSetup({ format: 'terraform', repository: 'tf', url: 'https://hangar.example.com/repository/tf/', type: 'hosted', publishes: true });
+    expect(text(hosted.publish).join('\n')).toContain('https://hangar.example.com/repository/tf/v1/modules/<namespace>/<name>/<system>/<version>');
+
+    const target = { format: 'terraform', url: 'https://hangar.example.com/repository/tf/', repository: 'tf' } as const;
+    const [provider] = installCommands(target, { namespace: 'registry.acme.io/acme', name: 'widget', version: '1.2.0' });
+    expect(code(provider!.lines)).toContain('    widget = { source = "registry.acme.io/acme/widget", version = "1.2.0" }');
+    const [mod] = installCommands(target, { namespace: 'acme', name: 'vpc/aws', version: '3.0.0' });
+    expect(code(mod!.lines)).toEqual(['module "vpc" {', '  source  = "hangar.example.com/tf__acme/vpc/aws"', '  version = "3.0.0"', '}']);
+  });
+
   it('Ansible: ansible.cfg names the repository as a Galaxy server; a hosted one keeps Galaxy after it', () => {
     const group = clientSetup({ format: 'ansible', repository: 'ansible-all', url: 'https://h/repository/ansible-all', type: 'group', publishes: true });
     expect(text(group.setup)).toEqual([

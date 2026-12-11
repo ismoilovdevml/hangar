@@ -188,6 +188,10 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
     case 'ansible':
       // collections/{namespace}/{name}/{namespace}-{name}-{version}.tar.gz
       return ns ? `collections/${ns}/${name}/` : undefined;
+    case 'terraform':
+      // providers/{hostname}/{namespace}/{type}/{version}/{archive}; v1/modules/{namespace}/{name}/{system}/{version}.tar.gz
+      if (!ns) return undefined;
+      return ns.includes('/') ? `providers/${ns}/${name}/` : `v1/modules/${ns}/${name}/`;
     case 'raw':
       return full.replace(/^\/+/, '');
     default:

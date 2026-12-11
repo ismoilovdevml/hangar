@@ -2604,7 +2604,7 @@ export interface components {
         /** @description Cursor for the next page; null or absent on the last page */
         NextCursor: string | null;
         /** @enum {string} */
-        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "ansible" | "apt" | "rpm" | "raw";
+        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "ansible" | "terraform" | "apt" | "rpm" | "raw";
         SigningKey: {
             repository: string;
             /**
@@ -3188,12 +3188,13 @@ export interface components {
              *     `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,
              *     maven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget
              *     `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
-             *     rpm `RpmFormatConfig` (also listed in `x-format-schemas`). Absent keys
+             *     rpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed
+             *     in `x-format-schemas`). Absent keys
              *     take the defaults shown there.
              */
             format?: {
                 [key: string]: unknown;
-            } | components["schemas"]["AnsibleFormatConfig"] | components["schemas"]["AptFormatConfig"] | components["schemas"]["CargoFormatConfig"] | components["schemas"]["DockerFormatConfig"] | components["schemas"]["GoFormatConfig"] | components["schemas"]["HelmFormatConfig"] | components["schemas"]["MavenFormatConfig"] | components["schemas"]["NpmFormatConfig"] | components["schemas"]["NugetFormatConfig"] | components["schemas"]["PypiFormatConfig"] | components["schemas"]["RawFormatConfig"] | components["schemas"]["RpmFormatConfig"];
+            } | components["schemas"]["AnsibleFormatConfig"] | components["schemas"]["AptFormatConfig"] | components["schemas"]["CargoFormatConfig"] | components["schemas"]["DockerFormatConfig"] | components["schemas"]["GoFormatConfig"] | components["schemas"]["HelmFormatConfig"] | components["schemas"]["MavenFormatConfig"] | components["schemas"]["NpmFormatConfig"] | components["schemas"]["NugetFormatConfig"] | components["schemas"]["PypiFormatConfig"] | components["schemas"]["RawFormatConfig"] | components["schemas"]["RpmFormatConfig"] | components["schemas"]["TerraformFormatConfig"];
         };
         /** @description `config.format` of ansible repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Galaxy server or its API root, e.g. `https://galaxy.ansible.com/api/`. */
         AnsibleFormatConfig: {
@@ -3314,6 +3315,13 @@ export interface components {
             signing_key?: "repository" | "shared";
             /** @description Proxy repositories: the remote's ASCII-armored OpenPGP public keys. A group merges the proxy only after its `repomd.xml.asc` verifies with one of them; a proxy member without them makes the group answer 400. */
             remote_keys?: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description `config.format` of terraform repositories. A proxy's `proxy.remote_url` is a provider registry: `https://registry.terraform.io` or `https://registry.opentofu.org`. */
+        TerraformFormatConfig: {
+            /** @description Proxy only. Hosts (`host`, `host:port`, or `.domain` for its subdomains) provider archives, SHA256SUMS files and their signatures may be downloaded from when the registry points elsewhere. Default `[releases.hashicorp.com, github.com, .githubusercontent.com]`; the remote's own host is always allowed. */
+            download_hosts?: string[];
         } & {
             [key: string]: unknown;
         };

@@ -227,6 +227,31 @@ export function clientSetup(t: ClientTarget): ClientSetup {
           : [],
       };
     }
+    case 'terraform': {
+      // Providers come through the network mirror (HTTPS only); modules through the
+      // registry at the host root, addressed <host>/<repo>__<namespace>/<name>/<system>.
+      const host = dockerHost(url);
+      return {
+        setup: [
+          c('# ~/.terraformrc (Terraform) or ~/.tofurc (OpenTofu)'),
+          l(`credentials "${host}" {`),
+          l(`  token = "${tok}"`),
+          l('}'),
+          ...(mirrors(t) || t.type === 'hosted'
+            ? [l('provider_installation {'), l('  network_mirror {'), l(`    url = "${url}providers/"`), l('  }'), l('}')]
+            : []),
+          c(`# Modules: source = "${host}/${repo ?? "<repository>"}__<namespace>/<name>/<system>"`),
+        ],
+        publish: t.publishes
+          ? [
+              l(`curl -fT terraform-provider-<type>_<version>_<os>_<arch>.zip -H "Authorization: Bearer ${tok}" \\`),
+              l(`  ${url}providers/<hostname>/<namespace>/<type>/<version>/`),
+              l(`tar -czf module.tar.gz -C ./module . && curl -fT module.tar.gz -H "Authorization: Bearer ${tok}" \\`),
+              l(`  ${url}v1/modules/<namespace>/<name>/<system>/<version>`),
+            ]
+          : [],
+      };
+    }
     case 'apt': {
       // A proxy passes the remote's signed metadata through: trust the remote's archive key.
       const proxy = t.type === 'proxy';
@@ -400,6 +425,25 @@ export function installCommands(t: Pick<ClientTarget, 'format' | 'url' | 'userna
             l(`    version: "==${v}"`),
           ],
         },
+      ];
+    }
+    case 'terraform': {
+      // Providers are hostname/namespace + type; modules namespace + name/system.
+      const ns = p.namespace ?? '';
+      if (ns.includes('/')) {
+        return [
+          {
+            id: 'required_providers',
+            label: 'required_providers',
+            lines: [l('terraform {'), l('  required_providers {'), l(`    ${p.name} = { source = "${ns}/${p.name}", version = "${v}" }`), l('  }'), l('}')],
+          },
+        ];
+      }
+      const host = dockerHost(t.url);
+      const repo = t.repository ?? '<repository>';
+      const [mod] = p.name.split('/');
+      return [
+        { id: 'module', label: 'module', lines: [l(`module "${mod}" {`), l(`  source  = "${host}/${repo}__${ns}/${p.name}"`), l(`  version = "${v}"`), l('}')] },
       ];
     }
     case 'apt':

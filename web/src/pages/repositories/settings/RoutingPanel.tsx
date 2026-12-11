@@ -183,6 +183,7 @@ export function RoutingPanel({ repo, memberTypes }: { repo: Repository; memberTy
         {repo.format === 'go' && ' Module path prefixes, as in GOPRIVATE.'}
         {repo.format === 'maven' && ' groupId, or groupId:artifactId.'}
         {repo.format === 'ansible' && ' Collection names, namespace.name.'}
+        {repo.format === 'terraform' && ' Providers as hostname/namespace/type, modules as namespace/name/system.'}
       </p>
 
       {save.isError && (
