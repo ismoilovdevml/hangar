@@ -154,14 +154,65 @@ func planNexus(base string, repos []nexusRepo) *Plan {
 		}
 		n := hangarName(r.Name)
 		for i := 2; used[n]; i++ {
-			n = fmt.Sprintf("%s-%d", hangarName(r.Name), i)
+			suffix := fmt.Sprintf("-%d", i)
+			base := hangarName(r.Name)
+			if len(base)+len(suffix) > 63 {
+				base = strings.TrimRight(base[:63-len(suffix)], "-")
+			}
+			n = base + suffix
 		}
 		used[n] = true
 		names[r.Name] = n
 	}
+	// Repositories that will be skipped are no group's members: proxies
+	// without a remote URL, then groups left without members (nested
+	// groups too, until nothing changes).
+	for _, r := range repos {
+		if _, ok := names[r.Name]; !ok {
+			continue
+		}
+		switch {
+		case r.Type == "proxy" && (r.Proxy == nil || r.Proxy.RemoteURL == ""),
+			r.Type != "hosted" && r.Type != "proxy" && r.Type != "group":
+			delete(names, r.Name)
+		}
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, r := range repos {
+			if _, ok := names[r.Name]; !ok || r.Type != "group" {
+				continue
+			}
+			alive := false
+			if r.Group != nil {
+				for _, m := range r.Group.MemberNames {
+					if _, ok := names[m]; ok {
+						alive = true
+						break
+					}
+				}
+			}
+			if !alive {
+				delete(names, r.Name)
+				changed = true
+			}
+		}
+	}
 	for _, r := range repos {
 		n, ok := names[r.Name]
 		if !ok {
+			if _, known := nexusFormats[r.Format]; !known {
+				continue // reported above
+			}
+			switch r.Type {
+			case "proxy":
+				p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "the source lists no remote URL (Nexus before 3.27 has no repository settings API)"})
+			case "group":
+				p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "none of its members moves to Hangar"})
+			case "hosted":
+			default:
+				p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "unknown repository type " + r.Type})
+			}
 			continue
 		}
 		format := nexusFormats[r.Format]
@@ -186,10 +237,6 @@ func planNexus(base string, repos []nexusRepo) *Plan {
 			}
 			cfg["hosted"] = map[string]any{"write_policy": wp}
 		case "proxy":
-			if r.Proxy == nil || r.Proxy.RemoteURL == "" {
-				p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "the source lists no remote URL (Nexus before 3.27 has no repository settings API)"})
-				continue
-			}
 			px := map[string]any{"remote_url": r.Proxy.RemoteURL}
 			if r.Proxy.MetadataMaxAge > 0 {
 				px["metadata_ttl"] = (time.Duration(r.Proxy.MetadataMaxAge) * time.Minute).String()
@@ -204,18 +251,11 @@ func planNexus(base string, repos []nexusRepo) *Plan {
 					}
 				}
 			}
-			if len(members) == 0 {
-				p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "none of its members moves to Hangar"})
-				continue
-			}
 			g := map[string]any{"members": members}
 			if r.Group.WriteMember != "" && names[r.Group.WriteMember] != "" {
 				g["write_member"] = names[r.Group.WriteMember]
 			}
 			cfg["group"] = g
-		default:
-			p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "unknown repository type " + r.Type})
-			continue
 		}
 		if format == "nuget" && r.Type == "proxy" {
 			// Nexus names the service index (https://api.nuget.org/v3/index.json);

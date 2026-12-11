@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -114,5 +115,42 @@ func TestNexusNuGetServiceIndex(t *testing.T) {
 		if got, _ := f["service_index"].(string); got != c.index {
 			t.Errorf("%s: service_index %q, want %q", c.remote, got, c.index)
 		}
+	}
+}
+
+// A repository the plan skips is no group's member, so the plan applies:
+// a proxy without a remote URL, and a group left without members.
+func TestNexusSkippedMembers(t *testing.T) {
+	long := strings.Repeat("a", 70)
+	var repos []nexusRepo
+	if err := json.Unmarshal([]byte(`[
+ {"name":"npm-hosted","format":"npm","type":"hosted","url":"http://nexus/repository/npm-hosted"},
+ {"name":"npm-old","format":"npm","type":"proxy","url":"http://nexus/repository/npm-old"},
+ {"name":"npm-all","format":"npm","type":"group","group":{"memberNames":["npm-hosted","npm-old"]}},
+ {"name":"only-old","format":"npm","type":"group","group":{"memberNames":["npm-old"]}},
+ {"name":"outer","format":"npm","type":"group","group":{"memberNames":["only-old"]}},
+ {"name":"`+long+`","format":"raw","type":"hosted"},
+ {"name":"`+long+`-","format":"raw","type":"hosted"}]`), &repos); err != nil {
+		t.Fatal(err)
+	}
+	p := planNexus("http://nexus", repos)
+	created := map[string]map[string]any{}
+	for _, r := range p.Repositories {
+		created[r.Name] = r.Spec
+		if len(r.Name) > 63 {
+			t.Errorf("name %q is longer than 63 characters", r.Name)
+		}
+	}
+	g := created["npm-all"]["config"].(map[string]any)["group"].(map[string]any)
+	if members := g["members"].([]string); len(members) != 1 || members[0] != "npm-hosted" {
+		t.Fatalf("npm-all members = %v", members)
+	}
+	for _, gone := range []string{"npm-old", "only-old", "outer"} {
+		if created[gone] != nil {
+			t.Errorf("%s is planned", gone)
+		}
+	}
+	if len(p.Skipped) != 3 {
+		t.Errorf("skipped = %+v", p.Skipped)
 	}
 }
