@@ -223,3 +223,21 @@ tests:
               summary: "Blob store usage on n1 has not been refreshed for 1h 6m 40s"
               description: "The quota and disk alerts work on stale numbers. The usage query is failing; see the node's log."
               runbook_url: "https://github.com/ismoilovdevml/hangar/blob/main/docs/operations/runbooks.md#hangarstorageusagestale"
+
+  # A webhook switched off after failed deliveries.
+  - interval: 1m
+    input_series:
+      - series: 'hangar_webhooks_auto_disabled_total{instance="n1"}'
+        values: "0 0 1 1 1"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: HangarWebhookDisabled
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: HangarWebhookDisabled
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: "A webhook was disabled after failed deliveries"
+              description: "1 webhooks were switched off in the last hour after too many failed deliveries in a row; they send nothing until enabled again."
+              runbook_url: "https://github.com/ismoilovdevml/hangar/blob/main/docs/operations/runbooks.md#hangarwebhookdisabled"

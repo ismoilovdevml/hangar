@@ -13,9 +13,11 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/ismoilovdevml/hangar/internal/auth/federation"
 	"github.com/ismoilovdevml/hangar/internal/httpclient"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
 	"github.com/ismoilovdevml/hangar/internal/routing"
+	"github.com/ismoilovdevml/hangar/internal/webhooks"
 )
 
 const (
@@ -41,6 +43,8 @@ var otherMetricRegistrations = map[string]func(prometheus.Registerer) error{
 	"proxy":      proxy.RegisterMetrics,
 	"httpclient": httpclient.RegisterMetrics,
 	"routing":    routing.RegisterMetrics,
+	"webhooks":   webhooks.RegisterMetrics,
+	"federation": federation.RegisterMetrics,
 }
 
 // knownMetrics is every hangar_* metric a node can export: this package's

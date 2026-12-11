@@ -102,9 +102,11 @@ func (s *Service) Exchange(ctx context.Context, in ExchangeInput) (*ExchangeResu
 		var xe *ExchangeError
 		if errors.As(err, &xe) {
 			audit.Details["reason"] = xe.Reason
+			countExchange(xe.Reason)
 		} else {
 			audit.Outcome = core.OutcomeError
 			audit.Details["error"] = err.Error()
+			countExchange("error")
 		}
 		s.record(ctx, audit)
 		return nil, err
@@ -112,6 +114,7 @@ func (s *Service) Exchange(ctx context.Context, in ExchangeInput) (*ExchangeResu
 	if ok, wait := s.limiter.Allow(auth.AddressKey(core.RequestInfoFrom(ctx).RemoteIP)); !ok {
 		audit.Details["reason"] = ReasonRateLimited
 		audit.Outcome = core.OutcomeDenied
+		countExchange(ReasonRateLimited)
 		s.record(ctx, audit)
 		return nil, &core.RetryAfterError{After: wait, Err: fmt.Errorf("too many token exchanges from this address: %w", core.ErrRateLimited)}
 	}
@@ -164,6 +167,7 @@ func (s *Service) Exchange(ctx context.Context, in ExchangeInput) (*ExchangeResu
 	audit.Outcome = core.OutcomeSuccess
 	audit.Details["token_id"] = minted.ID
 	audit.Details["expires_at"] = minted.ExpiresAt
+	countExchange("issued")
 	s.record(ctx, audit)
 	return &ExchangeResult{
 		Token: minted.Secret, TokenType: "Bearer", ExpiresAt: minted.ExpiresAt,

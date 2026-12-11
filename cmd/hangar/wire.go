@@ -449,6 +449,12 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	if err := httpclient.RegisterMetrics(metrics.Registry); err != nil {
 		return nil, err
 	}
+	if err := webhooks.RegisterMetrics(metrics.Registry); err != nil {
+		return nil, err
+	}
+	if err := federation.RegisterMetrics(metrics.Registry); err != nil {
+		return nil, err
+	}
 	if err := routing.RegisterMetrics(metrics.Registry); err != nil {
 		return nil, err
 	}

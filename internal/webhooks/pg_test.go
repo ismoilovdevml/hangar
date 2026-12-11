@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
+	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/core/coretest"
@@ -355,6 +356,26 @@ func TestFailsAfterMaxAttemptsAndAutoDisables(t *testing.T) {
 	p := fastPolicy()
 	p.MaxAttempts, p.DisableAfter = 2, 2
 	e := newEnv(t, p)
+	reg := prometheus.NewRegistry()
+	if err := webhooks.RegisterMetrics(reg); err != nil {
+		t.Fatal(err)
+	}
+	metric := func(name, result string) float64 {
+		mfs, _ := reg.Gather()
+		for _, mf := range mfs {
+			if mf.GetName() != name {
+				continue
+			}
+			for _, m := range mf.GetMetric() {
+				if result == "" || (len(m.GetLabel()) == 1 && m.GetLabel()[0].GetValue() == result) {
+					return m.GetCounter().GetValue()
+				}
+			}
+		}
+		return 0
+	}
+	failedBefore, retryBefore, offBefore := metric("hangar_webhook_attempts_total", "failed"),
+		metric("hangar_webhook_attempts_total", "retrying"), metric("hangar_webhooks_auto_disabled_total", "")
 	rcv := newReceiver(t, http.StatusServiceUnavailable)
 	h := e.create(t, webhooks.Input{Name: "dead", URL: rcv.url, Events: []string{core.EventComponentPublished}})
 	e.outbox.Notify(as("bob"), published("npm-hosted"))
@@ -370,6 +391,12 @@ func TestFailsAfterMaxAttemptsAndAutoDisables(t *testing.T) {
 	got, _ := e.svc.Get(as("alice"), h.ID)
 	if got.Enabled || got.ConsecutiveFailures != 2 || !strings.Contains(got.DisabledReason, "2 failed attempts") {
 		t.Fatalf("webhook = %+v, want disabled", got)
+	}
+	// One retry, one final failure and the webhook switched off are counted.
+	if f, r, o := metric("hangar_webhook_attempts_total", "failed")-failedBefore,
+		metric("hangar_webhook_attempts_total", "retrying")-retryBefore,
+		metric("hangar_webhooks_auto_disabled_total", "")-offBefore; f != 1 || r != 1 || o != 1 {
+		t.Fatalf("metrics: failed +%v, retrying +%v, auto-disabled +%v; want +1 each", f, r, o)
 	}
 	ev := e.audit.Events(webhooks.AuditDisable)
 	if len(ev) != 1 || ev[0].Actor != "system" || ev[0].Target != "webhook:dead" {

@@ -315,7 +315,11 @@ func (s *Service) finish(ctx context.Context, c claimed, res result) error {
 	if err != nil {
 		return err
 	}
+	if !c.ping {
+		attemptsTotal.WithLabelValues(map[string]string{StateSucceeded: "succeeded", StateFailed: "failed", StatePending: "retrying"}[state]).Inc()
+	}
 	if disabled {
+		disabledTotal.Inc()
 		s.log.WarnContext(ctx, "webhooks: webhook disabled after failed deliveries", "webhook", c.webhookName,
 			"consecutive_failures", failures, "last_error", res.err)
 		s.record(ctx, core.AuditEvent{Actor: "system", Action: AuditDisable, Target: target(c.webhookName),

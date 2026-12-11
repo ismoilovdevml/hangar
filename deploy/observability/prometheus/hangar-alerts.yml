@@ -106,6 +106,19 @@ groups:
           description: "Requests are waiting for database connections; latency rises and requests may time out."
           runbook_url: "https://github.com/ismoilovdevml/hangar/blob/main/docs/operations/runbooks.md#hangardatabasepoolsaturated"
 
+  - name: hangar.webhooks
+    rules:
+      # A disabled webhook sends nothing until someone enables it again, and
+      # nobody notices the missing notifications.
+      - alert: HangarWebhookDisabled
+        expr: sum(increase(hangar_webhooks_auto_disabled_total[1h])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "A webhook was disabled after failed deliveries"
+          description: "{{ $value | humanize }} webhooks were switched off in the last hour after too many failed deliveries in a row; they send nothing until enabled again."
+          runbook_url: "https://github.com/ismoilovdevml/hangar/blob/main/docs/operations/runbooks.md#hangarwebhookdisabled"
+
   - name: hangar.jobs
     rules:
       # A job that exhausts its retries is counted here (result="failed") and

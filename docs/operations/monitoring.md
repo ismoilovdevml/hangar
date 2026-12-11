@@ -267,12 +267,20 @@ features).
 | `hangar_event_listener_connected` | gauge | | 1 while this node listens for events (its dedicated PostgreSQL connection is up). |
 | `hangar_event_listener_reconnects_total` | counter | | Reconnections of the event listener; each one drops the node's caches. |
 
+### Webhooks
+
+| Metric | Type | Labels | Meaning |
+|---|---|---|---|
+| `hangar_webhook_attempts_total` | counter | `result` | Webhook delivery attempts. `result`: `succeeded`, `retrying` (failed; tried again after the backoff) or `failed` (failed for good after the last attempt). Test pings are not counted. |
+| `hangar_webhooks_auto_disabled_total` | counter | | Webhooks switched off after too many failed deliveries in a row; a webhook stays off until someone enables it again (alert `HangarWebhookDisabled`). |
+
 ### Authentication and audit
 
 | Metric | Type | Labels | Meaning |
 |---|---|---|---|
 | `hangar_auth_failures_total` | counter | `method`, `reason` | Failed authentications. `method`: `login` (web sign-in), `basic` (HTTP Basic on API or package requests), `token`. `reason`: `bad_password`, `unknown_user`, `locked`, `disabled`, `no_local_password`, `malformed`, `unknown_expired_or_revoked`. |
 | `hangar_auth_lockouts_total` | counter | | Accounts locked by the failed-login limit (`auth.lockout`). |
+| `hangar_oidc_exchanges_total` | counter | `result` | CI OIDC token exchanges (`POST /api/v1/auth/oidc/exchange`). `result`: `issued`, `error` (a server-side failure), or why one was refused: `malformed`, `unknown_issuer`, `unknown_key`, `bad_signature`, `expired`, `not_yet_valid`, `missing_claims`, `no_matching_policy`, `ambiguous_policy`, `replayed`, `service_account_refused`, `rate_limited`. A run of `no_matching_policy` after a pipeline change means the job's claims (branch, environment) no longer match a trust policy. |
 | `hangar_audit_queue_length` | gauge | | Audit events waiting to be written to PostgreSQL. |
 | `hangar_audit_queue_capacity` | gauge | | Size of the in-memory audit queue. |
 | `hangar_audit_events_rejected_total` | counter | | Events refused because the queue stayed full; the mutation that produced them failed. |
@@ -452,6 +460,7 @@ in Grafana to match Prometheus.
 | [HangarUpstreamCircuitOpen](runbooks.md#hangarupstreamcircuitopen) | warning | A proxy remote has been offline for 5 minutes while remote fetches on that node failed in the last 15 minutes. |
 | [HangarBlobStoreErrors](runbooks.md#hangarblobstoreerrors) | critical | More than 5 blob store operations of one kind failed in 10 minutes. |
 | [HangarDatabasePoolSaturated](runbooks.md#hangardatabasepoolsaturated) | warning | Over 90% of the pool has been in use for 10 minutes. |
+| [HangarWebhookDisabled](runbooks.md#hangarwebhookdisabled) | warning | A webhook was switched off after failed deliveries in the last hour. |
 | [HangarJobFailures](runbooks.md#hangarjobfailures) | warning | A job failed permanently in the last hour. |
 | [HangarJobBacklog](runbooks.md#hangarjobbacklog) | warning | More than 100 jobs of a type have been queued for 30 minutes. |
 | [HangarBlobStoreQuotaNearLimit](runbooks.md#hangarblobstorequotanearlimit) | warning | A store has used over 90% of its soft quota for 15 minutes. |

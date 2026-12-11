@@ -169,6 +169,26 @@ FROM jobs WHERE state = 'dead' ORDER BY finished_at DESC`.
 again on their next schedule; for `audit.ensure_partitions` near a month
 boundary, restart the leader node to schedule it promptly.
 
+## HangarWebhookDisabled
+
+**Meaning.** A webhook failed 20 delivery attempts in a row and Hangar
+switched it off.
+
+**Impact.** The webhook sends nothing until someone enables it again: chat
+notifications, CI triggers or ticket automation behind it stop silently.
+
+**Diagnose.** Settings → Webhooks shows the webhook as disabled with the last
+error (`disabled_reason`), and its Deliveries list the status codes and
+errors of the failed attempts. The audit log has `webhook.disable` with the
+last error. `hangar_webhook_attempts_total{result="failed"}` shows whether
+other webhooks fail too (an outbound proxy or DNS problem rather than one
+endpoint).
+
+**Fix.** Fix the endpoint (URL, its availability, the secret it checks, an
+allow list that now refuses Hangar), press **Test**, then enable the webhook;
+enabling resets its failure count. Redeliver the failed deliveries that
+matter from its Deliveries list.
+
 ## HangarJobBacklog
 
 **Meaning.** More than 100 jobs of one type have been queued for 30 minutes.
