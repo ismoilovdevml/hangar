@@ -69,7 +69,7 @@ export const DEFAULT_REMOTE: Record<Format, string> = {
 };
 
 /** Formats whose clients can publish through a group (it forwards writes to one hosted member). */
-export const GROUP_WRITE_FORMATS: Format[] = ['docker', 'npm', 'cargo', 'ansible'];
+export const GROUP_WRITE_FORMATS: Format[] = ['docker', 'npm', 'cargo', 'ansible', 'composer', 'rubygems'];
 
 export const TYPE_META: Record<RepositoryType, { label: string; tone: Tone; explain: string; card: string }> = {
   hosted: {
@@ -303,7 +303,7 @@ export function distroError(format: Format | undefined, d: string): string | nul
 }
 
 /** Formats whose proxies get the related hosts field (the others keep what is stored). */
-export const RELATED_HOSTS_FORMATS: Format[] = ['helm'];
+export const RELATED_HOSTS_FORMATS: Format[] = ['helm', 'composer', 'rubygems'];
 
 export function initialRepoForm(format?: Format, type?: RepositoryType): RepoForm {
   return {

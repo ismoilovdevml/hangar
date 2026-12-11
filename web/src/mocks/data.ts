@@ -283,7 +283,7 @@ export const clientEndpoints: ClientEndpoint[] = [
 /* ---------- repositories, blob stores, cleanup policies ---------- */
 
 /** Formats the mock server speaks (the same set a default build serves). */
-export const formats: Format[] = ['ansible', 'apt', 'cargo', 'docker', 'go', 'helm', 'huggingface', 'maven', 'npm', 'nuget', 'pypi', 'raw', 'rpm', 'terraform'];
+export const formats: Format[] = ['ansible', 'apt', 'cargo', 'composer', 'docker', 'go', 'helm', 'huggingface', 'maven', 'npm', 'nuget', 'pypi', 'raw', 'rpm', 'rubygems', 'terraform'];
 
 const BASE_URL = 'https://pkg.acme.io';
 const REGISTRY_HOST = 'cr.acme.io';
