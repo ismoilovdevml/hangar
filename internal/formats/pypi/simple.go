@@ -314,13 +314,17 @@ func writeHTMLHead(b *strings.Builder, version, title string) {
 	fmt.Fprintf(b, "    <h1>%s</h1>\n", html.EscapeString(title))
 }
 
+// jsonFile is a file of a PEP 691 project page. DistInfoMetadata goes by the
+// name pypi.org uses in JSON, "data-dist-info-metadata": pip 22.3 to 23.0
+// (Debian 12 ships 23.0.1) read a key named "dist-info-metadata" and crash on
+// its hash object (PEP 714); newer clients read core-metadata.
 type jsonFile struct {
 	Filename         string            `json:"filename"`
 	URL              string            `json:"url"`
 	Hashes           map[string]string `json:"hashes"`
 	RequiresPython   string            `json:"requires-python,omitempty"`
 	CoreMetadata     any               `json:"core-metadata,omitempty"`
-	DistInfoMetadata any               `json:"dist-info-metadata,omitempty"`
+	DistInfoMetadata any               `json:"data-dist-info-metadata,omitempty"`
 	Yanked           any               `json:"yanked,omitempty"`
 	Size             *int64            `json:"size,omitempty"`
 	UploadTime       string            `json:"upload-time,omitempty"`

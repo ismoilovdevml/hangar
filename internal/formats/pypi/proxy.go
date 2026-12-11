@@ -320,6 +320,7 @@ func parseJSONIndex(body []byte, pageURL *url.URL) (*upstreamIndex, error) {
 			RequiresPython   *string           `json:"requires-python"`
 			CoreMetadata     json.RawMessage   `json:"core-metadata"`
 			DistInfoMetadata json.RawMessage   `json:"dist-info-metadata"`
+			PyPIDistInfo     json.RawMessage   `json:"data-dist-info-metadata"` // pypi.org's name for it
 			Yanked           json.RawMessage   `json:"yanked"`
 			Size             *int64            `json:"size"`
 			UploadTime       *string           `json:"upload-time"`
@@ -344,6 +345,9 @@ func parseJSONIndex(body []byte, pageURL *url.URL) (*upstreamIndex, error) {
 		meta := f.CoreMetadata
 		if len(meta) == 0 {
 			meta = f.DistInfoMetadata
+		}
+		if len(meta) == 0 {
+			meta = f.PyPIDistInfo
 		}
 		uf.HasMetadata, uf.MetadataHashes = parseMetadataField(meta)
 		var reason string

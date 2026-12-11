@@ -23,7 +23,8 @@ type projectPage struct {
 		Hashes         map[string]string `json:"hashes"`
 		RequiresPython string            `json:"requires-python"`
 		CoreMetadata   any               `json:"core-metadata"`
-		DistInfo       any               `json:"dist-info-metadata"`
+		DistInfo       any               `json:"data-dist-info-metadata"`
+		OldDistInfo    any               `json:"dist-info-metadata"`
 		Yanked         any               `json:"yanked"`
 		Size           *int64            `json:"size"`
 		UploadTime     string            `json:"upload-time"`
@@ -86,6 +87,11 @@ func TestHostedUploadAndSimpleAPI(t *testing.T) {
 	wantMeta := sha256Hex([]byte(wheelMetadata("Tiny.Pkg", "0.1.0", ">=3.8")))
 	if cm["sha256"] != wantMeta || w.DistInfo == nil {
 		t.Errorf("core-metadata = %v / %v, want sha256 %s", w.CoreMetadata, w.DistInfo, wantMeta)
+	}
+	// pip 22.3–23.0 crash on a hash object under "dist-info-metadata"
+	// (Debian 12's pip is 23.0.1); like pypi.org, the key is not served.
+	if w.OldDistInfo != nil {
+		t.Errorf("dist-info-metadata = %v, want it absent", w.OldDistInfo)
 	}
 	if s := p.Files[byName[sdist.filename]]; s.CoreMetadata != nil || s.Yanked != nil {
 		t.Errorf("sdist entry = %+v", s)

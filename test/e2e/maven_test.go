@@ -40,6 +40,8 @@ const mavenE2ELibPOM = `<?xml version="1.0" encoding="UTF-8"?>
   <packaging>jar</packaging>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
   <distributionManagement>
@@ -57,6 +59,8 @@ const mavenE2EAppPOM = `<?xml version="1.0" encoding="UTF-8"?>
   <version>1.0</version>
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
   <dependencies>
