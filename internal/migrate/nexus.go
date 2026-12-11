@@ -95,7 +95,7 @@ func (c *Client) get(ctx context.Context, path string, out any) (int, error) {
 	}
 	hc := c.HTTP
 	if hc == nil {
-		hc = &http.Client{Timeout: time.Minute}
+		hc = &http.Client{Timeout: time.Minute, CheckRedirect: sameHost}
 	}
 	resp, err := hc.Do(req)
 	if err != nil {
@@ -112,6 +112,16 @@ func (c *Client) get(ctx context.Context, path string, out any) (int, error) {
 // Nexus reads the repositories of a Nexus Repository 3 server and plans
 // their Hangar counterparts.
 func Nexus(ctx context.Context, c *Client) (*Plan, error) {
+	// Credentials in the URL (https://admin:pw@nexus) are used, never
+	// written to the plan or its messages.
+	if u, err := url.Parse(c.BaseURL); err == nil && u.User != nil {
+		if c.Username == "" {
+			c.Username = u.User.Username()
+			c.Password, _ = u.User.Password()
+		}
+		u.User = nil
+		c.BaseURL = u.String()
+	}
 	var repos []nexusRepo
 	code, err := c.get(ctx, "/service/rest/v1/repositorySettings", &repos)
 	if code == http.StatusNotFound || code == http.StatusMethodNotAllowed {
@@ -343,3 +353,15 @@ func (p *Plan) ImportTasks() []ImportTask {
 
 // ErrNoRepositories is returned when the source lists nothing to move.
 var ErrNoRepositories = errors.New("the source lists no repository Hangar can take over")
+
+// sameHost follows a redirect only within the source's host: the request
+// carries its credentials.
+func sameHost(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	if req.URL.Host != via[0].URL.Host {
+		return fmt.Errorf("the source redirected to %s; give its own URL instead", req.URL.Host)
+	}
+	return nil
+}

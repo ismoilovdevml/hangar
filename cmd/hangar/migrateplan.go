@@ -53,7 +53,8 @@ func planMigrationCmd(ctx context.Context, args []string, stdin io.Reader, stdou
 	if err := os.MkdirAll(*out, 0o750); err != nil {
 		return err
 	}
-	f, err := os.Create(filepath.Join(*out, "repositories.yaml"))
+	// Repository settings can hold proxy credentials: readable by the owner only.
+	f, err := os.OpenFile(filepath.Join(*out, "repositories.yaml"), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}

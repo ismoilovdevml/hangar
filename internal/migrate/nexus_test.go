@@ -154,3 +154,34 @@ func TestNexusSkippedMembers(t *testing.T) {
 		t.Errorf("skipped = %+v", p.Skipped)
 	}
 }
+
+// Credentials in the source URL are used and kept out of the plan;
+// redirects to another host are not followed (they would carry them).
+func TestNexusURLCredentials(t *testing.T) {
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("followed a redirect to another host")
+	}))
+	defer other.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if u, p, _ := r.BasicAuth(); u != "mover" || p != "s3cret" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if r.URL.Path == "/service/rest/v1/repositorySettings" {
+			_, _ = w.Write([]byte(nexusSettings))
+		}
+	}))
+	defer srv.Close()
+	plan, err := Nexus(context.Background(), &Client{BaseURL: strings.Replace(srv.URL, "http://", "http://mover:s3cret@", 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(plan.Source, "s3cret") || strings.Contains(plan.Source, "mover") {
+		t.Fatalf("plan source keeps the credentials: %s", plan.Source)
+	}
+	redirect := httptest.NewServer(http.RedirectHandler(other.URL+"/service/rest/v1/repositorySettings", http.StatusFound))
+	defer redirect.Close()
+	if _, err := Nexus(context.Background(), &Client{BaseURL: redirect.URL, Username: "mover", Password: "s3cret"}); err == nil {
+		t.Fatal("a redirect to another host was followed")
+	}
+}
