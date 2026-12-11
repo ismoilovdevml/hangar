@@ -46,6 +46,7 @@ var labelAreas = map[string]struct {
 	labels.KindCleanupPolicy: {core.SystemCleanup, core.ActionWrite},
 	labels.KindRole:          {core.SystemUsers, core.ActionWrite},
 	labels.KindProxy:         {core.SystemSettings, core.ActionAdmin},
+	labels.KindTrustPolicy:   {core.SystemSettings, core.ActionAdmin},
 }
 
 // authorizeLabelsWrite allows changing the labels of a resource to whoever

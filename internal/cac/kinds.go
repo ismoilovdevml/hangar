@@ -14,6 +14,7 @@ const (
 	KindRole          = "Role"
 	KindRepository    = "Repository"
 	KindCleanupPolicy = "CleanupPolicy"
+	KindTrustPolicy   = "TrustPolicy"
 )
 
 // Path addresses a value inside a spec: the keys from the spec root.
@@ -94,6 +95,12 @@ var kinds = []*kind{
 		fields:    []string{"description", "format", "criteria", "repositories", "schedule", "enabled"},
 		unordered: paths("repositories"),
 		paged:     true,
+	},
+	{
+		// After roles: a policy's scopes are checked against the caller's.
+		Name: KindTrustPolicy, LabelKind: labels.KindTrustPolicy, Collection: "/trust-policies", stage: 6,
+		fields:    []string{"description", "enabled", "issuer", "audience", "conditions", "service_account", "scopes", "max_ttl_seconds"},
+		unordered: paths("scopes"),
 	},
 }
 

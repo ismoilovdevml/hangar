@@ -83,9 +83,14 @@ func TestStoreWithPostgres(t *testing.T) {
 	set(labels.KindBlobStore, "main", owned)
 	set(labels.KindRole, "ci", owned)
 	set(labels.KindProxy, "corp", owned)
-	for _, kind := range []string{labels.KindRepository, labels.KindBlobStore, labels.KindRole, labels.KindProxy} {
+	apitest.Exec(t, pool, `WITH sa AS (INSERT INTO users (username, kind) VALUES ('ci-deployer', 'service_account') RETURNING id)
+		INSERT INTO oidc_trust_policies (name, issuer, audience, conditions, service_account_id, scopes, max_ttl_seconds)
+		SELECT 'github-main', 'https://token.actions.githubusercontent.com', 'https://hangar.example.com', '[]', id, '{}', 900 FROM sa`)
+	set(labels.KindTrustPolicy, "github-main", owned)
+	for _, kind := range []string{labels.KindRepository, labels.KindBlobStore, labels.KindRole, labels.KindProxy, labels.KindTrustPolicy} {
 		if got := list(kind); len(got) != 1 || !maps.Equal(got[map[string]string{
 			labels.KindRepository: "npm-hosted", labels.KindBlobStore: "main", labels.KindRole: "ci", labels.KindProxy: "corp",
+			labels.KindTrustPolicy: "github-main",
 		}[kind]], owned) {
 			t.Fatalf("List(%s) = %v", kind, got)
 		}

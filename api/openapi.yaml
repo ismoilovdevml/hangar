@@ -7255,7 +7255,7 @@ components:
           items: { $ref: "#/components/schemas/Privilege" }
     LabeledKind:
       type: string
-      enum: [repository, blob_store, cleanup_policy, role, proxy]
+      enum: [repository, blob_store, cleanup_policy, role, proxy, trust_policy]
       description: Kind of resource that carries labels
     Labels:
       type: object

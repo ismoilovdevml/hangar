@@ -723,6 +723,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/repositories/{name}/bundle:export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: components["parameters"]["RepositoryName"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Offline bundle of versions of a hosted or proxy repository, as a gzip-compressed tar download: `hangar-bundle.json` (the manifest) then `blobs/sha256/<hex>`. Every version when `components` is absent or empty (at most 10 000); quarantined versions are left out; a Docker tag brings its manifests, layers and signatures. Needs read on the repository. Answers `X-Hangar-Bundle-Components` and `X-Hangar-Bundle-Blobs`. */
+        post: operations["exportRepositoryBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repositories/{name}/bundle:import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: components["parameters"]["RepositoryName"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Publishes the versions of an offline bundle into this hosted repository, which must have the bundle's format. Every blob is checked against its digest before any version is published; versions keep their attributes and get `imported_from`. Needs write on the repository. Send the bundle as `application/octet-stream`. */
+        post: operations["importRepositoryBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/repositories/{name}/browse": {
         parameters: {
             query?: never;
@@ -1052,7 +1090,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Planned; not implemented yet (answers 501). */
+        /** @description Blast radius of a version: the container images, in repositories the caller may read, that contain it (their generated SBOM lists its package URL, or the image scanner reported a vulnerability of it), at most 500, and, with `system:security:read`, who downloaded it within `window`. Images without an SBOM are only found through their findings; `sbom_images` says how many have one. */
         get: operations["listComponentDependents"];
         put?: never;
         post?: never;
@@ -3153,6 +3191,25 @@ export interface components {
             max_idle_conns_per_host?: number;
             /** @description Speak HTTP/1.1 only (remotes or TLS-inspecting proxies with broken HTTP/2) */
             disable_http2?: boolean;
+        };
+        ComponentDependents: {
+            component_id: string;
+            /** @description The purl image SBOMs were searched for */
+            package_url: string;
+            items: {
+                component_id: string;
+                repository: string;
+                namespace: string;
+                name: string;
+                /** @description The image tag */
+                version: string;
+                sources: ("findings" | "sbom")[];
+            }[];
+            truncated?: boolean;
+            /** @description Images in the searched repositories that have an SBOM */
+            sbom_images: number;
+            /** @description Who downloaded the version; only for system:security:read */
+            pulls?: components["schemas"]["Pullers"] | null;
         };
         /** @description Which licenses the repository accepts. A version it does not accept is quarantined (download refused) shortly after it is published or cached, and released when the policy changes to accept it. Licenses are SPDX identifiers or expressions read from the package (attributes and files); an OR expression is accepted when one alternative is, an AND expression when every part is. Patterns are case-insensitive, `*` matches any run of characters. */
         LicensePolicy: {
@@ -5311,7 +5368,7 @@ export interface components {
          * @description Kind of resource that carries labels
          * @enum {string}
          */
-        LabeledKind: "repository" | "blob_store" | "cleanup_policy" | "role" | "proxy";
+        LabeledKind: "repository" | "blob_store" | "cleanup_policy" | "role" | "proxy" | "trust_policy";
         /**
          * @description Up to 64 labels. Keys are `[prefix/]name`: an optional DNS-style prefix, then 1-63 letters, digits, `-`, `_` or `.` starting and ending with a letter or digit. Values are at most 256 characters without control characters. The `hangar/` prefix is used by `hangar apply`.
          * @example {
@@ -6751,6 +6808,73 @@ export interface operations {
             };
         };
     };
+    exportRepositoryBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: components["parameters"]["RepositoryName"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description Version ids of this repository */
+                    components?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description The bundle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/gzip": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    importRepositoryBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: components["parameters"]["RepositoryName"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Imported */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        repository: string;
+                        components: number;
+                        blobs: number;
+                        /** Format: int64 */
+                        bytes: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     browseRepository: {
         parameters: {
             query?: {
@@ -7326,9 +7450,8 @@ export interface operations {
     listComponentDependents: {
         parameters: {
             query?: {
-                /** @description Opaque cursor from the previous page's `next_cursor` */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
+                /** @description Days of downloads counted, 1d to 90d */
+                window?: string;
             };
             header?: never;
             path: {
@@ -7338,15 +7461,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Components that depend on this one */
+            /** @description Images and pulls */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublishedComponentPage"];
+                    "application/json": components["schemas"]["ComponentDependents"];
                 };
             };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
             501: components["responses"]["NotImplemented"];
         };
     };

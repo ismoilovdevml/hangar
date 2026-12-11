@@ -27,6 +27,7 @@ var specSchemas = map[string]string{
 	KindRole:          "RoleInput",
 	KindRepository:    "RepositoryInput",
 	KindCleanupPolicy: "CleanupPolicyInput",
+	KindTrustPolicy:   "TrustPolicyInput",
 }
 
 const refPrefix = "#/components/schemas/"
@@ -71,7 +72,7 @@ func generateSchema(openapi []byte) ([]byte, error) {
 	// A spec may leave out what the server keeps (apply merges), names the
 	// resource in metadata, and never carries preview_token: apply
 	// previews cleanup policies itself.
-	for _, name := range []string{"OutboundProxyInput", "OutboundProxySettings", "BlobStoreInput", "RoleInput", "RepositoryInput", "CleanupPolicyInput"} {
+	for _, name := range []string{"OutboundProxyInput", "OutboundProxySettings", "BlobStoreInput", "RoleInput", "RepositoryInput", "CleanupPolicyInput", "TrustPolicyInput"} {
 		s, _ := defs[name].(map[string]any)
 		delete(s, "required")
 		if props, ok := s["properties"].(map[string]any); ok {

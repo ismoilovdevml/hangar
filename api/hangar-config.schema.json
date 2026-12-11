@@ -1409,6 +1409,158 @@
       "type": "object",
       "x-format": "terraform"
     },
+    "TrustPolicyCondition": {
+      "properties": {
+        "claim": {
+          "anyOf": [
+            {
+              "description": "A claim of the ID token (`repository`, `ref`, `ref_type`, `environment`,\n`workflow_ref` on GitHub; `project_path`, `ref`, `ref_protected` on\nGitLab), or a dotted path into nested objects. Booleans compare as\n`true`/`false`, numbers as written; arrays and objects never match.\n",
+              "examples": [
+                "repository",
+                "ref"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
+        "match": {
+          "anyOf": [
+            {
+              "default": "exact",
+              "description": "`glob`: `*` is any run of characters (`/` included), `?` one character",
+              "enum": [
+                "exact",
+                "glob"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
+        "values": {
+          "description": "The claim must match one of these",
+          "items": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ValueFrom"
+              }
+            ]
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "claim",
+        "values"
+      ],
+      "type": "object"
+    },
+    "TrustPolicyInput": {
+      "properties": {
+        "audience": {
+          "anyOf": [
+            {
+              "description": "Must be in the token's `aud`; defaults to the server's base URL",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
+        "conditions": {
+          "description": "Every condition must match",
+          "items": {
+            "$ref": "#/$defs/TrustPolicyCondition"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "issuer": {
+          "anyOf": [
+            {
+              "description": "Exact `iss` of the ID tokens, an https URL",
+              "examples": [
+                "https://token.actions.githubusercontent.com",
+                "https://gitlab.com"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
+        "max_ttl_seconds": {
+          "default": 900,
+          "description": "Lifetime of minted tokens",
+          "maximum": 3600,
+          "minimum": 60,
+          "type": "integer"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
+        "scopes": {
+          "description": "The minted token's scopes; the caller must hold each",
+          "items": {
+            "$ref": "#/$defs/Privilege"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "service_account": {
+          "anyOf": [
+            {
+              "description": "Enabled service account the minted token acts as",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
     "UpstreamAuth": {
       "description": "Credentials sent only to the remote's own host. Secrets are write-only.",
       "properties": {
@@ -1699,6 +1851,25 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "TrustPolicy"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/TrustPolicyInput"
+          }
+        }
+      }
     }
   ],
   "description": "One resource for hangar apply (docs/guides/config-as-code.md). Generated from api/openapi.yaml by internal/cac/schema_test.go; do not edit.",
@@ -1712,7 +1883,8 @@
         "BlobStore",
         "Role",
         "Repository",
-        "CleanupPolicy"
+        "CleanupPolicy",
+        "TrustPolicy"
       ]
     },
     "metadata": {
