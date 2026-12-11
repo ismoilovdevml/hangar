@@ -323,6 +323,12 @@ func TestPublishValidation(t *testing.T) {
 		{"symlink outside", "acme-tools-1.0.0.tar.gz", collSpec{ns: "acme", name: "tools", version: "1.0.0", extra: []entry{link("plugins/x", "../../../etc/passwd", tar.TypeSymlink)}}, "links outside"},
 		{"absolute symlink", "acme-tools-1.0.0.tar.gz", collSpec{ns: "acme", name: "tools", version: "1.0.0", extra: []entry{link("plugins/x", "/etc/passwd", tar.TypeSymlink)}}, "links outside"},
 		{"hard link outside", "acme-tools-1.0.0.tar.gz", collSpec{ns: "acme", name: "tools", version: "1.0.0", extra: []entry{link("plugins/x", "../x", tar.TypeLink)}}, "links outside"},
+		// Each link stays inside on its own, but "up" is the root, so
+		// "deep/x" -> "../up/.." resolves to the root's parent.
+		{"symlink through symlink", "acme-tools-1.0.0.tar.gz", collSpec{ns: "acme", name: "tools", version: "1.0.0", extra: []entry{
+			link("up", ".", tar.TypeSymlink), link("deep/x", "../up/..", tar.TypeSymlink)}}, "links outside"},
+		{"symlink loop", "acme-tools-1.0.0.tar.gz", collSpec{ns: "acme", name: "tools", version: "1.0.0", extra: []entry{
+			link("a", "b", tar.TypeSymlink), link("b", "a", tar.TypeSymlink)}}, "links outside"},
 		{"device file", "acme-tools-1.0.0.tar.gz", collSpec{ns: "acme", name: "tools", version: "1.0.0", extra: []entry{{hdr: tar.Header{Name: "dev", Typeflag: tar.TypeChar}}}}, "not a file"},
 		{"invalid runtime.yml", "acme-tools-1.0.0.tar.gz", collSpec{ns: "acme", name: "tools", version: "1.0.0", runtime: "requires_ansible: [\n"}, "runtime.yml"},
 		{"requires_ansible not a string", "acme-tools-1.0.0.tar.gz", collSpec{ns: "acme", name: "tools", version: "1.0.0", runtime: "requires_ansible: [1, 2]\n"}, "requires_ansible"},

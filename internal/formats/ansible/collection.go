@@ -23,8 +23,9 @@ const (
 	// maxUnpacked bounds the uncompressed size of a tarball: every entry is
 	// checked, so a small gzip bomb would otherwise cost gigabytes of
 	// decompression per publish.
-	maxUnpacked      = 1 << 30
+	maxUnpacked      = 512 << 20
 	maxEntries       = 100000
+	maxLinkHops      = 40      // links followed resolving one link, as Linux allows
 	maxManifestBytes = 4 << 20 // MANIFEST.json
 	maxRuntimeBytes  = 1 << 20 // meta/runtime.yml
 	maxDependencies  = 1000
@@ -91,6 +92,7 @@ func ReadCollection(r io.Reader) (*Manifest, error) {
 	var (
 		manifest, runtime []byte
 		files             bool
+		links             = map[string]string{} // symlink name -> target
 	)
 	for i := 0; ; i++ {
 		if i >= maxEntries {
@@ -109,6 +111,9 @@ func ReadCollection(r io.Reader) (*Manifest, error) {
 		name, err := checkEntry(hdr)
 		if err != nil {
 			return nil, err
+		}
+		if hdr.Typeflag == tar.TypeSymlink {
+			links[name] = hdr.Linkname
 		}
 		if hdr.Typeflag != tar.TypeReg {
 			continue
@@ -130,6 +135,11 @@ func ReadCollection(r io.Reader) (*Manifest, error) {
 			if runtime, err = readMember(tr, hdr, maxRuntimeBytes); err != nil {
 				return nil, err
 			}
+		}
+	}
+	for name := range links {
+		if !staysInside(links, name) {
+			return nil, fmt.Errorf("collection artifact entry %q links outside the collection: %w", name, core.ErrInvalid)
 		}
 	}
 	switch {
@@ -175,6 +185,42 @@ func checkEntry(hdr *tar.Header) (string, error) {
 		return bad("is not a file, directory or link")
 	}
 	return path.Clean(name), nil
+}
+
+// staysInside reports whether the path p, relative to the archive root,
+// resolves inside the root when every link in links is followed. checkEntry
+// sees one link at a time; a link may still lead out through another (with
+// "up" -> ".", "deep/x" -> "../up/.." is the root's parent). Too many hops,
+// a loop included, count as leaving.
+func staysInside(links map[string]string, p string) bool {
+	var cur []string
+	parts := strings.Split(p, "/")
+	for hops := 0; len(parts) > 0; {
+		seg := parts[0]
+		parts = parts[1:]
+		switch seg {
+		case "", ".":
+			continue
+		case "..":
+			if len(cur) == 0 {
+				return false
+			}
+			cur = cur[:len(cur)-1]
+			continue
+		}
+		cur = append(cur, seg)
+		target, ok := links[strings.Join(cur, "/")]
+		if !ok {
+			continue
+		}
+		if hops++; hops > maxLinkHops {
+			return false
+		}
+		// A link's target is relative to the directory holding it.
+		cur = cur[:len(cur)-1]
+		parts = append(strings.Split(target, "/"), parts...)
+	}
+	return true
 }
 
 // escapes reports whether a relative path climbs out of its root.
