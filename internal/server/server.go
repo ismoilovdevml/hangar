@@ -80,6 +80,7 @@ func NewRouter(o RouterOptions) http.Handler {
 		ops.Head("/healthz", health.Liveness)
 		if o.Health != nil {
 			ops.Get("/readyz", o.Health.Readiness)
+			ops.Head("/readyz", o.Health.Readiness)
 		}
 		if o.Metrics != nil && o.MetricsPath != "" {
 			h := o.MetricsAuth.Wrap(promhttp.HandlerFor(o.Metrics.Registry, promhttp.HandlerOpts{Registry: o.Metrics.Registry}))

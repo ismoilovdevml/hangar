@@ -144,6 +144,12 @@ func TestRouter(t *testing.T) {
 			t.Errorf("GET %s: request id not echoed", tt.path)
 		}
 	}
+	// Load balancers and probes that send HEAD get the same answer as GET.
+	for _, path := range []string{"/healthz", "/readyz"} {
+		if rec := do(http.MethodHead, path); rec.Code != http.StatusOK {
+			t.Errorf("HEAD %s = %d, want 200", path, rec.Code)
+		}
+	}
 	for path, want := range map[string]string{"/repository/raw-hosted/file.txt": "yes", "/v2/": "yes", "/api/v1/formats": "", "/healthz": ""} {
 		if got := do(http.MethodGet, path).Header().Get("X-Format-Middleware"); got != want {
 			t.Errorf("GET %s: format middleware header = %q, want %q", path, got, want)

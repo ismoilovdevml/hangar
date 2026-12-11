@@ -469,6 +469,10 @@ func SchedulerCheck(pool *pgxpool.Pool, leader func() (bool, time.Time)) Check {
 // searchIndex is the full-text index the search check verifies.
 const searchIndex = "components_document_idx"
 
+// trigramIndex is the pg_trgm index global search uses for substring
+// matches (search.TrigramIndexName; created when pg_trgm is available).
+const trigramIndex = "components_coordinates_trgm_idx"
+
 // SearchCheck verifies the full-text search index and times a lookup.
 func SearchCheck(pool *pgxpool.Pool) Check {
 	return Check{Name: "search", Label: "Search index", Run: func(ctx context.Context) Result {
@@ -493,13 +497,21 @@ func SearchCheck(pool *pgxpool.Pool) Check {
 		}
 		took := time.Since(start)
 		count := max(int64(*docs), 0)
-		facts := []Fact{{"Components (estimate)", strconv.FormatInt(count, 10)}, {"Probe query", roundDuration(took)}}
+		var trigram bool
+		if err := pool.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, trigramIndex).Scan(&trigram); err != nil {
+			return Result{Status: StatusDown, Detail: "Search is unavailable: " + observability.Scrub(err.Error())}
+		}
+		facts := []Fact{{"Components (estimate)", strconv.FormatInt(count, 10)}, {"Probe query", roundDuration(took)},
+			{"Substring index (pg_trgm)", map[bool]string{true: "present", false: "missing"}[trigram]}}
 		res := Result{Status: StatusHealthy, Metric: shortDuration(took), Target: searchIndex, LatencyMS: ms(took.Milliseconds()), Facts: facts}
 		switch {
 		case !*valid || !*ready:
 			res.Status, res.Detail = StatusDegraded, "Index is being rebuilt or invalid; run REINDEX INDEX "+searchIndex
 		case took > slowQuery:
 			res.Status, res.Detail = StatusDegraded, fmt.Sprintf("Slow: a probe search took %s", roundDuration(took))
+		case !trigram:
+			res.Status, res.Detail = StatusDegraded, "Index "+trigramIndex+" is missing, so global search reads every component; "+
+				"have a database administrator run CREATE EXTENSION pg_trgm, then SELECT hangar_search_trgm()"
 		case count > 0:
 			res.Detail = fmt.Sprintf("Index valid · about %d components", count)
 		default:

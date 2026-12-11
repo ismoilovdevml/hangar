@@ -248,6 +248,11 @@ func TestDatabaseSearchSchedulerChecks(t *testing.T) {
 	if r.Status != StatusHealthy || !strings.Contains(r.Detail, "Index valid") || r.Target != searchIndex || r.Metric == "" {
 		t.Fatalf("search = %+v", r)
 	}
+	// Global search's substring index counts too (it is optional: pg_trgm).
+	apitest.Exec(t, pool, `DROP INDEX IF EXISTS components_coordinates_trgm_idx`)
+	if r = SearchCheck(pool).Run(ctx); r.Status != StatusDegraded || !strings.Contains(r.Detail, "pg_trgm") {
+		t.Fatalf("search without the trigram index = %+v", r)
+	}
 	apitest.Exec(t, pool, `DROP INDEX components_document_idx`)
 	if r = SearchCheck(pool).Run(ctx); r.Status != StatusDegraded || !strings.Contains(r.Detail, "missing") {
 		t.Fatalf("search without index = %+v", r)
