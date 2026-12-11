@@ -9,12 +9,13 @@
 #
 # Reproducible: the same sources, build args and base images produce the same
 # binaries (-trimpath, no VCS stamping, build date taken from
-# SOURCE_DATE_EPOCH). Pin the base images by digest (NODE_IMAGE, GO_IMAGE,
-# RUNTIME_IMAGE) for byte-identical layers.
+# SOURCE_DATE_EPOCH). The base images (NODE_IMAGE, GO_IMAGE, RUNTIME_IMAGE)
+# are pinned by digest, so a moved tag cannot change a release build;
+# Dependabot updates the digests.
 
-ARG NODE_IMAGE=node:26-alpine
-ARG GO_IMAGE=golang:1.27-alpine
-ARG RUNTIME_IMAGE=gcr.io/distroless/static-debian12:nonroot
+ARG NODE_IMAGE=node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+ARG GO_IMAGE=golang:1.27-alpine@sha256:cf2fc05a29c7c40e7e14c6528ed5ca016d2b82daa1104c8004d9679589c7ed4d
+ARG RUNTIME_IMAGE=gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 
 # ---- Web UI ---------------------------------------------------------------
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS web

@@ -11,8 +11,8 @@
 # TRIVY_IMAGE pins the Trivy client; keep it on the same version as the
 # Trivy server (deploy/compose/compose.yaml, the Helm chart).
 
-ARG GO_IMAGE=golang:1.27-alpine
-ARG TRIVY_IMAGE=aquasec/trivy:0.76.2
+ARG GO_IMAGE=golang:1.27-alpine@sha256:cf2fc05a29c7c40e7e14c6528ed5ca016d2b82daa1104c8004d9679589c7ed4d
+ARG TRIVY_IMAGE=aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
 
 FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS build
 ARG TARGETOS
