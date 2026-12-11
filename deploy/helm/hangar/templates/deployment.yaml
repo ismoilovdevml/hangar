@@ -68,7 +68,8 @@ spec:
               value: /etc/hangar/hangar.yaml
             {{- if not (dig "server" "node_url" "" .Values.config) }}
             # Where the other pods read this pod's System logs (signed HTTP
-            # to /internal/v1/system/logs on the http port).
+            # to /internal/v1/system/logs on the http port). On an IPv6
+            # cluster the pod IP is bare; Hangar adds the brackets.
             - name: POD_IP
               valueFrom:
                 fieldRef:

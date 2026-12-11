@@ -17,6 +17,7 @@ import (
 	"io"
 	"io/fs"
 	"net"
+	"net/netip"
 	"net/url"
 	"os"
 	"reflect"
@@ -628,10 +629,47 @@ func Load(path string) (Config, error) {
 	if err := cfg.Metrics.readFiles(); err != nil {
 		return cfg, err
 	}
+	cfg.Server.NodeURL = bracketIPv6Host(cfg.Server.NodeURL)
 	if err := cfg.Validate(); err != nil {
 		return cfg, err
 	}
 	return cfg, nil
+}
+
+// bracketIPv6Host puts brackets around a bare IPv6 host in an http(s) URL
+// ("http://fd00::5:8080" becomes "http://[fd00::5]:8080"). The Helm chart
+// builds server.node_url from the pod IP, and on an IPv6 cluster that is
+// a bare IPv6 address, which url.Parse rejects. The last colon is the
+// port separator only when the URL then has a numeric port; anything else
+// is returned unchanged for Validate to judge.
+func bracketIPv6Host(raw string) string {
+	scheme, rest, ok := strings.Cut(raw, "://")
+	if !ok || (scheme != "http" && scheme != "https") {
+		return raw
+	}
+	hostport, path, _ := strings.Cut(rest, "/")
+	if strings.Count(hostport, ":") < 2 || strings.ContainsAny(hostport, "[]@") {
+		return raw
+	}
+	host, port := hostport, ""
+	if i := strings.LastIndexByte(hostport, ':'); i > 0 {
+		if p := hostport[i+1:]; p != "" && strings.Trim(p, "0123456789") == "" {
+			if a, err := netip.ParseAddr(hostport[:i]); err == nil && a.Is6() {
+				host, port = hostport[:i], p
+			}
+		}
+	}
+	if a, err := netip.ParseAddr(host); err != nil || !a.Is6() {
+		return raw
+	}
+	out := scheme + "://[" + host + "]"
+	if port != "" {
+		out += ":" + port
+	}
+	if path != "" || strings.HasSuffix(rest, "/") {
+		out += "/" + path
+	}
+	return out
 }
 
 // Validate reports configuration errors an operator must fix.

@@ -402,3 +402,32 @@ func TestDNSCacheSettings(t *testing.T) {
 		t.Errorf("cache off = %+v, %v", cfg.HTTP.DNS, err)
 	}
 }
+
+// Regression: the Helm chart sets HANGAR_SERVER_NODE_URL to
+// http://$(POD_IP):8080; on an IPv6 cluster the pod IP is a bare IPv6
+// address, url.Parse rejected the result and every pod crash-looped.
+func TestBracketIPv6Host(t *testing.T) {
+	for in, want := range map[string]string{
+		"http://fd00:10:244::5:8080":   "http://[fd00:10:244::5]:8080",
+		"https://2001:db8::1:8443/x":   "https://[2001:db8::1]:8443/x",
+		"http://[fd00::5]:8080":        "http://[fd00::5]:8080",
+		"http://10.0.0.5:8080":         "http://10.0.0.5:8080",
+		"http://hangar-0.hangar:8080/": "http://hangar-0.hangar:8080/",
+		"":                             "",
+		"ftp://fd00::5:21":             "ftp://fd00::5:21",
+	} {
+		if got := bracketIPv6Host(in); got != want {
+			t.Errorf("bracketIPv6Host(%q) = %q, want %q", in, got, want)
+		}
+	}
+	t.Setenv("HANGAR_CONFIG", "")
+	t.Setenv("HANGAR_DATABASE_URL", "postgres://x@db/hangar")
+	t.Setenv("HANGAR_SERVER_NODE_URL", "http://fd00:10:244::5:8080")
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatalf("load with an IPv6 pod URL: %v", err)
+	}
+	if cfg.Server.NodeURL != "http://[fd00:10:244::5]:8080" {
+		t.Fatalf("node_url = %q", cfg.Server.NodeURL)
+	}
+}
