@@ -949,7 +949,7 @@ function DependentsTab({ c }: { c: ComponentDetail }) {
               key: 'image',
               header: 'Image',
               cell: (r) => (
-                <Link to="/browse" search={{ repo: r.repository, ns: r.namespace || undefined, name: r.name }}>
+                <Link to="/browse" search={{ repo: r.repository, ns: r.namespace || undefined, name: r.name, version: r.version }}>
                   {r.namespace ? `${r.namespace}/${r.name}` : r.name}:{r.version}
                 </Link>
               ),

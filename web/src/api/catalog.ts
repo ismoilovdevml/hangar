@@ -199,7 +199,14 @@ export function usePromoteComponent() {
   return useMutation({
     mutationFn: ({ id, ...body }: PromotionRequest & { id: string }) =>
       apiFetch<PromotionResult>(`/components/${encodeURIComponent(id)}:promote`, { method: 'POST', body }),
-    onSuccess: () => {
+    onSuccess: (r, { id }) => {
+      // A moved version is gone from where it was: drop its queries rather
+      // than refetch them into 404s.
+      if (r.moved) {
+        for (const key of [catalogKeys.component(id), catalogKeys.versions(id), catalogKeys.assets(id), catalogKeys.findings(id), catalogKeys.dependents(id)]) {
+          qc.removeQueries({ queryKey: key, exact: true });
+        }
+      }
       void qc.invalidateQueries({ queryKey: catalogKeys.components });
       void qc.invalidateQueries({ queryKey: catalogKeys.search });
       void qc.invalidateQueries({ queryKey: queryKeys.repositories });

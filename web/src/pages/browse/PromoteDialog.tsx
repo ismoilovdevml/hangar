@@ -72,6 +72,10 @@ export function PromoteDialog({
         </p>
         {repos.isPending ? (
           <p className="meta">Loading repositories…</p>
+        ) : repos.isError ? (
+          <p className="form-error" role="alert">
+            {errorText(repos.error, { action: 'list the repositories' })}
+          </p>
         ) : targets.length === 0 ? (
           <p className="meta" role="status">
             No other hosted {c.format} repository you can write to.
