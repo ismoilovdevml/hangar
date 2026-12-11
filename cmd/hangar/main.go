@@ -6,7 +6,7 @@
 //	hangar apply   -f FILE|DIR --server URL [--prune --apply-set NAME] [--dry-run]
 //	hangar diff    -f FILE|DIR --server URL
 //	hangar export  --server URL
-//	hangar login | logout | search | promote | upload | doctor
+//	hangar login | logout | search | promote | upload | doctor | bundle
 //	hangar version [--json]
 package main
 
@@ -49,6 +49,9 @@ Usage:
   hangar upload  --repository RAW [--to DIR] FILE...
                                                     upload files to a raw hosted repository
   hangar doctor  [--json]                           report the server's health (exit 0 ok, 2 degraded, 1 down)
+  hangar bundle  export --repository NAME [--component ID]... -o FILE
+                                                    write versions to an offline bundle
+  hangar bundle  import --repository NAME FILE      publish a bundle into a hosted repository
   hangar version [--json]                           print build information
 
 Configuration is read from --config (or $HANGAR_CONFIG) and HANGAR_* environment
@@ -77,7 +80,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		err = migrateCmd(args[1:], stdout, stderr)
 	case "apply", "diff", "export":
 		err = cacCommand(context.Background(), args[0], args[1:], stdin, stdout, stderr)
-	case "login", "logout", "search", "promote", "upload", "doctor":
+	case "login", "logout", "search", "promote", "upload", "doctor", "bundle":
 		err = clientCommand(context.Background(), args[0], args[1:], stdin, stdout, stderr)
 	case "version", "--version", "-v":
 		err = versionCmd(args[1:], stdout)

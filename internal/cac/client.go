@@ -122,6 +122,37 @@ func (c *Client) PutContent(ctx context.Context, path string, r io.Reader, size 
 	return nil
 }
 
+// Stream sends an API request with a raw body (nil for none) and copies
+// the answer to w, without the per-attempt timeout: bundles take as long
+// as they take. contentType names the body's type.
+func (c *Client) Stream(ctx context.Context, method, path, contentType string, body io.Reader, size int64, w io.Writer) error {
+	req, err := http.NewRequestWithContext(ctx, method, c.base+path, body)
+	if err != nil {
+		return fmt.Errorf("%s %s: %w", method, path, err)
+	}
+	if body != nil {
+		req.ContentLength = size
+		req.Header.Set("Content-Type", contentType)
+	}
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	if c.agent != "" {
+		req.Header.Set("User-Agent", c.agent)
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("%s %s: %w", method, path, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= http.StatusBadRequest {
+		answer, _ := io.ReadAll(io.LimitReader(resp.Body, maxAnswer))
+		return apiError(method, path, resp.StatusCode, answer)
+	}
+	if _, err := io.Copy(w, resp.Body); err != nil {
+		return fmt.Errorf("%s %s: read answer: %w", method, path, err)
+	}
+	return nil
+}
+
 // APIError is an error answer of the API (schema Error).
 type APIError struct {
 	Method, Path string

@@ -78,6 +78,8 @@ func clientCommand(ctx context.Context, name string, args []string, stdin io.Rea
 		return uploadCmd(ctx, args, stdout, stderr)
 	case "doctor":
 		return doctorCmd(ctx, args, stdout, stderr)
+	case "bundle":
+		return bundleCmd(ctx, args, stdout, stderr)
 	}
 	return fmt.Errorf("unknown command %q", name)
 }
@@ -286,7 +288,7 @@ func uploadCmd(ctx context.Context, args []string, stdout, stderr io.Writer) err
 		return err
 	}
 	if *repo == "" || fs.NArg() == 0 {
-		return errors.New("usage: hangar upload --repository NAME [--to DIR] FILE...")
+		return errors.New("usage: hangar upload --repository NAME [--to DIR] FILE")
 	}
 	c, err := r.client(stderr)
 	if err != nil {
@@ -383,4 +385,81 @@ func doctorCmd(ctx context.Context, args []string, stdout, stderr io.Writer) err
 	default:
 		return exitCode(1)
 	}
+}
+
+// bundleCmd is hangar bundle export | import.
+func bundleCmd(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+	if len(args) == 0 || (args[0] != "export" && args[0] != "import") {
+		return errors.New("usage: hangar bundle export --repository NAME [--component ID]... -o FILE, or hangar bundle import --repository NAME FILE")
+	}
+	sub, args := args[0], args[1:]
+	fs := cliFlagSet("bundle "+sub, stderr)
+	var r remoteFlags
+	r.register(fs)
+	repo := fs.String("repository", "", "repository (required): the source of an export, the hosted target of an import")
+	var ids stringList
+	out := fs.String("o", "", "export: file to write (required)")
+	fs.Var(&ids, "component", "export: a version id to include (repeat); all versions when absent")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *repo == "" {
+		return errors.New("--repository is required")
+	}
+	c, err := r.client(stderr)
+	if err != nil {
+		return err
+	}
+	path := "/repositories/" + url.PathEscape(*repo) + "/bundle:" + sub
+	if sub == "export" {
+		if *out == "" {
+			return errors.New("-o FILE is required")
+		}
+		body, _ := json.Marshal(map[string]any{"components": []string(ids)})
+		f, err := os.OpenFile(*out, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600) //nolint:gosec // the user names the output file
+		if err != nil {
+			return err
+		}
+		err = c.Stream(ctx, http.MethodPost, path, "application/json", strings.NewReader(string(body)), int64(len(body)), f)
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			_ = os.Remove(*out) //nolint:gosec // the file this command just created
+			return err
+		}
+		st, err := os.Stat(*out) //nolint:gosec // the file this command just wrote
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintf(stdout, "Wrote %s (%d bytes).\n", *out, st.Size())
+		return err
+	}
+	if fs.NArg() != 1 {
+		return errors.New("usage: hangar bundle import --repository NAME FILE")
+	}
+	f, err := os.Open(fs.Arg(0)) //nolint:gosec // the user names the bundle
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	st, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	var answer strings.Builder
+	if err := c.Stream(ctx, http.MethodPost, path, "application/octet-stream", f, st.Size(), &answer); err != nil {
+		return err
+	}
+	var res struct {
+		Repository string `json:"repository"`
+		Components int    `json:"components"`
+		Blobs      int    `json:"blobs"`
+		Bytes      int64  `json:"bytes"`
+	}
+	if err := json.Unmarshal([]byte(answer.String()), &res); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(stdout, "Imported %d versions into %s (%d blobs, %d bytes).\n", res.Components, res.Repository, res.Blobs, res.Bytes)
+	return err
 }

@@ -43,6 +43,16 @@ func fakeAPI(t *testing.T, state string) (*httptest.Server, *[]string) {
 			b, _ := io.ReadAll(r.Body)
 			calls[len(calls)-1] += " " + string(b)
 			w.WriteHeader(http.StatusCreated)
+		case r.URL.Path == "/api/v1/repositories/raw-mirror/bundle:export":
+			w.Header().Set("Content-Type", "application/gzip")
+			_, _ = io.WriteString(w, "BUNDLE-BYTES")
+		case r.URL.Path == "/api/v1/repositories/raw-offline/bundle:import":
+			b, _ := io.ReadAll(r.Body)
+			if string(b) != "BUNDLE-BYTES" || r.Header.Get("Content-Type") != "application/octet-stream" {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			_, _ = io.WriteString(w, `{"repository":"raw-offline","components":2,"blobs":3,"bytes":12}`)
 		case r.URL.Path == "/api/v1/system/status":
 			_, _ = io.WriteString(w, `{"state":"`+state+`","message":"Search index missing","version":"0.4.0","instance_name":"lab","nodes_up":1,"nodes_total":2,
 				"dependencies":[{"name":"database","status":"ok","latency_ms":2}],"problems":[{"node":"n2","label":"Node","status":"down","detail":"silent for 2m"}]}`)
@@ -103,6 +113,17 @@ func TestClientCommands(t *testing.T) {
 		if !strings.Contains(joined, want) {
 			t.Errorf("calls lack %q:\n%s", want, joined)
 		}
+	}
+
+	bundleFile := filepath.Join(t.TempDir(), "b.tar.gz")
+	if code, out, stderr := exec("", "bundle", "export", "--repository", "raw-mirror", "-o", bundleFile); code != 0 || !strings.Contains(out, "(12 bytes)") {
+		t.Fatalf("bundle export: %d %s %s", code, out, stderr)
+	}
+	if code, out, stderr := exec("", "bundle", "import", "--repository", "raw-offline", bundleFile); code != 0 || !strings.Contains(out, "Imported 2 versions into raw-offline") {
+		t.Fatalf("bundle import: %d %s %s", code, out, stderr)
+	}
+	if code, _, _ := exec("", "bundle", "export", "--repository", "nope", "-o", filepath.Join(t.TempDir(), "x")); code != 1 {
+		t.Fatal("export of an unknown repository succeeded")
 	}
 
 	if code, _, _ := exec("", "logout"); code != 0 {
