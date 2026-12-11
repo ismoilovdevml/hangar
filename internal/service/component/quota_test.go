@@ -1,0 +1,55 @@
+package component_test
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/ismoilovdevml/hangar/internal/core"
+)
+
+// A hosted repository with a quota refuses the publish that would take it
+// over; replacing a file with a smaller one and deleting free room.
+func TestPublishQuota(t *testing.T) {
+	f := newFixture(t)
+	r := f.repo(t, "raw-team", core.RepoHosted, core.WriteAllow)
+	r.Config.Hosted.QuotaBytes = 100
+	put := func(path string, size int) error {
+		d := f.blob(t, strings.Repeat(path[:1], size))
+		_, _, err := f.svc.Publish(f.ctx, r, core.PublishRequest{
+			Assets: []*core.Asset{{Path: path, BlobDigest: d, Size: int64(size), Kind: core.AssetContent}}})
+		return err
+	}
+	if err := put("a.bin", 60); err != nil {
+		t.Fatal(err)
+	}
+	err := put("b.bin", 50)
+	if !errors.Is(err, core.ErrQuotaExceeded) || core.HTTPStatus(err) != 507 || !strings.Contains(err.Error(), "60 B of 100 B used") {
+		t.Fatalf("over the quota = %v", err)
+	}
+	if _, err := f.svc.GetAsset(context.Background(), r.ID, "b.bin"); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("refused file was stored: %v", err)
+	}
+	if err := put("c.bin", 40); err != nil {
+		t.Fatalf("up to the quota: %v", err)
+	}
+	// Replacing a file with a smaller one is allowed even when full.
+	if err := put("a.bin", 10); err != nil {
+		t.Fatalf("shrinking a file: %v", err)
+	}
+	if err := put("d.bin", 50); err != nil {
+		t.Fatalf("after shrinking: %v", err)
+	}
+	// Repositories without a quota are not limited.
+	free := f.repo(t, "raw-free", core.RepoHosted, core.WriteAllow)
+	d := f.blob(t, strings.Repeat("y", 500))
+	if _, _, err := f.svc.Publish(f.ctx, free, core.PublishRequest{Assets: []*core.Asset{{Path: "big.bin", BlobDigest: d, Size: 500}}}); err != nil {
+		t.Fatal(err)
+	}
+	// A negative quota is invalid.
+	bad := &core.Repository{Name: "raw-bad", Format: "raw", Type: core.RepoHosted, Config: core.RepoConfig{Hosted: &core.HostedConfig{QuotaBytes: -1}}}
+	if err := bad.Validate(); !errors.Is(err, core.ErrInvalid) {
+		t.Fatalf("negative quota: %v", err)
+	}
+}

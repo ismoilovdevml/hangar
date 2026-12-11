@@ -4577,6 +4577,13 @@ components:
           type: object
           properties:
             write_policy: { $ref: "#/components/schemas/WritePolicy" }
+            quota_bytes:
+              type: integer
+              format: int64
+              minimum: 0
+              description: >-
+                Cap on the repository's stored size; an upload that would take it
+                over is refused with 507 `quota_exceeded`. 0 or absent: no quota.
         proxy:
           type: object
           required: [remote_url]

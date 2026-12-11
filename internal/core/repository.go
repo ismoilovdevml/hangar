@@ -138,6 +138,9 @@ func (c RepoConfig) DecodeFormat(v any) error {
 // HostedConfig configures a hosted repository.
 type HostedConfig struct {
 	WritePolicy WritePolicy `json:"write_policy" yaml:"write_policy"`
+	// QuotaBytes caps the repository's stored size: a publish that would
+	// take it over fails with ErrQuotaExceeded. 0 = no quota.
+	QuotaBytes int64 `json:"quota_bytes,omitempty" yaml:"quota_bytes,omitempty"`
 }
 
 // ProxyConfig configures a proxy repository.
@@ -406,6 +409,14 @@ func (r *Repository) WritePolicy() WritePolicy {
 	return WriteDeny
 }
 
+// QuotaBytes is the hosted repository's size cap; 0 = none.
+func (r *Repository) QuotaBytes() int64 {
+	if r.Type == RepoHosted && r.Config.Hosted != nil {
+		return r.Config.Hosted.QuotaBytes
+	}
+	return 0
+}
+
 // Validate checks the format-independent rules. Format-specific rules are
 // checked by Format.Validate.
 func (r *Repository) Validate() error {
@@ -422,6 +433,9 @@ func (r *Repository) Validate() error {
 	case RepoHosted:
 		if r.Config.Hosted != nil && r.Config.Hosted.WritePolicy != "" && !r.Config.Hosted.WritePolicy.Valid() {
 			return fmt.Errorf("repository %q: unknown write policy %q: %w", r.Name, r.Config.Hosted.WritePolicy, ErrInvalid)
+		}
+		if r.Config.Hosted != nil && r.Config.Hosted.QuotaBytes < 0 {
+			return fmt.Errorf("repository %q: quota_bytes must not be negative: %w", r.Name, ErrInvalid)
 		}
 	case RepoProxy:
 		if r.Config.Proxy == nil || r.Config.Proxy.RemoteURL == "" {

@@ -44,6 +44,8 @@ func errorCode(err error) string {
 		return "rate_limited"
 	case errors.Is(err, core.ErrUpstream):
 		return "upstream_unavailable"
+	case errors.Is(err, core.ErrQuotaExceeded):
+		return "quota_exceeded"
 	case errors.Is(err, core.ErrNotImplemented):
 		return "not_implemented"
 	default:

@@ -37,6 +37,8 @@ var (
 	// a proxy remote answering 429 Too Many Requests. RetryAfter extracts the
 	// advised wait when one is known.
 	ErrRateLimited = errors.New("rate limited")
+	// ErrQuotaExceeded: the write would take the repository over its quota.
+	ErrQuotaExceeded = errors.New("repository quota exceeded")
 	// ErrNotImplemented: the feature exists in the contract but not yet in this build.
 	ErrNotImplemented = errors.New("not implemented")
 )
@@ -79,6 +81,8 @@ func HTTPStatus(err error) int {
 		return http.StatusTooManyRequests
 	case errors.Is(err, ErrUpstream):
 		return http.StatusBadGateway
+	case errors.Is(err, ErrQuotaExceeded):
+		return http.StatusInsufficientStorage
 	case errors.Is(err, ErrNotImplemented):
 		return http.StatusNotImplemented
 	default:

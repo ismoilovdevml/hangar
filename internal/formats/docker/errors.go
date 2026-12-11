@@ -65,7 +65,7 @@ func writeCoreError(w http.ResponseWriter, err error, notFound string) {
 		code = notFound
 	case errors.Is(err, core.ErrDigestMismatch):
 		code = codeDigestInvalid
-	case errors.Is(err, core.ErrWriteDenied), errors.Is(err, core.ErrForbidden), errors.Is(err, core.ErrQuarantined):
+	case errors.Is(err, core.ErrWriteDenied), errors.Is(err, core.ErrForbidden), errors.Is(err, core.ErrQuarantined), errors.Is(err, core.ErrQuotaExceeded):
 		code = codeDenied
 	case errors.Is(err, core.ErrUnauthenticated):
 		code = codeUnauthorized

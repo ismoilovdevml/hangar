@@ -232,6 +232,13 @@ func (s *Service) publish(ctx context.Context, repo *core.Repository, req core.P
 		if err != nil {
 			return err
 		}
+		quota := repo.QuotaBytes()
+		var before int64
+		if quota > 0 {
+			if before, err = lockedUsage(ctx, tx, repo.ID); err != nil {
+				return err
+			}
+		}
 		if pin != nil && pin.storeID != storeID {
 			return fmt.Errorf("repository %q changed blob store during the publish: %w", repo.Name, core.ErrInvalid)
 		}
@@ -255,6 +262,16 @@ func (s *Service) publish(ctx context.Context, repo *core.Repository, req core.P
 				return err
 			}
 			out[order[i]] = stored
+		}
+		if quota > 0 {
+			after, err := usage(ctx, tx, repo.ID)
+			if err != nil {
+				return err
+			}
+			if after > quota && after > before {
+				return fmt.Errorf("repository %q: %s of %s used, this upload needs %s more: %w", repo.Name,
+					humanBytes(before), humanBytes(quota), humanBytes(after-before), core.ErrQuotaExceeded)
+			}
 		}
 		revived, err := refs.apply(ctx, tx, storeID)
 		if err != nil {
@@ -479,6 +496,41 @@ func (p *blobPin) confirm(ctx context.Context, tx pgx.Tx, revived []core.Digest)
 // lockRepo takes a key-share lock on the repository row, so the repository
 // cannot be deleted mid-write (repository updates are not blocked), and
 // returns its blob store id.
+// lockedUsage serialises the publishes of a repository with a quota (an
+// advisory lock until the transaction ends) and returns its stored size.
+func lockedUsage(ctx context.Context, tx pgx.Tx, repoID string) (int64, error) {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('hangar.quota.' || $1, 0))`, repoID); err != nil {
+		return 0, fmt.Errorf("quota lock: %w", err)
+	}
+	return usage(ctx, tx, repoID)
+}
+
+// usage is a repository's stored size: its folded total plus the asset
+// changes logged since (this transaction's own included).
+func usage(ctx context.Context, tx pgx.Tx, repoID string) (int64, error) {
+	var n int64
+	err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT size_bytes FROM repository_stats WHERE repo_id = $1), 0)
+	+ COALESCE((SELECT sum(size * n) FROM repository_stats_log WHERE repo_id = $1 AND kind = 'a'), 0)`, repoID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("repository usage: %w", err)
+	}
+	return n, nil
+}
+
+// humanBytes renders n in binary units.
+func humanBytes(n int64) string {
+	const unit = 1024
+	if n < unit {
+		return fmt.Sprintf("%d B", n)
+	}
+	div, exp := int64(unit), 0
+	for m := n / unit; m >= unit; m /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.1f %ciB", float64(n)/float64(div), "KMGTPE"[exp])
+}
+
 func lockRepo(ctx context.Context, tx pgx.Tx, repo *core.Repository) (string, error) {
 	var storeID *string
 	err := tx.QueryRow(ctx, `SELECT blob_store_id::text FROM repositories WHERE id = $1 FOR KEY SHARE`, repo.ID).Scan(&storeID)
