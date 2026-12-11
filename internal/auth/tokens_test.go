@@ -338,3 +338,58 @@ func TestTokenMintedByTokenInheritsLimits(t *testing.T) {
 		t.Fatalf("signed-in user creates a long-lived token: %v", err)
 	}
 }
+
+// Regression (audit F6): a read-only or scoped token could revoke every
+// other token and end every session of its owner. Changing your own
+// credentials needs a browser session or a full-rights token; listing them
+// does not.
+func TestRestrictedTokenCannotRevokeOwnerCredentials(t *testing.T) {
+	e := authtest.New(t, auth.Config{})
+	admin := e.Admin(t)
+	mustCreateUser(t, e, admin, "rita", "Reader")
+	rita := e.As(t, "rita", pw)
+	exp := e.Clock.Now().Add(time.Hour)
+	full, fullSecret, err := e.Svc.CreateToken(rita, auth.TokenInput{Name: "full", Scopes: privs("system:*", "repo:*:admin"), ExpiresAt: exp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	as := func(in auth.TokenInput) context.Context {
+		t.Helper()
+		_, secret, err := e.Svc.CreateToken(rita, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, err := e.Svc.Authenticate(context.Background(), core.Credentials{Token: secret})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return core.WithPrincipal(context.Background(), p)
+	}
+	restricted := map[string]context.Context{
+		"scoped":    as(auth.TokenInput{Name: "ci", Scopes: privs("repo:npm-hosted:read"), ExpiresAt: exp}),
+		"read-only": as(auth.TokenInput{Name: "ro", ReadOnly: true, Scopes: privs("repo:*:read"), ExpiresAt: exp}),
+	}
+	ritaID := core.PrincipalFrom(rita).ID
+	for name, ctx := range restricted {
+		if _, err := e.Svc.ListTokens(ctx, auth.TokenQuery{}); err != nil {
+			t.Errorf("%s: list own tokens = %v, want allowed", name, err)
+		}
+		if err := e.Svc.RevokeToken(ctx, full.ID); !errors.Is(err, core.ErrForbidden) {
+			t.Errorf("%s: revoke owner's token = %v, want forbidden", name, err)
+		}
+		if _, err := e.Svc.RevokeSessions(ctx, ritaID, ""); !errors.Is(err, core.ErrForbidden) {
+			t.Errorf("%s: end owner's sessions = %v, want forbidden", name, err)
+		}
+	}
+	p, err := e.Svc.Authenticate(context.Background(), core.Credentials{Token: fullSecret})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fullCtx := core.WithPrincipal(context.Background(), p)
+	if _, err := e.Svc.RevokeSessions(fullCtx, ritaID, ""); err != nil {
+		t.Fatalf("full-rights token ends own sessions: %v", err)
+	}
+	if err := e.Svc.RevokeToken(rita, full.ID); err != nil {
+		t.Fatalf("browser session revokes own token: %v", err)
+	}
+}

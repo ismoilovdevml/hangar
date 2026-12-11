@@ -75,13 +75,14 @@ func addressAllowed(cidrs []string, ip string) bool {
 // the read-only flag are checked by planToken. It returns the networks to
 // store. Callers signed in with a browser session (no token) are not
 // limited: that is how tokens are made in the web UI. A federated token
-// (CI OIDC exchange) may not create tokens at all.
+// (CI OIDC exchange) may not create tokens at all, nor may a token minted
+// from one (a registry login made with it).
 func (s *Service) inheritTokenLimits(ctx context.Context, expires time.Time, cidrs []string) ([]string, error) {
 	cur, err := s.CurrentToken(ctx)
 	if err != nil || cur == nil {
 		return cidrs, err
 	}
-	if cur.Kind == TokenKindFederated {
+	if cur.federated {
 		return nil, errFederatedCaller
 	}
 	if expires.After(cur.ExpiresAt) {
@@ -135,4 +136,57 @@ func readOnlyScopes(scopes []core.Privilege) []core.Privilege {
 		out = append(out, p)
 	}
 	return compactPrivileges(out)
+}
+
+// errRestrictedSelf refuses changes to the caller's own credentials made
+// through a restricted token.
+var errRestrictedSelf = fmt.Errorf("revoking your own tokens or sessions needs a browser session or a token with your full rights (this one is read-only, narrower than your roles, or from a CI OIDC exchange): %w", core.ErrForbidden)
+
+// requireFullSelf fails unless the caller may change their own credentials
+// (revoke their tokens, end their sessions): it signed in with a browser
+// session, or with a token whose scopes cover everything its owner holds.
+// A read-only, narrower or federated token is limited to what it was made
+// for, so a leaked CI token cannot lock its owner out of every other
+// credential. The denial is audited as auditAction on target.
+func (s *Service) requireFullSelf(ctx context.Context, auditAction, target string) error {
+	p := core.PrincipalFrom(ctx)
+	if p.TokenID == "" {
+		return nil
+	}
+	full, err := s.fullRightsToken(ctx, p)
+	if err != nil || full {
+		return err
+	}
+	s.record(ctx, core.AuditEvent{
+		Action: auditAction, Target: target, Outcome: core.OutcomeDenied,
+		Details: map[string]any{"reason": "restricted_token"},
+	})
+	return errRestrictedSelf
+}
+
+// fullRightsToken reports whether p's token carries all of its owner's
+// rights: not read-only, not federated, and scoped no narrower than the
+// owner's roles.
+func (s *Service) fullRightsToken(ctx context.Context, p *core.Principal) (bool, error) {
+	if p.ReadOnly {
+		return false, nil
+	}
+	cur, err := s.CurrentToken(ctx)
+	if err != nil || cur == nil || cur.federated {
+		return false, err
+	}
+	if p.Scopes == nil {
+		return true, nil
+	}
+	have, err := s.authz.Privileges(ctx, p)
+	if err != nil {
+		return false, err
+	}
+	owner := *p
+	owner.Scopes, owner.TokenID = nil, ""
+	want, err := s.authz.Privileges(ctx, &owner)
+	if err != nil {
+		return false, err
+	}
+	return len(uncovered(have, want)) == 0, nil
 }

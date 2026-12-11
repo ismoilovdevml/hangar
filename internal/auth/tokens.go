@@ -561,7 +561,11 @@ func (s *Service) RevokeToken(ctx context.Context, id string) error {
 	if err != nil {
 		return dbErr(err, fmt.Sprintf("token %q", id))
 	}
-	if ownerID != p.ID {
+	if ownerID == p.ID {
+		if err := s.requireFullSelf(ctx, AuditTokenRevoke, "token:"+id); err != nil {
+			return err
+		}
+	} else {
 		if err := s.require(ctx, AuditTokenRevoke, core.ActionDelete, core.SystemResource(core.SystemTokens)); err != nil {
 			if errors.Is(err, core.ErrForbidden) {
 				// Do not reveal that someone else's token id exists.
@@ -655,6 +659,9 @@ type CurrentToken struct {
 	ExpiresAt    time.Time        `json:"expires_at"`
 	ReadOnly     bool             `json:"read_only"`
 	AllowedCIDRs []string         `json:"allowed_cidrs"`
+	// federated: the token, or the token it was minted from, came from a
+	// CI OIDC exchange.
+	federated bool
 }
 
 // CurrentToken returns the token the context principal authenticated with,
@@ -667,9 +674,10 @@ func (s *Service) CurrentToken(ctx context.Context) (*CurrentToken, error) {
 	t := &CurrentToken{ID: p.TokenID, Scopes: p.Scopes, ReadOnly: p.ReadOnly}
 	err := s.pool.QueryRow(ctx, `
 		SELECT t.kind, t.name, t.prefix, least(t.expires_at, coalesce(pt.expires_at, t.expires_at)),
-			coalesce(coalesce(t.allowed_cidrs, pt.allowed_cidrs)::text[], '{}')
+			coalesce(coalesce(t.allowed_cidrs, pt.allowed_cidrs)::text[], '{}'),
+			t.kind = 'federated' OR coalesce(pt.kind = 'federated', false)
 		FROM tokens t LEFT JOIN tokens pt ON pt.id = t.parent_id
-		WHERE t.id = $1`, p.TokenID).Scan(&t.Kind, &t.Name, &t.Prefix, &t.ExpiresAt, &t.AllowedCIDRs)
+		WHERE t.id = $1`, p.TokenID).Scan(&t.Kind, &t.Name, &t.Prefix, &t.ExpiresAt, &t.AllowedCIDRs, &t.federated)
 	if err != nil {
 		return nil, dbErr(err, "current token")
 	}

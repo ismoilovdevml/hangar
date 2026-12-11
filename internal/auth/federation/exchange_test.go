@@ -386,6 +386,25 @@ func TestFederatedTokenLimits(t *testing.T) {
 	if err != nil || exp.After(res.ExpiresAt) {
 		t.Fatalf("session token from federated token expires %s (%v), want no later than %s", exp, err, res.ExpiresAt)
 	}
+	// Audit F3: a registry login made with the federated token (npm login
+	// mints a session token from it) may not create a token either, or the
+	// new one would outlive the policy that allowed it.
+	loginSecret, _, err := e.Svc.Issue(ctx, p, core.TokenRequest{TTL: time.Minute, Scopes: []core.Privilege{npmWrite}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lp, err := e.Svc.Authenticate(ctx, core.Credentials{Token: loginSecret})
+	if err != nil {
+		t.Fatal(err)
+	}
+	las := core.WithPrincipal(ctx, lp)
+	_, _, err = e.Svc.CreateToken(las, auth.TokenInput{Name: "y", Scopes: []core.Privilege{npmWrite}, ExpiresAt: time.Now().Add(30 * time.Second)})
+	if !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("create token with a login token minted from a federated token = %v, want forbidden", err)
+	}
+	if _, err := e.Svc.RevokeSessions(as, p.ID, ""); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("federated token ends the account's sessions = %v, want forbidden", err)
+	}
 	e.Clock.Advance(3 * time.Minute)
 	if _, err := e.Svc.Authenticate(ctx, core.Credentials{Token: res.Token}); !errors.Is(err, core.ErrUnauthenticated) {
 		t.Fatalf("expired federated token = %v, want unauthenticated", err)

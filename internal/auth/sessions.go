@@ -135,6 +135,10 @@ func (s *Service) authorizeUserSessions(ctx context.Context, userID, auditAction
 		if err := s.require(ctx, auditAction, action, core.SystemResource(core.SystemUsers)); err != nil {
 			return "", err
 		}
+	} else if action != core.ActionRead {
+		if err := s.requireFullSelf(ctx, auditAction, "user:"+p.Name); err != nil {
+			return "", err
+		}
 	}
 	u, err := s.userByID(ctx, s.pool, userID)
 	if err != nil {
