@@ -33,6 +33,7 @@ var formatConfigTypes = map[string]reflect.Type{
 	"go":          reflect.TypeFor[gomod.Config](),
 	"helm":        nil,
 	"huggingface": nil,
+	"composer":    nil,
 	"maven":       reflect.TypeFor[maven.Config](),
 	"npm":         reflect.TypeFor[npm.Config](),
 	"nuget":       reflect.TypeFor[nuget.Config](),

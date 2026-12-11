@@ -658,6 +658,15 @@ var formatRequests = map[string][]formatRequest{
 		{Method: "GET", Path: "/repository/R/api/v3/imports/collections/0b6ef0c4-9d1e-4f43-a8a2-6f5f1d2c3e4f/"},
 		{Method: "POST", Path: "/repository/R/api/v3/artifacts/collections/", Body: "x", Write: true},
 	},
+	"composer": {
+		{Method: "GET", Path: "/repository/R/packages.json"},
+		{Method: "HEAD", Path: "/repository/R/packages.json"},
+		{Method: "GET", Path: "/repository/R/p2/acme/widget.json"},
+		{Method: "HEAD", Path: "/repository/R/p2/acme/widget~dev.json"},
+		{Method: "GET", Path: "/repository/R/dists/acme/widget/1.0.0/package.zip"},
+		{Method: "HEAD", Path: "/repository/R/dists/acme/widget/1.0.0/package.zip"},
+		{Method: "PUT", Path: "/repository/R/packages/upload/acme/widget/1.0.0", Body: "x", Write: true},
+	},
 	"cargo": {
 		// config.json challenges anonymous clients of private repositories.
 		{Method: "GET", Path: "/repository/R/index/config.json"},

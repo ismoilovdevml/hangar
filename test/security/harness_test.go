@@ -34,7 +34,7 @@ const (
 )
 
 // formatsUnderTest are the package formats the server ships.
-var formatsUnderTest = []string{"docker", "npm", "maven", "raw", "pypi", "nuget", "helm", "go", "cargo", "ansible", "apt", "rpm", "terraform", "huggingface"}
+var formatsUnderTest = []string{"docker", "npm", "maven", "raw", "pypi", "nuget", "helm", "go", "cargo", "composer", "ansible", "apt", "rpm", "terraform", "huggingface"}
 
 // noGroups are the formats without group repositories.
 var noGroups = map[string]bool{"huggingface": true}
