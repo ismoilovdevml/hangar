@@ -4,6 +4,10 @@
 
 ### Features
 
+- **Blast radius.** `GET /api/v1/components/{id}/dependents` lists the
+  container images whose SBOM or findings contain a version and, for
+  `system:security:read`, who downloaded it within a window.
+
 - **Docker proxy mirrors.** `config.format.mirrors` of a docker proxy lists
   registries asked in order when the remote is rate limited (429), fails or
   cannot be reached, e.g. mirror.gcr.io for Docker Hub. Settings in the web

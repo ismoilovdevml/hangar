@@ -425,6 +425,25 @@ curl -s -H "Authorization: Bearer $HANGAR_TOKEN" -o app.spdx.json \
   homepage and every file with its SHA-256 (and SHA-1/MD5 where the format
   records them). Its dependencies are not resolved.
 
+## Blast radius: which images contain a version
+
+When an advisory hits a package, `GET /api/v1/components/{id}/dependents`
+answers which container images contain that version, and who downloaded it:
+
+```bash
+curl -s -H "Authorization: Bearer $HANGAR_TOKEN" \
+  "https://hangar.example.com/api/v1/components/$ID/dependents?window=30d" | jq '{images: [.items[] | "\(.repository)/\(.namespace)/\(.name):\(.version)"], pulls: .pulls.pulls}'
+```
+
+- An image is listed when its generated [SBOM](#sboms) names the version's
+  package URL, or the image scanner reported a vulnerability of that
+  package at that version (`sources`). Images without an SBOM are found
+  through their findings only; `sbom_images` counts the images that have
+  one, so request SBOMs of the images that matter.
+- Only repositories you may read are searched; at most 500 images are listed.
+- `pulls` (callers with `system:security:read` only) lists who downloaded the
+  version within `window` (default 7 days), as on a finding's page.
+
 ## Findings, waivers and quarantine
 
 A finding is one advisory on one package version. Statuses:
@@ -471,6 +490,7 @@ the repository.
 | `POST` / `GET /api/v1/vulnerabilities/rescan` | Rescan every repository / its progress |
 | `GET /api/v1/components/{id}/findings` | Findings and scan state of one version |
 | `GET /api/v1/components/{id}/sbom?format=cyclonedx\|spdx&platform=linux/arm64` | The version's SBOM ([SBOMs](#sboms)) |
+| `GET /api/v1/components/{id}/dependents?window=30d` | Images that contain the version, and who pulled it ([Blast radius](#blast-radius-which-images-contain-a-version)) |
 | `POST /api/v1/components/{id}:scan` | Scan one version now |
 | `POST /api/v1/repositories/{name}:scan` | Queue a scan of a repository |
 | `GET /api/v1/scanning/status` | Source, rescan interval, coverage, and image scanning (`images`: Trivy version, database date) |
