@@ -12,12 +12,16 @@ A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, 
 ## What it does
 
 - **Formats (16):** Docker/OCI (including OCI Helm charts, stored cosign signatures and AI model artifacts for Ollama, Docker Model Runner and ModelPack), npm, Maven/Gradle, PyPI, NuGet, Go modules, Helm chart repositories, Cargo, Composer (PHP), RubyGems, Ansible collections, Terraform/OpenTofu providers and modules, Hugging Face Hub (proxy and hosted), APT (Debian/Ubuntu), RPM (dnf/yum) and raw files. Each is tested with its real clients ([FORMATS.md](docs/FORMATS.md)).
-- **Repository types:** hosted (your own packages), proxy (a cache of a public registry) and group (several repositories behind one URL).
-- **Access:** users, roles and scoped access tokens for people and CI, plus an audit log of every change and failed sign-in.
+- **Repository types:** hosted (your own packages), proxy (a cache of a public registry) and group (several repositories behind one URL), with [routing rules](docs/guides/routing-rules.md) against dependency confusion and storage quotas.
+- **Supply chain:** [promotion](docs/guides/promotion.md) from staging to prod without copying bytes, gated on open vulnerabilities; [signature policies](docs/guides/signature-policy.md) that serve only cosign-signed images; [license policies](docs/guides/license-policy.md) that quarantine what your legal team refuses; CycloneDX and SPDX SBOMs of images, and "Used by": which images contain a vulnerable package and who pulled it.
+- **AI models:** Hugging Face Hub (proxy and hosted, `hf download` and `hf upload`), Ollama, Docker Model Runner and ModelPack; [pickle policies](docs/guides/ai-models.md#pickle-files) refuse PyTorch checkpoints that run code when loaded, or accept only safetensors and GGUF.
+- **Access:** users, roles and scoped access tokens for people and CI, OIDC and LDAP sign-in, [keyless CI sign-in](docs/guides/ci-oidc.md) from GitHub Actions and GitLab CI (OIDC trust policies), and an audit log of every change and failed sign-in.
+- **Security:** every request needs sign-in unless a repository allows anonymous read; upstream credentials and S3 keys are encrypted in the database; vulnerability scanning against OSV advisories and, for images, Trivy.
+- **Automation:** [config as code](docs/guides/config-as-code.md) (`hangar apply`, `diff`, `export`), [webhooks](docs/guides/webhooks.md) for Slack, Teams, Discord, Mattermost, Telegram and PagerDuty, a [CLI](docs/guides/cli.md) (`hangar login`, `search`, `promote`, `upload`, `doctor`) and a REST API.
+- **Moving and air gaps:** [`hangar plan-migration`](docs/guides/migrate.md) turns a Nexus 3 server into Hangar repositories; [offline bundles](docs/guides/offline-bundles.md) carry versions into networks without internet.
 - **Cleanup policies:** delete old or unused versions on a schedule, with a preview before anything is removed.
-- **Security:** every request needs sign-in unless a repository allows anonymous read; upstream credentials and S3 keys are encrypted in the database; OIDC and LDAP sign-in; vulnerability scanning against OSV advisories and, for images, Trivy.
 - **Observability:** Prometheus metrics, JSON logs, OpenTelemetry traces, Grafana dashboards and alert rules in [`deploy/observability`](deploy/observability).
-- **Simple to run:** a single Go binary with the web UI built in, PostgreSQL for metadata, blobs on a filesystem or S3.
+- **Simple to run:** a single Go binary with the web UI built in, PostgreSQL for metadata, blobs on a filesystem or S3 (with a per-node disk cache), several nodes for high availability.
 
 ## Why Hangar
 
@@ -33,6 +37,7 @@ cover more formats.
 | Runtime | One Go binary with the web UI built in, PostgreSQL, a filesystem or S3 | Java (JVM) | Java (JVM) | Several Go services (core, job service, registry, portal) with PostgreSQL and Redis |
 | High availability | Included: stateless nodes behind a load balancer sharing PostgreSQL and the blob store ([high availability](docs/deploy/high-availability.md)) | Paid Pro edition | Paid Enterprise editions | Several instances sharing external PostgreSQL, Redis and storage |
 | Vulnerability scanning | Included: OSV for packages, Trivy for images ([guide](docs/guides/vulnerabilities.md)) | Separate paid Sonatype products | JFrog Xray, a separate paid product | Trivy for images, included |
+| Supply-chain policies | Included: promotion with a vulnerability gate, signature, license and pickle policies, image SBOMs ([promotion](docs/guides/promotion.md)) | Sonatype Repository Firewall and Lifecycle, separate paid products | JFrog Xray and Curation, separate paid products | Cosign signature enforcement and immutable tags, included |
 | Licence and cost | Free to self-host, Apache-2.0 | Free Community Edition with usage limits, paid Pro | Open-source edition under AGPL-3.0 with few formats; paid subscriptions | Apache-2.0, a CNCF graduated project |
 
 ¹ From the vendors' public documentation as we understand it in November
@@ -136,6 +141,24 @@ NuGet ([guide](docs/guides/nuget.md)):
 ```bash
 dotnet nuget add source https://hangar.example.com/repository/nuget-group/index.json \
   --name hangar --username token --password '<token>' --store-password-in-clear-text
+```
+
+Composer, `composer.json` ([guide](docs/guides/composer.md)), with the credentials in `auth.json`:
+
+```json
+{ "repositories": [{ "type": "composer", "url": "https://hangar.example.com/repository/php" }, { "packagist.org": false }] }
+```
+
+Bundler, `Gemfile` ([guide](docs/guides/rubygems.md)):
+
+```ruby
+source "https://hangar.example.com/repository/gems/"
+```
+
+Hugging Face ([guide](docs/guides/ai-models.md)):
+
+```bash
+HF_ENDPOINT=https://hangar.example.com/repository/huggingface HF_TOKEN=<token> hf download Qwen/Qwen3-0.6B
 ```
 
 Maven/Gradle, Go, Helm, Cargo, Composer (PHP), RubyGems, Ansible, Terraform/OpenTofu, AI models (Hugging Face, Ollama), APT, RPM, raw files and CI systems (GitLab CI, GitHub Actions, Jenkins, Gitea) are covered in the [guides](docs/guides/README.md).
