@@ -50,8 +50,9 @@ func TestComponentsWritePolicy(t *testing.T) {
 	if _, _, err := env.Components.Publish(ctx, once, req(d2, core.AssetContent)); !errors.Is(err, core.ErrWriteDenied) {
 		t.Fatalf("overwrite under allow_once = %v, want ErrWriteDenied", err)
 	}
-	if _, _, err := env.Components.Publish(ctx, once, req(d2, core.AssetMetadata)); err != nil {
-		t.Fatalf("metadata overwrite: %v", err)
+	// Content written again as metadata is still content.
+	if _, _, err := env.Components.Publish(ctx, once, req(d2, core.AssetMetadata)); !errors.Is(err, core.ErrWriteDenied) {
+		t.Fatalf("content overwritten as metadata = %v, want ErrWriteDenied", err)
 	}
 
 	missing := core.SHA256Of([]byte("never stored"))
@@ -59,10 +60,10 @@ func TestComponentsWritePolicy(t *testing.T) {
 		t.Fatalf("publish with missing blob = %v", err)
 	}
 
-	if got := env.Events.Published(core.EventComponentPublished); len(got) != 3 {
+	if got := env.Events.Published(core.EventComponentPublished); len(got) != 2 {
 		t.Fatalf("published events = %d", len(got))
 	}
-	if got := env.Audit.Events("component.publish"); len(got) != 3 || got[0].Actor != "alice" {
+	if got := env.Audit.Events("component.publish"); len(got) != 2 || got[0].Actor != "alice" {
 		t.Fatalf("audit = %+v", got)
 	}
 

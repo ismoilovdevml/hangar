@@ -656,9 +656,9 @@ func writeAsset(ctx context.Context, tx pgx.Tx, repo *core.Repository, policy co
 	// Two rounds suffice: if the insert loses a race, the winner has committed
 	// and the next SELECT ... FOR UPDATE sees (and locks) its row.
 	for range 3 {
-		var oldID, oldDigest string
-		err := tx.QueryRow(ctx, `SELECT id::text, blob_digest FROM assets WHERE repo_id = $1 AND path = $2 FOR UPDATE`,
-			repo.ID, a.Path).Scan(&oldID, &oldDigest)
+		var oldID, oldDigest, oldKind string
+		err := tx.QueryRow(ctx, `SELECT id::text, blob_digest, kind FROM assets WHERE repo_id = $1 AND path = $2 FOR UPDATE`,
+			repo.ID, a.Path).Scan(&oldID, &oldDigest, &oldKind)
 		if errors.Is(err, pgx.ErrNoRows) {
 			stored, err := scanAsset(tx.QueryRow(ctx, `
 INSERT INTO assets (repo_id, component_id, path, kind, blob_digest, content_type, size, checksums, attributes)
@@ -678,7 +678,10 @@ RETURNING `+assetCols, repo.ID, compID, a.Path, string(a.Kind), string(a.BlobDig
 		if err != nil {
 			return nil, fmt.Errorf("asset %q: %w", a.Path, err)
 		}
-		if policy == core.WriteAllowOnce && a.Kind != core.AssetMetadata && core.Digest(oldDigest) != a.BlobDigest {
+		// Metadata (an index the format regenerates) may change; content may
+		// not, whatever kind the new write claims for the path.
+		metadata := a.Kind == core.AssetMetadata && core.AssetKind(oldKind) == core.AssetMetadata
+		if policy == core.WriteAllowOnce && !metadata && core.Digest(oldDigest) != a.BlobDigest {
 			return nil, fmt.Errorf("asset %q already exists with different content: %w", a.Path, core.ErrWriteDenied)
 		}
 		stored, err := scanAsset(tx.QueryRow(ctx, `

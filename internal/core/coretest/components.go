@@ -102,7 +102,7 @@ func (s *Components) Publish(ctx context.Context, repo *core.Repository, req cor
 	if repo.Type == core.RepoHosted && repo.WritePolicy() == core.WriteAllowOnce && !req.Replace {
 		for _, a := range req.Assets {
 			old, ok := s.assets[assetKey(repo.ID, a.Path)]
-			if ok && a.Kind != core.AssetMetadata && old.BlobDigest != a.BlobDigest {
+			if ok && (a.Kind != core.AssetMetadata || old.Kind != core.AssetMetadata) && old.BlobDigest != a.BlobDigest {
 				s.mu.Unlock()
 				return nil, nil, fmt.Errorf("asset %q already exists: %w", a.Path, core.ErrWriteDenied)
 			}

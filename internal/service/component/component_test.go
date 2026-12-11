@@ -267,6 +267,10 @@ func TestWritePolicies(t *testing.T) {
 	}
 	f.wantBlob(t, meta1, 0, true)
 	f.wantBlob(t, meta2, 1, false)
+	// Content written again as "metadata" is still content.
+	if err := publish(once, asset("lib/1.0/lib.tgz", b, core.AssetMetadata)); !errors.Is(err, core.ErrWriteDenied) {
+		t.Fatalf("content overwritten as metadata under allow_once = %v", err)
+	}
 
 	if err := publish(deny, asset("x", a, "")); !errors.Is(err, core.ErrWriteDenied) {
 		t.Fatalf("publish to deny = %v", err)
@@ -280,8 +284,8 @@ func TestWritePolicies(t *testing.T) {
 			denied++
 		}
 	}
-	if denied != 2 {
-		t.Errorf("denied publish audits = %d, want 2", denied)
+	if denied != 3 {
+		t.Errorf("denied publish audits = %d, want 3", denied)
 	}
 }
 
