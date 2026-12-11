@@ -15,7 +15,9 @@
 #
 #   HANGAR_IMAGE     Hangar image to test (default: built from this checkout as hangar:e2e)
 #   RUNNER_IMAGE     client image (default: built as hangar-e2e-runner:dev)
-#   E2E_PORT         Hangar port (default 18080); PostgreSQL uses 55432, MinIO 59000
+#   E2E_PORT         Hangar port (default 18080)
+#   E2E_PG_PORT      PostgreSQL port (default 55432)
+#   E2E_MINIO_PORT   MinIO port (default 59000; the console uses the next one)
 #   E2E_WORKDIR      scratch directory shared with the containers
 #                    (default ${RUNNER_TEMP:-/tmp}/hangar-e2e)
 #   HANGAR_E2E_ALLOW_MISSING  clients that may be absent (see test/e2e/doc.go)
@@ -28,8 +30,8 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 port=${E2E_PORT:-18080}
-pg_port=55432
-minio_port=59000
+pg_port=${E2E_PG_PORT:-55432}
+minio_port=${E2E_MINIO_PORT:-59000}
 work=${E2E_WORKDIR:-${RUNNER_TEMP:-/tmp}/hangar-e2e}
 hangar_image=${HANGAR_IMAGE:-}
 runner_image=${RUNNER_IMAGE:-}
