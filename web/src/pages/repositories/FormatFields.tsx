@@ -16,6 +16,7 @@ import {
   type RepoFormField,
   type SigningKeyChoice,
   type SumdbVia,
+  type PicklePolicy,
 } from '../../lib/repositories';
 import { ListInput } from '../settings/controls';
 import { FieldError, type Setter } from './RepoFormFields';
@@ -29,6 +30,12 @@ const SIGNING_KEYS: { value: SigningKeyChoice; label: string; hint: string }[] =
 const SUMDB_VIA: { value: SumdbVia; label: string; hint: string }[] = [
   { value: 'database', label: 'Directly to the database', hint: 'https://<name>/…' },
   { value: 'remote', label: 'Through the remote', hint: '<remote URL>/sumdb/<name>/…' },
+];
+
+const PICKLE: { value: PicklePolicy; label: string; hint: string }[] = [
+  { value: 'allow', label: 'Serve them', hint: 'Like any file' },
+  { value: 'scan', label: 'Scan them', hint: 'Refuse pickles that import more than tensors need' },
+  { value: 'deny', label: 'Refuse them', hint: 'safetensors, GGUF and other formats without code only' },
 ];
 
 const describedBy = (field: RepoFormField, errors: RepoFormErrors, hint: string) => (errors[field] ? errorId(field) : hint);
@@ -151,6 +158,22 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
             </span>
           )}
           <FieldError field="goSumdbs" errors={errors} />
+        </div>
+      )}
+
+      {keys.includes('pickle') && (
+        <div className="field">
+          <label htmlFor="repo-hfPickle" className="field__label">Pickle files</label>
+          <Select<PicklePolicy>
+            id="repo-hfPickle"
+            value={form.hfPickle}
+            options={PICKLE}
+            onChange={(v) => set('hfPickle', v)}
+            aria-describedby="repo-hfPickle-hint"
+          />
+          <span id="repo-hfPickle-hint" className="field__hint">
+            .bin, .pt, .ckpt and .pkl checkpoints run code when loaded (torch.load, joblib)
+          </span>
         </div>
       )}
 

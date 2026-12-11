@@ -1,0 +1,96 @@
+package huggingface
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"sync"
+
+	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/modelscan"
+)
+
+// Config is config.format of a Hugging Face repository.
+type Config struct {
+	// Pickle rules pickle files: allow (the default), scan or deny.
+	Pickle string `json:"pickle,omitempty"`
+}
+
+// settingPickle is Config.Pickle's key.
+const settingPickle = "pickle"
+
+// picklePolicy is repo's rule for pickle files.
+func picklePolicy(repo *core.Repository) modelscan.Policy {
+	if s, ok := repo.Config.Format[settingPickle].(string); ok {
+		return modelscan.Policy(s)
+	}
+	return modelscan.Allow
+}
+
+// verdicts remembers scans by blob digest: a file's bytes do not change.
+type verdicts struct {
+	mu sync.Mutex
+	m  map[core.Digest]modelscan.Result
+}
+
+const maxVerdicts = 4096
+
+func (v *verdicts) get(d core.Digest) (modelscan.Result, bool) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	r, ok := v.m[d]
+	return r, ok
+}
+
+func (v *verdicts) put(d core.Digest, r modelscan.Result) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.m == nil || len(v.m) >= maxVerdicts {
+		v.m = map[core.Digest]modelscan.Result{}
+	}
+	v.m[d] = r
+}
+
+// checkPickle refuses file (stored as blob d of size bytes) when repo's
+// pickle policy does: a pickle in a repository that accepts none, or one
+// that imports more than tensors and arrays need.
+func (h *handler) checkPickle(ctx context.Context, repo *core.Repository, file string, d core.Digest, size int64) error {
+	policy := picklePolicy(repo)
+	if policy == "" || policy == modelscan.Allow || !modelscan.MayHold(file) {
+		return nil
+	}
+	res, ok := h.pickles.get(d)
+	if !ok {
+		bs, err := h.deps.Blobs.ForRepository(ctx, repo)
+		if err != nil {
+			return err
+		}
+		rc, err := bs.Get(ctx, d)
+		if err != nil {
+			return err
+		}
+		res = modelscan.File(file, &readerAt{r: rc}, size)
+		_ = rc.Close()
+		h.pickles.put(d, res)
+	}
+	if reason := res.Refusal(policy); reason != "" {
+		h.log.WarnContext(ctx, "huggingface: pickle refused", "repository", repo.Name, "file", file, "policy", policy, "imports", res.Imports)
+		return fmt.Errorf("%s is %s (pickle policy %s): %w", file, reason, policy, core.ErrQuarantined)
+	}
+	return nil
+}
+
+// readerAt reads a blob at offsets by seeking it.
+type readerAt struct {
+	mu sync.Mutex
+	r  io.ReadSeeker
+}
+
+func (ra *readerAt) ReadAt(p []byte, off int64) (int, error) {
+	ra.mu.Lock()
+	defer ra.mu.Unlock()
+	if _, err := ra.r.Seek(off, io.SeekStart); err != nil {
+		return 0, err
+	}
+	return io.ReadFull(ra.r, p)
+}

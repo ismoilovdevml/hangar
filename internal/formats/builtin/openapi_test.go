@@ -15,6 +15,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/formats/cargo"
 	"github.com/ismoilovdevml/hangar/internal/formats/docker"
 	"github.com/ismoilovdevml/hangar/internal/formats/gomod"
+	"github.com/ismoilovdevml/hangar/internal/formats/huggingface"
 	"github.com/ismoilovdevml/hangar/internal/formats/maven"
 	"github.com/ismoilovdevml/hangar/internal/formats/npm"
 	"github.com/ismoilovdevml/hangar/internal/formats/nuget"
@@ -32,7 +33,7 @@ var formatConfigTypes = map[string]reflect.Type{
 	"docker":      reflect.TypeFor[docker.Config](),
 	"go":          reflect.TypeFor[gomod.Config](),
 	"helm":        nil,
-	"huggingface": nil,
+	"huggingface": reflect.TypeFor[huggingface.Config](),
 	"composer":    nil,
 	"rubygems":    nil,
 	"maven":       reflect.TypeFor[maven.Config](),

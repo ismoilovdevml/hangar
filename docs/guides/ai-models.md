@@ -109,6 +109,37 @@ and `HF_TOKEN` as from a proxy (`hf download`, `from_pretrained`,
 - Pull requests (`create_pr`) and groups of huggingface repositories are not
   supported.
 
+### Pickle files
+
+PyTorch checkpoints (`pytorch_model.bin`, `.pt`, `.pth`, `.ckpt`), joblib
+files and plain `.pkl` files are Python pickles: loading one with
+`torch.load` or `pickle.load` runs whatever Python functions it names, so a
+poisoned checkpoint can run `os.system` on every machine that loads it.
+safetensors and GGUF files hold tensors only.
+
+A Hugging Face repository's `pickle` setting decides what happens to them:
+
+| `config.format.pickle` | Pickle files |
+|---|---|
+| `allow` (default) | Served like any file |
+| `scan` | Served when the pickle imports only what tensors and arrays need (`torch._utils._rebuild_tensor_v2`, `collections.OrderedDict`, NumPy arrays, ...); one that imports anything else (`os.system`, `builtins.eval`, `subprocess.Popen`, an import the scan cannot follow) is refused with 403 |
+| `deny` | Refused with 403; safetensors, GGUF and other formats without code are served |
+
+```bash
+curl -X PUT $H/api/v1/repositories/huggingface -H "Authorization: Bearer $HANGAR_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "huggingface", "format": "huggingface", "type": "proxy",
+       "config": {"proxy": {"remote_url": "https://huggingface.co"}, "format": {"pickle": "scan"}}}'
+```
+
+The scan reads the pickle's opcodes without running them: zip checkpoints
+(`torch.save` since PyTorch 1.6) through their `data.pkl`, older ones as
+pickle streams. A hosted repository refuses a commit that adds a file its
+policy refuses; a proxy refuses to serve one (it stays in the cache, and is
+refused while the policy holds). A whole model saved with `torch.save(model)`
+imports its Python classes and is refused under `scan`: save the
+`state_dict`, or better, safetensors.
+
 ## Ollama
 
 registry.ollama.ai is an OCI registry, so a `docker` proxy repository
@@ -199,6 +230,8 @@ and caches it.
 
 The features that govern packages govern models too:
 
+- [Pickle policies](#pickle-files) refuse checkpoints that run code when
+  loaded, or every pickle.
 - [License policies](license-policy.md) check a model's licenses: ModelPack
   licenses and the license of a Hugging Face model. Ollama and Docker Model
   Runner artifacts carry their license as a text layer without an

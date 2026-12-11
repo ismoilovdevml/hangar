@@ -76,6 +76,12 @@ describe('YAML preview', () => {
     expect(repositoryYaml(toRepositoryInput(f))).toContain('    quota_bytes: 2147483648\n');
   });
 
+  it('sends a Hugging Face pickle policy other than the default', () => {
+    const f: RepoForm = { ...initialRepoForm('huggingface'), name: 'hf', type: 'proxy', remoteUrl: 'https://huggingface.co', blobStore: 'fs-local' };
+    expect(toRepositoryInput(f).config.format).toBeUndefined();
+    expect(toRepositoryInput({ ...f, hfPickle: 'scan' }).config.format).toEqual({ pickle: 'scan' });
+  });
+
   it('refuses a quota the server cannot hold, and checks no hidden license fields', () => {
     const f: RepoForm = { ...initialRepoForm('raw'), name: 'raw-hosted', type: 'hosted', blobStore: 'fs-local' };
     for (const q of ['Infinity', '1e20', '-1', 'abc']) expect(validateRepoForm({ ...f, quotaGiB: q }).quotaGiB).toBeDefined();

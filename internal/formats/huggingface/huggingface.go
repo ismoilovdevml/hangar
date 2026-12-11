@@ -48,6 +48,7 @@ import (
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats/internal/quarantine"
+	"github.com/ismoilovdevml/hangar/internal/modelscan"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
 	"github.com/ismoilovdevml/hangar/internal/routing"
 )
@@ -138,6 +139,8 @@ type handler struct {
 	now    func() time.Time
 	opts   Options
 	flight singleflight.Group
+	// pickles are the pickle scans of files served (pickle.go).
+	pickles verdicts
 }
 
 func (f *Format) handler(deps core.Deps) *handler {
@@ -175,8 +178,13 @@ func (f *Format) Validate(repo *core.Repository) error {
 	if repo.Type == core.RepoGroup {
 		return fmt.Errorf("repository %q: huggingface repositories are hosted or proxies of a Hub: %w", repo.Name, core.ErrInvalid)
 	}
-	if len(repo.Config.Format) > 0 {
-		return fmt.Errorf("repository %q: huggingface repositories take no format settings: %w", repo.Name, core.ErrInvalid)
+	for k, v := range repo.Config.Format {
+		if k != settingPickle {
+			return fmt.Errorf("repository %q: unknown huggingface setting %q (only %s): %w", repo.Name, k, settingPickle, core.ErrInvalid)
+		}
+		if s, ok := v.(string); !ok || !modelscan.Policy(s).Valid() {
+			return fmt.Errorf("repository %q: %s must be allow, scan or deny: %w", repo.Name, settingPickle, core.ErrInvalid)
+		}
 	}
 	return nil
 }
@@ -636,6 +644,9 @@ func filePath(t target, commit, file string) string {
 func (h *handler) file(ctx context.Context, repo *core.Repository, t target, info *revisionInfo, file string, sib sibling) (*core.Asset, error) {
 	p := filePath(t, info.Sha, file)
 	if a, err := h.deps.Components.GetAsset(ctx, repo.ID, p); err == nil {
+		if err := h.checkPickle(ctx, repo, file, a.BlobDigest, a.Size); err != nil {
+			return nil, err
+		}
 		proxy.NoteCacheHit(ctx, a.Size)
 		return a, nil
 	} else if !errors.Is(err, core.ErrNotFound) {
@@ -653,7 +664,11 @@ func (h *handler) file(ctx context.Context, repo *core.Repository, t target, inf
 	if err != nil {
 		return nil, err
 	}
-	return v.(*core.Asset), nil
+	a := v.(*core.Asset)
+	if err := h.checkPickle(ctx, repo, file, a.BlobDigest, a.Size); err != nil {
+		return nil, err
+	}
+	return a, nil
 }
 
 func (h *handler) fetchFile(ctx context.Context, repo *core.Repository, t target, info *revisionInfo, file string, sib sibling, p string) (*core.Asset, error) {

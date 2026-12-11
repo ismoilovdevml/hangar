@@ -4891,10 +4891,15 @@ components:
       maxProperties: 0
     HuggingfaceFormatConfig:
       type: object
-      description: "`config.format` of huggingface repositories: none; any key is rejected. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, with `HF_HUB_DISABLE_XET=1`); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups."
+      description: "`config.format` of huggingface repositories. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, with `HF_HUB_DISABLE_XET=1`); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups."
       x-format: huggingface
       additionalProperties: true
-      maxProperties: 0
+      properties:
+        pickle:
+          type: string
+          enum: [allow, scan, deny]
+          default: allow
+          description: "Pickle files (.bin, .pt, .pth, .ckpt, .pkl, .joblib) run code when loaded. allow serves them; scan refuses (403) one that imports anything beyond what tensors and arrays need (os.system, builtins.eval, ...); deny refuses every pickle, so only safetensors, GGUF and other formats without code are served. Hosted repositories refuse such files in a commit."
     TerraformFormatConfig:
       type: object
       description: "`config.format` of terraform repositories. A proxy's `proxy.remote_url` is a provider registry: `https://registry.terraform.io` or `https://registry.opentofu.org`."

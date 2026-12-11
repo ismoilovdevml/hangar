@@ -594,6 +594,9 @@ func (h *handler) commit(ctx context.Context, repo *core.Repository, t target, h
 			if err != nil {
 				return "", fmt.Errorf("store %s: %w", p, err)
 			}
+			if err := h.checkPickle(ctx, repo, p, d, n); err != nil {
+				return "", err
+			}
 			files[p] = lfsSibling(p, d.Hex(), n)
 		case "lfsFile":
 			if !oidRE.MatchString(op.oid) {
@@ -607,6 +610,10 @@ func (h *handler) commit(ctx context.Context, repo *core.Repository, t target, h
 			}
 			if op.size >= 0 && op.size != size {
 				return "", fmt.Errorf("commit: %s: size %d, the object has %d: %w", p, op.size, size, core.ErrInvalid)
+			}
+			// A pickle the repository's policy refuses is not committed.
+			if err := h.checkPickle(ctx, repo, p, core.Digest("sha256:"+op.oid), size); err != nil {
+				return "", err
 			}
 			files[p] = lfsSibling(p, op.oid, size)
 			known[op.oid] = size

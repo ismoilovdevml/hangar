@@ -15,6 +15,12 @@
   proxies of rubygems.org check every gem against the index's sha256;
   groups merge the indexes of their members. Guide:
   [docs/guides/rubygems.md](guides/rubygems.md).
+- **Pickle policies for AI models.** A Hugging Face repository's
+  `config.format.pickle` is `allow` (the default), `scan` (refuse PyTorch
+  checkpoints and other pickles that import anything beyond what tensors
+  need, such as `os.system`) or `deny` (serve only safetensors, GGUF and
+  other formats without code). The scan reads pickle opcodes without
+  running them. Guide: [AI models](guides/ai-models.md#pickle-files).
 
 ## v0.4.2 (2026-12-12)
 
