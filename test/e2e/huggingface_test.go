@@ -171,3 +171,49 @@ print(first, info.sha, open(old + "/config.json").read())
 		t.Fatalf("versions: %d %s", code, b)
 	}
 }
+
+// Pickle policies (docs/guides/ai-models.md#pickle-files) with the real hf
+// client: under scan, a real PyTorch checkpoint (tensors only) downloads;
+// under deny it is refused and model.safetensors still downloads.
+//
+// Needs HANGAR_E2E_URL, HANGAR_E2E_TOKEN, hf and huggingface.co.
+func TestHuggingFacePickle(t *testing.T) {
+	base := baseURL(t)
+	token := requireEnv(t, "HANGAR_E2E_TOKEN")
+	hf := requireTool(t, "hf")
+	var rb [3]byte
+	_, _ = rand.Read(rb[:])
+	sfx := hex.EncodeToString(rb[:])
+	const model = "hf-internal-testing/tiny-random-gpt2"
+	download := func(repo, file string) (string, error) {
+		t.Helper()
+		cmd := exec.Command(hf, "download", model, file, "--local-dir", t.TempDir())
+		cmd.Env = append(os.Environ(), "HF_ENDPOINT="+base+"/repository/"+repo, "HF_TOKEN="+token, "HF_HOME="+t.TempDir(), "HF_HUB_DISABLE_TELEMETRY=1")
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	for _, policy := range []string{"scan", "deny"} {
+		repo := "hf-" + policy + "-" + sfx
+		if code, b := npmE2EAPI(t, base, token, http.MethodPost, "/api/v1/repositories", map[string]any{"name": repo, "format": "huggingface", "type": "proxy",
+			"config": map[string]any{"proxy": map[string]any{"remote_url": "https://huggingface.co"}, "format": map[string]any{"pickle": policy}}}); code != http.StatusCreated {
+			t.Fatalf("create %s: %d %s", repo, code, b)
+		}
+		out, err := download(repo, "pytorch_model.bin")
+		if err != nil && strings.Contains(out, "huggingface.co") && strings.Contains(out, "502") {
+			t.Skipf("huggingface.co not reachable: %s", out)
+		}
+		switch policy {
+		case "scan":
+			if err != nil {
+				t.Fatalf("scan: a tensor checkpoint was refused: %v\n%s", err, out)
+			}
+		case "deny":
+			if err == nil || !strings.Contains(out, "403") {
+				t.Fatalf("deny: pytorch_model.bin = %v\n%s", err, out)
+			}
+			if out, err := download(repo, "model.safetensors"); err != nil {
+				t.Fatalf("deny: model.safetensors: %v\n%s", err, out)
+			}
+		}
+	}
+}
