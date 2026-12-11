@@ -26,19 +26,20 @@ import (
 // formatConfigTypes are the Go types each format decodes config.format
 // into; nil for formats that take no settings.
 var formatConfigTypes = map[string]reflect.Type{
-	"ansible":   nil,
-	"apt":       reflect.TypeFor[apt.Config](),
-	"cargo":     reflect.TypeFor[cargo.Config](),
-	"docker":    reflect.TypeFor[docker.Config](),
-	"go":        reflect.TypeFor[gomod.Config](),
-	"helm":      nil,
-	"maven":     reflect.TypeFor[maven.Config](),
-	"npm":       reflect.TypeFor[npm.Config](),
-	"nuget":     reflect.TypeFor[nuget.Config](),
-	"pypi":      reflect.TypeFor[pypi.Config](),
-	"raw":       nil,
-	"rpm":       reflect.TypeFor[rpm.Config](),
-	"terraform": reflect.TypeFor[terraform.Config](),
+	"ansible":     nil,
+	"apt":         reflect.TypeFor[apt.Config](),
+	"cargo":       reflect.TypeFor[cargo.Config](),
+	"docker":      reflect.TypeFor[docker.Config](),
+	"go":          reflect.TypeFor[gomod.Config](),
+	"helm":        nil,
+	"huggingface": nil,
+	"maven":       reflect.TypeFor[maven.Config](),
+	"npm":         reflect.TypeFor[npm.Config](),
+	"nuget":       reflect.TypeFor[nuget.Config](),
+	"pypi":        reflect.TypeFor[pypi.Config](),
+	"raw":         nil,
+	"rpm":         reflect.TypeFor[rpm.Config](),
+	"terraform":   reflect.TypeFor[terraform.Config](),
 }
 
 type schema struct {

@@ -450,6 +450,7 @@
             "cargo",
             "ansible",
             "terraform",
+            "huggingface",
             "apt",
             "rpm",
             "raw"
@@ -537,6 +538,13 @@
       "properties": {},
       "type": "object",
       "x-format": "helm"
+    },
+    "HuggingfaceFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of huggingface repositories: none; any key is rejected. They are proxies of a Hub: `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models.",
+      "maxProperties": 0,
+      "type": "object",
+      "x-format": "huggingface"
     },
     "Labels": {
       "additionalProperties": {
@@ -1009,6 +1017,9 @@
               "$ref": "#/$defs/HelmFormatConfig"
             },
             {
+              "$ref": "#/$defs/HuggingfaceFormatConfig"
+            },
+            {
               "$ref": "#/$defs/MavenFormatConfig"
             },
             {
@@ -1030,7 +1041,7 @@
               "$ref": "#/$defs/TerraformFormatConfig"
             }
           ],
-          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
+          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
           "type": "object",
           "x-format-schemas": {
             "ansible": "#/$defs/AnsibleFormatConfig",
@@ -1039,6 +1050,7 @@
             "docker": "#/$defs/DockerFormatConfig",
             "go": "#/$defs/GoFormatConfig",
             "helm": "#/$defs/HelmFormatConfig",
+            "huggingface": "#/$defs/HuggingfaceFormatConfig",
             "maven": "#/$defs/MavenFormatConfig",
             "npm": "#/$defs/NpmFormatConfig",
             "nuget": "#/$defs/NugetFormatConfig",

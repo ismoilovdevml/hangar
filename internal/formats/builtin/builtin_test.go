@@ -16,12 +16,16 @@ func TestBuiltinFormatsRegisterAndMount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := reg.Names(); !slices.Equal(got, []string{"ansible", "apt", "cargo", "docker", "go", "helm", "maven", "npm", "nuget", "pypi", "raw", "rpm", "terraform"}) {
+	if got := reg.Names(); !slices.Equal(got, []string{"ansible", "apt", "cargo", "docker", "go", "helm", "huggingface", "maven", "npm", "nuget", "pypi", "raw", "rpm", "terraform"}) {
 		t.Fatalf("names = %v", got)
 	}
 	env := coretest.NewEnv(t)
 	for _, f := range reg.All() {
-		repo := env.AddRepo(t, &core.Repository{Name: f.Name() + "-hosted", Format: f.Name(), Type: core.RepoHosted})
+		repo := &core.Repository{Name: f.Name() + "-hosted", Format: f.Name(), Type: core.RepoHosted}
+		if f.Name() == "huggingface" { // a Hub proxy only
+			repo.Type, repo.Config.Proxy = core.RepoProxy, &core.ProxyConfig{RemoteURL: "https://huggingface.co"}
+		}
+		repo = env.AddRepo(t, repo)
 		if err := reg.Validate(repo); err != nil {
 			t.Errorf("%s: Validate = %v", f.Name(), err)
 		}

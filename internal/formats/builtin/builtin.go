@@ -11,6 +11,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/formats/docker"
 	"github.com/ismoilovdevml/hangar/internal/formats/gomod"
 	"github.com/ismoilovdevml/hangar/internal/formats/helm"
+	"github.com/ismoilovdevml/hangar/internal/formats/huggingface"
 	"github.com/ismoilovdevml/hangar/internal/formats/maven"
 	"github.com/ismoilovdevml/hangar/internal/formats/npm"
 	"github.com/ismoilovdevml/hangar/internal/formats/nuget"
@@ -42,6 +43,7 @@ func FormatsWith(o Options) []core.Format {
 		docker.NewWithOptions(o.Docker),
 		gomod.New(),
 		helm.New(),
+		huggingface.New(),
 		maven.New(),
 		npm.New(),
 		nuget.New(),

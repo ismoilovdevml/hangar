@@ -3821,7 +3821,7 @@ components:
       description: Cursor for the next page; null or absent on the last page
     Format:
       type: string
-      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, ansible, terraform, apt, rpm, raw]
+      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, ansible, terraform, huggingface, apt, rpm, raw]
     SigningKey:
       type: object
       required: [repository, key, algorithm, fingerprint, key_id, public_key]
@@ -4659,7 +4659,8 @@ components:
             Format-specific settings. The keys depend on the repository's
             `format`; each format's keys are described by its own schema:
             ansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker
-            `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`,
+            `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface
+            `HuggingfaceFormatConfig`,
             maven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget
             `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
             rpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed
@@ -4672,6 +4673,7 @@ components:
             docker: "#/components/schemas/DockerFormatConfig"
             go: "#/components/schemas/GoFormatConfig"
             helm: "#/components/schemas/HelmFormatConfig"
+            huggingface: "#/components/schemas/HuggingfaceFormatConfig"
             maven: "#/components/schemas/MavenFormatConfig"
             npm: "#/components/schemas/NpmFormatConfig"
             nuget: "#/components/schemas/NugetFormatConfig"
@@ -4686,6 +4688,7 @@ components:
             - $ref: "#/components/schemas/DockerFormatConfig"
             - $ref: "#/components/schemas/GoFormatConfig"
             - $ref: "#/components/schemas/HelmFormatConfig"
+            - $ref: "#/components/schemas/HuggingfaceFormatConfig"
             - $ref: "#/components/schemas/MavenFormatConfig"
             - $ref: "#/components/schemas/NpmFormatConfig"
             - $ref: "#/components/schemas/NugetFormatConfig"
@@ -4868,6 +4871,12 @@ components:
           type: array
           items: { type: string }
           description: "Proxy repositories: the remote's ASCII-armored OpenPGP public keys. A group merges the proxy only after its `repomd.xml.asc` verifies with one of them; a proxy member without them makes the group answer 400."
+    HuggingfaceFormatConfig:
+      type: object
+      description: "`config.format` of huggingface repositories: none; any key is rejected. They are proxies of a Hub: `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models."
+      x-format: huggingface
+      additionalProperties: true
+      maxProperties: 0
     TerraformFormatConfig:
       type: object
       description: "`config.format` of terraform repositories. A proxy's `proxy.remote_url` is a provider registry: `https://registry.terraform.io` or `https://registry.opentofu.org`."

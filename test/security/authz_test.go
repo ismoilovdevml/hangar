@@ -626,6 +626,11 @@ var formatRequests = map[string][]formatRequest{
 		{Method: "PUT", Path: "/repository/R/api/v2/symbolpackage", Body: "x", Write: true},
 		{Method: "PUT", Path: "/repository/R/api/v2/symbolpackage/", Body: "x", Write: true},
 	},
+	"huggingface": {
+		{Method: "GET", Path: "/repository/R/api/models/acme/model/revision/main"},
+		{Method: "GET", Path: "/repository/R/acme/model/resolve/main/config.json"},
+		{Method: "HEAD", Path: "/repository/R/acme/model/resolve/main/config.json"},
+	},
 	"ansible": {
 		// Discovery answers anonymous clients of private repositories 401, so
 		// ansible-galaxy sends its token.
