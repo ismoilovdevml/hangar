@@ -18,6 +18,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/ismoilovdevml/hangar/internal/version"
 )
@@ -68,6 +70,14 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
+// clientContext ends with Ctrl-C or SIGTERM, so a client command (an
+// upload, an export) stops its requests instead of being cut off. Only the
+// client commands ask for it: serve and admin handle signals themselves.
+func clientContext() context.Context {
+	ctx, _ := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	return ctx
+}
+
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		_, _ = fmt.Fprint(stderr, usage)
@@ -82,11 +92,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	case "migrate":
 		err = migrateCmd(args[1:], stdout, stderr)
 	case "apply", "diff", "export":
-		err = cacCommand(context.Background(), args[0], args[1:], stdin, stdout, stderr)
+		err = cacCommand(clientContext(), args[0], args[1:], stdin, stdout, stderr)
 	case "login", "logout", "search", "promote", "upload", "doctor", "bundle":
-		err = clientCommand(context.Background(), args[0], args[1:], stdin, stdout, stderr)
+		err = clientCommand(clientContext(), args[0], args[1:], stdin, stdout, stderr)
 	case "plan-migration":
-		err = planMigrationCmd(context.Background(), args[1:], stdin, stdout, stderr)
+		err = planMigrationCmd(clientContext(), args[1:], stdin, stdout, stderr)
 	case "version", "--version", "-v":
 		err = versionCmd(args[1:], stdout)
 	case "help", "-h", "--help":

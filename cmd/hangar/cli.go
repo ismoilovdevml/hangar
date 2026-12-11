@@ -257,6 +257,7 @@ func findComponent(ctx context.Context, c *cac.Client, repo, namespace, name, ve
 	if namespace != "" {
 		v.Set("namespace", namespace)
 	}
+	var found []string // "id namespace"
 	for path := "/components?" + v.Encode(); ; {
 		var page struct {
 			Items []struct {
@@ -271,15 +272,30 @@ func findComponent(ctx context.Context, c *cac.Client, repo, namespace, name, ve
 		}
 		for _, it := range page.Items {
 			if it.Version == ver && (namespace == "" || it.Namespace == namespace) {
-				return it.ID, nil
+				found = append(found, it.ID+" "+it.Namespace)
 			}
 		}
 		if page.NextCursor == nil || *page.NextCursor == "" {
-			return "", fmt.Errorf("%s has no version %s of %s", repo, ver, strings.Trim(namespace+"/"+name, "/"))
+			break
 		}
 		v.Set("cursor", *page.NextCursor)
 		path = "/components?" + v.Encode()
 	}
+	switch len(found) {
+	case 0:
+		return "", fmt.Errorf("%s has no version %s of %s", repo, ver, strings.Trim(namespace+"/"+name, "/"))
+	case 1:
+		id, _, _ := strings.Cut(found[0], " ")
+		return id, nil
+	}
+	// Without --namespace a name can match in several namespaces (two npm
+	// scopes, two Maven groups): promoting one of them at random is wrong.
+	var spaces []string
+	for _, f := range found {
+		_, ns, _ := strings.Cut(f, " ")
+		spaces = append(spaces, ns)
+	}
+	return "", fmt.Errorf("%s %s of %s is in several namespaces (%s): pass --namespace", repo, ver, name, strings.Join(spaces, ", "))
 }
 
 func uploadCmd(ctx context.Context, args []string, stdout, stderr io.Writer) error {
@@ -309,6 +325,10 @@ func uploadCmd(ctx context.Context, args []string, stdout, stderr io.Writer) err
 			return fmt.Errorf("%s: not a file", f)
 		}
 		dest := path.Join(strings.Trim(*dir, "/"), filepath.Base(f))
+		if dest == ".." || strings.HasPrefix(dest, "../") {
+			_ = fh.Close()
+			return fmt.Errorf("--to %q leaves the repository", *dir)
+		}
 		var segs []string
 		for _, s := range strings.Split(dest, "/") {
 			segs = append(segs, url.PathEscape(s))
