@@ -135,7 +135,6 @@ type Service struct {
 	revision int64
 
 	stop     chan struct{}
-	done     chan struct{}
 	stopOnce sync.Once
 	sub      core.Subscription
 }
@@ -149,7 +148,7 @@ func New(pool *pgxpool.Pool, opts Options) (*Service, error) {
 	if opts.PollInterval == 0 {
 		opts.PollInterval = DefaultPollInterval
 	}
-	s := &Service{pool: pool, opts: opts, log: opts.Logger, revision: -1, stop: make(chan struct{}), done: make(chan struct{})}
+	s := &Service{pool: pool, opts: opts, log: opts.Logger, revision: -1, stop: make(chan struct{})}
 	if s.log == nil {
 		s.log = slog.Default()
 	}
@@ -188,7 +187,6 @@ func (s *Service) Close() {
 }
 
 func (s *Service) poll(base context.Context) {
-	defer close(s.done)
 	if s.opts.PollInterval < 0 {
 		<-s.stop
 		return
