@@ -264,6 +264,10 @@ func (s *Service) Import(ctx context.Context, r io.Reader, target string) (*Impo
 	if err != nil || hdr.Name != ManifestName {
 		return nil, fmt.Errorf("not a bundle: the first entry must be %s: %w", ManifestName, core.ErrInvalid)
 	}
+	// Reading past a padded manifest would inflate all of it: refuse first.
+	if hdr.Size > maxManifest {
+		return nil, fmt.Errorf("bundle manifest of %d bytes, more than %d: %w", hdr.Size, maxManifest, core.ErrInvalid)
+	}
 	var m Manifest
 	if err := json.NewDecoder(io.LimitReader(tr, maxManifest)).Decode(&m); err != nil {
 		return nil, fmt.Errorf("bundle manifest: %w: %w", err, core.ErrInvalid)
