@@ -204,7 +204,7 @@ describe('package browser: package', () => {
     const user = userEvent.setup();
     renderApp('/browse?repo=docker-prod&name=payments-api');
     const head = await screen.findByRole('region', { name: /payments-api 2\.14\.0/ });
-    await user.click(within(head).getByRole('button', { name: 'Promote' }));
+    await user.click(await within(head).findByRole('button', { name: 'Promote' }));
     const dialog = await screen.findByRole('dialog', { name: 'Promote payments-api' });
     // Only other hosted docker repositories are offered.
     const target = await within(dialog).findByRole('combobox', { name: 'Target repository' });

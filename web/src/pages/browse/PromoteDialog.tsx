@@ -23,7 +23,18 @@ const GATES: { value: Gate; label: string }[] = [
  * Promotes a version into another hosted repository of its format (dev to
  * prod) without rebuilding it. Within one blob store nothing is copied.
  */
-export function PromoteDialog({ c, label, onClose }: { c: PublishedComponent; label: string; onClose: () => void }) {
+export function PromoteDialog({
+  c,
+  label,
+  onClose,
+  onMoved,
+}: {
+  c: PublishedComponent;
+  label: string;
+  onClose: () => void;
+  /** Called after a move, when this version no longer exists where it was shown. */
+  onMoved?: (to: string) => void;
+}) {
   const repos = useRepositoriesByFormat(c.format);
   const perms = usePermissions();
   const promote = usePromoteComponent();
@@ -46,6 +57,7 @@ export function PromoteDialog({ c, label, onClose }: { c: PublishedComponent; la
           onClose();
           const how = r.bytes_copied === 0 ? 'no bytes copied' : `${formatBytes(r.bytes_copied)} copied`;
           toast(`${r.moved ? 'Moved' : 'Promoted'} ${label} to ${r.to} (${how}).`);
+          if (r.moved) onMoved?.(r.to);
         },
       },
     );

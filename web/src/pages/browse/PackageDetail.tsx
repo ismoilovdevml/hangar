@@ -22,6 +22,7 @@ import { ClientSetup } from '../../components/ClientSetup';
 import { CodeBlock } from '../../components/CodeBlock';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PromoteDialog } from './PromoteDialog';
+import { useRepositoriesByFormat } from '../../api/hooks';
 import { CopyButton } from '../../components/CopyButton';
 import { DataTable, type Column } from '../../components/DataTable';
 import { ErrorNote } from '../../components/ErrorNote';
@@ -81,6 +82,9 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
   const scan = useScanComponent(id);
   const [scanned, setScanned] = useState<string | null>(null);
   const [deletingAll, setDeletingAll] = useState(false);
+  // Promote needs another hosted repository of the format to write to.
+  const sameFormat = useRepositoriesByFormat(c?.format);
+  const canPromote = !!c && (sameFormat.data ?? []).some((r) => r.type === 'hosted' && r.name !== c.repository && perms.can('write', 'repo', r.name));
   const [promoting, setPromoting] = useState(false);
   const [sbomBusy, setSbomBusy] = useState(false);
   const now = useNow();
@@ -243,7 +247,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
                 {scan.isPending ? 'Scanning…' : 'Scan now'}
               </button>
             )}
-            {perms.can('read', 'repo', c.repository) && !c.quarantined && (
+            {canPromote && !c.quarantined && (
               <button type="button" className="button button--secondary" onClick={() => setPromoting(true)}>
                 Promote
               </button>
@@ -305,7 +309,18 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
       </div>
 
       {scanned && <Toast onClose={() => setScanned(null)}>{scanned}</Toast>}
-      {promoting && <PromoteDialog c={c} label={label} onClose={() => setPromoting(false)} />}
+      {promoting && (
+        <PromoteDialog
+          c={c}
+          label={label}
+          onClose={() => setPromoting(false)}
+          onMoved={(to) => {
+            // The version left this repository: show where it went.
+            invalidateBrowse();
+            void navigate({ to: '/browse', search: { repo: to }, replace: true });
+          }}
+        />
+      )}
       {deletingAll && (
         <ConfirmDialog
           title={`Delete ${label}?`}
