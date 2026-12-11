@@ -48,6 +48,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/server"
 	"github.com/ismoilovdevml/hangar/internal/service/cleanup"
 	"github.com/ismoilovdevml/hangar/internal/service/component"
+	"github.com/ismoilovdevml/hangar/internal/service/licensepolicy"
 	"github.com/ismoilovdevml/hangar/internal/service/lock"
 	"github.com/ismoilovdevml/hangar/internal/service/promote"
 	"github.com/ismoilovdevml/hangar/internal/service/repository"
@@ -631,6 +632,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		return nil, err
 	}
 	search.WarnIfNoTrigramIndex(ctx, pool, log)
+	packageInfo := pkginfo.New(pool, deps.Components, deps.Blobs, log)
 	restAPI := &api.API{
 		Deps:           deps,
 		InstanceName:   cfg.Server.InstanceName,
@@ -638,7 +640,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		Formats:        reg.Names(),
 		Started:        started,
 		Catalog:        cat,
-		PackageInfo:    pkginfo.New(pool, deps.Components, deps.Blobs, log),
+		PackageInfo:    packageInfo,
 		ReadmeImages:   readmeImages,
 		Search:         search.New(pool),
 		Audit:          auditLog,
@@ -738,6 +740,18 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	go func() { scanner.Run(sweepCtx); close(sweepDone) }()
 	a.onClose(func() { stopSweep(); <-sweepDone })
 	restAPI.Scanning = scanner
+	// License policies: versions a repository's policy refuses are
+	// quarantined by a job queued when they arrive or the policy changes.
+	licenses := licensepolicy.New(licensepolicy.Options{Pool: pool, Repos: repos, Components: deps.Components,
+		Licenses: packageLicenses{packageInfo}, Events: bus, Notifier: outbox, Audit: auditLog, Logger: log})
+	if err := licenses.HandleJobs(queue); err != nil {
+		return nil, err
+	}
+	stopLicenseEvents, err := licenses.Subscribe(ctx, bus, queue)
+	if err != nil {
+		return nil, err
+	}
+	a.onClose(stopLicenseEvents)
 	mon.AddCheck(sysmon.ScannerCheck(scannerState(scanner)))
 	if f, ok := reg.Get(nuget.Name); ok && scanner.Enabled() {
 		if nf, ok := f.(*nuget.Format); ok {
@@ -987,4 +1001,15 @@ func offIfZero(d time.Duration) time.Duration {
 		return -1
 	}
 	return d
+}
+
+// packageLicenses reads the licenses a version declares in its files.
+type packageLicenses struct{ info *pkginfo.Service }
+
+func (p packageLicenses) Licenses(ctx context.Context, repo *core.Repository, c *core.Component) ([]string, error) {
+	i, err := p.info.Info(ctx, repo, c)
+	if err != nil {
+		return nil, err
+	}
+	return i.Licenses, nil
 }

@@ -1,0 +1,65 @@
+package core
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+func TestLicensePolicyCheck(t *testing.T) {
+	p := &LicensePolicy{Deny: []string{"AGPL-*", "SSPL-1.0", "GPL-3.0*"}}
+	for _, tc := range []struct {
+		licenses []string
+		accepted bool
+	}{
+		{[]string{"MIT"}, true},
+		{[]string{"agpl-3.0-only"}, false},    // case-insensitive
+		{[]string{"MIT OR AGPL-3.0"}, true},   // the user may choose MIT
+		{[]string{"MIT AND AGPL-3.0"}, false}, // both apply
+		{[]string{"(MIT OR SSPL-1.0) AND Apache-2.0"}, true},
+		{[]string{"(SSPL-1.0 OR GPL-3.0-only) AND MIT"}, false},
+		{[]string{"GPL-3.0+"}, false}, // the + still names GPL-3.0
+		{[]string{"GPL-2.0-only WITH Classpath-exception-2.0"}, true},
+		{[]string{"MIT", "SSPL-1.0"}, true}, // several entries are alternatives (dual license)
+		{[]string{"SSPL-1.0", "GNU Affero General Public License v3"}, false},
+		{nil, true}, // unknown is allowed by default
+		{[]string{"UNKNOWN"}, true},
+		{[]string{"GNU Affero General Public License v3"}, false}, // a PyPI classifier name
+		{[]string{"MIT License"}, true},
+	} {
+		if got := p.Check(tc.licenses) == ""; got != tc.accepted {
+			t.Errorf("Check(%q) accepted = %v, want %v (%q)", tc.licenses, got, tc.accepted, p.Check(tc.licenses))
+		}
+	}
+
+	allow := &LicensePolicy{Allow: []string{"MIT", "Apache-2.0", "BSD-*"}, Deny: []string{"BSD-4-Clause"}, Unknown: LicenseUnknownQuarantine}
+	for lic, want := range map[string]bool{"MIT": true, "BSD-3-Clause": true, "BSD-4-Clause": false, "MPL-2.0": false, "MPL-2.0 OR Apache-2.0": true} {
+		if got := allow.Check([]string{lic}) == ""; got != want {
+			t.Errorf("allow-list Check(%q) = %v, want %v", lic, got, want)
+		}
+	}
+	if r := allow.Check(nil); r != "No license declared" {
+		t.Errorf("unknown with quarantine = %q", r)
+	}
+	if r := allow.Check([]string{"MPL-2.0"}); !strings.Contains(r, "MPL-2.0") {
+		t.Errorf("reason = %q, want the license named", r)
+	}
+	if (&LicensePolicy{}).Active() || (*LicensePolicy)(nil).Check([]string{"AGPL-3.0"}) != "" {
+		t.Error("an empty or absent policy refuses nothing")
+	}
+}
+
+func TestLicensePolicyValidate(t *testing.T) {
+	for name, p := range map[string]*LicensePolicy{
+		"bad unknown":   {Unknown: "block"},
+		"empty pattern": {Deny: []string{""}},
+		"expression":    {Deny: []string{"MIT OR GPL"}},
+	} {
+		if err := p.Validate(); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: %v, want invalid", name, err)
+		}
+	}
+	if err := (&LicensePolicy{Deny: []string{"AGPL-*"}, Unknown: "quarantine"}).Validate(); err != nil {
+		t.Error(err)
+	}
+}

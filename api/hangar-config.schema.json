@@ -512,6 +512,62 @@
       "maxProperties": 64,
       "type": "object"
     },
+    "LicensePolicy": {
+      "description": "Which licenses the repository accepts. A version it does not accept is quarantined (download refused) shortly after it is published or cached, and released when the policy changes to accept it. Licenses are SPDX identifiers or expressions read from the package (attributes and files); an OR expression is accepted when one alternative is, an AND expression when every part is. Patterns are case-insensitive, `*` matches any run of characters.",
+      "properties": {
+        "allow": {
+          "description": "When set, the only licenses accepted (deny still wins)",
+          "items": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ValueFrom"
+              }
+            ]
+          },
+          "maxItems": 256,
+          "type": "array"
+        },
+        "deny": {
+          "description": "Licenses never accepted, e.g. `AGPL-*`, `SSPL-1.0`",
+          "items": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ValueFrom"
+              }
+            ]
+          },
+          "maxItems": 256,
+          "type": "array"
+        },
+        "unknown": {
+          "anyOf": [
+            {
+              "default": "allow",
+              "description": "Versions that declare no license",
+              "enum": [
+                "allow",
+                "quarantine"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
     "MavenFormatConfig": {
       "additionalProperties": true,
       "description": "`config.format` of maven repositories. Other keys are rejected.",
@@ -978,6 +1034,9 @@
             }
           },
           "type": "object"
+        },
+        "license_policy": {
+          "$ref": "#/$defs/LicensePolicy"
         },
         "proxy": {
           "properties": {

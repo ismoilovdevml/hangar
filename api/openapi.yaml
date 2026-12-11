@@ -4404,6 +4404,32 @@ components:
         disable_http2:
           type: boolean
           description: Speak HTTP/1.1 only (remotes or TLS-inspecting proxies with broken HTTP/2)
+    LicensePolicy:
+      type: object
+      description: >-
+        Which licenses the repository accepts. A version it does not accept is
+        quarantined (download refused) shortly after it is published or cached,
+        and released when the policy changes to accept it. Licenses are SPDX
+        identifiers or expressions read from the package (attributes and
+        files); an OR expression is accepted when one alternative is, an AND
+        expression when every part is. Patterns are case-insensitive, `*`
+        matches any run of characters.
+      properties:
+        deny:
+          type: array
+          maxItems: 256
+          description: Licenses never accepted, e.g. `AGPL-*`, `SSPL-1.0`
+          items: { type: string, minLength: 1, maxLength: 256 }
+        allow:
+          type: array
+          maxItems: 256
+          description: When set, the only licenses accepted (deny still wins)
+          items: { type: string, minLength: 1, maxLength: 256 }
+        unknown:
+          type: string
+          enum: [allow, quarantine]
+          default: allow
+          description: Versions that declare no license
     ConnectorConfig:
       type: object
       description: Dedicated entry point, mainly for Docker clients that need a host root
@@ -4486,6 +4512,7 @@ components:
                 Red Hat:enterprise_linux:9::baseos). Their advisories apply to one
                 release only. Empty: unknown; proxies of well-known archives are
                 detected from the remote.
+        license_policy: { $ref: "#/components/schemas/LicensePolicy" }
         cleanup_policies:
           type: array
           items: { type: string }

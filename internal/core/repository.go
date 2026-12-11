@@ -103,6 +103,8 @@ type RepoConfig struct {
 	QuarantineCritical bool `json:"quarantine_critical" yaml:"quarantine_critical"`
 	// Scanning holds further vulnerability scanning settings.
 	Scanning *ScanningConfig `json:"scanning,omitempty" yaml:"scanning,omitempty"`
+	// LicensePolicy quarantines versions whose licenses it does not accept.
+	LicensePolicy *LicensePolicy `json:"license_policy,omitempty" yaml:"license_policy,omitempty"`
 	// Connector optionally exposes the repository on its own host name or port.
 	Connector *ConnectorConfig `json:"connector,omitempty" yaml:"connector,omitempty"`
 	// CleanupPolicies lists cleanup policy names applied to this repository.
@@ -445,6 +447,9 @@ func (r *Repository) Validate() error {
 		}
 	}
 	if err := r.Config.Scanning.validate(r.Format); err != nil {
+		return fmt.Errorf("repository %q: %w", r.Name, err)
+	}
+	if err := r.Config.LicensePolicy.Validate(); err != nil {
 		return fmt.Errorf("repository %q: %w", r.Name, err)
 	}
 	if c := r.Config.Connector; c != nil && (c.HTTPPort < 0 || c.HTTPPort > 65535) {
