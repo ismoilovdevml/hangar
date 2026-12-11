@@ -4,6 +4,13 @@
 
 ### Features
 
+- **Offline bundles.** `hangar bundle export` writes versions of a
+  repository, with every file they need (Docker manifests, layers and
+  signatures included), to a gzip tar; `hangar bundle import` publishes
+  them into a hosted repository on a server that cannot reach the first,
+  checking every blob's sha256. REST: `POST /api/v1/repositories/{name}/bundle:export`
+  and `:import`. Guide: [docs/guides/offline-bundles.md](guides/offline-bundles.md).
+
 - **Blast radius.** `GET /api/v1/components/{id}/dependents` lists the
   container images whose SBOM or findings contain a version and, for
   `system:security:read`, who downloaded it within a window.
