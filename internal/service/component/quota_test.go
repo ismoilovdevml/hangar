@@ -41,11 +41,21 @@ func TestPublishQuota(t *testing.T) {
 	if err := put("d.bin", 50); err != nil {
 		t.Fatalf("after shrinking: %v", err)
 	}
+	// Writers ask before storing: 100 - 10 - 40 - 50 = 0 left.
+	if room, err := core.QuotaRoom(f.ctx, f.svc, r); err != nil || room != 0 {
+		t.Fatalf("room = %d, %v", room, err)
+	}
+	if err := core.CheckQuota(f.ctx, f.svc, r, 1); !errors.Is(err, core.ErrQuotaExceeded) {
+		t.Fatalf("check over the quota = %v", err)
+	}
 	// Repositories without a quota are not limited.
 	free := f.repo(t, "raw-free", core.RepoHosted, core.WriteAllow)
 	d := f.blob(t, strings.Repeat("y", 500))
 	if _, _, err := f.svc.Publish(f.ctx, free, core.PublishRequest{Assets: []*core.Asset{{Path: "big.bin", BlobDigest: d, Size: 500}}}); err != nil {
 		t.Fatal(err)
+	}
+	if room, err := core.QuotaRoom(f.ctx, f.svc, free); err != nil || room != -1 {
+		t.Fatalf("room without a quota = %d, %v", room, err)
 	}
 	// A negative quota is invalid.
 	bad := &core.Repository{Name: "raw-bad", Format: "raw", Type: core.RepoHosted, Config: core.RepoConfig{Hosted: &core.HostedConfig{QuotaBytes: -1}}}

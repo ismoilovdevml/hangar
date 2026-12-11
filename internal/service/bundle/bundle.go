@@ -40,6 +40,13 @@ const Version = 1
 // MaxComponents bounds one bundle.
 const MaxComponents = 10000
 
+// The files a bundle may carry, and the size of each (a model weight file
+// is the largest content a repository holds).
+const (
+	maxBlobs     = 16 * MaxComponents
+	maxBlobBytes = 1 << 40
+)
+
 // maxManifest bounds the manifest an import reads.
 const maxManifest = 64 << 20
 
@@ -251,6 +258,7 @@ func (s *Service) Import(ctx context.Context, r io.Reader, target string) (*Impo
 	if err != nil {
 		return nil, fmt.Errorf("not a bundle (gzip): %w: %w", err, core.ErrInvalid)
 	}
+	defer func() { _ = gz.Close() }()
 	tr := tar.NewReader(gz)
 	hdr, err := tr.Next()
 	if err != nil || hdr.Name != ManifestName {
@@ -267,10 +275,21 @@ func (s *Service) Import(ctx context.Context, r io.Reader, target string) (*Impo
 		return nil, fmt.Errorf("the bundle holds %s packages; %s is a %s repository: %w", m.Format, repo.Name, repo.Format, core.ErrInvalid)
 	case len(m.Components) > MaxComponents:
 		return nil, fmt.Errorf("the bundle holds %d versions, more than %d: %w", len(m.Components), MaxComponents, core.ErrInvalid)
+	case len(m.Blobs) > maxBlobs:
+		return nil, fmt.Errorf("the bundle holds %d files, more than %d: %w", len(m.Blobs), maxBlobs, core.ErrInvalid)
 	}
 	want := map[core.Digest]int64{} // declared size
+	var total int64
 	for _, b := range m.Blobs {
+		if b.Size < 0 || b.Size > maxBlobBytes {
+			return nil, fmt.Errorf("bundle file %s: size %d: %w", b.Digest, b.Size, core.ErrInvalid)
+		}
 		want[b.Digest] = b.Size
+		total += b.Size
+	}
+	// Nothing is stored when the bundle would not fit the repository's quota.
+	if err := core.CheckQuota(ctx, s.opts.Components, repo, total); err != nil {
+		return nil, err
 	}
 	bs, err := s.opts.Blobs.ForRepository(ctx, repo)
 	if err != nil {

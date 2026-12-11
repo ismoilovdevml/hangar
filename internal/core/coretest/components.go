@@ -370,3 +370,20 @@ func (s *Components) SetQuarantined(id string, quarantined bool) bool {
 	}
 	return ok
 }
+
+// QuotaRoom implements core.QuotaRoomer from the sizes of repo's assets.
+func (s *Components) QuotaRoom(_ context.Context, repo *core.Repository) (int64, error) {
+	quota := repo.QuotaBytes()
+	if quota <= 0 {
+		return -1, nil
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var used int64
+	for _, a := range s.assets {
+		if a.RepositoryID == repo.ID {
+			used += a.Size
+		}
+	}
+	return max(quota-used, 0), nil
+}

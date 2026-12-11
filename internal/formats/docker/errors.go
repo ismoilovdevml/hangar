@@ -80,8 +80,9 @@ func writeCoreError(w http.ResponseWriter, err error, notFound string) {
 		code = codeUnsupported
 	}
 	msg := err.Error()
-	if status >= 500 {
-		// Do not leak internals (paths, driver errors) to clients.
+	if status >= 500 && !errors.Is(err, core.ErrQuotaExceeded) {
+		// Do not leak internals (paths, driver errors) to clients; a quota
+		// (507) message names only the repository and sizes.
 		msg = http.StatusText(status)
 	}
 	writeError(w, status, code, msg)

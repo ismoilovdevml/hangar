@@ -65,7 +65,11 @@ func (h *handler) startUpload(w http.ResponseWriter, r *http.Request, rq *reques
 			writeError(w, http.StatusBadRequest, codeDigestInvalid, "invalid digest "+dg)
 			return
 		}
-		h.commitBlob(w, r, rq, t, bs, &uploadState{}, want, r.Body, r.ContentLength)
+		body, ok := h.quotaBody(w, r, t, 0, r.Body)
+		if !ok {
+			return
+		}
+		h.commitBlob(w, r, rq, t, bs, &uploadState{}, want, body, r.ContentLength)
 		return
 	}
 	st := &uploadState{UUID: newUUID(), Repo: rq.repo.Name, Image: rq.image, Started: h.now().Unix()}
@@ -185,7 +189,7 @@ func parseContentRange(v string) (start, end int64, ok bool) {
 
 // appendChunk stores the request body as the next chunk of st. It answers
 // 416 itself (and returns false) for out-of-order or mis-sized chunks.
-func (h *handler) appendChunk(w http.ResponseWriter, r *http.Request, st *uploadState, bs core.BlobStore, loc string) bool {
+func (h *handler) appendChunk(w http.ResponseWriter, r *http.Request, t *core.Repository, st *uploadState, bs core.BlobStore, loc string) bool {
 	cr := r.Header.Get("Content-Range")
 	var start, end int64
 	hasRange := false
@@ -205,7 +209,15 @@ func (h *handler) appendChunk(w http.ResponseWriter, r *http.Request, st *upload
 	if r.ContentLength == 0 && !hasRange {
 		return true
 	}
-	d, n, err := bs.Put(r.Context(), r.Body)
+	body, ok := h.quotaBody(w, r, t, st.Size, r.Body)
+	if !ok {
+		return false
+	}
+	d, n, err := bs.Put(r.Context(), body)
+	if errors.Is(err, core.ErrQuotaExceeded) {
+		writeCoreError(w, err, codeBlobUploadInvalid)
+		return false
+	}
 	if err != nil {
 		h.internal(w, r, "store chunk", err)
 		return false
@@ -225,6 +237,24 @@ func (h *handler) appendChunk(w http.ResponseWriter, r *http.Request, st *upload
 	return true
 }
 
+// quotaBody is body cut off at what is left of t's quota after the used
+// bytes already uploaded; it answers (and returns false) when none is left.
+func (h *handler) quotaBody(w http.ResponseWriter, r *http.Request, t *core.Repository, used int64, body io.Reader) (io.Reader, bool) {
+	room, err := core.QuotaRoom(r.Context(), h.deps.Components, t)
+	if err != nil {
+		h.internal(w, r, "quota", err)
+		return nil, false
+	}
+	if room < 0 {
+		return body, true
+	}
+	if r.ContentLength > 0 && used+r.ContentLength > room {
+		writeCoreError(w, fmt.Errorf("repository %q: the upload does not fit in what is left of its quota: %w", t.Name, core.ErrQuotaExceeded), codeBlobUploadInvalid)
+		return nil, false
+	}
+	return core.LimitQuota(body, room-used, t.Name), true
+}
+
 func (h *handler) rangeNotSatisfiable(w http.ResponseWriter, loc string, st *uploadState) {
 	hd := w.Header()
 	hd.Set("Location", loc)
@@ -234,12 +264,12 @@ func (h *handler) rangeNotSatisfiable(w http.ResponseWriter, loc string, st *upl
 }
 
 func (h *handler) patchUpload(w http.ResponseWriter, r *http.Request, rq *request) {
-	st, _, bs, ok := h.loadUpload(w, r, rq)
+	st, t, bs, ok := h.loadUpload(w, r, rq)
 	if !ok {
 		return
 	}
 	cur := uploadLocation(rq.name, st.UUID, r.URL.Query().Get("_state"))
-	if !h.appendChunk(w, r, st, bs, cur) {
+	if !h.appendChunk(w, r, t, st, bs, cur) {
 		return
 	}
 	tok, err := h.saveState(r.Context(), bs, st)
@@ -261,7 +291,7 @@ func (h *handler) putUpload(w http.ResponseWriter, r *http.Request, rq *request)
 		return
 	}
 	cur := uploadLocation(rq.name, st.UUID, r.URL.Query().Get("_state"))
-	if !h.appendChunk(w, r, st, bs, cur) {
+	if !h.appendChunk(w, r, t, st, bs, cur) {
 		return
 	}
 	h.commitBlob(w, r, rq, t, bs, st, want, nil, 0)
@@ -288,6 +318,10 @@ func (h *handler) commitBlob(w http.ResponseWriter, r *http.Request, rq *request
 		}
 		var err error
 		stored, size, err = bs.Put(ctx, io.TeeReader(src, hs))
+		if errors.Is(err, core.ErrQuotaExceeded) {
+			writeCoreError(w, err, codeBlobUploadInvalid)
+			return
+		}
 		if err != nil {
 			h.internal(w, r, "assemble blob", err)
 			return

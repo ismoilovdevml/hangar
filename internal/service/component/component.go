@@ -505,11 +505,26 @@ func lockedUsage(ctx context.Context, tx pgx.Tx, repoID string) (int64, error) {
 	return usage(ctx, tx, repoID)
 }
 
+// QuotaRoom implements core.QuotaRoomer: the bytes repo may still take.
+func (s *Service) QuotaRoom(ctx context.Context, repo *core.Repository) (int64, error) {
+	quota := repo.QuotaBytes()
+	if quota <= 0 {
+		return -1, nil
+	}
+	used, err := usage(ctx, s.pool, repo.ID)
+	if err != nil {
+		return 0, err
+	}
+	return max(quota-used, 0), nil
+}
+
 // usage is a repository's stored size: its folded total plus the asset
 // changes logged since (this transaction's own included).
-func usage(ctx context.Context, tx pgx.Tx, repoID string) (int64, error) {
+func usage(ctx context.Context, q interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, repoID string) (int64, error) {
 	var n int64
-	err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT size_bytes FROM repository_stats WHERE repo_id = $1), 0)
+	err := q.QueryRow(ctx, `SELECT COALESCE((SELECT size_bytes FROM repository_stats WHERE repo_id = $1), 0)
 	+ COALESCE((SELECT sum(size * n) FROM repository_stats_log WHERE repo_id = $1 AND kind = 'a'), 0)`, repoID).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("repository usage: %w", err)

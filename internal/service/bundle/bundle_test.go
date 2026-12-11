@@ -214,6 +214,31 @@ func TestImportRefusesBlobsNotInTheBundle(t *testing.T) {
 	if _, err := f.svc.Import(f.dev, bytes.NewReader(bundleOf(t, twice, [][]byte{body})), "raw-attacker"); !errors.Is(err, core.ErrInvalid) {
 		t.Fatalf("a blob of another size = %v", err)
 	}
+	twice.Blobs[0].Size = -1
+	if _, err := f.svc.Import(f.dev, bytes.NewReader(bundleOf(t, twice, [][]byte{body})), "raw-attacker"); !errors.Is(err, core.ErrInvalid) {
+		t.Fatalf("a negative size = %v", err)
+	}
+}
+
+// A bundle that would not fit the repository's quota is refused before any
+// of its files is stored (a small gzip stream can expand to a lot).
+func TestImportQuota(t *testing.T) {
+	f, _ := setup(t)
+	small := &core.Repository{Name: "raw-small", Format: "raw", Type: core.RepoHosted, BlobStore: "airgapped", Online: true,
+		Config: core.RepoConfig{Hosted: &core.HostedConfig{WritePolicy: core.WriteAllowOnce, QuotaBytes: 10}}}
+	if _, err := f.repos.Create(context.Background(), small); err != nil {
+		t.Fatal(err)
+	}
+	body := bytes.Repeat([]byte("z"), 64)
+	d := core.SHA256Of(body)
+	m := bundle.Manifest{Version: bundle.Version, Format: "raw", Blobs: []bundle.Blob{{Digest: d, Size: 64}},
+		Components: []bundle.Component{{Name: "z", Version: "1", Assets: []bundle.Asset{{Path: "z/1/z", Kind: core.AssetContent, BlobDigest: d, Size: 64}}}}}
+	if _, err := f.svc.Import(f.dev, bytes.NewReader(bundleOf(t, m, [][]byte{body})), "raw-small"); !errors.Is(err, core.ErrQuotaExceeded) {
+		t.Fatalf("import over the quota = %v", err)
+	}
+	if _, err := f.stores["airgapped"].Stat(context.Background(), d); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("a refused bundle stored its file: %v", err)
+	}
 }
 
 // bundleOf writes a bundle with manifest m and the given blobs.

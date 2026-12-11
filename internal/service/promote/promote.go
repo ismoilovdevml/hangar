@@ -271,6 +271,13 @@ func (s *Service) copyBlobs(ctx context.Context, src, dst *core.Repository, asse
 	if err != nil {
 		return 0, err
 	}
+	var need int64
+	for _, a := range assets {
+		need += a.Size
+	}
+	if err := core.CheckQuota(ctx, s.opts.Components, dst, need); err != nil {
+		return 0, err
+	}
 	var copied int64
 	seen := map[core.Digest]bool{}
 	for _, a := range assets {

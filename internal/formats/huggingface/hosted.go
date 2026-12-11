@@ -417,6 +417,10 @@ func (h *handler) lfsPut(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, r, err)
 		return
 	}
+	if err := core.CheckQuota(ctx, h.deps.Components, repo, c.Size); err != nil {
+		h.writeError(w, r, err)
+		return
+	}
 	d, n, err := bs.Put(ctx, io.LimitReader(r.Body, c.Size+1))
 	if err != nil {
 		h.writeError(w, r, fmt.Errorf("store %s: %w", oid, err))
