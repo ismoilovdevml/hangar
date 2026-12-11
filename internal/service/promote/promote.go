@@ -189,19 +189,17 @@ func (s *Service) Promote(ctx context.Context, req Request) (*Result, error) {
 	if err != nil {
 		return fail(err)
 	}
-	if len(extra) > 0 {
-		if _, _, err := s.opts.Components.Publish(ctx, dst, core.PublishRequest{Assets: clone(extra)}); err != nil {
-			return fail(err)
-		}
-	}
 	attrs := maps.Clone(c.Attributes)
 	if attrs == nil {
 		attrs = map[string]any{}
 	}
 	attrs["promoted_from"] = src.Name
+	// One transaction: the version and what it needs (an image's layers and
+	// manifests) land together or not at all.
 	comp, _, err := s.opts.Components.Publish(ctx, dst, core.PublishRequest{
 		Component: &core.Component{Namespace: c.Namespace, Name: c.Name, Version: c.Version, Attributes: attrs},
 		Assets:    clone(own),
+		Loose:     clone(extra),
 	})
 	if err != nil {
 		return fail(err)

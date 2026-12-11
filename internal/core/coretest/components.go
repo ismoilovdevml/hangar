@@ -59,6 +59,8 @@ func (s *Components) authorize(ctx context.Context, action core.Action, repo *co
 
 // Publish implements core.ComponentService.
 func (s *Components) Publish(ctx context.Context, repo *core.Repository, req core.PublishRequest) (*core.Component, []*core.Asset, error) {
+	nOwn := len(req.Assets)
+	req.Assets = append(append([]*core.Asset{}, req.Assets...), req.Loose...)
 	if repo.Type == core.RepoGroup {
 		return nil, nil, fmt.Errorf("publish to group %q: resolve the write member first: %w", repo.Name, core.ErrInvalid)
 	}
@@ -129,14 +131,14 @@ func (s *Components) Publish(ctx context.Context, repo *core.Repository, req cor
 		}
 	}
 	out := make([]*core.Asset, 0, len(req.Assets))
-	for _, a := range req.Assets {
+	for i, a := range req.Assets {
 		n := cloneAsset(a)
 		n.Path = core.CleanPath(a.Path)
 		n.RepositoryID = repo.ID
 		if n.Kind == "" {
 			n.Kind = core.AssetContent
 		}
-		if comp != nil {
+		if comp != nil && i < nOwn {
 			n.ComponentID = comp.ID
 		}
 		if n.Checksums == nil {

@@ -338,11 +338,6 @@ func (s *Service) Import(ctx context.Context, r io.Reader, target string) (*Impo
 				return res, fmt.Errorf("%s: blob %s of %s is missing from the bundle: %w", coordinates(c.Namespace, c.Name, c.Version), a.BlobDigest, a.Path, core.ErrInvalid)
 			}
 		}
-		if len(c.Extra) > 0 {
-			if _, _, err := s.opts.Components.Publish(ctx, repo, core.PublishRequest{Assets: assets(c.Extra)}); err != nil {
-				return res, fmt.Errorf("%s: %w", coordinates(c.Namespace, c.Name, c.Version), err)
-			}
-		}
 		attrs := maps.Clone(c.Attributes)
 		if attrs == nil {
 			attrs = map[string]any{}
@@ -353,6 +348,7 @@ func (s *Service) Import(ctx context.Context, r io.Reader, target string) (*Impo
 		comp, _, err := s.opts.Components.Publish(ctx, repo, core.PublishRequest{
 			Component: &core.Component{Namespace: c.Namespace, Name: c.Name, Version: c.Version, Attributes: attrs},
 			Assets:    assets(c.Assets),
+			Loose:     assets(c.Extra), // in the same transaction
 		})
 		if err != nil {
 			return res, fmt.Errorf("%s: %w", coordinates(c.Namespace, c.Name, c.Version), err)

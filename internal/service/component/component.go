@@ -204,7 +204,13 @@ func (s *Service) publish(ctx context.Context, repo *core.Repository, req core.P
 	if !core.IsUUID(repo.ID) {
 		return nil, nil, fmt.Errorf("repository %q: %w", repo.Name, core.ErrNotFound)
 	}
-	assets, order, err := normaliseAssets(req.Assets)
+	loose := make(map[string]bool, len(req.Loose))
+	for _, a := range req.Loose {
+		if a != nil {
+			loose[core.CleanPath(a.Path)] = true
+		}
+	}
+	assets, order, err := normaliseAssets(append(append([]*core.Asset{}, req.Assets...), req.Loose...))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -250,7 +256,7 @@ func (s *Service) publish(ctx context.Context, repo *core.Repository, req core.P
 		refs := refDeltas{}
 		for i, a := range assets {
 			componentID := a.ComponentID
-			if comp != nil {
+			if comp != nil && !loose[a.Path] {
 				componentID = comp.ID
 			} else if componentID != "" {
 				if err := checkComponent(ctx, tx, repo.ID, componentID); err != nil {

@@ -235,6 +235,10 @@ type PublishRequest struct {
 	// policy. RepositoryID and ComponentID are filled by the service.
 	// BlobDigest must already be in the repository's blob store.
 	Assets []*Asset
+	// Loose are assets published in the same transaction without the
+	// component (a promoted image's layers and manifests by digest): the
+	// version and what it needs land together or not at all.
+	Loose []*Asset
 	// Replace lets these assets overwrite existing ones with different
 	// content under the allow_once write policy. Formats set it for paths
 	// that are mutable by protocol (a non-unique Maven SNAPSHOT file), so the

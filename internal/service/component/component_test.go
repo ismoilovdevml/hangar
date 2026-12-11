@@ -351,6 +351,29 @@ func TestLooseAssetAttachesToComponent(t *testing.T) {
 	}
 }
 
+// Loose assets published with a component stay without it, in the same
+// transaction: when the publish fails, none of them is stored.
+func TestPublishWithLooseAssets(t *testing.T) {
+	f := newFixture(t)
+	r := f.repo(t, "raw-once", core.RepoHosted, core.WriteAllowOnce)
+	c, as, err := f.svc.Publish(f.ctx, r, core.PublishRequest{Component: comp("", "img", "1.0", nil),
+		Assets: []*core.Asset{asset("img/1.0/tag", f.blob(t, "tag"), "")},
+		Loose:  []*core.Asset{asset("img/blobs/layer", f.blob(t, "layer"), "")}})
+	if err != nil || len(as) != 2 || as[0].ComponentID != c.ID || as[1].ComponentID != "" {
+		t.Fatalf("publish with loose = %+v, %v", as, err)
+	}
+	// The version's own asset clashes (allow_once): the loose one is not kept either.
+	_, _, err = f.svc.Publish(f.ctx, r, core.PublishRequest{Component: comp("", "img", "1.0", nil),
+		Assets: []*core.Asset{asset("img/1.0/tag", f.blob(t, "other"), "")},
+		Loose:  []*core.Asset{asset("img/blobs/layer2", f.blob(t, "layer2"), "")}})
+	if !errors.Is(err, core.ErrWriteDenied) {
+		t.Fatalf("clash = %v", err)
+	}
+	if _, err := f.svc.GetAsset(f.ctx, r.ID, "img/blobs/layer2"); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("loose asset of a refused publish was stored: %v", err)
+	}
+}
+
 func TestConcurrentPublishSameVersion(t *testing.T) {
 	const writers = 8
 	t.Run("allow_once identical content", func(t *testing.T) {
