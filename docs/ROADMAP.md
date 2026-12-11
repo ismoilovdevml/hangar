@@ -22,6 +22,9 @@ answer 501).
 | v0.1.8 | 2026-11-15 | Local times across the web UI and many UI fixes; releases run the test suite before publishing. |
 | v0.1.9 | 2026-11-20 | Security and reliability: SSRF through repository proxies, sealed secret replay, NuGet proxy cache poisoning, archive bombs; the chart defaults to the release's images. |
 | v0.2.0 | 2026-11-21 | NATS removed (PostgreSQL events and jobs), webhooks, CI OIDC trusted publishing, `hangar apply`, hgs2 secrets, trigram search, signed releases and the OCI chart. |
+| v0.2.1 | 2026-11-22 | Fixes from running v0.2.0 as a three-node cluster: PostgreSQL JIT off per session, task runs record the node. |
+| v0.2.2 | 2026-12-06 | Audit log Actor and Target filters find people and repositories from part of a name. |
+| v0.3.0 | 2026-12-09 | Ansible collections (Galaxy v3), the twelfth format; the web UI builds with Node 26. |
 
 ## v0.2.0 (2026-11-21)
 
@@ -40,12 +43,12 @@ describes what actually ships.
 
 | # | Milestone | Done when | Status |
 |---|---|---|---|
-| M0 | Skeleton | Repo layout, Makefile, docker-compose (postgres, minio, trivy), config loading, migrations, `/healthz`, CI pipeline, ADRs for stack choices. | Partial: everything exists; the CI workflow is switched off while development is fast; the release workflow runs the full test suite before it publishes (unless the `RELEASE_SKIP_TESTS` repository variable is `true`). |
+| M0 | Skeleton | Repo layout, Makefile, docker-compose (postgres, minio, trivy), config loading, migrations, `/healthz`, CI pipeline, ADRs for stack choices. | Done: CI runs on every push and pull request; the release workflow runs the full test suite before it publishes (unless the `RELEASE_SKIP_TESTS` repository variable is `true`). |
 | M1 | Core + first formats | Blob stores (fs, s3) with dedup, repositories (hosted/proxy/group), local auth + tokens + RBAC, audit log; Docker, npm, Maven, Raw pass their e2e checklists. | Done. The S3 driver's conformance tests run against a fake S3 server everywhere and against MinIO in the CI workflow. |
 | M2 | UI v1 | Login, Overview, Repositories, New repository, Package detail, Search, Blob stores match the approved design; live feed via SSE. | Done. The Overview has no recent-publications list, so it fits one screen; live updates arrive over `GET /api/v1/events`. |
 | M3 | Policies & jobs | Scheduler, cleanup policies with preview, compaction, Docker GC, reindex, backup; Tasks and Cleanup screens. | Partial: reindex is planned; backups are the `deploy/scripts/backup.sh` script, not a scheduled task. |
 | M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Partial: cosign verification, licence policy and SAML are planned. |
-| M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, APT and RPM, 11 formats in all. |
+| M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, APT, RPM and Ansible collections, 12 formats in all. |
 | M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock and the Helm chart are done; the on-disk blob cache, edge replication and the Cluster screen are planned; the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
 | M7 | Long tail | e2e green; dark "dusk" theme; Terraform provider. | Planned: the dusk colour tokens exist but are not wired to a switch or to `prefers-color-scheme`; no Terraform provider. |
 
