@@ -164,6 +164,8 @@ type API struct {
 	ImageSBOMs ImageSBOMs
 	// BlastRadius serves GET /components/{id}/dependents; nil answers 501.
 	BlastRadius BlastRadius
+	// Bundles serves the offline bundle export and import; nil answers 501.
+	Bundles Bundles
 	// AuthMiddleware authenticates every /api/v1 request (session cookie,
 	// CSRF, Bearer/Basic) and stores the principal with core.WithPrincipal.
 	// When nil, only Basic/Bearer credentials are accepted, via Deps.Auth.
@@ -229,6 +231,8 @@ func (a *API) Mount(r chi.Router) {
 		r.Put("/repositories/{name}", a.updateRepository)
 		r.Delete("/repositories/{name}", a.deleteRepository)
 		r.Post("/repositories/{name}/cache:invalidate", a.invalidateRepositoryCache)
+		r.Post("/repositories/{name}/bundle:export", a.exportBundle)
+		r.Post("/repositories/{name}/bundle:import", a.importBundle)
 		r.Get("/repositories/{name}/browse", a.browseRepository)
 		r.Post("/repositories/{name}:scan", a.scanRepository)
 		r.Get("/repositories/{name}/routing", a.getRouting)

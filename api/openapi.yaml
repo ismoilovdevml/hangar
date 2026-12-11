@@ -1049,6 +1049,74 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /repositories/{name}/bundle:export:
+    parameters:
+      - $ref: "#/components/parameters/RepositoryName"
+    post:
+      tags: [repositories]
+      operationId: exportRepositoryBundle
+      description: >-
+        Offline bundle of versions of a hosted or proxy repository, as a
+        gzip-compressed tar download: `hangar-bundle.json` (the manifest) then
+        `blobs/sha256/<hex>`. Every version when `components` is absent or
+        empty (at most 10 000); quarantined versions are left out; a Docker tag
+        brings its manifests, layers and signatures. Needs read on the
+        repository. Answers `X-Hangar-Bundle-Components` and
+        `X-Hangar-Bundle-Blobs`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                components:
+                  type: array
+                  maxItems: 10000
+                  description: Version ids of this repository
+                  items: { type: string }
+      responses:
+        "200":
+          description: The bundle
+          content:
+            application/gzip:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /repositories/{name}/bundle:import:
+    parameters:
+      - $ref: "#/components/parameters/RepositoryName"
+    post:
+      tags: [repositories]
+      operationId: importRepositoryBundle
+      description: >-
+        Publishes the versions of an offline bundle into this hosted repository,
+        which must have the bundle's format. Every blob is checked against its
+        digest before any version is published; versions keep their attributes
+        and get `imported_from`. Needs write on the repository. Send the bundle
+        as `application/octet-stream`.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: Imported
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [repository, components, blobs, bytes]
+                properties:
+                  repository: { type: string }
+                  components: { type: integer }
+                  blobs: { type: integer }
+                  bytes: { type: integer, format: int64 }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /repositories/{name}/browse:
     parameters:
       - $ref: "#/components/parameters/RepositoryName"

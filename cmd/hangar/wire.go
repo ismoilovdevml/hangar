@@ -46,6 +46,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/search"
 	"github.com/ismoilovdevml/hangar/internal/secrets"
 	"github.com/ismoilovdevml/hangar/internal/server"
+	"github.com/ismoilovdevml/hangar/internal/service/bundle"
 	"github.com/ismoilovdevml/hangar/internal/service/cleanup"
 	"github.com/ismoilovdevml/hangar/internal/service/component"
 	"github.com/ismoilovdevml/hangar/internal/service/licensepolicy"
@@ -661,6 +662,10 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	restAPI.Promoter = promote.New(promote.Options{
 		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
 		Formats: reg.Get, Deps: deps, Findings: promote.PGFindings{Pool: pool}, Logger: log,
+	})
+	restAPI.Bundles = bundle.New(bundle.Options{
+		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
+		Formats: reg.Get, Deps: deps, Instance: cfg.Server.BaseURL, Logger: log,
 	})
 	// Open event streams end when their session or token stops working.
 	restAPI.Revalidate = httpapi.Revalidate(authSvc)
