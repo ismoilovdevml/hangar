@@ -62,7 +62,7 @@ services:
       HANGAR_SECRET_KEY: ZTJlLW9ubHktc2VjcmV0LWtleS0zMi1ieXRlcy0hISE=
       HANGAR_DOCKER_TOKEN_KEY: e2e-only-docker-token-key-0123456789abcdef
       HANGAR_BOOTSTRAP_ADMIN_USER: admin
-      HANGAR_BOOTSTRAP_ADMIN_PASSWORD: e2e-admin-password-0123
+      HANGAR_BOOTSTRAP_ADMIN_PASSWORD: e2e-scan-password-0123
       HANGAR_BOOTSTRAP_REQUIRE_PASSWORD_CHANGE: "false"
       HANGAR_SCANNER_TRIVY_URL: http://trivy:4954
       HANGAR_SCANNER_ADAPTER_URL: http://hangar-scanner:4955
