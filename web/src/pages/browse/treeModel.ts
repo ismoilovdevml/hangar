@@ -185,6 +185,9 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
     case 'apt':
     case 'rpm':
       return `${name}/`;
+    case 'huggingface':
+      // models/{org}/{name}/{commit}/{file} (datasets/... for datasets, found from the tree)
+      return `models/${full}/`;
     case 'ansible':
       // collections/{namespace}/{name}/{namespace}-{name}-{version}.tar.gz
       return ns ? `collections/${ns}/${name}/` : undefined;

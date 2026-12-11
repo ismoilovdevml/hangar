@@ -100,6 +100,7 @@ describe('packages', () => {
   it('finds the folder of a package named by a link', () => {
     expect(packageTreePath('npm', '@acme', 'ui')).toBe('@acme/ui/');
     expect(packageTreePath('maven', 'com.acme', 'ledger-core')).toBe('com/acme/ledger-core/');
+    expect(packageTreePath('huggingface', 'acme', 'support-bot')).toBe('models/acme/support-bot/');
     expect(packageTreePath('pypi', '', 'Acme_ML.utils')).toBe('acme-ml-utils/');
     expect(packageTreePath('nuget', '', 'Acme.Core')).toBe('acme.core/');
     expect(packageTreePath('docker', 'team', 'app')).toBe('team/app/');

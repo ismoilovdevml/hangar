@@ -337,6 +337,8 @@ export interface PackageVersion {
   version: string;
   /** Docker only: the version is an AI model of this layout (ollama, docker, modelpack). */
   model?: string;
+  /** Hugging Face only: "dataset" for a dataset (else a model). */
+  kind?: string;
 }
 
 /** Install commands for one exact version with one client. */
@@ -464,12 +466,17 @@ export function installCommands(
     case 'huggingface': {
       const id = p.namespace ? `${p.namespace}/${p.name}` : p.name;
       const env = `HF_ENDPOINT=${url.replace(/\/$/, '')} HF_TOKEN=${tok}`;
+      const dataset = p.kind === 'dataset';
       return [
-        { id: 'cli', label: 'hf', lines: [l(`${env} hf download ${id} --revision ${v}`)] },
+        { id: 'cli', label: 'hf', lines: [l(`${env} hf download ${id}${dataset ? ' --repo-type dataset' : ''} --revision ${v}`)] },
         {
           id: 'python',
           label: 'Python',
-          lines: [c('# with HF_ENDPOINT and HF_TOKEN set'), l('from huggingface_hub import snapshot_download'), l(`snapshot_download("${id}", revision="${v}")`)],
+          lines: [
+            c('# with HF_ENDPOINT and HF_TOKEN set'),
+            l('from huggingface_hub import snapshot_download'),
+            l(`snapshot_download("${id}", ${dataset ? 'repo_type="dataset", ' : ''}revision="${v}")`),
+          ],
         },
       ];
     }

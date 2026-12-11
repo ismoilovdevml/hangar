@@ -142,4 +142,12 @@ describe('client snippets follow the repository type', () => {
     expect(text(hosted.publish)[0]).toBe('export HF_HUB_DISABLE_XET=1');
     expect(clientSetup({ format: 'huggingface', repository: 'hf', url: 'https://h/repository/hf/', type: 'proxy' }).publish).toEqual([]);
   });
+
+  it('Hugging Face datasets are downloaded as datasets', () => {
+    const t = { format: 'huggingface' as const, url: 'https://h/repository/hf/' };
+    expect(text(installCommands(t, { namespace: 'acme', name: 'tickets', version: 'abc', kind: 'dataset' })[0]!.lines)[0]).toContain(
+      'hf download acme/tickets --repo-type dataset --revision abc',
+    );
+    expect(text(installCommands(t, { namespace: 'acme', name: 'bot', version: 'abc', kind: 'model' })[0]!.lines)[0]).not.toContain('--repo-type');
+  });
 });

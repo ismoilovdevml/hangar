@@ -298,7 +298,13 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
           {repo.data ? (
             <ClientSetup
               targets={[{ ...repoClientTarget(repo.data), publishes: false }]}
-              install={{ namespace: c.namespace, name: c.name, version: c.version, model: model?.runtime }}
+              install={{
+                namespace: c.namespace,
+                name: c.name,
+                version: c.version,
+                model: model?.runtime,
+                kind: typeof c.attributes?.kind === 'string' ? c.attributes.kind : undefined,
+              }}
             />
           ) : repo.isError ? (
             <CodeBlock label="install command" lines={[{ text: c.install_command }]} />

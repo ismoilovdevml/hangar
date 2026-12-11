@@ -11,6 +11,7 @@ export const EXAMPLES: Record<string, string> = {
   cargo: 'edcom-*',
   ansible: 'edcom.*',
   terraform: 'registry.acme.io/*',
+  huggingface: 'edcom/*',
   docker: 'team/*',
   helm: 'edcom-*',
   apt: 'edcom-*',
