@@ -135,4 +135,11 @@ describe('client snippets follow the repository type', () => {
     expect(text(dmr[0]!.lines)).toEqual(['docker model pull hangar.example.com/ai/ai/smollm2:135M']);
     expect(installCommands(path, { name: 'app', version: '1' }).map((x) => x.id)).toEqual(['docker', 'podman']);
   });
+
+  it('Hugging Face: HF_ENDPOINT and HF_TOKEN; hosted repositories upload with Xet off', () => {
+    const hosted = clientSetup({ format: 'huggingface', repository: 'models', url: 'https://h/repository/models/', type: 'hosted', publishes: true });
+    expect(text(hosted.setup)).toEqual(['export HF_ENDPOINT=https://h/repository/models', 'export HF_TOKEN=<token>']);
+    expect(text(hosted.publish)[0]).toBe('export HF_HUB_DISABLE_XET=1');
+    expect(clientSetup({ format: 'huggingface', repository: 'hf', url: 'https://h/repository/hf/', type: 'proxy' }).publish).toEqual([]);
+  });
 });

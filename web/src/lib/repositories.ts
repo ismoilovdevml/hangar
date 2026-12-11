@@ -16,7 +16,7 @@ import { toYaml, YamlComment, type YamlValue } from './yaml';
 export const ALL_FORMATS: Format[] = ['docker', 'npm', 'maven', 'pypi', 'go', 'helm', 'nuget', 'cargo', 'ansible', 'terraform', 'huggingface', 'apt', 'rpm', 'raw'];
 
 /** The repository types a format offers: Hugging Face repositories are Hub proxies only. */
-export const typesFor = (format: Format | undefined): RepositoryType[] => (format === 'huggingface' ? ['proxy'] : REPO_TYPES);
+export const typesFor = (format: Format | undefined): RepositoryType[] => (format === 'huggingface' ? ['hosted', 'proxy'] : REPO_TYPES);
 export const REPO_TYPES: RepositoryType[] = ['hosted', 'proxy', 'group'];
 
 export const isFormat = (v: unknown): v is Format => ALL_FORMATS.includes(v as Format);
