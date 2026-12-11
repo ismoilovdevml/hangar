@@ -181,6 +181,55 @@ func TestImageScan(t *testing.T) {
 	if !status.Images.Enabled || status.Images.Version == "" {
 		t.Fatalf("scanning status = %+v", status)
 	}
+
+	// SBOMs: CycloneDX with the vulnerabilities, SPDX, and one platform of the index.
+	type cdxDoc struct {
+		BOMFormat  string `json:"bomFormat"`
+		Components []struct {
+			Name string `json:"name"`
+		} `json:"components"`
+		Vulnerabilities []json.RawMessage `json:"vulnerabilities"`
+	}
+	hasMusl := func(names []string) bool {
+		for _, n := range names {
+			if n == "musl" {
+				return true
+			}
+		}
+		return false
+	}
+	var cdx cdxDoc
+	e.decode(t, e.api(t, http.MethodGet, "/api/v1/components/"+single+"/sbom", nil, http.StatusOK), &cdx)
+	var names []string
+	for _, c := range cdx.Components {
+		names = append(names, c.Name)
+	}
+	if cdx.BOMFormat != "CycloneDX" || !hasMusl(names) || len(cdx.Vulnerabilities) == 0 {
+		t.Fatalf("CycloneDX SBOM: format %q, %d components (musl: %v), %d vulnerabilities", cdx.BOMFormat, len(names), hasMusl(names), len(cdx.Vulnerabilities))
+	}
+	var spdx struct {
+		SPDXVersion string `json:"spdxVersion"`
+		Packages    []struct {
+			Name string `json:"name"`
+		} `json:"packages"`
+	}
+	e.decode(t, e.api(t, http.MethodGet, "/api/v1/components/"+single+"/sbom?format=spdx", nil, http.StatusOK), &spdx)
+	names = names[:0]
+	for _, p := range spdx.Packages {
+		names = append(names, p.Name)
+	}
+	if !strings.HasPrefix(spdx.SPDXVersion, "SPDX-") || !hasMusl(names) {
+		t.Fatalf("SPDX SBOM: version %q, %d packages", spdx.SPDXVersion, len(names))
+	}
+	t.Logf("SBOMs: CycloneDX %d components, %d vulnerabilities; SPDX %d packages", len(cdx.Components), len(cdx.Vulnerabilities), len(spdx.Packages))
+	if multi {
+		var arm cdxDoc
+		e.decode(t, e.api(t, http.MethodGet, "/api/v1/components/"+e.componentID(t, repo, "3.10")+"/sbom?platform=linux/arm64", nil, http.StatusOK), &arm)
+		if arm.BOMFormat != "CycloneDX" || len(arm.Components) == 0 {
+			t.Fatalf("linux/arm64 SBOM of the index: %+v", arm)
+		}
+		e.api(t, http.MethodGet, "/api/v1/components/"+e.componentID(t, repo, "3.10")+"/sbom?platform=plan9/mips", nil, http.StatusNotFound)
+	}
 }
 
 type imageScanE2E struct {
@@ -226,7 +275,7 @@ func imageScanEnv(t *testing.T) *imageScanE2E {
 			t.Cleanup(func() { compose("down", "--volumes", "--remove-orphans") })
 		}
 		compose("up", "-d", "--build", "--wait")
-		e.base, e.user, e.pass = "http://localhost:"+port, "admin", "e2e-admin-password-0123"
+		e.base, e.user, e.pass = "http://localhost:"+port, "admin", "e2e-scan-password-0123"
 	} else {
 		e.base = baseURL(t)
 		e.user, e.pass = dockerE2ECreds(t)
