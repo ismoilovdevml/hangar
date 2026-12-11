@@ -181,6 +181,8 @@
   --violet-bg: #352D4A; --violet-ink: #CDBFEA;
   --sage-bg: #2C3B25; --sage-ink: #BFDBAE;
   --org-bg: #4A3022; --org-ink: #F2BE9C;
+  /* Code blocks sit darker than the Dusk glass, or they blend into it. */
+  --code-bg: #0E151D;
 }
 
 /* Brand marks too dark to see on Dusk glass: the Rust (cargo) mark is black

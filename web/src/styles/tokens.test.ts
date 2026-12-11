@@ -135,6 +135,10 @@ describe.each(Object.keys(THEMES))('%s tokens meet WCAG AA', (name) => {
     }
   });
 
+  it('a code block is set apart from the glass it sits on', () => {
+    expect(contrast(color(theme, '--code-bg'), surface(theme, '--glass-bg'))).toBeGreaterThanOrEqual(1.2);
+  });
+
   it('the filled primary button and the focus mark stand out from the page (3:1, WCAG 1.4.11)', () => {
     expect(contrast(color(theme, '--lake'), surface(theme, '--glass-bg'))).toBeGreaterThanOrEqual(3);
     expect(contrast(color(theme, '--button-dark-bg'), surface(theme, '--glass-bg'))).toBeGreaterThanOrEqual(3);
