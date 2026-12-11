@@ -72,6 +72,7 @@ function formatFields(fmt: Record<string, unknown>): Partial<RepoForm> {
     cargoDownloadUrl: typeof fmt.download_url === 'string' ? fmt.download_url : '',
     remoteKeys: (strings(fmt.remote_keys) ?? []).map((k) => k.trim()).join('\n\n'),
     ...signaturePolicyFields(fmt.signature_policy),
+    dockerMirrors: strings(fmt.mirrors) ?? [],
   };
 }
 

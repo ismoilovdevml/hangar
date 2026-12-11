@@ -43,17 +43,31 @@ describe('format settings in the repository form', () => {
     ['ansible', 'hosted', []],
     ['npm', 'proxy', []],
     ['docker', 'hosted', ['Cosign public keys']],
-    ['docker', 'proxy', ['Cosign public keys']],
+    ['docker', 'proxy', ['Cosign public keys', 'Mirrors']],
     ['docker', 'group', []],
   ])('%s %s shows %j', async (format, type, labels) => {
     renderApp(`/repositories/new?format=${format}&type=${type}`);
     const step = await screen.findByRole('region', { name: /Settings/ });
-    const all = ['Architectures', 'Sign with', 'Repodata depth', 'Checksum databases', 'Checksum requests go', 'Crate download URL', 'Chart hosts', 'Remote signing keys', 'Cosign public keys'];
+    const all = ['Architectures', 'Sign with', 'Repodata depth', 'Checksum databases', 'Checksum requests go', 'Crate download URL', 'Chart hosts', 'Remote signing keys', 'Cosign public keys', 'Mirrors'];
     for (const l of all) {
       const re = new RegExp(`^${l}`);
       if (labels.includes(l)) expect(within(step).getByLabelText(re)).toBeInTheDocument();
       else expect(within(step).queryByLabelText(re)).not.toBeInTheDocument();
     }
+  });
+
+  it('creates a docker proxy with a mirror', async () => {
+    const posts = capture('POST', /^\/api\/v1\/repositories$/);
+    const user = userEvent.setup();
+    renderApp('/repositories/new?format=docker&type=proxy');
+    const mirrors = await screen.findByLabelText(/^Mirrors/);
+    await user.type(mirrors, 'https://user:pw@mirror.example.com{Enter}');
+    expect(await screen.findByText(/no credentials/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove mirror https://user:pw@mirror.example.com' }));
+    await user.type(mirrors, 'https://mirror.gcr.io{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect((posts[0] as RepositoryInput).config.format).toEqual({ mirrors: ['https://mirror.gcr.io'] });
   });
 
   it('creates a docker repository that serves signed images only', async () => {

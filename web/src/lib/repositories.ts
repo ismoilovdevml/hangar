@@ -217,6 +217,8 @@ export interface RepoForm {
   dockerEnforceSignatures: boolean;
   /** Docker hosted/proxy: the cosign public keys (PEM) signatures must verify with. */
   dockerSignatureKeys: string;
+  /** Docker proxy: registries asked when the remote is rate limited or down (config.format.mirrors). */
+  dockerMirrors: string[];
   /** APT and RPM hosted/proxy: the distribution release advisories are checked in (config.scanning.distro); empty = unknown or detected. */
   distro: string;
 }
@@ -242,7 +244,8 @@ export function formatSettingKeys(format: Format | undefined, type: RepositoryTy
   if ((format === 'apt' || format === 'rpm') && type === 'proxy') return ['remote_keys'];
   if (format === 'go' && type === 'proxy') return ['sumdbs', 'sumdb_via'];
   if (format === 'cargo' && type === 'proxy') return ['download_url'];
-  if (format === 'docker' && (type === 'hosted' || type === 'proxy')) return ['signature_policy'];
+  if (format === 'docker' && type === 'proxy') return ['signature_policy', 'mirrors'];
+  if (format === 'docker' && type === 'hosted') return ['signature_policy'];
   return [];
 }
 
@@ -331,6 +334,7 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     remoteKeys: '',
     dockerEnforceSignatures: false,
     dockerSignatureKeys: '',
+    dockerMirrors: [],
     distro: '',
   };
 }
@@ -366,6 +370,7 @@ export type RepoFormField =
   | 'cargoDownloadUrl'
   | 'remoteKeys'
   | 'dockerSignatureKeys'
+  | 'dockerMirrors'
   | 'distro';
 
 export type RepoFormErrors = Partial<Record<RepoFormField, string>>;
@@ -520,6 +525,9 @@ export function validateRepoForm(
     const msg = signatureKeysError(f.dockerSignatureKeys, f.dockerEnforceSignatures);
     if (msg) e.dockerSignatureKeys = msg;
   }
+  if (keys.includes('mirrors') && f.dockerMirrors.some((m) => !/^https?:\/\/[^/@\s?#]+(\/[^\s?#@]*)?$/.test(m))) {
+    e.dockerMirrors = 'Use registry URLs such as https://mirror.gcr.io (no credentials).';
+  }
   if (keys.includes('remote_keys')) {
     const msg = remoteKeysError(f.remoteKeys);
     if (msg) e.remoteKeys = msg;
@@ -562,6 +570,7 @@ export function formatSettings(f: RepoForm): Record<string, unknown> {
     const blocks = armoredKeyBlocks(f.remoteKeys).blocks;
     if (blocks.length) out.remote_keys = blocks;
   }
+  if (keys.includes('mirrors') && f.dockerMirrors.length) out.mirrors = [...f.dockerMirrors];
   if (keys.includes('signature_policy')) {
     const pems = pemPublicKeys(f.dockerSignatureKeys).blocks;
     if (f.dockerEnforceSignatures || pems.length) out.signature_policy = { enforce: f.dockerEnforceSignatures, ...(pems.length ? { keys: pems } : {}) };

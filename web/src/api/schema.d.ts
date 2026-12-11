@@ -1071,7 +1071,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Planned; not implemented yet (answers 501). */
+        /** @description Software bill of materials of a version, as a download. For a container image: every OS and language package the image scanner finds, generated on first request and kept until the tag moves (CycloneDX with the vulnerabilities found, or SPDX); needs the image scanner. For any other version: a CycloneDX document describing the package itself (package URL, licenses, description, files with their hashes). Read access to the repository is required. */
         get: operations["getComponentSbom"];
         put?: never;
         post?: never;
@@ -3269,6 +3269,8 @@ export interface components {
                 /** @description PEM public keys (cosign.pub); ECDSA, RSA or Ed25519 */
                 keys?: string[];
             };
+            /** @description Proxy only. Registries asked, in order and anonymously, when the remote answers 429 (rate limited), a server error, or cannot be reached: e.g. `https://mirror.gcr.io` for Docker Hub. Routing rules still apply. */
+            mirrors?: string[];
         } & {
             [key: string]: unknown;
         };
@@ -7350,7 +7352,12 @@ export interface operations {
     };
     getComponentSbom: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `spdx` for container images only */
+                format?: "cyclonedx" | "spdx";
+                /** @description Multi-platform images; default the scanner's default platform (linux/amd64 when present) */
+                platform?: string;
+            };
             header?: never;
             path: {
                 id: components["parameters"]["Id"];
@@ -7359,17 +7366,28 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description CycloneDX SBOM */
+            /** @description The SBOM. Images also answer `X-Hangar-Sbom-Digest` (the manifest described) and, for multi-platform images, `X-Hangar-Sbom-Platform`. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/vnd.cyclonedx+json": Record<string, never>;
+                    "application/spdx+json": Record<string, never>;
                 };
             };
+            400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             501: components["responses"]["NotImplemented"];
+            /** @description The image scanner failed (code `upstream_unavailable`). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     search: {

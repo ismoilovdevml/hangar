@@ -216,6 +216,32 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
         </div>
       )}
 
+      {keys.includes('mirrors') && (
+        <div className="field field--wide">
+          <label htmlFor={fieldId('dockerMirrors')} className="field__label">
+            Mirrors <span className="field__optional">optional</span>
+          </label>
+          <ListInput
+            id={fieldId('dockerMirrors')}
+            values={form.dockerMirrors}
+            onChange={(v) => {
+              set('dockerMirrors', v);
+              blur('dockerMirrors')();
+            }}
+            placeholder="https://mirror.gcr.io"
+            itemLabel="mirror"
+            invalid={!!errors.dockerMirrors}
+            describedBy={describedBy('dockerMirrors', errors, 'repo-dockerMirrors-hint')}
+          />
+          {!errors.dockerMirrors && (
+            <span id="repo-dockerMirrors-hint" className="field__hint">
+              Asked in order, without credentials, when the remote is rate limited (429), fails or cannot be reached
+            </span>
+          )}
+          <FieldError field="dockerMirrors" errors={errors} />
+        </div>
+      )}
+
       {keys.includes('signature_policy') && (
         <div className="field field--wide">
           <label className="checkbox">
