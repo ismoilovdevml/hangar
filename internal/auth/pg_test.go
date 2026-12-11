@@ -675,3 +675,30 @@ func TestRoles(t *testing.T) {
 		t.Fatalf("second delete: %v", err)
 	}
 }
+
+// Regression: a password change cleared only the Basic-auth cache of the
+// node that made it; on the other nodes the old password kept working over
+// HTTP Basic until the cached entry expired. A hit now needs the stored
+// password hash it was cached with.
+func TestBasicCacheEndsWithPasswordChangeOnAnotherNode(t *testing.T) {
+	a := authtest.New(t, auth.Config{})
+	b := authtest.NewOnPool(t, a.Pool, auth.Config{}, a.Clock)
+	admin := a.Admin(t)
+	mustCreateUser(t, a, admin, "carol", "Reader")
+	ctx := context.Background()
+	old := core.Credentials{Username: "carol", Password: pw}
+	if _, err := b.Svc.Authenticate(ctx, old); err != nil {
+		t.Fatalf("basic on node b: %v", err)
+	}
+	carol := a.As(t, "carol", pw)
+	next := "an entirely new passphrase"
+	if err := a.Svc.ChangePassword(carol, pw, next, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Svc.Authenticate(ctx, old); !errors.Is(err, core.ErrUnauthenticated) {
+		t.Fatalf("old password on node b after the change on node a = %v, want unauthenticated", err)
+	}
+	if _, err := b.Svc.Authenticate(ctx, core.Credentials{Username: "carol", Password: next}); err != nil {
+		t.Fatalf("new password on node b: %v", err)
+	}
+}

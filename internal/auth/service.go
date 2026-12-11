@@ -111,7 +111,7 @@ type Service struct {
 	initialPasswordFile string
 
 	basicKey []byte
-	basic    *ttlCache[[32]byte, string] // HMAC(username, password) -> user id
+	basic    *ttlCache[[32]byte, basicEntry] // HMAC(username, password) -> user
 
 	// loginLimiter is auth.login_rate, shared by every node (PostgreSQL).
 	loginLimiter *SharedLimiter
@@ -182,7 +182,7 @@ func New(pool *pgxpool.Pool, opts Options) (*Service, error) {
 	if _, err := rand.Read(s.basicKey); err != nil {
 		return nil, fmt.Errorf("auth: random key: %w", err)
 	}
-	s.basic = newTTLCache[[32]byte, string](cfg.BasicCacheTTL, 10_000, s.now)
+	s.basic = newTTLCache[[32]byte, basicEntry](cfg.BasicCacheTTL, 10_000, s.now)
 	s.loginLimiter = NewSharedLimiter(pool, ScopeLogin, cfg.LoginRate, s.now, s.log)
 	s.authz = NewAuthorizer(s.rolePrivileges, opts.Repos, cfg.AuthZCacheTTL, s.now)
 	dummy, err := s.hasher.Hash(context.Background(), "hangar-timing-equalizer")
@@ -371,6 +371,15 @@ func (s *Service) basicKeyFor(username, password string) [32]byte {
 	var k [32]byte
 	copy(k[:], m.Sum(nil))
 	return k
+}
+
+// basicEntry is a Basic-auth cache entry: the user the credentials
+// verified as, and that user's password hash at the time. A hit counts only
+// while the stored hash is unchanged, so a password changed on any node
+// stops working everywhere at once, not when this node's entry expires.
+type basicEntry struct {
+	userID       string
+	passwordHash string
 }
 
 // credentialsChanged drops caches that could keep old credentials or rights alive.

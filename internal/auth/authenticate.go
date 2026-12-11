@@ -125,9 +125,9 @@ func (s *Service) Login(ctx context.Context, username, password string) (*core.P
 // the Basic-auth cache in front.
 func (s *Service) checkPassword(ctx context.Context, username, password, method string) (*User, error) {
 	key := s.basicKeyFor(username, password)
-	if id, ok := s.basic.get(key); ok {
-		u, err := s.userByID(ctx, s.pool, id)
-		if err == nil && u.Username == username && !u.Disabled && !u.lockedAt(s.now()) {
+	if e, ok := s.basic.get(key); ok {
+		u, err := s.userByID(ctx, s.pool, e.userID)
+		if err == nil && u.Username == username && u.passwordHash == e.passwordHash && !u.Disabled && !u.lockedAt(s.now()) {
 			s.noteUserActive(u.ID)
 			return u, nil
 		}
@@ -146,7 +146,7 @@ func (s *Service) checkPassword(ctx context.Context, username, password, method 
 	if err != nil {
 		return nil, err
 	}
-	s.basic.set(key, u.ID)
+	s.basic.set(key, basicEntry{userID: u.ID, passwordHash: u.passwordHash})
 	return u, nil
 }
 
