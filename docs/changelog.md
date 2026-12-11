@@ -1,5 +1,100 @@
 # Changelog
 
+## v0.4.1 (2026-12-11)
+
+Security and reliability fixes from a review of the v0.4.0 features. One
+migration (00450, a table filled from the stored SBOMs); no configuration
+change is required. Some requests that worked before are refused now: see
+the upgrade notes.
+
+### Security
+
+- **Offline bundles: content of other repositories.** An imported version
+  whose file named a blob missing from the bundle was accepted when the
+  shared blob store held that digest, so a writer to one repository who
+  knew a file's sha256 could copy it out of another. A bundle may now only
+  publish the files it carries (export always includes them); a blob
+  listed twice, or of another size than the manifest says, is refused.
+- **Signature policies: two ways around.** A read-only client could pull
+  an unsigned image from a repository that requires signatures by reading
+  its manifest as a blob (`/v2/<image>/blobs/<digest>`), and any manifest
+  tagged like a cosign signature or carrying a subject was served
+  unchecked. Manifests read as blobs go through the policy now, and the
+  exemption holds only for manifests without a filesystem layer.
+- **License expressions.** `(MIT)AND(GPL-3.0)`, unbalanced parentheses or
+  a lower-case `with` reached the policy as one unknown identifier that
+  no deny pattern matched. Expressions are parsed now; one that does not
+  parse is not accepted.
+- **Promotion and license policies.** A promoted version was published in
+  the target before its license check, so it could be downloaded there
+  until the check ran. The target's policy is asked first.
+- **Rotating tokens.** A narrower, read-only or CI token could rotate
+  another of its owner's tokens, revoking it and receiving a secret with
+  its wider scopes. That needs a token with all of its owner's rights now,
+  like listing and revoking them; a token may still rotate itself.
+- **Hugging Face hosted repositories.** A commit addressed to a commit
+  sha rewrote that commit's revision; it is refused, and so is a file
+  named `..`.
+
+### Reliability
+
+- **Blast radius.** `GET /components/{id}/dependents` decoded every stored
+  SBOM on every request, and one SBOM without a component list (an empty
+  image) made it fail for everyone. SBOM packages are indexed when stored
+  (`component_sbom_packages`, migration 00450); fixed findings no longer
+  count.
+- **Blob cache.** With `storage.cache` on, blob GC did not reach the
+  store: S3's abandoned multipart uploads stayed and the orphan scan
+  answered 501. Blobs larger than a quarter of the cache are no longer
+  copied to its `tmp/` first. The chart's emptyDir leaves room for copies
+  in progress, so the kubelet does not evict a pod with a warm cache.
+- **Docker proxies.** A model manifest's config is read only up to 1 MiB
+  from the remote, whatever size the manifest gives; a range request
+  starts the background download only once the remote has the blob.
+- **Moving from Nexus.** A skipped proxy or group no longer stays a member
+  of the planned groups (which made `hangar apply` fail); names made
+  unique stay within 63 characters.
+- **`hangar bundle export -o FILE`** keeps an existing FILE when the export
+  fails.
+- **Hugging Face commits** lock a fixed set of stripes instead of one lock
+  per model kept forever; preupload no longer scans the file list per
+  file.
+
+### Web UI
+
+- **Used by**: a package's page lists the container images that contain
+  it and who downloaded it lately (the blast radius).
+- After a move, the page opens the target repository instead of a 404;
+  Promote shows only to users who can write to another repository.
+- Dusk is applied before the first paint; format marks reach 3:1 against
+  the glass in both themes.
+- The repository form keeps a type the format has (Hugging Face after
+  Group), the YAML keeps the storage quota, PagerDuty asks for its routing
+  key, and a failed SBOM download shows an alert, not a check.
+- Hugging Face datasets install with `--repo-type dataset`; the demo
+  offers Terraform and Hugging Face repositories.
+
+### Operations
+
+- `HangarUpstreamCircuitOpen` counts the failures of the repository it is
+  about, not of any proxy on the node.
+- Dashboards show the blob cache, CI OIDC exchanges and webhook delivery
+  metrics.
+- Releases scan the scan adapter's arm64 image; govulncheck is pinned.
+- The strict CI run of the acceptance tests passes again: the runner has
+  `hf`; Ollama (1.6 GB) and Nexus are optional.
+
+### Upgrade notes
+
+- Migration 00450 runs at startup or with `hangar migrate up`; it reads
+  every stored SBOM once, so it takes a moment where there are many.
+- Refused now: a bundle whose versions name files it does not carry;
+  unsigned images from a signature-policy repository through
+  `/v2/<image>/blobs/<digest>` or under signature-like tags; license
+  expressions that do not parse (in a repository with a policy); rotating
+  another of one's tokens with a restricted token; Hugging Face commits to
+  a commit sha.
+
 ## v0.4.0 (2026-12-11)
 
 The biggest release so far: AI models (a Hugging Face Hub format, Ollama

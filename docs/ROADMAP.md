@@ -27,6 +27,7 @@ answer 501).
 | v0.3.0 | 2026-12-09 | Ansible collections (Galaxy v3), the twelfth format; the web UI builds with Node 26. |
 | v0.3.1 | 2026-12-11 | Security and reliability fixes, webhooks for Discord, Mattermost and Telegram, a dark theme, webhook and CI OIDC metrics. |
 | v0.4.0 | 2026-12-11 | AI models (Hugging Face Hub, Ollama, Docker Model Runner), Terraform/OpenTofu, license and signature policies, SBOMs, artifact promotion, offline bundles, storage quotas, a blob cache per node, a plan for moving from Nexus, client commands: 14 formats. |
+| v0.4.1 | 2026-12-11 | Security and reliability fixes from a review of v0.4.0; the Used by (blast radius) view. |
 
 ## v0.2.0 (2026-11-21)
 
