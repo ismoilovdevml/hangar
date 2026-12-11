@@ -133,6 +133,35 @@ type cdxComponent struct {
 	Hashes             []cdxHash        `json:"hashes,omitempty"`
 	Licenses           []cdxLicense     `json:"licenses,omitempty"`
 	ExternalReferences []cdxExternalRef `json:"externalReferences,omitempty"`
+	Pedigree           *cdxPedigree     `json:"pedigree,omitempty"`
+	ModelCard          *cdxModelCard    `json:"modelCard,omitempty"`
+}
+
+// cdxPedigree names what a component derives from (a fine-tuned model's
+// base model).
+type cdxPedigree struct {
+	Ancestors []cdxComponent `json:"ancestors,omitempty"`
+	Notes     string         `json:"notes,omitempty"`
+}
+
+// cdxModelCard is the model card of a machine-learning-model component.
+type cdxModelCard struct {
+	ModelParameters *cdxModelParameters `json:"modelParameters,omitempty"`
+	Properties      []cdxProperty       `json:"properties,omitempty"`
+}
+
+type cdxModelParameters struct {
+	Task     string   `json:"task,omitempty"`
+	Datasets []cdxRef `json:"datasets,omitempty"`
+}
+
+type cdxRef struct {
+	Ref string `json:"ref"`
+}
+
+type cdxProperty struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
 }
 
 type cdxHash struct {
@@ -196,6 +225,9 @@ func (a *API) packageBOM(ctx context.Context, repo *core.Repository, c *core.Com
 	if files == nil {
 		files = []cdxComponent{}
 	}
+	if repo.Format == "huggingface" {
+		files = append(hfMLBOM(c, &main), files...)
+	}
 	var serial [16]byte
 	_, _ = rand.Read(serial[:])
 	serial[6] = serial[6]&0x0f | 0x40
@@ -213,6 +245,96 @@ func (a *API) packageBOM(ctx context.Context, repo *core.Repository, c *core.Com
 	}, nil
 }
 
+// hfMLBOM makes the component of a Hugging Face version an ML-BOM
+// component (CycloneDX 1.6): a machine-learning-model, or data for a
+// dataset, whose model card names its task and the datasets it was
+// trained on, and whose pedigree names the models it derives from, as the
+// Hub's tags record them (dataset:org/name, base_model[:relation]:org/name).
+// It returns the datasets as data components for the document.
+func hfMLBOM(c *core.Component, main *cdxComponent) []cdxComponent {
+	if c.Attributes["kind"] == "dataset" {
+		main.Type = "data"
+		main.PURL = "" // the purl type is for models
+		main.BOMRef = "dataset:" + main.Name
+		return nil
+	}
+	main.Type = "machine-learning-model"
+	card := &cdxModelCard{ModelParameters: &cdxModelParameters{}}
+	if s, ok := c.Attributes["pipeline_tag"].(string); ok {
+		card.ModelParameters.Task = s
+	}
+	for _, k := range []string{"library_name", "gated"} {
+		if s, ok := c.Attributes[k].(string); ok && s != "" {
+			card.Properties = append(card.Properties, cdxProperty{Name: "huggingface:" + k, Value: s})
+		}
+	}
+	var datasets []cdxComponent
+	seen := map[string]bool{}
+	var notes []string
+	tags, _ := c.Attributes["tags"].([]any)
+	for _, t := range tags {
+		tag, _ := t.(string)
+		if ds, ok := strings.CutPrefix(tag, "dataset:"); ok && ds != "" && !seen["d:"+ds] {
+			seen["d:"+ds] = true
+			datasets = append(datasets, cdxComponent{Type: "data", BOMRef: "dataset:" + ds, Name: ds})
+			card.ModelParameters.Datasets = append(card.ModelParameters.Datasets, cdxRef{Ref: "dataset:" + ds})
+			continue
+		}
+		base, ok := strings.CutPrefix(tag, "base_model:")
+		if !ok {
+			continue
+		}
+		relation := ""
+		if rel, id, ok := strings.Cut(base, ":"); ok {
+			relation, base = rel, id
+		}
+		if base == "" || strings.Count(base, "/") > 1 {
+			continue
+		}
+		if relation != "" {
+			notes = append(notes, relationNote(relation)+" "+base)
+		}
+		if seen["m:"+base] {
+			continue
+		}
+		seen["m:"+base] = true
+		org, name, _ := strings.Cut(base, "/")
+		if name == "" {
+			org, name = "", org
+		}
+		purl := strings.TrimSuffix(core.PackageURL("huggingface", org, name, ""), "@")
+		if main.Pedigree == nil {
+			main.Pedigree = &cdxPedigree{}
+		}
+		main.Pedigree.Ancestors = append(main.Pedigree.Ancestors, cdxComponent{Type: "machine-learning-model", Name: base, PURL: purl})
+	}
+	if main.Pedigree != nil && len(notes) > 0 {
+		main.Pedigree.Notes = strings.Join(notes, "; ")
+	}
+	if card.ModelParameters.Task == "" && card.ModelParameters.Datasets == nil {
+		card.ModelParameters = nil
+	}
+	if card.ModelParameters != nil || card.Properties != nil {
+		main.ModelCard = card
+	}
+	return datasets
+}
+
+// relationNote words a Hub base_model relation.
+func relationNote(relation string) string {
+	switch relation {
+	case "finetune":
+		return "fine-tuned from"
+	case "quantized":
+		return "quantized from"
+	case "adapter":
+		return "an adapter of"
+	case "merge":
+		return "merged from"
+	}
+	return relation + " of"
+}
+
 func cdxHashes(as *core.Asset) []cdxHash {
 	var out []cdxHash
 	for _, alg := range []struct{ key, name string }{{"sha256", "SHA-256"}, {"sha512", "SHA-512"}, {"sha1", "SHA-1"}, {"md5", "MD5"}} {
@@ -227,15 +349,16 @@ func cdxHashes(as *core.Asset) []cdxHash {
 	return out
 }
 
-// cdxLicenseOf renders a declared license: an SPDX expression, an
-// identifier, or a free-form name.
+// cdxLicenseOf renders a declared license: an SPDX expression, an SPDX
+// identifier in its exact spelling, or a name (a license that is not on the
+// SPDX list, such as a model license, "llama3").
 func cdxLicenseOf(l string) cdxLicense {
 	l = strings.TrimSpace(l)
 	switch {
 	case strings.Contains(l, " OR ") || strings.Contains(l, " AND ") || strings.Contains(l, " WITH "):
 		return cdxLicense{Expression: l}
-	case l != "" && !strings.ContainsAny(l, " :/()"):
-		return cdxLicense{License: &cdxLicenseID{ID: l}}
+	case spdxID(l) != "":
+		return cdxLicense{License: &cdxLicenseID{ID: spdxID(l)}}
 	default:
 		return cdxLicense{License: &cdxLicenseID{Name: l}}
 	}

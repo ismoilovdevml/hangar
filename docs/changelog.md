@@ -22,6 +22,12 @@
   models get vLLM, SGLang and transformers commands that download through
   Hangar, GGUF models a llama.cpp command, datasets a `load_dataset`
   command.
+- **ML-BOM for Hugging Face models.** A model's SBOM is a CycloneDX 1.6
+  `machine-learning-model` component (purl `pkg:huggingface/...`) with a
+  model card (task, training datasets, library, gating) and a pedigree
+  naming its base models, from the Hub's tags; datasets are `data`
+  components. Package SBOMs write SPDX identifiers in their exact spelling
+  (`apache-2.0` became `Apache-2.0`), which schema validators require.
 - **Downloads straight from S3.** An S3 blob store with
   `redirect_downloads` answers downloads of blobs from 64 MiB
   (`redirect_min_bytes`) with a 307 to a presigned URL valid for 15

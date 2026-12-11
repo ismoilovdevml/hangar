@@ -287,4 +287,7 @@ The features that govern packages govern models too:
   repositories to an air-gapped Hangar.
 - [Promotion](promotion.md) moves a tested model from staging to prod
   without copying the weights.
+- The **SBOM** of a Hugging Face model is an ML-BOM (CycloneDX 1.6): task,
+  training datasets, base model and weight files with their SHA-256
+  ([SBOMs](vulnerabilities.md#sboms)).
 - Access control, routing rules and audit work as for any repository.

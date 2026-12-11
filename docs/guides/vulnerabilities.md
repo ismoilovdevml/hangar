@@ -423,7 +423,15 @@ curl -s -H "Authorization: Bearer $HANGAR_TOKEN" -o app.spdx.json \
 - **Other versions** get a CycloneDX document describing the package itself:
   its package URL (`pkg:npm/%40acme/ui@1.2.0`), licenses, description,
   homepage and every file with its SHA-256 (and SHA-1/MD5 where the format
-  records them). Its dependencies are not resolved.
+  records them). Its dependencies are not resolved. Licenses on the SPDX
+  list are written as SPDX identifiers in their exact spelling, others as
+  names.
+- **Hugging Face models** get an ML-BOM: a `machine-learning-model`
+  component (purl `pkg:huggingface/org/name@commit`) with a model card (the
+  task, the datasets it was trained on, the library that loads it, whether
+  it is gated) and a pedigree naming the models it was fine-tuned or
+  quantized from, as the Hub's tags record them. Datasets are `data`
+  components.
 
 ## Blast radius: which images contain a version
 

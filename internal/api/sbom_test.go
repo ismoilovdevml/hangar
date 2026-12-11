@@ -77,9 +77,63 @@ func TestPackageURL(t *testing.T) {
 		{"go", core.Component{Name: "github.com/acme/lib", Version: "v1.2.3"}, "pkg:golang/github.com/acme/lib@v1.2.3"},
 		{"cargo", core.Component{Name: "serde", Version: "1.0.200"}, "pkg:cargo/serde@1.0.200"},
 		{"raw", core.Component{Name: "tool", Version: "1.0+build"}, "pkg:generic/tool@1.0%2Bbuild"},
+		{"huggingface", core.Component{Namespace: "Qwen", Name: "Qwen2.5-0.5B", Version: "060DB6499F32FAF8B98477B0A26969EF7D8B9987"}, "pkg:huggingface/Qwen/Qwen2.5-0.5B@060db6499f32faf8b98477b0a26969ef7d8b9987"},
 	} {
 		if got := core.PackageURL(tc.format, tc.c.Namespace, tc.c.Name, tc.c.Version); got != tc.want {
 			t.Errorf("%s %+v: purl %q, want %q", tc.format, tc.c, got, tc.want)
+		}
+	}
+}
+
+// A Hugging Face model's BOM is an ML-BOM: its task, the datasets it was
+// trained on and the models it derives from, from the Hub's tags.
+func TestHuggingFaceMLBOM(t *testing.T) {
+	c := &core.Component{Namespace: "acme", Name: "bot", Version: "abc", Attributes: map[string]any{
+		"kind": "model", "pipeline_tag": "text-generation", "library_name": "transformers", "gated": "manual",
+		"tags": []any{"transformers", "dataset:HuggingFaceH4/ultrachat_200k", "dataset:HuggingFaceH4/ultrachat_200k",
+			"base_model:Qwen/Qwen2.5-0.5B", "base_model:finetune:Qwen/Qwen2.5-0.5B", "base_model:quantized:acme/bot-fp16", "base_model:a/b/c"},
+	}}
+	main := cdxComponent{Type: "library", Name: "acme/bot", PURL: "pkg:huggingface/acme/bot@abc"}
+	datasets := hfMLBOM(c, &main)
+	if main.Type != "machine-learning-model" || main.ModelCard == nil || main.ModelCard.ModelParameters.Task != "text-generation" {
+		t.Fatalf("main = %+v", main)
+	}
+	if len(datasets) != 1 || datasets[0].Type != "data" || datasets[0].BOMRef != "dataset:HuggingFaceH4/ultrachat_200k" ||
+		len(main.ModelCard.ModelParameters.Datasets) != 1 || main.ModelCard.ModelParameters.Datasets[0].Ref != datasets[0].BOMRef {
+		t.Fatalf("datasets = %+v, card = %+v", datasets, main.ModelCard.ModelParameters)
+	}
+	p := main.Pedigree
+	if p == nil || len(p.Ancestors) != 2 || p.Ancestors[0].Name != "Qwen/Qwen2.5-0.5B" || p.Ancestors[0].PURL != "pkg:huggingface/Qwen/Qwen2.5-0.5B" ||
+		p.Ancestors[1].PURL != "pkg:huggingface/acme/bot-fp16" || p.Notes != "fine-tuned from Qwen/Qwen2.5-0.5B; quantized from acme/bot-fp16" {
+		t.Fatalf("pedigree = %+v", p)
+	}
+	if len(main.ModelCard.Properties) != 2 || main.ModelCard.Properties[1] != (cdxProperty{Name: "huggingface:gated", Value: "manual"}) {
+		t.Fatalf("properties = %+v", main.ModelCard.Properties)
+	}
+
+	ds := cdxComponent{Type: "library", Name: "acme/tickets", PURL: "pkg:huggingface/acme/tickets@abc"}
+	if extra := hfMLBOM(&core.Component{Attributes: map[string]any{"kind": "dataset"}}, &ds); extra != nil || ds.Type != "data" || ds.PURL != "" || ds.ModelCard != nil {
+		t.Fatalf("dataset = %+v", ds)
+	}
+	bare := cdxComponent{Type: "library", Name: "acme/m"}
+	if hfMLBOM(&core.Component{Attributes: map[string]any{"kind": "model"}}, &bare); bare.ModelCard != nil || bare.Pedigree != nil || bare.Type != "machine-learning-model" {
+		t.Fatalf("bare model = %+v", bare)
+	}
+}
+
+// A license id is written in its SPDX spelling; anything else is a name.
+func TestCDXLicense(t *testing.T) {
+	for in, want := range map[string]cdxLicense{
+		"apache-2.0":        {License: &cdxLicenseID{ID: "Apache-2.0"}},
+		"MIT":               {License: &cdxLicenseID{ID: "MIT"}},
+		"cc-by-nc-4.0":      {License: &cdxLicenseID{ID: "CC-BY-NC-4.0"}},
+		"llama3":            {License: &cdxLicenseID{Name: "llama3"}},
+		"Apache License 2":  {License: &cdxLicenseID{Name: "Apache License 2"}},
+		"MIT OR Apache-2.0": {Expression: "MIT OR Apache-2.0"},
+	} {
+		got := cdxLicenseOf(in)
+		if got.Expression != want.Expression || (got.License == nil) != (want.License == nil) || got.License != nil && *got.License != *want.License {
+			t.Errorf("cdxLicenseOf(%q) = %+v %+v", in, got, got.License)
 		}
 	}
 }
