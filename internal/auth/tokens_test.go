@@ -371,8 +371,11 @@ func TestRestrictedTokenCannotRevokeOwnerCredentials(t *testing.T) {
 	}
 	ritaID := core.PrincipalFrom(rita).ID
 	for name, ctx := range restricted {
-		if _, err := e.Svc.ListTokens(ctx, auth.TokenQuery{}); err != nil {
-			t.Errorf("%s: list own tokens = %v, want allowed", name, err)
+		if _, err := e.Svc.ListTokens(ctx, auth.TokenQuery{}); !errors.Is(err, core.ErrForbidden) {
+			t.Errorf("%s: list owner's tokens = %v, want forbidden", name, err)
+		}
+		if _, err := e.Svc.ListSessions(ctx, ritaID, ""); !errors.Is(err, core.ErrForbidden) {
+			t.Errorf("%s: list owner's sessions = %v, want forbidden", name, err)
 		}
 		if err := e.Svc.RevokeToken(ctx, full.ID); !errors.Is(err, core.ErrForbidden) {
 			t.Errorf("%s: revoke owner's token = %v, want forbidden", name, err)
@@ -386,6 +389,9 @@ func TestRestrictedTokenCannotRevokeOwnerCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 	fullCtx := core.WithPrincipal(context.Background(), p)
+	if _, err := e.Svc.ListTokens(fullCtx, auth.TokenQuery{}); err != nil {
+		t.Fatalf("full-rights token lists own tokens: %v", err)
+	}
 	if _, err := e.Svc.RevokeSessions(fullCtx, ritaID, ""); err != nil {
 		t.Fatalf("full-rights token ends own sessions: %v", err)
 	}

@@ -179,7 +179,13 @@ func TestLoginSessionAndCSRF(t *testing.T) {
 	// A bearer token needs no CSRF token and works without cookies.
 	tc := s.client(t)
 	tc.header.Set("Authorization", "Bearer "+secret)
+	resp, body = tc.do(http.MethodGet, "/auth/session", nil)
+	expect(t, resp, body, http.StatusOK, "")
+	// Narrower than its owner, it may not list the owner's tokens; the
+	// browser session may.
 	resp, body = tc.do(http.MethodGet, "/tokens", nil)
+	expect(t, resp, body, http.StatusForbidden, "forbidden")
+	resp, body = c.do(http.MethodGet, "/tokens", nil)
 	expect(t, resp, body, http.StatusOK, "")
 	items := body["items"].([]any)
 	if len(items) != 1 || items[0].(map[string]any)["secret"] != nil {

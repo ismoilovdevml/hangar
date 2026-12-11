@@ -149,11 +149,13 @@ func (s *Service) EffectivePermissions(ctx context.Context, userID string) (*Eff
 	}
 	// A token asking about its own owner learns only what the token itself
 	// may do: the report is what the caller can act on, and the full
-	// account view would list repositories outside the token's scopes.
+	// account view would list repositories outside the token's scopes. The
+	// roles go too: their privileges describe the account, not the token.
 	var scopes []core.Privilege
 	if p := core.PrincipalFrom(ctx); p.ID == u.ID && p.Scopes != nil {
 		scopes = p.Scopes
-		out.Notes = append(out.Notes, "Limited to the scopes of the token making this request.")
+		out.Roles = []RoleGrant{}
+		out.Notes = append(out.Notes, "Limited to the scopes of the token making this request; the account's roles are not listed.")
 	} else {
 		out.Notes = append(out.Notes, "Personal access tokens are further limited to their scopes.")
 	}

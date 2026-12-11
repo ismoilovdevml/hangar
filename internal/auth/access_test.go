@@ -656,6 +656,9 @@ func TestEffectivePermissions(t *testing.T) {
 		"npm-internal": {core.ActionRead},
 		"npm-public":   {core.ActionRead}, // anonymous read applies to the token too
 	}
+	if len(scoped.Roles) != 0 {
+		t.Fatalf("token's own permissions list the account's roles: %+v", scoped.Roles)
+	}
 	if !maps.EqualFunc(got, want, slices.Equal) || len(scoped.System) != 0 {
 		t.Fatalf("token's own permissions = repos %v system %+v, want repos %v and no system", got, scoped.System, want)
 	}

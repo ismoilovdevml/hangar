@@ -478,6 +478,8 @@ func (s *Service) ListTokens(ctx context.Context, q TokenQuery) (core.Page[*Toke
 			return page, err
 		}
 		owner = q.Owner
+	} else if err := s.requireFullSelf(ctx, "token.list", "user:"+p.Name); err != nil {
+		return page, err
 	}
 	limit := pageLimit(q.Limit)
 	curAt, curID, err := decodeTimeCursor(q.Cursor)

@@ -377,9 +377,8 @@ func TestFederatedTokenLimits(t *testing.T) {
 	if !errors.Is(err, core.ErrForbidden) {
 		t.Fatalf("create token with a federated token = %v, want forbidden", err)
 	}
-	page, err := e.Svc.ListTokens(as, auth.TokenQuery{})
-	if err != nil || len(page.Items) != 0 {
-		t.Fatalf("listed tokens = %+v, %v; federated tokens are not listed", page.Items, err)
+	if _, err := e.Svc.ListTokens(as, auth.TokenQuery{}); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("list tokens with a federated token = %v, want forbidden", err)
 	}
 	// A registry login through it ends when it does.
 	_, exp, err := e.Svc.Issue(ctx, p, core.TokenRequest{TTL: time.Hour})

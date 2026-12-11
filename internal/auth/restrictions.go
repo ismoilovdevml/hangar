@@ -138,16 +138,17 @@ func readOnlyScopes(scopes []core.Privilege) []core.Privilege {
 	return compactPrivileges(out)
 }
 
-// errRestrictedSelf refuses changes to the caller's own credentials made
+// errRestrictedSelf refuses access to the caller's own credentials made
 // through a restricted token.
-var errRestrictedSelf = fmt.Errorf("revoking your own tokens or sessions needs a browser session or a token with your full rights (this one is read-only, narrower than your roles, or from a CI OIDC exchange): %w", core.ErrForbidden)
+var errRestrictedSelf = fmt.Errorf("listing or revoking your own tokens or sessions needs a browser session or a token with your full rights (this one is read-only, narrower than your roles, or from a CI OIDC exchange): %w", core.ErrForbidden)
 
-// requireFullSelf fails unless the caller may change their own credentials
-// (revoke their tokens, end their sessions): it signed in with a browser
+// requireFullSelf fails unless the caller may see and change their own
+// credentials (list or revoke their tokens, list or end their sessions): it
+// signed in with a browser
 // session, or with a token whose scopes cover everything its owner holds.
 // A read-only, narrower or federated token is limited to what it was made
-// for, so a leaked CI token cannot lock its owner out of every other
-// credential. The denial is audited as auditAction on target.
+// for, so a leaked CI token can neither map nor lock its owner out of every
+// other credential. The denial is audited as auditAction on target.
 func (s *Service) requireFullSelf(ctx context.Context, auditAction, target string) error {
 	p := core.PrincipalFrom(ctx)
 	if p.TokenID == "" {
