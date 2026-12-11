@@ -14,7 +14,8 @@ import (
 
 // Config is config.format of a Hugging Face repository.
 type Config struct {
-	// Pickle rules pickle files: allow (the default), scan or deny.
+	// Pickle rules pickle files, and ONNX models and chat templates that
+	// are unsafe to load: allow (the default), scan or deny.
 	Pickle string `json:"pickle,omitempty"`
 	// RemoteCode rules Python files (modeling_*.py, ...) that
 	// trust_remote_code=True runs: allow (the default) or deny.

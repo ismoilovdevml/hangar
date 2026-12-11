@@ -6,6 +6,11 @@
 // and classes the stream imports (GLOBAL, INST, STACK_GLOBAL); any outside
 // a list of what tensors and arrays need makes the file unsafe.
 // safetensors and GGUF files hold no code and are not pickles.
+//
+// Files without code can still be hazards: an ONNX model whose tensors
+// name data outside its folder, and a chat template (in a GGUF file,
+// tokenizer_config.json or chat_template.jinja) that reaches Python
+// internals to escape the Jinja sandbox.
 package modelscan
 
 import (
@@ -29,10 +34,10 @@ const (
 	// Allow serves pickles as any file (the default).
 	Allow Policy = "allow"
 	// Scan refuses pickles that import anything beyond what tensors and
-	// arrays need.
+	// arrays need, and hazards.
 	Scan Policy = "scan"
-	// Deny refuses every pickle: only safetensors, GGUF and other formats
-	// without code are served.
+	// Deny refuses every pickle, and hazards: only safetensors, GGUF and
+	// other formats without code are served.
 	Deny Policy = "deny"
 )
 
@@ -57,9 +62,16 @@ var pickleExts = map[string]bool{
 	".keras": true, ".h5": true, ".hdf5": true,
 }
 
+// hazardExts are the files without code that are checked for hazards.
+var hazardExts = map[string]bool{".onnx": true, ".gguf": true, ".jinja": true}
+
+// tokenizerConfig is the file whose chat_template is checked.
+const tokenizerConfig = "tokenizer_config.json" //nolint:gosec // a file name, not a credential
+
 // MayHold reports whether a file of this name is looked at.
 func MayHold(name string) bool {
-	return pickleExts[strings.ToLower(path.Ext(name))]
+	ext := strings.ToLower(path.Ext(name))
+	return pickleExts[ext] || hazardExts[ext] || path.Base(name) == tokenizerConfig
 }
 
 // Result is what a scan found.
@@ -71,12 +83,19 @@ type Result struct {
 	// Unsafe are those outside the safe list, and anything that kept the
 	// scan from finishing ("unreadable: ...").
 	Unsafe []string
+	// Hazards are what makes a file without code unsafe to load, each
+	// phrased to follow "a model file that".
+	Hazards []string
 }
 
 // Refusal returns why policy refuses a file of this result, or "".
 func (r Result) Refusal(p Policy) string {
 	switch {
-	case !r.Pickle || p == "" || p == Allow:
+	case p == "" || p == Allow:
+		return ""
+	case len(r.Hazards) > 0:
+		return "a model file that " + strings.Join(r.Hazards, "; ")
+	case !r.Pickle:
 		return ""
 	case p == Deny:
 		return "a model file that can run code when it is loaded; this repository accepts safetensors, GGUF and other formats without code"
@@ -100,6 +119,14 @@ func File(name string, ra io.ReaderAt, size int64) Result {
 	head = head[:n]
 	ext := strings.ToLower(path.Ext(name))
 	switch {
+	case ext == ".onnx":
+		return scanONNX(ra, size)
+	case ext == ".gguf":
+		return scanGGUF(ra, size)
+	case ext == ".jinja":
+		return scanTemplate(ra, size)
+	case path.Base(name) == tokenizerConfig:
+		return scanTokenizerConfig(ra, size)
 	case ext == ".keras" || ext == ".h5" || ext == ".hdf5":
 		return scanKeras(ra, size, bytes.HasPrefix(head, []byte("PK\x03\x04")))
 	case bytes.HasPrefix(head, []byte("PK\x03\x04")):

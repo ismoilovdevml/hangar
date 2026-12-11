@@ -135,6 +135,21 @@ curl -X PUT $H/api/v1/repositories/huggingface -H "Authorization: Bearer $HANGAR
 Keras models (`.keras`, `.h5`) with a `Lambda` layer carry Python bytecode
 that runs when the model loads: `scan` and `deny` refuse them too.
 
+Files without code can still be dangerous to load, and `scan` and `deny`
+refuse these as well:
+
+- An ONNX model (`.onnx`) whose tensors keep their data in a file named by
+  an absolute path or one that climbs out with `..`: loading it reads, and
+  `onnx.save_model` writes, a file elsewhere on the machine
+  (CVE-2022-25882, CVE-2024-27318).
+- A chat template that reaches Python internals (`__class__`,
+  `__globals__`, an underscore spelled `\x5f`) to leave the Jinja sandbox:
+  renderers that do not sandbox it, such as llama-cpp-python before
+  0.2.72 (CVE-2024-34359), run what it reaches. Templates are read from a
+  GGUF file's metadata (`tokenizer.chat_template`), from
+  `tokenizer_config.json` and from `.jinja` files. A real chat template
+  only formats messages and uses none of these.
+
 A model can also ship Python code that `transformers` runs with
 `trust_remote_code=True` (`modeling_*.py`, `configuration_*.py`).
 `config.format.remote_code: deny` refuses those files (403), so such a
@@ -148,7 +163,9 @@ CC-BY-NC and research-only models out ([license policies](license-policy.md)).
 
 The scan reads the pickle's opcodes without running them: zip checkpoints
 (`torch.save` since PyTorch 1.6) through their `data.pkl`, older ones as
-pickle streams. A hosted repository refuses a commit that adds a file its
+pickle streams. ONNX and GGUF files are walked without reading their
+tensor data: a GGUF model's metadata is a few megabytes at the start of
+the file. A hosted repository refuses a commit that adds a file its
 policy refuses; a proxy refuses to serve one (it stays in the cache, and is
 refused while the policy holds). A whole model saved with `torch.save(model)`
 imports its Python classes and is refused under `scan`: save the

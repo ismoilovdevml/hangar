@@ -172,7 +172,9 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
             aria-describedby="repo-hfPickle-hint"
           />
           <span id="repo-hfPickle-hint" className="field__hint">
-            .bin, .pt, .ckpt and .pkl checkpoints, and Keras models with Lambda layers, run code when loaded
+            .bin, .pt, .ckpt and .pkl checkpoints, and Keras models with Lambda layers, run code when loaded.
+            Scan and deny also refuse ONNX models that read files outside their folder and chat templates that
+            reach Python internals.
           </span>
         </div>
       )}

@@ -8,7 +8,11 @@
   `.h5` model with a `Lambda` layer (Python bytecode that runs on load) is
   refused under `scan` and `deny`. A Hugging Face repository's
   `config.format.remote_code: deny` refuses the Python files
-  `trust_remote_code=True` would run (`modeling_*.py`).
+  `trust_remote_code=True` would run (`modeling_*.py`). `scan` and `deny`
+  also refuse an ONNX model whose external data path is absolute or climbs
+  out with `..`, and a chat template (GGUF metadata,
+  `tokenizer_config.json`, `.jinja`) that reaches Python internals to leave
+  the Jinja sandbox.
 - **Commercial-use license policies.** `license_policy.commercial_only`
   refuses licenses that forbid commercial use (CC-BY-NC and research-only
   model licenses), for AI models and packages alike. A Hugging Face
