@@ -84,7 +84,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	mfs := fstest.MapFS{}
 	for _, e := range entries {
 		n, err := strconv.Atoi(strings.SplitN(e.Name(), "_", 2)[0])
-		if err != nil || !(n <= 6 || (n >= 90 && n <= 99) || (n >= 330 && n <= 349) || n == 410) {
+		if err != nil || !(n <= 6 || (n >= 90 && n <= 99) || (n >= 330 && n <= 349) || n == 410 || n == 420) {
 			continue
 		}
 		data, err := fs.ReadFile(src, e.Name())
@@ -822,5 +822,45 @@ func TestChatFormatsAreStored(t *testing.T) {
 		if h.Format != f {
 			t.Errorf("format = %q, want %q", h.Format, f)
 		}
+	}
+}
+
+// A PagerDuty webhook sends an Events API v2 alert with its secret as the
+// routing key, one incident per event, and no signature; without the key
+// it cannot be saved.
+func TestPagerDutyDelivery(t *testing.T) {
+	e := newEnv(t, fastPolicy())
+	if _, err := e.svc.Create(as("alice"), webhooks.Input{Name: "pd-nokey", URL: "https://events.pagerduty.com/v2/enqueue",
+		Events: []string{core.EventComponentPublished}, Format: webhooks.FormatPagerDuty}); !errors.Is(err, core.ErrInvalid) {
+		t.Fatalf("PagerDuty webhook without a routing key = %v, want invalid", err)
+	}
+	rcv := newReceiver(t, http.StatusAccepted)
+	h := e.create(t, webhooks.Input{Name: "pd", URL: rcv.url, Events: []string{core.EventComponentQuarantined},
+		Format: webhooks.FormatPagerDuty, Secret: "R0UT1NGKEY"})
+	e.outbox.Notify(as("bob"), core.Event{Type: core.EventComponentQuarantined, Repository: "npm-hosted", Subject: "left-pad@1.0.0"})
+	eventually(t, "the alert", func() bool {
+		d := e.deliveries(t, h.ID)
+		return len(d) == 1 && d[0].State == webhooks.StateSucceeded
+	})
+	r := rcv.requests()[0]
+	if r.header.Get(webhooks.HeaderSignature) != "" {
+		t.Errorf("the routing key signed the alert: %v", r.header)
+	}
+	var body struct {
+		RoutingKey  string `json:"routing_key"`
+		EventAction string `json:"event_action"`
+		DedupKey    string `json:"dedup_key"`
+		Payload     struct {
+			Summary, Source, Severity, Group, Component string
+		} `json:"payload"`
+	}
+	if err := json.Unmarshal(r.body, &body); err != nil {
+		t.Fatal(err)
+	}
+	d := e.deliveries(t, h.ID)[0]
+	if body.RoutingKey != "R0UT1NGKEY" || body.EventAction != "trigger" || body.DedupKey != "hangar-"+d.EventID ||
+		body.Payload.Severity != "error" || body.Payload.Group != "npm-hosted" || body.Payload.Component != "left-pad@1.0.0" ||
+		body.Payload.Source != "https://hangar.test" || !strings.Contains(body.Payload.Summary, "left-pad") {
+		t.Fatalf("alert = %+v", body)
 	}
 }

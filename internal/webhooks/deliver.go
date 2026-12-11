@@ -185,18 +185,22 @@ func (s *Service) attempt(ctx context.Context, c claimed) result {
 	if err := s.opts.Guard.ValidateRemote(ctx, c.url, false); err != nil {
 		return result{err: "refused by the outbound address policy: the host is an internal or reserved address"}
 	}
-	body, err := Render(c.format, c.payload)
-	if err != nil {
-		return result{err: err.Error()}
-	}
 	secret := ""
 	if c.secret != "" {
 		if s.opts.Keyring == nil {
 			return result{err: "the signing secret cannot be opened: security.secret_key is not set"}
 		}
+		var err error
 		if secret, err = s.opts.Keyring.Reveal(secrets.WebhookContext(c.webhookID), c.secret); err != nil {
 			return result{err: "the signing secret cannot be opened: " + err.Error()}
 		}
+	}
+	body, err := render(c.format, c.payload, secret)
+	if err != nil {
+		return result{err: err.Error()}
+	}
+	if c.format == FormatPagerDuty {
+		secret = "" // the routing key went into the body; it signs nothing
 	}
 	client, err := s.client(c.url)
 	if err != nil {

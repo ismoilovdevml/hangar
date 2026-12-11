@@ -57,11 +57,15 @@ const (
 	// FormatTelegram posts to the Telegram Bot API: the URL is
 	// https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>.
 	FormatTelegram = "telegram"
+	// FormatPagerDuty sends PagerDuty Events API v2 alerts: the URL is
+	// https://events.pagerduty.com/v2/enqueue and the secret is the
+	// integration's routing key, sent in the body instead of a signature.
+	FormatPagerDuty = "pagerduty"
 )
 
 // Formats lists the body formats.
 func Formats() []string {
-	return []string{FormatGeneric, FormatSlack, FormatTeams, FormatDiscord, FormatMattermost, FormatTelegram}
+	return []string{FormatGeneric, FormatSlack, FormatTeams, FormatDiscord, FormatMattermost, FormatTelegram, FormatPagerDuty}
 }
 
 // Events lists the event types a webhook can subscribe to.

@@ -161,6 +161,7 @@ func (s *Service) Create(ctx context.Context, in Input) (*Webhook, error) {
 	if err != nil {
 		return nil, err
 	}
+	requireRoutingKey(fe, in.Format, sealed)
 	if err := fe.err(); err != nil {
 		return nil, err
 	}
@@ -208,6 +209,7 @@ func (s *Service) Update(ctx context.Context, id string, in Input) (*Webhook, er
 	if err != nil {
 		return nil, err
 	}
+	requireRoutingKey(fe, in.Format, sealed)
 	if err := fe.err(); err != nil {
 		return nil, err
 	}
@@ -468,4 +470,12 @@ func details(in Input, enabled bool, old *stored) map[string]any {
 		d["changed"] = changed
 	}
 	return d
+}
+
+// requireRoutingKey: a PagerDuty webhook cannot send without its routing
+// key, which it keeps as the secret.
+func requireRoutingKey(fe FieldErrors, format, sealed string) {
+	if format == FormatPagerDuty && sealed == "" {
+		fe.add("secret", "enter the PagerDuty integration's routing key (Events API v2)")
+	}
 }

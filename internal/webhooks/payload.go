@@ -150,7 +150,11 @@ func redact(v any) any {
 
 // Render returns the body sent to a webhook of format for the stored
 // envelope payload.
-func Render(format string, payload []byte) ([]byte, error) {
+func Render(format string, payload []byte) ([]byte, error) { return render(format, payload, "") }
+
+// render is Render with the webhook's secret, which PagerDuty takes as the
+// routing key in the body.
+func render(format string, payload []byte, secret string) ([]byte, error) {
 	if format == FormatGeneric {
 		return payload, nil
 	}
@@ -200,6 +204,36 @@ func Render(format string, payload []byte) ([]byte, error) {
 	case FormatMattermost:
 		return json.Marshal(map[string]any{
 			"text": "#### " + mdEscape(noMention(title)) + "\n" + mdEscape(noMention(text)) + "\n_" + mdEscape(meta) + "_",
+		})
+	case FormatPagerDuty:
+		if secret == "" {
+			return nil, fmt.Errorf("webhooks: PagerDuty needs the integration's routing key as the webhook secret: %w", core.ErrInvalid)
+		}
+		if len(title) > 1024 {
+			title = title[:1024]
+		}
+		source := env.Instance
+		if source == "" {
+			source = "hangar"
+		}
+		return json.Marshal(map[string]any{
+			"routing_key":  secret,
+			"event_action": "trigger",
+			// Retries and redeliveries of one event open one incident.
+			"dedup_key": "hangar-" + env.ID,
+			"client":    "Hangar",
+			"payload": map[string]any{
+				"summary":   title,
+				"source":    source,
+				"severity":  pagerDutySeverity(env.Event),
+				"timestamp": env.OccurredAt.UTC().Format(time.RFC3339),
+				"component": env.Subject,
+				"group":     env.Repository,
+				"class":     env.Event,
+				"custom_details": map[string]any{
+					"text": text, "event": env.Event, "repository": env.Repository, "subject": env.Subject, "actor": env.Actor,
+				},
+			},
 		})
 	case FormatTelegram:
 		// chat_id comes with the URL's query; the Bot API merges it with
@@ -292,3 +326,13 @@ var teamsEscaper = strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`, "(", `\(
 	"*", `\*`, "_", `\_`, "`", "\\`", "#", `\#`)
 
 func teamsEscape(s string) string { return teamsEscaper.Replace(s) }
+
+// pagerDutySeverity ranks events for PagerDuty: what threatens what is
+// served (quarantine, findings) is an error, the rest information.
+func pagerDutySeverity(event string) string {
+	switch event {
+	case core.EventComponentQuarantined, core.EventScanFinding:
+		return "error"
+	}
+	return "info"
+}

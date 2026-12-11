@@ -6746,7 +6746,7 @@ components:
         enabled: { type: boolean, description: Default true on create; absent keeps the state on update }
     WebhookFormat:
       type: string
-      enum: [generic, slack, teams, discord, mattermost, telegram]
+      enum: [generic, slack, teams, discord, mattermost, telegram, pagerduty]
       default: generic
       description: |
         `generic`: the JSON envelope (`WebhookPayload`). `slack`: a Slack
@@ -6756,6 +6756,11 @@ components:
         `mattermost`: a Mattermost incoming-webhook message (`text`).
         `telegram`: a Telegram Bot API `sendMessage` body (HTML); the URL is
         `https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>`.
+        `pagerduty`: a PagerDuty Events API v2 alert (one incident per event,
+        `error` for quarantine and findings, `info` otherwise); the URL is
+        `https://events.pagerduty.com/v2/enqueue` and the secret, required,
+        is the integration's routing key, sent in the body instead of a
+        signature.
     WebhookEvent:
       type: string
       enum: [component.published, component.deleted, component.quarantined, component.released,
