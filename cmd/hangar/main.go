@@ -52,6 +52,9 @@ Usage:
   hangar bundle  export --repository NAME [--component ID]... -o FILE
                                                     write versions to an offline bundle
   hangar bundle  import --repository NAME FILE      publish a bundle into a hosted repository
+  hangar plan-migration --from nexus --url URL [--username U --password-stdin] [-o DIR]
+                                                    write the Hangar repositories and import tasks that
+                                                    replace another repository manager's
   hangar version [--json]                           print build information
 
 Configuration is read from --config (or $HANGAR_CONFIG) and HANGAR_* environment
@@ -82,6 +85,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		err = cacCommand(context.Background(), args[0], args[1:], stdin, stdout, stderr)
 	case "login", "logout", "search", "promote", "upload", "doctor", "bundle":
 		err = clientCommand(context.Background(), args[0], args[1:], stdin, stdout, stderr)
+	case "plan-migration":
+		err = planMigrationCmd(context.Background(), args[1:], stdin, stdout, stderr)
 	case "version", "--version", "-v":
 		err = versionCmd(args[1:], stdout)
 	case "help", "-h", "--help":
