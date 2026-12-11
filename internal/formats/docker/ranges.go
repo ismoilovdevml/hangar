@@ -90,8 +90,6 @@ func (h *handler) proxyBlobRange(w http.ResponseWriter, r *http.Request, repo *c
 		return false, nil
 	}
 	ctx := r.Context()
-	h.fillInBackground(ctx, repo, image, d, remoteName, path)
-
 	up, err := h.deps.Upstreams.ForRepository(ctx, repo)
 	if err != nil {
 		return false, err
@@ -111,6 +109,10 @@ func (h *handler) proxyBlobRange(w http.ResponseWriter, r *http.Request, repo *c
 	hd.Set("Docker-Content-Digest", string(d))
 	hd.Set("Accept-Ranges", "bytes")
 	proxy.NoteCacheMiss(ctx, nil)
+	if resp.StatusCode == http.StatusPartialContent || resp.StatusCode == http.StatusOK {
+		// The remote has the blob: download it whole into the cache once.
+		h.fillInBackground(ctx, repo, image, d, remoteName, path)
+	}
 	switch resp.StatusCode {
 	case http.StatusPartialContent:
 		hd.Set("Content-Range", resp.Header.Get("Content-Range"))

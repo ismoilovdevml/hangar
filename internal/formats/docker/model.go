@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"net/http"
 	"strconv"
 	"strings"
 
@@ -203,29 +204,26 @@ func (h *handler) modelConfig(ctx context.Context, repo *core.Repository, image 
 	if repo.Type != core.RepoProxy {
 		return nil
 	}
-	buf := &cappedBuffer{max: maxModelConfig}
+	// Read at most maxModelConfig bytes from the remote, whatever size the
+	// manifest claims, and cache the config when it is that small.
 	remoteName := upstreamName(repo, image)
-	if err := h.fillBlob(ctx, repo, image, d, remoteName, "v2/"+remoteName+"/blobs/"+string(d), buf); err != nil {
-		h.log.DebugContext(ctx, "docker: model config not read", "repository", repo.Name, "image", image, "err", err)
+	resp, err := h.fetch(ctx, repo, http.MethodGet, "v2/"+remoteName+"/blobs/"+string(d), "", remoteName)
+	if err != nil {
 		return nil
 	}
-	if buf.over {
+	defer closeBody(resp)
+	if resp.StatusCode != http.StatusOK {
 		return nil
 	}
-	return buf.Bytes()
-}
-
-// cappedBuffer keeps at most max bytes; over reports that more came.
-type cappedBuffer struct {
-	bytes.Buffer
-	max  int
-	over bool
-}
-
-func (b *cappedBuffer) Write(p []byte) (int, error) {
-	if b.Len()+len(p) > b.max {
-		b.over = true
-		return len(p), nil
+	b, err := io.ReadAll(io.LimitReader(resp.Body, maxModelConfig+1))
+	if err != nil || len(b) > maxModelConfig || core.SHA256Of(b) != d {
+		h.log.DebugContext(ctx, "docker: model config not read", "repository", repo.Name, "image", image, "bytes", len(b))
+		return nil
 	}
-	return b.Buffer.Write(p)
+	if bs, err := h.deps.Blobs.ForRepository(ctx, repo); err == nil {
+		if stored, n, err := bs.Put(ctx, bytes.NewReader(b)); err == nil {
+			h.cacheFill(ctx, repo, core.PublishRequest{Assets: []*core.Asset{blobAsset(image, d, stored, n)}})
+		}
+	}
+	return b
 }
