@@ -35,6 +35,13 @@ the upgrade notes.
 - **Hugging Face hosted repositories.** A commit addressed to a commit
   sha rewrote that commit's revision; it is refused, and so is a file
   named `..`.
+- **Quotas before storage.** A repository's quota was checked when a
+  version was published, after its files were in the blob store: one
+  Hugging Face LFS upload, a chunked Docker push, an offline bundle (a
+  small gzip stream can expand a lot) or a promotion to another blob store
+  could fill the store past the quota. They are refused before the bytes
+  are stored now. A bundle may hold at most 160,000 files of at most 1 TiB
+  each.
 
 ### Reliability
 
@@ -42,7 +49,8 @@ the upgrade notes.
   SBOM on every request, and one SBOM without a component list (an empty
   image) made it fail for everyone. SBOM packages are indexed when stored
   (`component_sbom_packages`, migration 00450); fixed findings no longer
-  count.
+  count, nor the SBOM of a tag's earlier image once the tag is pushed
+  again.
 - **Blob cache.** With `storage.cache` on, blob GC did not reach the
   store: S3's abandoned multipart uploads stayed and the orphan scan
   answered 501. Blobs larger than a quarter of the cache are no longer
@@ -56,6 +64,12 @@ the upgrade notes.
   unique stay within 63 characters.
 - **`hangar bundle export -o FILE`** keeps an existing FILE when the export
   fails.
+- **Chart.** The migration job mounts the service account token as the
+  pods do (`serviceAccount.automountServiceAccountToken`); it was always
+  off.
+- **Dusk.** A theme chosen in a browser that keeps no storage (some private
+  windows) holds for the tab; code blocks are darker than the panel they
+  sit on.
 - **Hugging Face commits** lock a fixed set of stripes instead of one lock
   per model kept forever; preupload no longer scans the file list per
   file.
