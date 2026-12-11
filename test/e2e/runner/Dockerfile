@@ -58,6 +58,10 @@ ENV UV_TOOL_DIR=/opt/uv-tools UV_TOOL_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_D
 RUN uv tool install "poetry==${POETRY_VERSION}" \
  && uv tool install --python 3.13 "ansible-core==${ANSIBLE_CORE_VERSION}"
 
+# Downloads below give up on a stalled transfer (under 1 KiB/s for a minute)
+# and retry, instead of hanging the build forever on a dropped connection.
+RUN printf 'retry = 5\nretry-all-errors\nconnect-timeout = 20\nspeed-limit = 1024\nspeed-time = 60\n' > /root/.curlrc
+
 # Gradle.
 RUN curl -fsSL -o /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" \
  && unzip -q /tmp/gradle.zip -d /opt \
