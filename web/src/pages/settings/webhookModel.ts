@@ -108,6 +108,12 @@ export function validateWebhook(f: WebhookForm, stored: Webhook | null): Webhook
   const bad = f.repositories.find((r) => !validRepoPattern(r));
   if (bad) e.repositories = `"${bad}": enter a repository name or a glob such as npm-*.`;
   if (f.secretChoice === 'replace' && stored?.secret_configured && !f.secret) e.secret = 'Enter the new secret, or keep the stored one.';
+  // PagerDuty routes an event by the integration key: without one every
+  // delivery is refused.
+  if (f.format === 'pagerduty') {
+    const keeps = f.secretChoice === 'keep' && !!stored?.secret_configured;
+    if (!keeps && (f.secretChoice === 'clear' || !f.secret.trim())) e.secret = 'Enter the integration key of the PagerDuty service.';
+  }
   return e;
 }
 

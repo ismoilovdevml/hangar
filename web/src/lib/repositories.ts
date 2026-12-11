@@ -506,9 +506,15 @@ export function validateRepoForm(
   }
 
   const badLicense = (l: string) => !l.trim() || /[\s()]/.test(l) || l.length > 256;
-  if (f.type === 'hosted' && f.quotaGiB.trim() && !(Number(f.quotaGiB.trim()) > 0)) e.quotaGiB = 'Use a size in GiB, such as 500 or 0.5; leave it empty for no quota.';
-  if (f.licenseDeny.some(badLicense)) e.licenseDeny = 'Use SPDX identifiers such as AGPL-3.0-only; * matches any characters.';
-  if (f.licenseAllow.some(badLicense)) e.licenseAllow = 'Use SPDX identifiers such as MIT or BSD-*; * matches any characters.';
+  if (f.type === 'hosted' && f.quotaGiB.trim()) {
+    const gib = Number(f.quotaGiB.trim());
+    // Above 8 EiB the byte count no longer fits the server's int64.
+    if (!(gib > 0) || !Number.isFinite(gib) || gib * 1024 ** 3 > Number.MAX_SAFE_INTEGER) e.quotaGiB = 'Use a size in GiB, such as 500 or 0.5; leave it empty for no quota.';
+  }
+  // A group has no license policy (its members do): fields hidden for it
+  // are not checked.
+  if (f.type !== 'group' && f.licenseDeny.some(badLicense)) e.licenseDeny = 'Use SPDX identifiers such as AGPL-3.0-only; * matches any characters.';
+  if (f.type !== 'group' && f.licenseAllow.some(badLicense)) e.licenseAllow = 'Use SPDX identifiers such as MIT or BSD-*; * matches any characters.';
   if (f.type === 'proxy' && f.relatedHosts.some((h) => !validHostPattern(h))) {
     e.relatedHosts = 'Use host names, host:port or .domain (no scheme or path).';
   }

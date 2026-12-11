@@ -75,6 +75,14 @@ describe('YAML preview', () => {
     const f: RepoForm = { ...initialRepoForm('raw'), name: 'raw-hosted', type: 'hosted', blobStore: 'fs-local', quotaGiB: '2' };
     expect(repositoryYaml(toRepositoryInput(f))).toContain('    quota_bytes: 2147483648\n');
   });
+
+  it('refuses a quota the server cannot hold, and checks no hidden license fields', () => {
+    const f: RepoForm = { ...initialRepoForm('raw'), name: 'raw-hosted', type: 'hosted', blobStore: 'fs-local' };
+    for (const q of ['Infinity', '1e20', '-1', 'abc']) expect(validateRepoForm({ ...f, quotaGiB: q }).quotaGiB).toBeDefined();
+    expect(validateRepoForm({ ...f, quotaGiB: '500' }).quotaGiB).toBeUndefined();
+    const group: RepoForm = { ...f, type: 'group', licenseDeny: ['not a license!'] };
+    expect(validateRepoForm(group).licenseDeny).toBeUndefined();
+  });
 });
 
 describe('repoStatusMeta', () => {

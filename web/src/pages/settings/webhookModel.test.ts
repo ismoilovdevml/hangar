@@ -40,6 +40,15 @@ describe('webhook form', () => {
     for (const bad of ['npm.internal', 'NPM', '[a-']) expect(validateWebhook({ ...ok, repositories: [bad] }, null).repositories).toBeDefined();
   });
 
+  it('asks PagerDuty for its integration key', () => {
+    const pd = { ...NEW_WEBHOOK, name: 'Pager', url: 'https://events.pagerduty.com/v2/enqueue', format: 'pagerduty' as const };
+    expect(validateWebhook(pd, null).secret).toMatch(/integration key/);
+    expect(validateWebhook({ ...pd, secret: 'R0UT1NG' }, null)).toEqual({});
+    const kept = { ...stored, format: 'pagerduty' as const, secret_configured: true };
+    expect(validateWebhook({ ...webhookForm(kept), url: '' }, kept).secret).toBeUndefined();
+    expect(validateWebhook({ ...webhookForm(kept), secretChoice: 'clear' }, kept).secret).toMatch(/integration key/);
+  });
+
   it('keeps the stored URL and secret unless they are replaced', () => {
     const f = webhookForm(stored);
     expect(validateWebhook(f, stored)).toEqual({});
