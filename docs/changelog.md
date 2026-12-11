@@ -2,7 +2,8 @@
 
 ## v0.4.2 (2026-12-12)
 
-Security and reliability fixes from a review of v0.4.1. One migration
+Hangar is published under the Apache License 2.0 (LICENSE). Security and
+reliability fixes from a review of v0.4.1. One migration
 (00460, decoding stored SBOM package versions); no configuration change is
 required. Some requests that worked before are refused now: see the
 upgrade notes.

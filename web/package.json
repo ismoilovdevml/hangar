@@ -1,6 +1,7 @@
 {
   "name": "hangar-web",
   "private": true,
+  "license": "Apache-2.0",
   "version": "0.4.2",
   "type": "module",
   "engines": {

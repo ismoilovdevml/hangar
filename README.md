@@ -33,7 +33,7 @@ cover more formats.
 | Runtime | One Go binary with the web UI built in, PostgreSQL, a filesystem or S3 | Java (JVM) | Java (JVM) | Several Go services (core, job service, registry, portal) with PostgreSQL and Redis |
 | High availability | Included: stateless nodes behind a load balancer sharing PostgreSQL and the blob store ([high availability](docs/deploy/high-availability.md)) | Paid Pro edition | Paid Enterprise editions | Several instances sharing external PostgreSQL, Redis and storage |
 | Vulnerability scanning | Included: OSV for packages, Trivy for images ([guide](docs/guides/vulnerabilities.md)) | Separate paid Sonatype products | JFrog Xray, a separate paid product | Trivy for images, included |
-| Licence and cost | Free to self-host. No licence file is published yet (the decision is pending) | Free Community Edition with usage limits, paid Pro | Open-source edition under AGPL-3.0 with few formats; paid subscriptions | Apache-2.0, a CNCF graduated project |
+| Licence and cost | Free to self-host, Apache-2.0 | Free Community Edition with usage limits, paid Pro | Open-source edition under AGPL-3.0 with few formats; paid subscriptions | Apache-2.0, a CNCF graduated project |
 
 ¹ From the vendors' public documentation as we understand it in November
 2026; not tested by this project. Editions, limits and licences change:
@@ -167,3 +167,7 @@ make help    # everything else
 Tests, the real-client e2e suite and Playwright: [CONTRIBUTING.md](CONTRIBUTING.md).
 Questions and ideas: GitHub Discussions; bugs and feature requests: the issue
 forms. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+Hangar is licensed under the [Apache License 2.0](LICENSE).
