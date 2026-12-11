@@ -4,6 +4,12 @@
 
 ### Features
 
+- **Moving from Nexus.** `hangar plan-migration --from nexus` reads a Nexus
+  Repository 3 server's repositories and writes the Hangar repositories that
+  replace them (hosted, proxy and group, with write policies, remote URLs
+  and Maven policies) for `hangar apply`, and an import task per hosted
+  repository. Guide: [docs/guides/migrate.md](guides/migrate.md).
+
 - **Config-as-Code: trust policies and webhooks.** `kind: TrustPolicy` and
   `kind: Webhook` documents manage CI OIDC trust policies and outgoing
   webhooks with `hangar apply`, `diff` and `export` (a webhook's URL and

@@ -20,6 +20,37 @@ Runs show progress and a log on the task page, can be stopped, and resume
 from a checkpoint after a restart or a node failure (another node takes the
 run over). Running a task again copies only what is missing.
 
+## From Nexus Repository: plan the repositories
+
+`hangar plan-migration` reads a Nexus Repository 3 server's repositories and
+writes the Hangar repositories that replace them, and one import task per
+hosted repository:
+
+```sh
+echo "$NEXUS_PASSWORD" | hangar plan-migration --from nexus \
+  --url https://nexus.example.com --username mover --password-stdin -o nexus-move
+hangar apply -f nexus-move/repositories.yaml      # review it first
+```
+
+- `repositories.yaml` holds a `Repository` document per Nexus repository of a
+  format Hangar has (maven2, npm, pypi, nuget, docker, helm, go, cargo, apt,
+  yum → rpm, raw): hosted with its write policy, proxy with its remote URL
+  and metadata age, group with the members that move; Maven version and
+  layout policies carry over. Names are made valid for Hangar
+  (`NPM_Internal` → `npm-internal`); every document is labelled
+  `migrated-from: nexus`.
+- Repositories of other formats, proxies whose remote the API does not show
+  (Nexus before 3.27), and groups none of whose members move are listed as
+  skipped.
+- Proxy credentials, connectors (Docker ports) and cleanup policies are not
+  read: set them on the Hangar side.
+- `import-tasks.json` lists a `repository_import` task per hosted repository
+  with the Nexus repository URL as the source; fill in the credentials and
+  create them as in step 1.
+
+The user needs read access to the repository settings
+(`nx-repository-admin-*-*-read`).
+
 ## Before you start
 
 - Create the hosted, proxy and group repositories first (see the format
