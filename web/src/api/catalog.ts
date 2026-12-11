@@ -178,6 +178,26 @@ export function useDeleteComponent() {
   });
 }
 
+/**
+ * Saves the version's SBOM (GET /components/{id}/sbom, CycloneDX) as a file.
+ * Fetched rather than linked, so the request carries the session like every
+ * other API call and failures can be shown.
+ */
+export async function downloadSbom(id: string, filename: string): Promise<void> {
+  const doc = await apiFetch<unknown>(`/components/${encodeURIComponent(id)}/sbom`);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2) + '\n'], { type: 'application/vnd.cyclonedx+json' }));
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
 /** Copies a version into another hosted repository of its format (POST /components/{id}:promote). */
 export function usePromoteComponent() {
   const qc = useQueryClient();

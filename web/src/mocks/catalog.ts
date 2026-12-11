@@ -670,6 +670,25 @@ export function catalogHandlers(guard: Guard, readableRepos: () => string[], rep
       }, true),
     ),
 
+    // GET /components/{id}/sbom: a CycloneDX document describing the version.
+    http.get(
+      api('/components/:id/sbom'),
+      withGuard(({ params }) => {
+        const c = find(String(params.id));
+        if (!c) return error(404, { code: 'not_found', message: 'component not found' });
+        return HttpResponse.json(
+          {
+            bomFormat: 'CycloneDX',
+            specVersion: '1.6',
+            version: 1,
+            metadata: { component: { type: 'library', name: c.name, version: c.version } },
+            components: [],
+          },
+          { headers: { 'Content-Type': 'application/vnd.cyclonedx+json' } },
+        );
+      }),
+    ),
+
     // POST /components/{id}:promote: a copy of the version in another hosted repository of its format.
     http.post(
       api('/components/:idAction'),

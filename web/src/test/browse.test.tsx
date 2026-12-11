@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { catalogState, uiKitInfo } from '../mocks/catalog';
 import { session } from '../mocks/data';
 import { server } from '../mocks/node';
@@ -217,6 +217,23 @@ describe('package browser: package', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Promote' }));
     expect(await screen.findByText('Promoted payments-api to docker-staging (no bytes copied).')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Promote payments-api' })).not.toBeInTheDocument();
+  });
+
+  it('saves the SBOM of a version', async () => {
+    const urls: string[] = [];
+    const create = vi.fn(() => 'blob:sbom');
+    const revoke = vi.fn();
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      urls.push(`${this.download} ${this.href}`);
+    });
+    const user = userEvent.setup();
+    renderApp('/browse?repo=docker-prod&name=payments-api');
+    const head = await screen.findByRole('region', { name: /payments-api 2\.14\.0/ });
+    await user.click(within(head).getByRole('button', { name: 'SBOM' }));
+    await waitFor(() => expect(urls).toEqual(['payments-api_2.14.0.cdx.json blob:sbom']));
+    expect(create).toHaveBeenCalledOnce();
+    click.mockRestore();
   });
 
   it('lists versions with the newest marked, sizes, and switches through the URL', async () => {

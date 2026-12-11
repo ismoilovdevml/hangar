@@ -5,6 +5,7 @@ import { ApiRequestError } from '../../api/client';
 import {
   flatItems,
   useAllRepositories,
+  downloadSbom,
   useComponent,
   useComponentAssets,
   useComponentFindings,
@@ -25,7 +26,7 @@ import { CopyButton } from '../../components/CopyButton';
 import { DataTable, type Column } from '../../components/DataTable';
 import { ErrorNote } from '../../components/ErrorNote';
 import { EmptyState, Loading } from '../../components/States';
-import { cleanServerMessage, errorText } from '../../lib/apiError';
+import { cleanServerMessage, describeError, errorText } from '../../lib/apiError';
 import { IconTrash } from '../../components/icons';
 import { IconDownload } from '../../components/opsIcons';
 import { NotAvailable } from '../../components/NotAvailable';
@@ -79,6 +80,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
   const [scanned, setScanned] = useState<string | null>(null);
   const [deletingAll, setDeletingAll] = useState(false);
   const [promoting, setPromoting] = useState(false);
+  const [sbomBusy, setSbomBusy] = useState(false);
   const now = useNow();
 
   if (detail.isError) {
@@ -181,6 +183,13 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
 
   const description = info.data?.description || (typeof c.attributes?.description === 'string' ? c.attributes.description : '');
   const download = mainAsset(flatItems(assets.data));
+  const saveSbom = () => {
+    setSbomBusy(true);
+    const file = `${label.replace(/[/@: ]+/g, '_')}_${c.version}.cdx.json`;
+    downloadSbom(c.id, file)
+      .catch((err: unknown) => toast(`The SBOM could not be generated: ${describeError(err).message}`))
+      .finally(() => setSbomBusy(false));
+  };
   const totalDownloads = versions.reduce((n, v) => n + (v.download_count ?? 0), 0);
 
   return (
@@ -223,6 +232,9 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
                 <IconDownload size={16} /> Download
               </a>
             )}
+            <button type="button" className="button button--secondary" disabled={sbomBusy} onClick={saveSbom} title="Software bill of materials (CycloneDX)">
+              {sbomBusy ? 'Preparing SBOM…' : 'SBOM'}
+            </button>
             {canScan && (
               <button type="button" className="button button--secondary" disabled={scan.isPending} onClick={runScan}>
                 {scan.isPending ? 'Scanning…' : 'Scan now'}
