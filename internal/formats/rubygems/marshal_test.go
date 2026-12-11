@@ -9,7 +9,8 @@ import (
 )
 
 // The quick gemspec loads in Ruby as RubyGems loads it (Gem::SafeMarshal),
-// with the gem's name, version, platform, dependencies and requirements.
+// (or Marshal, before RubyGems 3.5), with the gem's name, version,
+// platform, dependencies and requirements.
 // Runs when ruby is on PATH.
 func TestQuickSpecLoadsInRuby(t *testing.T) {
 	ruby, err := exec.LookPath("ruby")
@@ -28,17 +29,25 @@ func TestQuickSpecLoadsInRuby(t *testing.T) {
 	if err := os.WriteFile(f, body, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	script := `require "rubygems"; require "zlib"; Gem.load_safe_marshal
-s = Gem::SafeMarshal.safe_load(Zlib::Inflate.inflate(File.binread(ARGV[0])))
-puts [s.name, s.version.to_s, s.platform.to_s, s.summary, s.licenses.join(","), s.required_ruby_version.to_s,
+	// RubyGems 3.5+ loads quick specs with Gem::SafeMarshal; older ones with Marshal.
+	script := `require "rubygems"; require "zlib"
+data = Zlib::Inflate.inflate(File.binread(ARGV[0]))
+s = if Gem.respond_to?(:load_safe_marshal) then Gem.load_safe_marshal; Gem::SafeMarshal.safe_load(data) else Marshal.load(data) end
+puts [Gem.respond_to?(:load_safe_marshal) ? "safe" : "marshal", s.name, s.version.to_s, s.platform.to_s, s.summary, s.licenses.join(","), s.required_ruby_version.to_s,
   s.runtime_dependencies.map { |d| "#{d.name} #{d.requirement}" }.join(";"),
   s.development_dependencies.map { |d| "#{d.name} #{d.requirement}" }.join(";"), s.full_name].join("|")`
 	out, err := exec.Command(ruby, "-e", script, f).CombinedOutput()
 	if err != nil {
 		t.Fatalf("ruby: %v\n%s", err, out)
 	}
-	want := "widget-2fa|1.2.0|x86_64-linux|A widget ✓|MIT|>= 3.1|rack < 4, >= 2.0|rspec >= 0|widget-2fa-1.2.0-x86_64-linux"
-	if got := strings.TrimSpace(string(out)); got != want {
+	got := strings.TrimSpace(string(out))
+	want := "safe|widget-2fa|1.2.0|x86_64-linux|A widget ✓|MIT|>= 3.1|rack < 4, >= 2.0|rspec >= 0|widget-2fa-1.2.0-x86_64-linux"
+	if strings.HasPrefix(got, "marshal|") {
+		// RubyGems before 3.5 reads Marshal specs itself, and sets their
+		// licenses to an instance variable it never reads (@license).
+		want = "marshal|widget-2fa|1.2.0|x86_64-linux|A widget ✓||>= 3.1|rack < 4, >= 2.0|rspec >= 0|widget-2fa-1.2.0-x86_64-linux"
+	}
+	if got != want {
 		t.Fatalf("ruby read\n%s\nwant\n%s", got, want)
 	}
 }
