@@ -61,9 +61,10 @@ type Change struct {
 	// Notes are remarks shown with the change.
 	Notes []string
 
-	k     *kind
-	body  map[string]any // request body of a create or update
-	group []string       // members, when the resource is a group repository
+	k      *kind
+	body   map[string]any // request body of a create or update
+	group  []string       // members, when the resource is a group repository
+	liveID string         // the live object's id (kinds addressed by id)
 }
 
 // ID is "Kind/name".
@@ -153,6 +154,7 @@ func MakePlan(ctx context.Context, d Doer, server string, docs []*Document, o Op
 				}
 				c := &Change{Action: ActionDelete, Kind: k.Name, Name: name, k: k, OldLabels: l,
 					Notes: []string{"no longer declared"}}
+				c.liveID, _ = obj["id"].(string)
 				if k.Name == KindRepository {
 					c.Notes = append(c.Notes, "deleting a repository deletes its content")
 				}
@@ -217,6 +219,7 @@ func planDocument(ctx context.Context, d Doer, doc *Document, ls *liveSet, o Opt
 		}
 		have := ls.labels[doc.Name]
 		c.OldLabels = have
+		c.liveID, _ = obj["id"].(string)
 		if have[LabelManagedBy] == ManagedByApply && have[LabelApplySet] != o.ApplySet {
 			if !o.TakeOwnership {
 				return nil, fmt.Errorf("owned by apply set %q, not %q; remove it from one of them, or pass --take-ownership to move it",

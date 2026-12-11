@@ -145,6 +145,11 @@ func exportSecrets(k *kind, name string, obj, spec map[string]any) []secretRef {
 		if obj["password_configured"] == true {
 			out = append(out, ref(Path{"password"}))
 		}
+	case KindWebhook:
+		out = append(out, ref(Path{"url"}))
+		if obj["secret_configured"] == true {
+			out = append(out, ref(Path{"secret"}))
+		}
 	}
 	return out
 }

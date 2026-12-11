@@ -92,7 +92,7 @@ func applyChange(ctx context.Context, d Doer, c *Change) ([]string, error) {
 				return nil, err
 			}
 			var answer map[string]any
-			if err := d.Do(ctx, http.MethodPut, c.k.itemPath(c.Name), body, &answer); err != nil {
+			if err := d.Do(ctx, http.MethodPut, c.changePath(), body, &answer); err != nil {
 				return nil, err
 			}
 			warnings = notKept(c, answer)
@@ -104,7 +104,7 @@ func applyChange(ctx context.Context, d Doer, c *Change) ([]string, error) {
 		}
 		return warnings, nil
 	case ActionDelete:
-		err := d.Do(ctx, http.MethodDelete, c.k.itemPath(c.Name), nil, nil)
+		err := d.Do(ctx, http.MethodDelete, c.changePath(), nil, nil)
 		if isStatus(err, http.StatusNotFound) {
 			return []string{"already gone"}, nil
 		}

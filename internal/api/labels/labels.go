@@ -37,10 +37,11 @@ const (
 	KindRole          = "role"
 	KindProxy         = "proxy"
 	KindTrustPolicy   = "trust_policy"
+	KindWebhook       = "webhook"
 )
 
 // Kinds lists every kind, in the order the API documents them.
-var Kinds = []string{KindRepository, KindBlobStore, KindCleanupPolicy, KindRole, KindProxy, KindTrustPolicy}
+var Kinds = []string{KindRepository, KindBlobStore, KindCleanupPolicy, KindRole, KindProxy, KindTrustPolicy, KindWebhook}
 
 // Limits on one resource's labels.
 const (
@@ -66,6 +67,7 @@ var sources = map[string]source{
 	KindRole:          {table: "roles", identity: "t.id::text"},
 	KindProxy:         {table: "outbound_proxies", identity: `to_char(t.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')`},
 	KindTrustPolicy:   {table: "oidc_trust_policies", identity: "t.id::text"},
+	KindWebhook:       {table: "webhooks", identity: "t.id::text"},
 }
 
 // ValidKind reports whether kind is one of Kinds.

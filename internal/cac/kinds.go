@@ -15,6 +15,7 @@ const (
 	KindRepository    = "Repository"
 	KindCleanupPolicy = "CleanupPolicy"
 	KindTrustPolicy   = "TrustPolicy"
+	KindWebhook       = "Webhook"
 )
 
 // Path addresses a value inside a spec: the keys from the spec root.
@@ -63,6 +64,9 @@ type kind struct {
 	unordered []Path
 	// paged lists are cursor-paginated.
 	paged bool
+	// byID kinds are addressed by their id in the API (names are unique,
+	// documents use them): updates and deletes go to Collection/<id>.
+	byID bool
 }
 
 var kinds = []*kind{
@@ -102,6 +106,15 @@ var kinds = []*kind{
 		fields:    []string{"description", "enabled", "issuer", "audience", "conditions", "service_account", "scopes", "max_ttl_seconds"},
 		unordered: paths("scopes"),
 	},
+	{
+		// After repositories: a webhook names the repositories it watches.
+		// The URL is write-only (incoming-webhook URLs carry a credential).
+		Name: KindWebhook, LabelKind: labels.KindWebhook, Collection: "/webhooks", stage: 7,
+		fields:    []string{"url", "events", "repositories", "format", "secret", "enabled"},
+		writeOnly: paths("url", "secret"),
+		unordered: paths("events", "repositories"),
+		byID:      true,
+	},
 }
 
 // KindNames lists the document kinds in apply order.
@@ -123,6 +136,14 @@ func kindByName(name string) *kind {
 }
 
 func (k *kind) itemPath(name string) string { return k.Collection + "/" + escapePath(name) }
+
+// changePath is where an update or delete of c goes.
+func (c *Change) changePath() string {
+	if c.k.byID {
+		return c.k.Collection + "/" + escapePath(c.liveID)
+	}
+	return c.k.itemPath(c.Name)
+}
 
 func (k *kind) isWriteOnly(p Path) bool { return containsPath(k.writeOnly, p) }
 

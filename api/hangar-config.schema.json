@@ -1736,6 +1736,120 @@
       ],
       "type": "object"
     },
+    "WebhookEvent": {
+      "anyOf": [
+        {
+          "enum": [
+            "component.published",
+            "component.deleted",
+            "component.quarantined",
+            "component.released",
+            "repository.created",
+            "repository.deleted",
+            "scan.finding"
+          ],
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/ValueFrom"
+        }
+      ]
+    },
+    "WebhookFormat": {
+      "anyOf": [
+        {
+          "default": "generic",
+          "description": "`generic`: the JSON envelope (`WebhookPayload`). `slack`: a Slack\nincoming-webhook message (`text` and blocks). `teams`: a Microsoft\nTeams message with an Adaptive Card (Workflows or incoming webhook).\n`discord`: a Discord webhook message (`content`, no mentions).\n`mattermost`: a Mattermost incoming-webhook message (`text`).\n`telegram`: a Telegram Bot API `sendMessage` body (HTML); the URL is\n`https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>`.\n`pagerduty`: a PagerDuty Events API v2 alert (one incident per event,\n`error` for quarantine and findings, `info` otherwise); the URL is\n`https://events.pagerduty.com/v2/enqueue` and the secret, required,\nis the integration's routing key, sent in the body instead of a\nsignature.\n",
+          "enum": [
+            "generic",
+            "slack",
+            "teams",
+            "discord",
+            "mattermost",
+            "telegram",
+            "pagerduty"
+          ],
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/ValueFrom"
+        }
+      ]
+    },
+    "WebhookInput": {
+      "properties": {
+        "clear_secret": {
+          "description": "Remove the stored secret",
+          "type": "boolean"
+        },
+        "enabled": {
+          "description": "Default true on create; absent keeps the state on update",
+          "type": "boolean"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/WebhookEvent"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "format": {
+          "$ref": "#/$defs/WebhookFormat"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
+        "repositories": {
+          "description": "Repository names or globs (`npm-*`); empty = every repository",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ValueFrom"
+              }
+            ]
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "secret": {
+          "anyOf": [
+            {
+              "description": "HMAC-SHA256 signing secret; empty keeps the stored one",
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        },
+        "url": {
+          "anyOf": [
+            {
+              "description": "http:// or https:// URL without user information; required on create, empty keeps the stored one on update",
+              "format": "uri",
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
     "WritePolicy": {
       "anyOf": [
         {
@@ -1870,6 +1984,25 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Webhook"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "$ref": "#/$defs/WebhookInput"
+          }
+        }
+      }
     }
   ],
   "description": "One resource for hangar apply (docs/guides/config-as-code.md). Generated from api/openapi.yaml by internal/cac/schema_test.go; do not edit.",
@@ -1884,7 +2017,8 @@
         "Role",
         "Repository",
         "CleanupPolicy",
-        "TrustPolicy"
+        "TrustPolicy",
+        "Webhook"
       ]
     },
     "metadata": {

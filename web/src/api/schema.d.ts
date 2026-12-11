@@ -5368,7 +5368,7 @@ export interface components {
          * @description Kind of resource that carries labels
          * @enum {string}
          */
-        LabeledKind: "repository" | "blob_store" | "cleanup_policy" | "role" | "proxy" | "trust_policy";
+        LabeledKind: "repository" | "blob_store" | "cleanup_policy" | "role" | "proxy" | "trust_policy" | "webhook";
         /**
          * @description Up to 64 labels. Keys are `[prefix/]name`: an optional DNS-style prefix, then 1-63 letters, digits, `-`, `_` or `.` starting and ending with a letter or digit. Values are at most 256 characters without control characters. The `hangar/` prefix is used by `hangar apply`.
          * @example {
