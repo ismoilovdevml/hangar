@@ -229,6 +229,17 @@ export function clientSetup(t: ClientTarget): ClientSetup {
           : [],
       };
     }
+    case 'rubygems': {
+      // Bundler and gem read HTTP Basic credentials; gem push sends GEM_HOST_API_KEY.
+      const src = url.endsWith('/') ? url : `${url}/`;
+      return {
+        shell: [l(`bundle config set --global ${src} ${user}:${tok}`)],
+        setup: [c('# Gemfile'), l(`source "${src}"`), c('# or for gem install: gem sources --add https://<user>:<token>@' + src.replace(/^https?:\/\//, ''))],
+        publish: t.publishes
+          ? [l(`export GEM_HOST_API_KEY=${tok}`), l(`gem push --host ${src.replace(/\/$/, '')} <name>-<version>.gem`)]
+          : [],
+      };
+    }
     case 'composer': {
       // A "composer" repository in composer.json; credentials in auth.json (http-basic).
       const host = dockerHost(url);
@@ -488,6 +499,13 @@ export function installCommands(
     }
     case 'composer':
       return [{ id: 'composer', label: 'composer', lines: [l(`composer require ${full}:${v}`)] }];
+    case 'rubygems': {
+      const [ver, ...plat] = v.split('-');
+      return [
+        { id: 'bundler', label: 'Bundler', lines: [c('# Gemfile'), l(`gem "${p.name}", "${ver}"`)] },
+        { id: 'gem', label: 'gem', lines: [l(`gem install ${p.name} -v ${ver}${plat.length ? ` --platform ${plat.join('-')}` : ''} --source ${url}`)] },
+      ];
+    }
     case 'huggingface': {
       const id = p.namespace ? `${p.namespace}/${p.name}` : p.name;
       const env = `HF_ENDPOINT=${url.replace(/\/$/, '')} HF_TOKEN=${tok}`;

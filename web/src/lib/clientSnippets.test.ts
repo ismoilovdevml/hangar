@@ -163,4 +163,14 @@ describe('client snippets follow the repository type', () => {
       'composer require acme/widget:1.2.0',
     ]);
   });
+
+  it('RubyGems: Bundler credentials, gem push with GEM_HOST_API_KEY, gem install', () => {
+    const s = clientSetup({ format: 'rubygems', repository: 'gems', url: 'https://h/repository/gems/', type: 'hosted', publishes: true, username: 'ci' });
+    expect(text(s.shell ?? [])).toEqual(['bundle config set --global https://h/repository/gems/ ci:<token>']);
+    expect(text(s.setup)).toContain('source "https://h/repository/gems/"');
+    expect(text(s.publish)).toEqual(['export GEM_HOST_API_KEY=<token>', 'gem push --host https://h/repository/gems <name>-<version>.gem']);
+    const [bundler, gem] = installCommands({ format: 'rubygems', url: 'https://h/repository/gems/' }, { name: 'nokogiri', version: '1.16.0-x86_64-linux' });
+    expect(text(bundler!.lines)).toContain('gem "nokogiri", "1.16.0"');
+    expect(text(gem!.lines)).toEqual(['gem install nokogiri -v 1.16.0 --platform x86_64-linux --source https://h/repository/gems/']);
+  });
 });

@@ -10,6 +10,7 @@ export const EXAMPLES: Record<string, string> = {
   go: 'git.example.com/corp',
   cargo: 'edcom-*',
   composer: 'edcom/*',
+  rubygems: 'edcom-*',
   ansible: 'edcom.*',
   terraform: 'registry.acme.io/*',
   huggingface: 'edcom/*',
