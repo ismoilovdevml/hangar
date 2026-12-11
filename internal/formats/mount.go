@@ -1,6 +1,7 @@
 package formats
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -44,8 +45,35 @@ func Mount(r chi.Router, reg *Registry, deps core.Deps) {
 		return
 	}
 	d := &dispatcher{repos: deps.Repos, subs: subs, formats: all, auth: deps.Auth, deps: deps}
+	for _, f := range reg.All() {
+		if fw, ok := f.(Forwarder); ok {
+			fw.SetForward(d.forward)
+		}
+	}
 	r.Handle(RepositoryPrefix+"/{repo}", http.HandlerFunc(d.redirectSlash))
 	scoped.Handle(RepositoryPrefix+"/{repo}/*", d)
+}
+
+// Forwarder is implemented by formats whose root routes (RootMounter)
+// address a repository another way, such as Terraform module addresses
+// "<repo>__<namespace>/...". SetForward receives, once at startup, a
+// function that serves r as a request for path rest of repository repo,
+// exactly as GET /repository/<repo>/<rest> would be: the repository is
+// resolved, its credentials checked and its format router run.
+type Forwarder interface {
+	SetForward(func(w http.ResponseWriter, r *http.Request, repo, rest string))
+}
+
+// forward runs r through the dispatcher as a request for rest of repo.
+func (d *dispatcher) forward(w http.ResponseWriter, r *http.Request, repo, rest string) {
+	rctx := chi.NewRouteContext()
+	rctx.URLParams.Add("repo", repo)
+	rctx.URLParams.Add("*", rest)
+	r2 := r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, rctx))
+	u := *r.URL
+	u.Path, u.RawPath = RepositoryPrefix+"/"+repo+"/"+rest, ""
+	r2.URL = &u
+	d.ServeHTTP(w, r2)
 }
 
 // routingScope lets routing-rule exclusions of a format request be audited,
