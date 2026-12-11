@@ -43,6 +43,9 @@ func (h *handler) getBlob(w http.ResponseWriter, r *http.Request, rq *request) {
 		h.fail(w, r, rq, blocked, codeBlobUnknown)
 		return
 	}
+	if r.Method == http.MethodGet && ollamaClient(r) {
+		w.Header().Set("Location", r.URL.RequestURI())
+	}
 	var miss memberMisses
 	for _, m := range repos {
 		a, err := h.localBlob(ctx, m, rq.image, d)

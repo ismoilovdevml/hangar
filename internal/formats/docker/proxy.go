@@ -293,7 +293,16 @@ func (h *handler) proxyBlob(w http.ResponseWriter, r *http.Request, repo *core.R
 		return true, nil
 	}
 
-	// Keep filling the cache if the client goes away mid-download.
+	if r.Header.Get("Range") != "" {
+		if served, err := h.proxyBlobRange(w, r, repo, image, d, remoteName, path); served || err != nil {
+			return served, err
+		}
+	}
+	// Keep filling the cache if the client goes away mid-download. Range
+	// requests meanwhile do not start another download (ranges.go).
+	if key := fillKey(repo, d); h.fills.start(key) {
+		defer h.fills.done(key)
+	}
 	fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), proxyBlobTimeout)
 	defer cancel()
 	resp, err := h.fetch(fctx, repo, http.MethodGet, path, "", remoteName)
@@ -305,9 +314,7 @@ func (h *handler) proxyBlob(w http.ResponseWriter, r *http.Request, repo *core.R
 	if resp.StatusCode != http.StatusOK {
 		return false, h.remoteMiss(repo, remoteName, "blob "+string(d), resp)
 	}
-	proxy.NoteCacheMiss(ctx, nil)
-	hs := d.NewDigester()
-	if hs == nil {
+	if d.NewDigester() == nil {
 		return false, fmt.Errorf("digest %s: %w", d, core.ErrInvalid)
 	}
 	hd := w.Header()
@@ -317,20 +324,35 @@ func (h *handler) proxyBlob(w http.ResponseWriter, r *http.Request, repo *core.R
 		hd.Set("Content-Length", sizeString(resp.ContentLength))
 	}
 	w.WriteHeader(http.StatusOK)
-	stored, n, err := bs.Put(fctx, io.TeeReader(resp.Body, io.MultiWriter(hs, &bestEffortWriter{w: w})))
+	a, err := h.storeRemoteBlob(fctx, repo, image, d, bs, resp, w)
 	if err != nil {
 		h.log.WarnContext(ctx, "docker: proxy blob download failed", "repository", repo.Name, "digest", d, "err", err)
 		return true, nil
 	}
-	if got := digestOf(d.Algorithm(), hs.Sum(nil)); got != d || (resp.ContentLength >= 0 && n != resp.ContentLength) {
-		h.log.ErrorContext(ctx, "docker: remote blob does not match its digest", "repository", repo.Name, "digest", d, "got", got)
-		return true, nil
-	}
-	a := h.cacheFill(fctx, repo, core.PublishRequest{Assets: []*core.Asset{blobAsset(image, d, stored, n)}})[0]
 	if a.ID != "" && !isScanner(ctx) {
 		h.deps.Components.RecordDownload(ctx, a)
 	}
 	return true, nil
+}
+
+// storeRemoteBlob stores the body of resp, the remote's 200 answer for blob
+// d, in repo's cache, copying it to w as it arrives (best effort: a client
+// that goes away does not stop the download). It returns the cache asset.
+func (h *handler) storeRemoteBlob(ctx context.Context, repo *core.Repository, image string, d core.Digest, bs core.BlobStore, resp *core.UpstreamResponse, w io.Writer) (*core.Asset, error) {
+	proxy.NoteCacheMiss(ctx, nil)
+	hs := d.NewDigester()
+	if hs == nil {
+		return nil, fmt.Errorf("digest %s: %w", d, core.ErrInvalid)
+	}
+	stored, n, err := bs.Put(ctx, io.TeeReader(resp.Body, io.MultiWriter(hs, &bestEffortWriter{w: w})))
+	if err != nil {
+		return nil, err
+	}
+	if got := digestOf(d.Algorithm(), hs.Sum(nil)); got != d || (resp.ContentLength >= 0 && n != resp.ContentLength) {
+		h.log.ErrorContext(ctx, "docker: remote blob does not match its digest", "repository", repo.Name, "digest", d, "got", got)
+		return nil, fmt.Errorf("remote blob %s does not match its digest: %w", d, core.ErrUpstream)
+	}
+	return h.cacheFill(ctx, repo, core.PublishRequest{Assets: []*core.Asset{blobAsset(image, d, stored, n)}})[0], nil
 }
 
 // remoteHasBlob confirms with a HEAD that the remote serves blob d under

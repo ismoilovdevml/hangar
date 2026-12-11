@@ -24,6 +24,8 @@ type handler struct {
 	now       func() time.Time
 	// unknown remembers names proxy remotes said they do not serve.
 	unknown nameCache
+	// fills are the background blob downloads of range requests (ranges.go).
+	fills blobFills
 	// quarantine caches which digests of an image are blocked (quarantine.go).
 	quarantine quarantineCache
 	// signatures caches signature policy verdicts (signature.go).
