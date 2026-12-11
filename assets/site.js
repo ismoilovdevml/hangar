@@ -64,6 +64,48 @@
     }, 500);
   }
 
+
+
+  /* demo tour: show a page of the demo in the frame */
+  var tourBtns = $$('.tour [data-go]');
+  tourBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!demoFrame) return;
+      var to = 'demo/' + (b.dataset.go ? '#/' + b.dataset.go : '');
+      if (!wideOk()) { window.open(to, '_blank', 'noopener'); return; }
+      demoFrame.src = to;
+      tourBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    });
+  });
+  function wideOk() { return window.matchMedia('(min-width: 761px)').matches; }
+
+  /* formats: show how a client connects */
+  var SNIPPETS = {"docker": {"label": "Docker / OCI", "code": "echo \"$TOKEN\" | docker login hangar.example.com -u ci --password-stdin\ndocker pull hangar.example.com/docker-group/library/nginx:1.29\ndocker push hangar.example.com/docker-hosted/team/api:1.4.0"}, "huggingface": {"label": "Hugging Face", "code": "export HF_ENDPOINT=https://hangar.example.com/repository/huggingface\nexport HF_TOKEN=\"$TOKEN\"\nhf download Qwen/Qwen3-0.6B"}, "helm": {"label": "Helm (chart & OCI)", "code": "helm repo add hangar https://hangar.example.com/repository/helm-group/ \\\n  --username ci --password \"$TOKEN\"\nhelm install web hangar/web"}, "npm": {"label": "npm", "code": "npm config set registry https://hangar.example.com/repository/npm-group/\nnpm config set //hangar.example.com/repository/npm-group/:_authToken \"$TOKEN\"\nnpm install react"}, "maven": {"label": "Maven / Gradle", "code": "<!-- ~/.m2/settings.xml -->\n<mirror>\n  <id>hangar</id><mirrorOf>*</mirrorOf>\n  <url>https://hangar.example.com/repository/maven-group/</url>\n</mirror>"}, "pypi": {"label": "PyPI", "code": "pip install requests \\\n  --index-url https://__token__:$TOKEN@hangar.example.com/repository/pypi-group/simple/"}, "nuget": {"label": "NuGet", "code": "dotnet nuget add source https://hangar.example.com/repository/nuget-group/index.json \\\n  --name hangar --username ci --password \"$TOKEN\" --store-password-in-clear-text"}, "go": {"label": "Go modules", "code": "go env -w GOPROXY=https://hangar.example.com/repository/go-group\ngo env -w GOPRIVATE=git.example.com/acme\ngo get golang.org/x/text"}, "cargo": {"label": "Cargo", "code": "# .cargo/config.toml\n[registries.hangar]\nindex = \"sparse+https://hangar.example.com/repository/cargo-group/index/\"\n\ncargo add serde --registry hangar"}, "composer": {"label": "Composer (PHP)", "code": "composer config --global --auth http-basic.hangar.example.com ci \"$TOKEN\"\ncomposer config repositories.hangar composer https://hangar.example.com/repository/php\ncomposer require monolog/monolog"}, "rubygems": {"label": "RubyGems", "code": "bundle config set --global https://hangar.example.com/repository/gems/ ci:$TOKEN\n# Gemfile\nsource \"https://hangar.example.com/repository/gems/\""}, "terraform": {"label": "Terraform / OpenTofu", "code": "provider_installation {\n  network_mirror {\n    url = \"https://hangar.example.com/repository/terraform/providers/\"\n  }\n}"}, "ansible": {"label": "Ansible", "code": "# ansible.cfg\n[galaxy]\nserver_list = hangar\n[galaxy_server.hangar]\nurl = https://hangar.example.com/repository/ansible-group/\ntoken = <token>"}, "apt": {"label": "APT (Debian, Ubuntu)", "code": "deb [signed-by=/etc/apt/keyrings/hangar.gpg] \\\n  https://hangar.example.com/repository/apt-hosted/ stable main"}, "rpm": {"label": "RPM (RHEL, Rocky)", "code": "[hangar]\nname=Hangar\nbaseurl=https://hangar.example.com/repository/rpm-hosted/\ngpgcheck=1"}, "raw": {"label": "Raw files", "code": "curl -u ci:\"$TOKEN\" --upload-file app-1.0.tar.gz \\\n  https://hangar.example.com/repository/raw-hosted/tools/1.0/app-1.0.tar.gz"}};
+  var fmtBtns = $$('.fmt'), snipEl = $('#snippet-code');
+  function showFmt(b) {
+    if (!snipEl) return;
+    fmtBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    snipEl.textContent = SNIPPETS[b.dataset.fmt].code;
+  }
+  fmtBtns.forEach(function (b) { b.addEventListener('click', function () { showFmt(b); }); });
+  if (fmtBtns.length) showFmt(fmtBtns[0]);
+
+
+  /* scroll tour: the step in the middle of the screen picks the screenshot */
+  var steps = $$('.step'), shotImgs = $$('.shot-frame img');
+  if (steps.length && 'IntersectionObserver' in window) {
+    var so = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var i = e.target.dataset.step;
+        steps.forEach(function (x) { x.classList.toggle('on', x.dataset.step === i); });
+        shotImgs.forEach(function (x) { x.classList.toggle('on', x.dataset.step === i); });
+      });
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    steps.forEach(function (x) { so.observe(x); });
+    steps[0].classList.add('on');
+  } else steps.forEach(function (x) { x.classList.add('on'); });
+
   /* reveal below the fold */
   if ('IntersectionObserver' in window && !reduce) {
     var io = new IntersectionObserver(function (es) {
