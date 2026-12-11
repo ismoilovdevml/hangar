@@ -414,10 +414,23 @@ func (c *Collector) collectBlob(ctx context.Context, storeID string, store core.
 	return out, nil
 }
 
+// unwrap returns the driver under the wrappers of store (instrumentation,
+// the per-node blob cache, pending-blob tracking).
+func unwrap(store core.BlobStore) core.BlobStore {
+	for range 16 {
+		u, ok := store.(interface{ Unwrap() core.BlobStore })
+		if !ok {
+			break
+		}
+		store = u.Unwrap()
+	}
+	return store
+}
+
 // cleanTemp calls the driver's temp cleanup; the filesystem and S3 drivers
 // have different signatures.
 func cleanTemp(ctx context.Context, store core.BlobStore, maxAge time.Duration) (int, error) {
-	switch s := store.(type) {
+	switch s := unwrap(store).(type) {
 	case interface {
 		CleanTemp(context.Context, time.Duration) (int, error)
 	}:

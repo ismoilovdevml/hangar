@@ -228,7 +228,7 @@ spec:
         {{- if and (eq .Values.storage.kind "s3") (gt (int .Values.storage.cache.maxSizeGiB) 0) }}
         - name: blob-cache
           emptyDir:
-            sizeLimit: {{ add (int .Values.storage.cache.maxSizeGiB) 1 }}Gi
+            sizeLimit: {{ add (int .Values.storage.cache.maxSizeGiB) (div (int .Values.storage.cache.maxSizeGiB) 2) 1 }}Gi
         {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}

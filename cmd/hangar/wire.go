@@ -956,6 +956,13 @@ func buildScanner(cfg config.Config, pool *pgxpool.Pool, clients *httpclient.Fac
 
 // blobDriver names a blob store's driver for metrics.
 func blobDriver(s core.BlobStore) string {
+	for range 16 { // under the per-node blob cache
+		u, ok := s.(interface{ Unwrap() core.BlobStore })
+		if !ok {
+			break
+		}
+		s = u.Unwrap()
+	}
 	switch s.(type) {
 	case *fs.Store:
 		return "fs"

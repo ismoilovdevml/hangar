@@ -21,7 +21,7 @@ type Walker interface {
 // WalkerFor returns a Walker for store, or false if the driver cannot list
 // its blobs.
 func WalkerFor(store core.BlobStore) (Walker, bool) {
-	switch s := store.(type) {
+	switch s := unwrap(store).(type) {
 	case Walker:
 		return s, true
 	case interface{ Root() string }:

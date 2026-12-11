@@ -146,6 +146,10 @@ func (c *Cache) tmpDir() string  { return filepath.Join(c.dir, "tmp") }
 
 func (c *Cache) path(hex string) string { return filepath.Join(c.blobDir(), hex[:2], hex) }
 
+// maxBlob is the largest blob the cache keeps: one blob may not push out
+// most of it, and a larger one is not copied to tmp/ at all.
+func (c *Cache) maxBlob() int64 { return c.max / 4 }
+
 func validHex(s string) bool {
 	if len(s) != 64 {
 		return false
@@ -156,6 +160,9 @@ func validHex(s string) bool {
 
 // open returns the cached file of hex, marking it used.
 func (c *Cache) open(hex string) (*os.File, bool) {
+	if !validHex(hex) {
+		return nil, false
+	}
 	c.mu.Lock()
 	e, ok := c.byID[hex]
 	if ok {
@@ -177,7 +184,7 @@ func (c *Cache) open(hex string) (*os.File, bool) {
 
 // commit moves a complete, verified temporary file into the cache.
 func (c *Cache) commit(tmp, hex string, size int64) {
-	if size > c.max/4 {
+	if size > c.maxBlob() {
 		_ = os.Remove(tmp) // one blob may not push out most of the cache
 		return
 	}
@@ -204,6 +211,9 @@ func (c *Cache) commit(tmp, hex string, size int64) {
 
 // remove drops hex from the cache.
 func (c *Cache) remove(hex string) {
+	if !validHex(hex) {
+		return // not a sha256 digest: never cached
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if e, ok := c.byID[hex]; ok {
@@ -248,6 +258,10 @@ type store struct {
 }
 
 // Ping passes a health check on to the store when it has one.
+// Unwrap returns the cached store: blob GC cleans its temporary uploads and
+// walks its blobs, monitoring names its driver.
+func (s *store) Unwrap() core.BlobStore { return s.BlobStore }
+
 func (s *store) Ping(ctx context.Context) error {
 	if p, ok := s.BlobStore.(interface{ Ping(context.Context) error }); ok {
 		return p.Ping(ctx)
@@ -266,6 +280,12 @@ func (s *store) Get(ctx context.Context, d core.Digest) (io.ReadSeekCloser, erro
 	if err != nil {
 		return nil, err
 	}
+	if !validHex(d.Hex()) {
+		return rc, nil
+	}
+	if info, err := s.Stat(ctx, d); err == nil && info.Size > s.c.maxBlob() {
+		return rc, nil // too large to keep: do not copy it to tmp/
+	}
 	tmp, err := os.CreateTemp(s.c.tmpDir(), "fill-*")
 	if err != nil {
 		return rc, nil //nolint:nilerr // serving matters more than caching
@@ -281,7 +301,7 @@ func (s *store) Put(ctx context.Context, r io.Reader) (core.Digest, int64, error
 	}
 	name := tmp.Name()
 	h := sha256.New()
-	w := &failSafeWriter{w: io.MultiWriter(tmp, h)}
+	w := &failSafeWriter{w: io.MultiWriter(tmp, h), limit: s.c.maxBlob()}
 	d, n, err := s.BlobStore.Put(ctx, io.TeeReader(r, w))
 	closeErr := tmp.Close()
 	if err != nil || w.err != nil || closeErr != nil || hex.EncodeToString(h.Sum(nil)) != d.Hex() {
@@ -302,15 +322,23 @@ func (s *store) Delete(ctx context.Context, d core.Digest) error {
 // failSafeWriter stops writing after the first error instead of failing
 // the upload: the cache copy is abandoned, the store copy goes on.
 type failSafeWriter struct {
-	w   io.Writer
-	err error
+	w       io.Writer
+	err     error
+	limit   int64 // bytes the copy may take; more abandons it
+	written int64
 }
 
+var errTooLarge = errors.New("larger than the cache keeps")
+
 func (f *failSafeWriter) Write(p []byte) (int, error) {
+	if f.err == nil && f.limit > 0 && f.written+int64(len(p)) > f.limit {
+		f.err = errTooLarge
+	}
 	if f.err == nil {
 		if _, err := f.w.Write(p); err != nil {
 			f.err = err
 		}
+		f.written += int64(len(p))
 	}
 	return len(p), nil
 }
@@ -332,6 +360,9 @@ type fill struct {
 func (f *fill) Read(p []byte) (int, error) {
 	n, err := f.ReadSeekCloser.Read(p)
 	if n > 0 {
+		if f.teeing && f.pos == f.copied && f.copied+int64(n) > f.c.maxBlob() {
+			f.abandon() // larger than the cache keeps
+		}
 		if f.teeing && f.pos == f.copied {
 			if _, werr := f.tmp.Write(p[:n]); werr != nil {
 				f.abandon()

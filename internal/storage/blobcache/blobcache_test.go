@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -196,5 +197,32 @@ func TestEvictsLeastRecentlyUsedAndSurvivesRestart(t *testing.T) {
 	}
 	if _, ok := c2.open(ds[3].Hex()); !ok {
 		t.Fatal("blob d lost across a restart")
+	}
+}
+
+// A blob larger than the cache keeps (a quarter of it) is passed through
+// without a copy in tmp/, on upload and on read; a malformed digest is
+// harmless.
+func TestLargeBlobsPassThrough(t *testing.T) {
+	inner := &memStore{blobs: map[string][]byte{}}
+	dir := t.TempDir()
+	c := newCache(t, dir)
+	s := c.Wrap(inner)
+	big := strings.Repeat("x", int(MinSize/4)+1)
+	d, _, err := s.Put(context.Background(), strings.NewReader(big))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Size() != 0 {
+		t.Fatalf("a blob over a quarter of the cache was kept: %d bytes", c.Size())
+	}
+	if got := readAll(t, s, d); len(got) != len(big) || c.Size() != 0 {
+		t.Fatalf("read of a large blob: %d bytes, cache %d", len(got), c.Size())
+	}
+	if left, _ := os.ReadDir(filepath.Join(dir, "tmp")); len(left) != 0 {
+		t.Fatalf("tmp/ holds %d files", len(left))
+	}
+	if err := s.Delete(context.Background(), core.Digest("sha256:x")); err != nil && !strings.Contains(err.Error(), "not") {
+		t.Fatalf("delete of a malformed digest: %v", err)
 	}
 }
