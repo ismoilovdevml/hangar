@@ -299,6 +299,11 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	blobs := registry.New(pool, registry.Options{
 		Static: map[string]core.BlobStore{DefaultBlobStore: store}, Fallback: store, Logger: log,
 	})
+	blobWatch, err := blobs.Watch(ctx, bus)
+	if err != nil {
+		return nil, err
+	}
+	a.onClose(func() { _ = blobWatch.Unsubscribe() })
 	// Request-path blob access is timed per driver; GC uses the stores directly.
 	// Every request-path Put is recorded as an unreferenced blob, so GC also
 	// reclaims content that is stored but never published.
@@ -546,7 +551,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	// Repository totals: triggers log every change, this loop folds the log
 	// into stored totals (reads fold too) and recounts them periodically.
 	cat := catalog.New(pool, catalog.Options{Sealer: storeSealer(keyring), ConfiguredStores: []string{DefaultBlobStore},
-		AllowAmbientCredentials: cfg.Storage.AllowAmbientCredentials, Logger: log})
+		AllowAmbientCredentials: cfg.Storage.AllowAmbientCredentials, Events: bus, Logger: log})
 	catCtx, stopCat := context.WithCancel(context.WithoutCancel(ctx))
 	catDone := make(chan struct{})
 	go func() { cat.RunStats(catCtx); close(catDone) }()

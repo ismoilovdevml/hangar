@@ -32,6 +32,11 @@ const EventScanFinding = "scan.finding"
 // node drops its copy.
 const EventRepositoryCacheInvalidated = "repository.cache_invalidated"
 
+// EventBlobStoreChanged is published when a blob store's settings change
+// or it is deleted; Subject is its name. Every node drops the store it
+// opened, so new credentials or endpoints apply at once.
+const EventBlobStoreChanged = "blobstore.changed"
+
 // Asset-level events, for caches that derive documents from loose assets
 // (repository metadata, raw files) which component events do not cover.
 const (

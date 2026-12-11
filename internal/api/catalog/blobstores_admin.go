@@ -131,6 +131,7 @@ FROM blob_stores s WHERE s.name = $1 FOR UPDATE OF s`, name).Scan(&id, &kind, &r
 	if err != nil {
 		return nil, err
 	}
+	c.storeChanged(ctx, name)
 	return c.BlobStore(ctx, name)
 }
 
@@ -225,10 +226,15 @@ func (c *Catalog) locationLocked(name string) error {
 // DeleteBlobStore deletes an empty blob store: no repository uses it and no
 // blob, live or awaiting compaction, is recorded in it. Bytes in the backend
 // are not touched. The caller authorizes and audits.
-func (c *Catalog) DeleteBlobStore(ctx context.Context, name string) error {
+func (c *Catalog) DeleteBlobStore(ctx context.Context, name string) (err error) {
 	if c.configured(name) {
 		return fmt.Errorf("blob store %q is defined by the server configuration: %w", name, ErrStoreInUse)
 	}
+	defer func() {
+		if err == nil {
+			c.storeChanged(ctx, name)
+		}
+	}()
 	return pgx.BeginFunc(ctx, c.pool, func(tx pgx.Tx) error {
 		var id string
 		var repos, blobs int64
@@ -254,4 +260,15 @@ FROM blob_stores s WHERE s.name = $1 FOR UPDATE OF s`, name).Scan(&id, &repos, &
 		}
 		return nil
 	})
+}
+
+// storeChanged tells every node that blob store name changed. A lost event
+// is caught by the registry's periodic re-check of updated_at.
+func (c *Catalog) storeChanged(ctx context.Context, name string) {
+	if c.opts.Events == nil {
+		return
+	}
+	if err := c.opts.Events.Publish(context.WithoutCancel(ctx), core.Event{Type: core.EventBlobStoreChanged, Subject: name}); err != nil {
+		c.log().Warn("blob store changed, but other nodes were not told; they reopen it within 30 seconds", "name", name, "error", err)
+	}
 }

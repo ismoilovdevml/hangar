@@ -50,6 +50,9 @@ type Options struct {
 	// blob stores could have the server sign requests to an endpoint of
 	// their choosing with the server's own cloud identity.
 	AllowAmbientCredentials bool
+	// Events, when set, receives core.EventBlobStoreChanged after a store
+	// is changed or deleted, so every node reopens it.
+	Events core.EventBus
 	// Logger receives repository statistics warnings (slog.Default if nil).
 	Logger *slog.Logger
 }

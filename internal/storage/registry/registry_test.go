@@ -219,3 +219,39 @@ func TestConformanceThroughRegistry(t *testing.T) {
 		return s
 	})
 }
+
+// Regression: Invalidate was never called, so after a blob store was
+// changed through the API every node kept the old client (old credentials,
+// old endpoint) until RecheckAfter. Watch reopens it on the change event.
+func TestWatchReopensChangedStore(t *testing.T) {
+	pool := pgtest.Pool(t)
+	dir := t.TempDir()
+	pgtest.AddBlobStore(t, pool, "local", "fs", map[string]any{"path": dir})
+	reg := registry.New(pool, registry.Options{RecheckAfter: time.Hour})
+	bus := coretest.NewEventBus()
+	ctx := context.Background()
+	sub, err := reg.Watch(ctx, bus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = sub.Unsubscribe() }()
+	s1, err := reg.ByName(ctx, "local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir2 := t.TempDir()
+	if _, err := pool.Exec(ctx, `UPDATE blob_stores SET config = $1, updated_at = now() + interval '1 second' WHERE name = 'local'`,
+		map[string]any{"path": dir2}); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := reg.ByName(ctx, "local"); s != s1 {
+		t.Fatal("store reopened before the change event")
+	}
+	if err := bus.Publish(ctx, core.Event{Type: core.EventBlobStoreChanged, Subject: "local"}); err != nil {
+		t.Fatal(err)
+	}
+	s2, err := reg.ByName(ctx, "local")
+	if err != nil || s2.(*fs.Store).Root() != dir2 {
+		t.Fatalf("store after the change event = %v, %v; want one at the new path", s2, err)
+	}
+}

@@ -232,6 +232,22 @@ func (r *Registry) Invalidate(name string) {
 	r.mu.Unlock()
 }
 
+// Watch drops the cached store named by every core.EventBlobStoreChanged,
+// and every cached store on core.EventResync, so a store changed through
+// the API on any node is reopened everywhere at once instead of after
+// Options.RecheckAfter.
+func (r *Registry) Watch(ctx context.Context, bus core.EventBus) (core.Subscription, error) {
+	return bus.Subscribe(ctx, core.EventBlobStoreChanged, func(_ context.Context, e core.Event) {
+		if e.Type == core.EventResync {
+			r.mu.Lock()
+			clear(r.cache)
+			r.mu.Unlock()
+			return
+		}
+		r.Invalidate(e.Subject)
+	})
+}
+
 // EnsureStore creates the blob_stores row name with kind and config if no
 // row of that name exists, and returns its id. An existing row is left as is.
 // Startup uses it to register the store from the server configuration, so
