@@ -393,7 +393,7 @@
     {
       "type": "timeseries",
       "title": "Queue depth",
-      "description": "Jobs waiting or running per type (one stream shared by the cluster).",
+      "description": "Jobs waiting or running per type (one table shared by the cluster).",
       "id": 8,
       "datasource": {
         "type": "prometheus",
@@ -603,6 +603,63 @@
       "fieldConfig": {
         "defaults": {
           "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Dead jobs (kept 7 days)",
+      "description": "Jobs that exhausted their retries, per type, kept in the jobs table for 7 days. HangarJobFailures fires when one dies; this shows which types still have dead jobs to look at (see the runbook).",
+      "id": 13,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (type) (hangar_job_queue_dead{instance=~\"$instance\"})",
+          "legendFormat": "{{type}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 1,
