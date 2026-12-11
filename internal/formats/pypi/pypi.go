@@ -1,13 +1,16 @@
 // Package pypi implements the Python package index format: the Simple
 // Repository API (PEP 503 HTML and PEP 691 JSON, with PEP 592 yanking, PEP 658
 // / PEP 714 core metadata and PEP 700 sizes and versions) for pip, uv and
-// poetry, and the legacy upload API used by twine.
+// poetry, pypi.org's JSON API for Poetry, Renovate and Dependabot, and the
+// legacy upload API used by twine.
 //
 // Routes, relative to /repository/{repo}/:
 //
 //	GET  simple/                         project list
 //	GET  simple/{project}/               project page (non-normalised names redirect)
 //	GET  packages/{project}/{filename}   distribution file, and {filename}.metadata
+//	GET  pypi/{project}/json             JSON API: latest release, every release's files
+//	GET  pypi/{project}/{version}/json   JSON API: one release
 //	POST /  (also legacy/)               upload (":action=file_upload")
 //	POST yank/{project}/{version}        yank a release (optional reason)
 //	DELETE yank/{project}/{version}      un-yank a release
@@ -74,6 +77,10 @@ func (f *Format) Mount(r chi.Router, deps core.Deps) {
 	r.Get("/simple/", h.serveIndex)
 	r.Get("/simple/{project}", h.redirectSlash)
 	r.Get("/simple/{project}/", h.serveProject)
+	r.Get("/pypi/{project}/json", h.serveJSON)
+	r.Get("/pypi/{project}/json/", h.serveJSON)
+	r.Get("/pypi/{project}/{version}/json", h.serveJSON)
+	r.Get("/pypi/{project}/{version}/json/", h.serveJSON)
 	r.Get("/packages/{project}/{filename}", h.serveFile)
 	r.Head("/packages/{project}/{filename}", h.serveFile)
 	r.Post("/", h.upload)

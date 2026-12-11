@@ -1,7 +1,9 @@
 # PyPI: pip, uv, poetry and twine
 
-Hangar serves the Simple Repository API (read by pip, uv and poetry) and the
-legacy upload API (used by twine, `uv publish` and `poetry publish`).
+Hangar serves the Simple Repository API (read by pip, uv and poetry),
+pypi.org's JSON API (read by Renovate, Dependabot and other tools that ask
+for a project's releases) and the legacy upload API (used by twine,
+`uv publish` and `poetry publish`).
 
 Placeholders:
 
@@ -15,6 +17,7 @@ URLs of a repository `<repo>`:
 |---|---|
 | Index (pip `--index-url`, uv, poetry) | `https://hangar.example.com/repository/<repo>/simple/` |
 | Upload (twine, uv, poetry) | `https://hangar.example.com/repository/<repo>/` |
+| JSON API (Renovate, Dependabot) | `https://hangar.example.com/repository/<repo>/pypi/<project>/json` |
 
 Credentials are HTTP Basic: username `__token__` (any value works) and the token
 as the password. Your account username and password also work.
@@ -197,6 +200,40 @@ In CI, use environment variables instead of `poetry config`:
 `POETRY_HTTP_BASIC_HANGAR_USERNAME=__token__` and
 `POETRY_HTTP_BASIC_HANGAR_PASSWORD=<token>`.
 
+## JSON API: Renovate and Dependabot
+
+`pypi/<project>/json` answers like pypi.org: `info` for the latest release,
+`releases` with the files of every version, `urls` with the files of the latest
+release. `pypi/<project>/<version>/json` describes one release, without
+`releases`. Hosted, proxy and group repositories all answer.
+
+- The latest release is the highest final release that is not yanked, as on
+  pypi.org; pre-releases count only when there is no final release.
+- `info` (summary, `requires_dist`, `requires_python`, `project_urls`,
+  classifiers, license) comes from the release's wheel metadata (PEP 658);
+  a hosted release without a wheel uses the metadata twine sent with the
+  upload. A proxy downloads the wheel metadata once and caches it.
+- File entries carry `digests` (sha256), `size`, `upload_time`, `packagetype`,
+  `python_version` and the yank markers. `downloads` is always `-1` and
+  `vulnerabilities` empty: findings are in Hangar's
+  [vulnerability API](vulnerabilities.md).
+
+Renovate reads the JSON API when a PyPI registry URL does not end in
+`/simple/`; it appends `<project>/json`, so point it at `pypi/`:
+
+```json
+{
+  "packageRules": [
+    { "matchDatasources": ["pypi"], "registryUrls": ["https://hangar.example.com/repository/pypi-group/pypi/"] }
+  ]
+}
+```
+
+```bash
+curl -s -u __token__:"$HANGAR_TOKEN" \
+  https://hangar.example.com/repository/pypi-group/pypi/requests/json | jq '.info.version, (.releases | keys | length)'
+```
+
 ## Yank a release
 
 Yanked releases stay downloadable for exact pins, but installers skip them
@@ -217,6 +254,7 @@ To delete a release, delete its component through the [REST API](api.md).
 
 ## Notes
 
+- The JSON API's file URLs point at this repository, like the Simple pages.
 - Simple pages are served as HTML or PEP 691 JSON
   (`Accept: application/vnd.pypi.simple.v1+json`), with sha256 hashes,
   `requires-python`, yank markers and PEP 658 wheel metadata.

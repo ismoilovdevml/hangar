@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **PyPI JSON API.** `pypi/<project>/json` and `pypi/<project>/<version>/json`
+  answer like pypi.org, so Renovate, Dependabot and other tools that read a
+  project's releases work against hosted, proxy and group repositories. The
+  latest release is the highest final release that is not yanked; `info`
+  comes from the wheel metadata (PEP 658) or, for a hosted release without a
+  wheel, from the upload. Guide: [docs/guides/pypi.md](guides/pypi.md).
+
 ## v0.3.1 (2026-12-11)
 
 Security and reliability fixes from a review of the v0.2–v0.3 features,

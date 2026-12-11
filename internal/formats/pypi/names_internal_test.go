@@ -196,3 +196,27 @@ func TestValidateAndCoordinates(t *testing.T) {
 		t.Error("fileHostAllowed")
 	}
 }
+
+func TestComparePEP440(t *testing.T) {
+	// Ascending, as packaging orders them; equal neighbours are marked.
+	order := []string{"0.9", "1.0.dev1", "1.0a1", "1.0a2.dev1", "1.0a2", "1.0b1", "1.0rc1", "1.0", "1.0.post1.dev1", "1.0.post1", "1.1", "1!0.1"}
+	for i := 1; i < len(order); i++ {
+		if c := comparePEP440(order[i-1], order[i]); c != -1 {
+			t.Errorf("compare(%s, %s) = %d, want -1", order[i-1], order[i], c)
+		}
+		if c := comparePEP440(order[i], order[i-1]); c != 1 {
+			t.Errorf("compare(%s, %s) = %d, want 1", order[i], order[i-1], c)
+		}
+	}
+	if comparePEP440("1.0", "1.0.0") != 0 || comparePEP440("1.0RC1", "1.0rc1") != 0 {
+		t.Error("equal spellings differ")
+	}
+	if comparePEP440("not-a-version", "0.1") != -1 {
+		t.Error("a non-PEP 440 version sorts before PEP 440 ones")
+	}
+	for v, want := range map[string]bool{"1.0": false, "1.0rc1": true, "1.0.dev3": true, "1.0.post1": false, "2b2": true} {
+		if isPrerelease(v) != want {
+			t.Errorf("isPrerelease(%s) = %v", v, !want)
+		}
+	}
+}
