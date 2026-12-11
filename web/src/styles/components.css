@@ -244,7 +244,7 @@ select.input:disabled { opacity: .7; }
 .field__hint { font-size: 12px; font-weight: 500; color: var(--ink-3); }
 .field__error { font-size: 12px; font-weight: 600; color: var(--bad-ink); }
 .checkbox { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink-2); cursor: pointer; }
-.checkbox input { width: 18px; height: 18px; margin: 0 0 0 4px; accent-color: var(--lake); }
+.checkbox input { flex: none; width: 18px; height: 18px; margin: 0 0 0 4px; accent-color: var(--lake); }
 .link-strong { font-weight: 600; }
 .form-error { padding: 10px 12px; border-radius: var(--r-small); background: var(--bad-bg); color: var(--bad-ink); font-size: 13px; font-weight: 600; }
 .error-note {
