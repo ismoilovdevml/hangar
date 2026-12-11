@@ -4,6 +4,14 @@
 
 ### Features
 
+- **License policies.** A repository's `license_policy` (`deny`, `allow`,
+  `unknown`) quarantines versions whose declared licenses it does not
+  accept, for uploads and for versions a proxy caches; SPDX expressions are
+  evaluated and common license names mapped to their identifiers. Changing
+  the policy re-checks the repository and releases what it now accepts;
+  quarantines from the scanner or set by hand stay. Settings in the web UI.
+  Guide: [docs/guides/license-policy.md](guides/license-policy.md).
+
 - **Artifact promotion.** `POST /api/v1/components/{id}:promote` (and
   Promote in the web UI) copies a version into another hosted repository of
   its format without rebuilding it: zero-copy within a blob store, copied
