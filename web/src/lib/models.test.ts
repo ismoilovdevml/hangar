@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modelOf } from './models';
+import { isGGUF, modelOf } from './models';
 
 describe('modelOf', () => {
   it('reads the model attribute of docker versions only', () => {
@@ -15,5 +15,15 @@ describe('modelOf', () => {
     const attributes = { kind: 'model', pipeline_tag: 'text-generation', library_name: 'transformers', gated: 'manual' };
     expect(modelOf({ format: 'huggingface', attributes })).toEqual({ runtime: 'huggingface', task: 'text-generation', library: 'transformers', gated: 'manual' });
     expect(modelOf({ format: 'huggingface', attributes: { kind: 'dataset' } })).toBeUndefined();
+  });
+});
+
+describe('isGGUF', () => {
+  it('reads the library or a gguf tag of a model', () => {
+    expect(isGGUF({ kind: 'model', library_name: 'gguf' })).toBe(true);
+    expect(isGGUF({ kind: 'model', library_name: 'transformers', tags: ['gguf', 'llama'] })).toBe(true);
+    expect(isGGUF({ kind: 'model', library_name: 'transformers', tags: ['safetensors'] })).toBe(false);
+    expect(isGGUF({ kind: 'dataset', tags: ['gguf'] })).toBe(false);
+    expect(isGGUF(undefined)).toBe(false);
   });
 });

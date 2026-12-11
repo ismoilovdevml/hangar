@@ -154,8 +154,14 @@ describe('client snippets follow the repository type', () => {
   it('Hugging Face models: vLLM and transformers through HF_ENDPOINT; datasets with load_dataset', () => {
     const t = { format: 'huggingface' as const, url: 'https://h/repository/hf/' };
     const model = installCommands(t, { namespace: 'acme', name: 'bot', version: 'abc', kind: 'model' });
-    expect(model.map((m) => m.id)).toEqual(['cli', 'python', 'vllm', 'transformers']);
+    expect(model.map((m) => m.id)).toEqual(['cli', 'python', 'vllm', 'sglang', 'transformers']);
     expect(text(model[2]!.lines)[0]).toBe('HF_ENDPOINT=https://h/repository/hf HF_TOKEN=<token> vllm serve acme/bot --revision abc');
+    expect(text(model[3]!.lines)[0]).toBe('HF_ENDPOINT=https://h/repository/hf HF_TOKEN=<token> python -m sglang.launch_server --model-path acme/bot --revision abc');
+    // GGUF models run in llama.cpp, which sends only hf_-shaped tokens.
+    const gguf = installCommands({ ...t, token: 'hgr_abc123' }, { namespace: 'acme', name: 'bot-GGUF', version: 'abc', kind: 'model', gguf: true });
+    expect(gguf.map((m) => m.id)).toEqual(['cli', 'python', 'llama.cpp']);
+    expect(text(gguf[2]!.lines)[1]).toBe('HF_ENDPOINT=https://h/repository/hf HF_TOKEN=hf_hgrabc123 llama-server -hf acme/bot-GGUF');
+    expect(text(installCommands(t, { namespace: 'a', name: 'b', version: 'c', kind: 'model', gguf: true })[2]!.lines)[1]).toContain('HF_TOKEN=hf_hgr<token without hgr_>');
     const ds = installCommands(t, { namespace: 'acme', name: 'tickets', version: 'abc', kind: 'dataset' });
     expect(ds.map((m) => m.id)).toEqual(['cli', 'python', 'datasets']);
   });

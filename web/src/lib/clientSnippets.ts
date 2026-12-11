@@ -373,6 +373,17 @@ export interface PackageVersion {
   model?: string;
   /** Hugging Face only: "dataset" for a dataset (else a model). */
   kind?: string;
+  /** Hugging Face only: the model is GGUF files (llama.cpp). */
+  gguf?: boolean;
+}
+
+/**
+ * hfToken spells a Hangar token as llama.cpp sends it: llama.cpp passes on
+ * only tokens shaped like Hugging Face's ("hf_" and letters and digits), and
+ * Hangar reads "hf_hgr" + the token's body as the token.
+ */
+export function hfToken(tok: string): string {
+  return tok.startsWith('hgr_') ? `hf_hgr${tok.slice(4)}` : 'hf_hgr<token without hgr_>';
 }
 
 /** Install commands for one exact version with one client. */
@@ -526,9 +537,20 @@ export function installCommands(
         out.push({ id: 'datasets', label: 'datasets', lines: [c('# with HF_ENDPOINT and HF_TOKEN set'), l('from datasets import load_dataset'), l(`ds = load_dataset("${id}", revision="${v}")`)] });
         return out;
       }
-      // vLLM and transformers download through huggingface_hub, so they read HF_ENDPOINT too.
+      if (p.gguf) {
+        // llama.cpp reads HF_ENDPOINT and resolves the default branch itself.
+        const base = url.replace(/\/$/, '');
+        out.push({
+          id: 'llama.cpp',
+          label: 'llama.cpp',
+          lines: [c('# downloads the newest commit of main'), l(`HF_ENDPOINT=${base} HF_TOKEN=${hfToken(tok)} llama-server -hf ${id}`)],
+        });
+        return out;
+      }
+      // vLLM, SGLang and transformers download through huggingface_hub, so they read HF_ENDPOINT too.
       out.push(
         { id: 'vllm', label: 'vLLM', lines: [l(`${env} vllm serve ${id} --revision ${v}`)] },
+        { id: 'sglang', label: 'SGLang', lines: [l(`${env} python -m sglang.launch_server --model-path ${id} --revision ${v}`)] },
         {
           id: 'transformers',
           label: 'transformers',

@@ -46,7 +46,7 @@ import { toast, toastError } from '../../lib/toast';
 import { imageWhere, packageAt, scannable } from '../../lib/vulnerabilities';
 import { Fact } from './AssetDetail';
 import { ModelCard } from './ModelCard';
-import { modelOf } from '../../lib/models';
+import { isGGUF, modelOf } from '../../lib/models';
 import { dateTime, deleteMessage, shortDigest } from './detailUtil';
 import { Time } from '../../components/Time';
 import { FormatIcon } from '../../components/FormatIcon';
@@ -307,6 +307,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
                 version: c.version,
                 model: model?.runtime,
                 kind: typeof c.attributes?.kind === 'string' ? c.attributes.kind : undefined,
+                gguf: isGGUF(c.attributes),
               }}
             />
           ) : repo.isError ? (

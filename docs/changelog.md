@@ -19,8 +19,9 @@
   repository's `config.format.gated: deny` refuses gated models.
 - **Model card 2.0.** The model card estimates the GPU memory a model's
   weights need and the smallest common GPU that holds them; Hugging Face
-  models get vLLM and transformers commands that download through Hangar,
-  datasets a `load_dataset` command.
+  models get vLLM, SGLang and transformers commands that download through
+  Hangar, GGUF models a llama.cpp command, datasets a `load_dataset`
+  command.
 - **llama.cpp through Hugging Face repositories.** `llama-server -hf` and
   `llama-cli -hf` download GGUF models through Hangar: the Hub's
   `api/models/{repo}/refs` is served, and a token written as `hf_hgr` + its

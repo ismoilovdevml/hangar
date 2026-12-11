@@ -29,6 +29,12 @@ export const RUNTIME_LABEL: Record<string, string> = {
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
+/** isGGUF reports a Hugging Face model whose weights are GGUF files (library or tag "gguf"). */
+export function isGGUF(a: ComponentDetail['attributes'] | undefined): boolean {
+  if (!a || a.kind !== 'model') return false;
+  return a.library_name === 'gguf' || (Array.isArray(a.tags) && a.tags.includes('gguf'));
+}
+
 /** The model a version holds, or undefined for anything that is not a model. */
 export function modelOf(c: Pick<ComponentDetail, 'format' | 'attributes'>): ModelInfo | undefined {
   if (c.format === 'huggingface') {
