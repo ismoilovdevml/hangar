@@ -4,7 +4,7 @@
 
 Security and reliability fixes from a review of the v0.2–v0.3 features,
 plus webhook chat formats and a dark theme. Two migrations (00400, an
-index; 00410, a check constraint); no configuration changes. Some
+index; 00410, a check constraint); no configuration change is required. Some
 administrators can do less than before: see the upgrade notes.
 
 ### Security
@@ -25,10 +25,12 @@ administrators can do less than before: see the upgrade notes.
 - **Federated and restricted tokens stay away from credential
   management.** A registry login made with a CI OIDC token (`npm login`)
   could create a personal token that outlived its trust policy; tokens
-  minted from a federated token can no longer create tokens. Revoking your
-  own tokens or ending your own sessions now needs a browser session or a
-  token with your full rights, so a leaked read-only or narrowly scoped
-  token cannot lock its owner out.
+  minted from a federated token can no longer create tokens. Listing or
+  revoking your own tokens and listing or ending your own sessions now
+  needs a browser session or a token with your full rights, so a leaked
+  read-only or narrowly scoped token can neither map nor lock out its
+  owner's other credentials. A scoped token's own permission report no
+  longer lists the account's roles.
 - **Webhooks: changing, deleting or testing one needs its current
   repositories.** A narrower webhook administrator could re-point someone
   else's webhook and read or redeliver what it had sent for repositories
@@ -39,7 +41,11 @@ administrators can do less than before: see the upgrade notes.
   reach the cloud metadata endpoint.
 - Ansible proxy: a failed quarantine lookup no longer serves the version
   document (fail closed), and tarballs from the remote are held to the
-  upload size limit.
+  upload size limit. Collection archives whose symlinks lead outside the
+  collection through another symlink are refused, and the uncompressed
+  bound drops from 1 GiB to 512 MiB.
+- CI OIDC token exchanges are limited per address across the cluster
+  (PostgreSQL buckets), not per node.
 - Teams cards (and the new chat formats) escape Markdown in names that
   publishers choose; a trust policy glob such as `/*` no longer counts as
   fixing the owner.
@@ -65,6 +71,8 @@ administrators can do less than before: see the upgrade notes.
   a feed key); `hangar apply` skips a group whose member group failed.
 - `HEAD /readyz` answers like `GET`; the Search check reports a missing
   `pg_trgm` index; task-run retention uses an index; `LISTEN` has a timeout.
+- Search text of one or two characters matches words that start with it
+  through the full-text index, instead of comparing every package name.
 
 ### Features
 
@@ -88,6 +96,12 @@ administrators can do less than before: see the upgrade notes.
 - Removing a trust policy condition no longer moves typed text to the
   next row; Cluster nodes with no node says so; the sign-in page's API
   reference link works under a base path.
+- Accessibility: toasts and confirmations are announced (live regions stay
+  mounted), the fix plan's tabs work with the arrow keys and control a tab
+  panel, the command palette behaves like every other dialog (Escape, Tab,
+  focus back to the opener), and `aria-controls` points only at what exists.
+- Picking an assignee searches once typing pauses; the GitHub Actions
+  snippet URL-encodes the audience; the demo no longer offers a SAML button.
 
 ### Build and release
 
@@ -95,6 +109,17 @@ administrators can do less than before: see the upgrade notes.
   Dependabot updates both. The arm64 image is scanned with Trivy too.
 - CI and releases check the alert rules with promtool (they skipped it);
   the release runs the full `make deploy-check`.
+- Release jobs build the commit the tag pointed to when the release
+  started, so a moved tag cannot change what is built and signed.
+- The web package carries the release version (it said 0.0.0), checked
+  with the chart's.
+- Helm: `metrics.prometheusRule.enabled` installs the alert rules for the
+  Prometheus Operator and `metrics.grafanaDashboards.enabled` the six
+  dashboards for the Grafana sidecar.
+- Backups: `backup.sh` keeps the key files (`secrets/`) with the dump and
+  `restore.sh` puts back missing ones; releases attach the scripts as
+  `hangar-backup.tar.gz`. `install.sh` takes its pre-upgrade dump before
+  writing any file, so a failed dump leaves the installation untouched.
 - Dependency updates: React 19, ESLint 10, jest-dom 8, OpenTelemetry 1.48,
   go-oidc 3.22, goose 3.30.2.
 
@@ -109,8 +134,11 @@ administrators can do less than before: see the upgrade notes.
   Holders of `system:*` are not affected.
 - A webhook administrator now needs read access to a webhook's current
   repositories to change, delete or test it.
-- Revoking your own tokens or sessions with a scoped or read-only token is
-  refused; use the web UI or a token with your full rights.
+- Listing or revoking your own tokens, and listing or ending your own
+  sessions, with a scoped, read-only or CI OIDC token is refused; use the
+  web UI or a token with your full rights.
+- Global search: one- or two-character text now matches the start of a
+  word (`ui` finds `ui-kit`), no longer any name containing it.
 
 ## v0.3.0 (2026-12-09)
 
