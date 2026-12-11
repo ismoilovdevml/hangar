@@ -10,6 +10,11 @@
   forever, GitHub zipballs from codeload.github.com), groups merge them
   behind one URL for `composer install`. Guide:
   [docs/guides/composer.md](guides/composer.md).
+- **New format: RubyGems** (`rubygems`), the sixteenth. The compact index
+  that Bundler and RubyGems 4 install from; `gem push` and `gem yank`;
+  proxies of rubygems.org check every gem against the index's sha256;
+  groups merge the indexes of their members. Guide:
+  [docs/guides/rubygems.md](guides/rubygems.md).
 
 ## v0.4.2 (2026-12-12)
 

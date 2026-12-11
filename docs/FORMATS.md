@@ -85,6 +85,22 @@ proxy and group repositories.
 - Acceptance: `composer install` of a package uploaded through a group and of psr/log and symfony/console
   (with dependencies) from Packagist through the group's proxy member; a second install with empty caches.
 
+
+## RubyGems (`rubygems`)
+- Compact index: https://guides.rubygems.org/rubygems-org-compact-index-api/ (`versions` with each gem's
+  info MD5, `info/{gem}` with dependencies, sha256 checksums and required Ruby and RubyGems, `names`);
+  generated files served in full with an ETag (a Range request of `versions` gets all of it).
+- Auth: `gem push`/`gem yank` send the API key as is (`GEM_HOST_API_KEY`: a token, or `user:token`);
+  Bundler and gem install use HTTP Basic from the source URL or Bundler's config.
+- Hosted: `POST api/v1/gems` (the .gem body; name, version, platform and dependencies from its
+  `metadata.gz`), `DELETE api/v1/gems/yank`; one file per version and platform, `allow_once` refuses other bytes.
+- Proxy: rubygems.org; index files for `metadata_ttl`, stale while the remote fails; gems checked against the
+  info file's sha256, cached forever; Marshal quick specs and `specs.4.8.gz` passed through for older RubyGems.
+- Group: info files merged (first member wins for a version), `versions` built from the proxy's and the
+  hosted gems; pushes and yanks to the write member.
+- Acceptance: `gem push` through a group, `bundle install` of the pushed gem and of rack from rubygems.org
+  through the group, `gem install` from the group, `gem yank`.
+
 ## Ansible (`ansible`)
 - Galaxy v3 API as ansible-core's `ansible-galaxy` uses it (`lib/ansible/galaxy/api.py`): discovery
   (`available_versions` at the server URL or `<url>/api/`), collection summary, paginated version list

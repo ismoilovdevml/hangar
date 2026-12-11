@@ -1,6 +1,6 @@
 # Hangar
 
-A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, Helm charts, Cargo crates, Composer (PHP) packages, Ansible collections, Terraform providers and modules, APT and RPM packages, raw files and AI models (Hugging Face, Ollama, Docker Model Runner), in one Go binary backed by PostgreSQL.
+A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, Helm charts, Cargo crates, Composer (PHP) packages, Ruby gems, Ansible collections, Terraform providers and modules, APT and RPM packages, raw files and AI models (Hugging Face, Ollama, Docker Model Runner), in one Go binary backed by PostgreSQL.
 
 [![Release](https://img.shields.io/github/v/release/ismoilovdevml/hangar)](https://github.com/ismoilovdevml/hangar/releases/latest)
 [![Go version](https://img.shields.io/github/go-mod/go-version/ismoilovdevml/hangar)](go.mod)
@@ -11,7 +11,7 @@ A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, 
 
 ## What it does
 
-- **Formats (15):** Docker/OCI (including OCI Helm charts, stored cosign signatures and AI model artifacts for Ollama, Docker Model Runner and ModelPack), npm, Maven/Gradle, PyPI, NuGet, Go modules, Helm chart repositories, Cargo, Composer (PHP), Ansible collections, Terraform/OpenTofu providers and modules, Hugging Face Hub (proxy and hosted), APT (Debian/Ubuntu), RPM (dnf/yum) and raw files. Each is tested with its real clients ([FORMATS.md](docs/FORMATS.md)).
+- **Formats (16):** Docker/OCI (including OCI Helm charts, stored cosign signatures and AI model artifacts for Ollama, Docker Model Runner and ModelPack), npm, Maven/Gradle, PyPI, NuGet, Go modules, Helm chart repositories, Cargo, Composer (PHP), RubyGems, Ansible collections, Terraform/OpenTofu providers and modules, Hugging Face Hub (proxy and hosted), APT (Debian/Ubuntu), RPM (dnf/yum) and raw files. Each is tested with its real clients ([FORMATS.md](docs/FORMATS.md)).
 - **Repository types:** hosted (your own packages), proxy (a cache of a public registry) and group (several repositories behind one URL).
 - **Access:** users, roles and scoped access tokens for people and CI, plus an audit log of every change and failed sign-in.
 - **Cleanup policies:** delete old or unused versions on a schedule, with a preview before anything is removed.
@@ -29,7 +29,7 @@ cover more formats.
 
 | | Hangar | Sonatype Nexus Repository¹ | JFrog Artifactory¹ | Harbor¹ |
 |---|---|---|---|---|
-| Formats | 15: Docker/OCI (with AI models), npm, Maven, PyPI, NuGet, Go, Cargo, Composer, Ansible, Terraform, Helm, Hugging Face, APT, RPM, raw | More than Hangar (adds e.g. RubyGems, Conda, R, Conan) | 30+ package types in the commercial editions; the open-source edition covers Maven/Gradle/Ivy/SBT and generic files | OCI artifacts only: container images, Helm charts and other OCI artifacts |
+| Formats | 16: Docker/OCI (with AI models), npm, Maven, PyPI, NuGet, Go, Cargo, Composer, RubyGems, Ansible, Terraform, Helm, Hugging Face, APT, RPM, raw | More than Hangar (adds e.g. Conda, R, Conan) | 30+ package types in the commercial editions; the open-source edition covers Maven/Gradle/Ivy/SBT and generic files | OCI artifacts only: container images, Helm charts and other OCI artifacts |
 | Runtime | One Go binary with the web UI built in, PostgreSQL, a filesystem or S3 | Java (JVM) | Java (JVM) | Several Go services (core, job service, registry, portal) with PostgreSQL and Redis |
 | High availability | Included: stateless nodes behind a load balancer sharing PostgreSQL and the blob store ([high availability](docs/deploy/high-availability.md)) | Paid Pro edition | Paid Enterprise editions | Several instances sharing external PostgreSQL, Redis and storage |
 | Vulnerability scanning | Included: OSV for packages, Trivy for images ([guide](docs/guides/vulnerabilities.md)) | Separate paid Sonatype products | JFrog Xray, a separate paid product | Trivy for images, included |
@@ -138,7 +138,7 @@ dotnet nuget add source https://hangar.example.com/repository/nuget-group/index.
   --name hangar --username token --password '<token>' --store-password-in-clear-text
 ```
 
-Maven/Gradle, Go, Helm, Cargo, Composer (PHP), Ansible, Terraform/OpenTofu, AI models (Hugging Face, Ollama), APT, RPM, raw files and CI systems (GitLab CI, GitHub Actions, Jenkins, Gitea) are covered in the [guides](docs/guides/README.md).
+Maven/Gradle, Go, Helm, Cargo, Composer (PHP), RubyGems, Ansible, Terraform/OpenTofu, AI models (Hugging Face, Ollama), APT, RPM, raw files and CI systems (GitLab CI, GitHub Actions, Jenkins, Gitea) are covered in the [guides](docs/guides/README.md).
 What is done, partial and planned: [roadmap](docs/ROADMAP.md).
 
 ## Documentation
