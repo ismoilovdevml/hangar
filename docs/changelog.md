@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.5.0 (2026-12-12)
+
+Two new formats, Composer and RubyGems (sixteen in all), and pickle
+policies for AI models. No migration; no configuration change is
+required.
 
 ### Features
 
@@ -21,6 +25,26 @@
   need, such as `os.system`) or `deny` (serve only safetensors, GGUF and
   other formats without code). The scan reads pickle opcodes without
   running them. Guide: [AI models](guides/ai-models.md#pickle-files).
+- **Promotion requires a scan on demand.** The promote dialog offers
+  `require_scan` with a vulnerability gate.
+- **Package URLs and license reading** for Composer (`pkg:composer`) and
+  RubyGems (`pkg:gem`): package pages and license policies read
+  `composer.json` and the gemspec.
+- **Browse** shows Composer packages by vendor, Hugging Face models and
+  datasets with their commits as versions, and gems by name.
+
+### Reliability and security
+
+- **Proxied files are checked before they are stored.** A file that does
+  not match the remote's metadata (a gem's sha256, a Packagist sha1) is
+  refused and never stored; downloads are bounded in size.
+- **Routing rules** apply to cached Composer archives and to RubyGems
+  gemspecs; a gem is routed by its own name (`foo-2fa-1.0.0.gem` is a
+  version of `foo-2fa`).
+- **gem yank** through a group needs delete on the group too.
+- **Quotas** are checked before a Composer upload or a gem push is stored.
+- **Promotion and offline bundles** publish a version and the files it
+  needs (an image's layers and manifests) in one transaction.
 
 ## v0.4.2 (2026-12-12)
 
