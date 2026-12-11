@@ -153,7 +153,13 @@ func (l *Listener) session(ctx context.Context, first bool, listening func()) er
 		_ = conn.Close(closeCtx)
 	}()
 	for ch := range l.handlers {
-		if _, err := conn.Exec(ctx, "LISTEN "+pgx.Identifier{ch}.Sanitize()); err != nil {
+		// Bounded like the connect: a database that accepts the connection
+		// but never answers must not stall the listener (and every cache
+		// that waits for it) until the TCP keepalive gives up.
+		lctx, cancel := context.WithTimeout(ctx, listenConnectTimeout)
+		_, err := conn.Exec(lctx, "LISTEN "+pgx.Identifier{ch}.Sanitize())
+		cancel()
+		if err != nil {
 			return fmt.Errorf("listen %s: %w", ch, err)
 		}
 	}
