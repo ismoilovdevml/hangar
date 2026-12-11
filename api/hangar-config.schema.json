@@ -369,8 +369,37 @@
     },
     "DockerFormatConfig": {
       "additionalProperties": true,
-      "description": "`config.format` of docker repositories: none. Host and port connectors are `config.connector`.",
-      "properties": {},
+      "description": "`config.format` of docker repositories. Host and port connectors are `config.connector`.",
+      "properties": {
+        "signature_policy": {
+          "description": "Hosted and proxy only. With `enforce`, an image manifest is served only when the image (or an index listing it) carries a cosign signature (`sha256-<digest>.sig`) that one of `keys` verifies. Accounts that may write to the repository, HEAD requests, signatures, attestations and referrers are exempt: the policy holds read-only credentials to signed images.",
+          "properties": {
+            "enforce": {
+              "type": "boolean"
+            },
+            "keys": {
+              "description": "PEM public keys (cosign.pub); ECDSA, RSA or Ed25519",
+              "items": {
+                "anyOf": [
+                  {
+                    "maxLength": 16384,
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/ValueFrom"
+                  }
+                ]
+              },
+              "maxItems": 20,
+              "type": "array"
+            }
+          },
+          "required": [
+            "enforce"
+          ],
+          "type": "object"
+        }
+      },
       "type": "object",
       "x-format": "docker"
     },

@@ -4601,10 +4601,27 @@ components:
           examples: ["https://static.crates.io/crates"]
     DockerFormatConfig:
       type: object
-      description: "`config.format` of docker repositories: none. Host and port connectors are `config.connector`."
+      description: "`config.format` of docker repositories. Host and port connectors are `config.connector`."
       x-format: docker
       additionalProperties: true
-      properties: {}
+      properties:
+        signature_policy:
+          type: object
+          description: >-
+            Hosted and proxy only. With `enforce`, an image manifest is served only
+            when the image (or an index listing it) carries a cosign signature
+            (`sha256-<digest>.sig`) that one of `keys` verifies. Accounts that may
+            write to the repository, HEAD requests, signatures, attestations and
+            referrers are exempt: the policy holds read-only credentials to signed
+            images.
+          required: [enforce]
+          properties:
+            enforce: { type: boolean }
+            keys:
+              type: array
+              maxItems: 20
+              description: PEM public keys (cosign.pub); ECDSA, RSA or Ed25519
+              items: { type: string, maxLength: 16384 }
     GoFormatConfig:
       type: object
       description: "`config.format` of go repositories."

@@ -26,6 +26,8 @@ type handler struct {
 	unknown nameCache
 	// quarantine caches which digests of an image are blocked (quarantine.go).
 	quarantine quarantineCache
+	// signatures caches signature policy verdicts (signature.go).
+	signatures signatureCache
 	// conns routes connector hosts and ports (connectors.go).
 	conns *connectors
 	// reload is Options.Reload.

@@ -152,8 +152,11 @@ func (f *Format) newHandler(deps core.Deps) *handler {
 			switch {
 			case e.Type == core.EventResync:
 				h.quarantine.forgetAll()
+				h.signatures.forget("")
 			case e.Repository != "":
 				h.quarantine.forget(e.Repository)
+				// A signature pushed or deleted changes the verdicts.
+				h.signatures.forget(e.Repository)
 			}
 		})
 		if err != nil {
@@ -176,6 +179,9 @@ func (f *Format) Validate(repo *core.Repository) error {
 		if !found {
 			return fmt.Errorf("repository %q: write member %q is not a member: %w", repo.Name, repo.Config.Group.WriteMember, core.ErrInvalid)
 		}
+	}
+	if err := validateSignaturePolicy(repo); err != nil {
+		return err
 	}
 	return f.validateConnector(repo)
 }

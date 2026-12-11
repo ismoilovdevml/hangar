@@ -274,6 +274,9 @@ func (h *handler) getManifest(w http.ResponseWriter, r *http.Request, rq *reques
 	} else if !h.allowContent(w, r, rq, hit.repo, hit.digest) {
 		return
 	}
+	if !h.allowSigned(w, r, rq, hit) {
+		return
+	}
 	h.serveAsset(w, r, hit.repo, hit.asset, hit.digest, hit.mediaType)
 }
 
