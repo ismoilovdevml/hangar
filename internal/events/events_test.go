@@ -184,7 +184,10 @@ func TestBusSlowSubscriberResyncs(t *testing.T) {
 		a.Bus.dispatch(core.Event{Type: core.EventTaskProgress})
 	}
 	close(release)
-	eventually(t, "a resync", func() bool { return len(r.of(core.EventResync)) == 1 })
+	// At least one: when the subscription's goroutine starts while the
+	// events are still being dispatched, it takes the first resync, blocks
+	// in the handler, and misses events again, so a second resync follows.
+	eventually(t, "a resync", func() bool { return len(r.of(core.EventResync)) >= 1 })
 	eventually(t, "the queued events", func() bool { return len(r.of(core.EventTaskProgress)) >= subBuffer })
 }
 
