@@ -49,6 +49,26 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # retry CMD...: runs CMD until it succeeds, at most RETRY_ATTEMPTS times
+  # (default 6), waiting 30 s longer after each failure. For calls to
+  # Sigstore's transparency log (cosign sign, attest, sign-blob), which fails
+  # now and then; signing again after a failure only adds a signature. Kept
+  # here, not in a file, because the jobs check out the tagged commit, which
+  # may predate it (workflow_dispatch of an existing tag). Load with
+  # eval "$RETRY".
+  RETRY: |
+    retry() {
+      local attempt=1 max=${RETRY_ATTEMPTS:-6}
+      until "$@"; do
+        if ((attempt >= max)); then
+          echo "::error::failed after $attempt attempts: $*" >&2
+          return 1
+        fi
+        echo "::warning::attempt $attempt of $max failed, retrying in $((attempt * 30)) s: $*" >&2
+        sleep $((attempt * 30))
+        attempt=$((attempt + 1))
+      done
+    }
   # The Trivy release the scan adapter image is built on
   # (deploy/scanner/Dockerfile); the release gate scans with the same one.
   TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
@@ -509,11 +529,23 @@ jobs:
           REF: ${{ needs.meta.outputs.image }}@${{ steps.index.outputs.digest }}
         run: |
           set -euo pipefail
-          cosign sign --yes --recursive "$REF"
+          eval "$RETRY"
+          retry cosign sign --yes --recursive "$REF"
           for f in /tmp/sbom/*.spdx.json; do
-            cosign attest --yes --type spdxjson --predicate "$f" "$REF"
+            retry cosign attest --yes --type spdxjson --predicate "$f" "$REF"
           done
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - id: provenance1
+        # Sigstore's transparency log fails now and then; one more try below.
+        continue-on-error: true
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ needs.meta.outputs.image }}
+          subject-digest: ${{ steps.index.outputs.digest }}
+          push-to-registry: true
+      - if: steps.provenance1.outcome == 'failure'
+        run: sleep 60
+      - if: steps.provenance1.outcome == 'failure'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ needs.meta.outputs.image }}
           subject-digest: ${{ steps.index.outputs.digest }}
@@ -607,11 +639,23 @@ jobs:
             f=/tmp/sbom/hangar-scanner-image-linux-$arch.spdx.json
             "$SYFT" scan "registry:$REF" --platform "linux/$arch" -o "spdx-json=$f"
           done
-          cosign sign --yes --recursive "$REF"
+          eval "$RETRY"
+          retry cosign sign --yes --recursive "$REF"
           for f in /tmp/sbom/*.spdx.json; do
-            cosign attest --yes --type spdxjson --predicate "$f" "$REF"
+            retry cosign attest --yes --type spdxjson --predicate "$f" "$REF"
           done
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - id: provenance2
+        # Sigstore's transparency log fails now and then; one more try below.
+        continue-on-error: true
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ needs.meta.outputs.image }}-scanner
+          subject-digest: ${{ steps.tag.outputs.digest }}
+          push-to-registry: true
+      - if: steps.provenance2.outcome == 'failure'
+        run: sleep 60
+      - if: steps.provenance2.outcome == 'failure'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ needs.meta.outputs.image }}-scanner
           subject-digest: ${{ steps.tag.outputs.digest }}
@@ -677,8 +721,21 @@ jobs:
       - name: Sign
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
-        run: cosign sign --yes "$CHART@$DIGEST"
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        run: |
+          eval "$RETRY"
+          retry cosign sign --yes "$CHART@$DIGEST"
+      - id: provenance3
+        # Sigstore's transparency log fails now and then; one more try below.
+        continue-on-error: true
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ needs.meta.outputs.chart }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - if: steps.provenance3.outcome == 'failure'
+        run: sleep 60
+      - if: steps.provenance3.outcome == 'failure'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ needs.meta.outputs.chart }}
           subject-digest: ${{ steps.push.outputs.digest }}
@@ -795,7 +852,16 @@ jobs:
           cp deploy/install.sh assets/install.sh
           chmod +x assets/hangar-linux-amd64 assets/hangar-linux-arm64 assets/install.sh
           (cd assets && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - id: provenance4
+        # Sigstore's transparency log fails now and then; one more try below.
+        continue-on-error: true
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: assets/*
+      - if: steps.provenance4.outcome == 'failure'
+        run: sleep 60
+      - if: steps.provenance4.outcome == 'failure'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: assets/*
       - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
@@ -804,8 +870,9 @@ jobs:
         working-directory: assets
         run: |
           set -euo pipefail
+          eval "$RETRY"
           for f in *; do
-            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f" > /dev/null
+            retry cosign sign-blob --yes --bundle "$f.sigstore.json" "$f" > /dev/null
           done
           ls -l
       - name: Publish
