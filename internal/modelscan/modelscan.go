@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -52,6 +53,8 @@ const (
 var pickleExts = map[string]bool{
 	".pkl": true, ".pickle": true, ".pt": true, ".pth": true, ".bin": true, ".ckpt": true,
 	".joblib": true, ".dill": true, ".model": true,
+	// Keras: a Lambda layer carries Python bytecode that runs when the model loads.
+	".keras": true, ".h5": true, ".hdf5": true,
 }
 
 // MayHold reports whether a file of this name is looked at.
@@ -76,13 +79,13 @@ func (r Result) Refusal(p Policy) string {
 	case !r.Pickle || p == "" || p == Allow:
 		return ""
 	case p == Deny:
-		return "a pickle file (code runs when it is loaded); this repository accepts safetensors, GGUF and other formats without code"
+		return "a model file that can run code when it is loaded; this repository accepts safetensors, GGUF and other formats without code"
 	case len(r.Unsafe) > 0:
 		u := r.Unsafe
 		if len(u) > 5 {
 			u = append(append([]string{}, u[:5]...), fmt.Sprintf("and %d more", len(r.Unsafe)-5))
 		}
-		return "a pickle that imports " + strings.Join(u, ", ")
+		return "a model file whose loading runs " + strings.Join(u, ", ")
 	}
 	return ""
 }
@@ -92,10 +95,13 @@ func File(name string, ra io.ReaderAt, size int64) Result {
 	if !MayHold(name) {
 		return Result{}
 	}
-	head := make([]byte, 4)
+	head := make([]byte, 8)
 	n, _ := ra.ReadAt(head, 0)
 	head = head[:n]
+	ext := strings.ToLower(path.Ext(name))
 	switch {
+	case ext == ".keras" || ext == ".h5" || ext == ".hdf5":
+		return scanKeras(ra, size, bytes.HasPrefix(head, []byte("PK\x03\x04")))
 	case bytes.HasPrefix(head, []byte("PK\x03\x04")):
 		return scanZip(ra, size)
 	case len(head) > 0 && isPickleStart(head[0]):
@@ -450,4 +456,44 @@ func (c *countingReader) index(op byte) (uint64, error) {
 	var n uint64
 	_, err = fmt.Sscanf(s, "%d", &n)
 	return n, err
+}
+
+// kerasLambda marks a Keras Lambda layer in a model's configuration: its
+// function is Python bytecode that runs when the model loads.
+var kerasLambda = regexp.MustCompile(`"class_name"\s*:\s*"Lambda"`)
+
+// maxKerasConfig bounds what a Keras scan reads: a .keras file's
+// config.json, or the start of an HDF5 file, where model_config lives.
+const maxKerasConfig = 64 << 20
+
+// scanKeras reports a Keras model with a Lambda layer as code that runs
+// on load (unsafe under scan, refused under deny).
+func scanKeras(ra io.ReaderAt, size int64, isZip bool) Result {
+	var cfg []byte
+	if isZip {
+		zr, err := zip.NewReader(ra, size)
+		if err != nil {
+			return Result{}
+		}
+		for _, f := range zr.File {
+			if f.Name != "config.json" {
+				continue
+			}
+			rc, err := f.Open()
+			if err != nil {
+				return Result{Pickle: true, Unsafe: []string{"unreadable: config.json"}}
+			}
+			cfg, _ = io.ReadAll(io.LimitReader(rc, maxKerasConfig))
+			_ = rc.Close()
+		}
+	} else {
+		n := min(size, maxKerasConfig)
+		cfg = make([]byte, n)
+		k, _ := ra.ReadAt(cfg, 0)
+		cfg = cfg[:k]
+	}
+	if kerasLambda.Match(cfg) {
+		return Result{Pickle: true, Imports: []string{"a Keras Lambda layer"}, Unsafe: []string{"a Keras Lambda layer (Python code)"}}
+	}
+	return Result{}
 }

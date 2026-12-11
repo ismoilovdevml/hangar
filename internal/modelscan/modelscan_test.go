@@ -58,6 +58,33 @@ func TestScan(t *testing.T) {
 	}
 }
 
+// A Keras model with a Lambda layer runs Python code when it loads: in a
+// .keras zip (config.json) and in an HDF5 file (model_config).
+func TestKeras(t *testing.T) {
+	keras := func(cfg string) []byte {
+		var zb bytes.Buffer
+		zw := zip.NewWriter(&zb)
+		f, _ := zw.Create("config.json")
+		_, _ = f.Write([]byte(cfg))
+		f, _ = zw.Create("model.weights.h5")
+		_, _ = f.Write(make([]byte, 32))
+		_ = zw.Close()
+		return zb.Bytes()
+	}
+	lambda := `{"class_name": "Functional", "config": {"layers": [{"class_name": "Lambda", "config": {"function": {"class_name": "__lambda__", "config": {"code": "4wEAAAAA"}}}}]}}`
+	dense := `{"class_name": "Sequential", "config": {"layers": [{"class_name": "Dense"}]}}`
+	if r := scan("model.keras", keras(lambda)); !r.Pickle || len(r.Unsafe) != 1 || r.Refusal(Scan) == "" {
+		t.Fatalf("keras with a Lambda layer: %+v", r)
+	}
+	if r := scan("model.keras", keras(dense)); r.Pickle || r.Refusal(Deny) != "" {
+		t.Fatalf("keras without code: %+v", r)
+	}
+	h5 := append([]byte("\x89HDF\r\n\x1a\n...model_config..."), []byte(lambda)...)
+	if r := scan("model.h5", h5); !r.Pickle || r.Refusal(Scan) == "" {
+		t.Fatalf("h5 with a Lambda layer: %+v", r)
+	}
+}
+
 func TestPolicyValid(t *testing.T) {
 	for _, p := range []Policy{"", Allow, Scan, Deny} {
 		if !p.Valid() {
