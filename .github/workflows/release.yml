@@ -196,14 +196,25 @@ jobs:
           check-latest: true
       - name: Install kubeconform
         run: go install github.com/yannh/kubeconform/cmd/kubeconform@v0.6.7
-      - name: Installer tests
-        run: bash deploy/tests/install_test.sh
-      # KUBECONFORM_REQUIRED makes helm-template fail instead of skipping the
-      # schema validation when kubeconform is missing.
-      - name: helm lint, template and kubeconform
+      - name: Install promtool
+        env:
+          PROM_VERSION: "3.16.0"
+          PROM_SHA256: 68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34
+        run: |
+          set -euo pipefail
+          f="prometheus-${PROM_VERSION}.linux-amd64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$f" "https://github.com/prometheus/prometheus/releases/download/v${PROM_VERSION}/$f"
+          echo "${PROM_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" "prometheus-${PROM_VERSION}.linux-amd64/promtool"
+          sudo install -m 0755 "$RUNNER_TEMP/prometheus-${PROM_VERSION}.linux-amd64/promtool" /usr/local/bin/promtool
+      # The same checks as CI's make deploy-check. KUBECONFORM_REQUIRED and
+      # PROMTOOL_REQUIRED make them fail instead of skipping when the tool is
+      # missing.
+      - name: make deploy-check
         env:
           KUBECONFORM_REQUIRED: "1"
-        run: make helm-lint helm-template
+          PROMTOOL_REQUIRED: "1"
+        run: make deploy-check
 
   security:
     name: Security scans (govulncheck, Trivy)

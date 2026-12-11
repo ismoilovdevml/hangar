@@ -143,9 +143,11 @@ ALERT_RULES := deploy/observability/prometheus/hangar-alerts.yml
 ALERT_TESTS := deploy/observability/prometheus/hangar-alerts.test.yml
 
 .PHONY: alerts-check
-alerts-check: ## promtool check and unit-test the alert rules (skipped without promtool)
+alerts-check: ## promtool check and unit-test the alert rules (skipped without promtool unless PROMTOOL_REQUIRED=1)
 	@if command -v promtool >/dev/null 2>&1; then \
 		promtool check rules $(ALERT_RULES) && promtool test rules $(ALERT_TESTS); \
+	elif [ -n "$(PROMTOOL_REQUIRED)" ]; then \
+		echo "alerts-check: promtool not installed and PROMTOOL_REQUIRED is set" >&2; exit 1; \
 	else \
 		echo "alerts-check: promtool not installed; alert rules NOT checked"; \
 	fi
