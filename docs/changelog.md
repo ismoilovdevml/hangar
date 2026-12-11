@@ -4,6 +4,18 @@
 
 ### Features
 
+- **New format: Terraform and OpenTofu** (`terraform`), the thirteenth.
+  Providers through the provider network mirror protocol: hosted uploads
+  (one zip per platform), proxies of registry.terraform.io and
+  registry.opentofu.org that verify each archive against the publisher's
+  GPG-signed SHA256SUMS (fail closed), groups. Modules through the module
+  registry protocol with version constraints, at the host root as
+  `<host>/<repo>__<namespace>/<name>/<system>` (service discovery at
+  `/.well-known/terraform.json`). Terraform downloads archives without
+  credentials, so archive URLs of private repositories are signed for the
+  caller and expire after 15 minutes. `terraform init` and `tofu init` are
+  in the real-client tests. Guide: [docs/guides/terraform.md](guides/terraform.md).
+
 - **PyPI JSON API.** `pypi/<project>/json` and `pypi/<project>/<version>/json`
   answer like pypi.org, so Renovate, Dependabot and other tools that read a
   project's releases work against hosted, proxy and group repositories. The

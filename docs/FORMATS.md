@@ -83,6 +83,25 @@ proxy and group repositories.
 - Acceptance: `ansible-galaxy collection publish`, `ansible-galaxy collection install` (with a dependency
   only the galaxy.ansible.com proxy has) through a group, refusal without a token.
 
+## Terraform (`terraform`)
+- Provider network mirror protocol: https://developer.hashicorp.com/terraform/internals/provider-network-mirror-protocol
+  (`<hostname>/<namespace>/<type>/index.json`, `<version>.json` with `zh:` hashes, archive URLs).
+- Module registry protocol: https://developer.hashicorp.com/terraform/internals/module-registry-protocol
+  (`versions`, `download` answering 204 with `X-Terraform-Get`), service discovery at
+  `/.well-known/terraform.json` (`modules.v1`), addresses `<host>/<repo>__<namespace>/<name>/<system>`.
+- `Authorization: Bearer <token>` (what the CLI configuration's `credentials` block sends) and Basic.
+  Archive URLs of a repository without anonymous read are signed for the caller (15 minutes, HMAC),
+  because Terraform downloads archives without credentials.
+- Supports: hosted uploads (provider zips per platform by PUT, module `.tar.gz` checked to stay inside
+  the module directory and to hold `.tf` files), quarantine.
+- Proxy (providers): registry.terraform.io or registry.opentofu.org through the provider registry
+  protocol; versions cached for `metadata_ttl`; each version's archives checked against `SHA256SUMS`,
+  whose GPG signature is verified with the registry's keys (fail closed); archives cached forever.
+  Modules are not proxied.
+- Group: versions merged, first member wins per version and archive.
+- Acceptance: `terraform init` and `tofu init` installing a hosted module and providers from a hosted
+  repository and from both public registries through a group.
+
 ## APT (`apt`) — M3
 - Debian repository format: https://wiki.debian.org/DebianRepository/Format — Release/InRelease (GPG-signed), Packages(.gz).
 - Must support: `.deb` upload (control from `control.tar.{gz,xz,zst}`), pool layout, Packages/.gz/.xz per
