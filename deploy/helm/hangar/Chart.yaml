@@ -2,7 +2,7 @@ apiVersion: v2
 name: hangar
 description: >-
   Hangar, a self-hosted package registry: Docker/OCI, npm, Maven, PyPI, NuGet,
-  Go modules, Helm, Cargo, APT, RPM, Ansible collections, Terraform, Hugging Face models and raw repositories
+  Go modules, Helm, Cargo, Composer, APT, RPM, Ansible collections, Terraform, Hugging Face models and raw repositories
   behind one stateless, horizontally scalable server.
 type: application
 version: 0.4.1
@@ -22,6 +22,8 @@ keywords:
   - go
   - helm
   - cargo
+  - composer
+  - php
   - apt
   - rpm
   - ansible
