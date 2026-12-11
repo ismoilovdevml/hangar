@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -46,6 +47,15 @@ func sbomPackages(doc []byte) []sbomPackage {
 		name, version, okV := strings.Cut(last, "@")
 		if !ok || !okV || typ == "" || name == "" || version == "" {
 			continue
+		}
+		// Names and versions are percent-encoded in a purl (Trivy writes
+		// 1:2.3+dfsg as 1%3A2.3%2Bdfsg); the index holds them as packages
+		// name them.
+		if n, err := url.PathUnescape(name); err == nil {
+			name = n
+		}
+		if v, err := url.PathUnescape(version); err == nil {
+			version = v
 		}
 		seen[base] = true
 		out = append(out, sbomPackage{purl: base, typ: typ, name: name, version: version})

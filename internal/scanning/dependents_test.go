@@ -70,3 +70,33 @@ func TestDependents(t *testing.T) {
 		t.Fatalf("scoped = %+v, %v", d, err)
 	}
 }
+
+// A distribution package is found by name and version, the version
+// followed by a release or nothing; percent-encoded purls are decoded.
+func TestDependentsOfDistributionPackages(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	now := time.Now()
+	index := func(id, purl string) {
+		doc := `{"bomFormat":"CycloneDX","components":[{"purl":"` + purl + `"}]}`
+		e.exec(`INSERT INTO component_sboms (component_id, format, digest, document) VALUES ($1, 'cyclonedx', 'sha256:x', convert_to($2, 'UTF8'))`, id, doc)
+		if err := scanning.IndexSBOM(ctx, e.pool, id, "", "", []byte(doc)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	release := e.seed.Component(e.dockerRepo, "os", "release", "1", now, 0, "alice")
+	newer := e.seed.Component(e.dockerRepo, "os", "newer", "1", now, 0, "alice")
+	encoded := e.seed.Component(e.dockerRepo, "os", "encoded", "1", now, 0, "alice")
+	index(release, "pkg:deb/debian/openssl@3.0-1?arch=amd64")
+	index(newer, "pkg:deb/debian/openssl@3.0.1-1")
+	index(encoded, "pkg:deb/debian/libx@1%3A2.3%2Bdfsg-1?arch=amd64")
+
+	d, err := e.svc.Dependents(ctx, &core.Component{ID: e.ui, Name: "openssl", Version: "3.0"}, "apt", nil, 7)
+	if err != nil || len(d.Items) != 1 || d.Items[0].Name != "release" {
+		t.Fatalf("openssl 3.0 = %+v, %v (1.0 must not find 1.0.1)", d, err)
+	}
+	d, err = e.svc.Dependents(ctx, &core.Component{ID: e.ui, Name: "libx", Version: "1:2.3+dfsg"}, "apt", nil, 7)
+	if err != nil || len(d.Items) != 1 || d.Items[0].Name != "encoded" {
+		t.Fatalf("encoded = %+v, %v", d, err)
+	}
+}

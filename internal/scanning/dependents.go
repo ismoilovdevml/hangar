@@ -51,8 +51,8 @@ func (s *Service) Dependents(ctx context.Context, c *core.Component, format stri
 	purl := core.PackageURL(format, c.Namespace, c.Name, c.Version)
 	// An image's SBOM lists the package by its purl; a distribution package
 	// (pkg:deb/debian/openssl@...) by type, name and version, whatever the
-	// vendor, its version possibly followed by more (an epoch qualifier is
-	// cut off with the rest of the qualifiers).
+	// vendor, its version possibly followed by a release (an epoch
+	// qualifier is cut off with the rest of the qualifiers).
 	sbomMatch := "p.purl = $1"
 	sbomArgs := []any{purl}
 	switch format {
@@ -65,7 +65,8 @@ func (s *Service) Dependents(ctx context.Context, c *core.Component, format stri
 	out := &Dependents{ComponentID: c.ID, PackageURL: purl, Items: []Dependent{}, Pulls: pulls}
 	args := []any{sbomArgs[0], pkg, c.Version, maxDependents + 1, repoIDs}
 	if format == "apt" || format == "rpm" {
-		args = append(args, c.Name, c.Version, likeEscape(c.Version)+"%")
+		// The version, or it followed by a release ("1.0" finds 1.0-3, not 1.0.1).
+		args = append(args, c.Name, c.Version, likeEscape(c.Version)+"-%")
 	}
 	scope := "($5::uuid[] IS NULL OR c.repo_id = ANY($5::uuid[]))"
 	rows, err := s.opts.Pool.Query(ctx, `WITH hits AS (
