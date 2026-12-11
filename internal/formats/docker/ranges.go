@@ -24,8 +24,36 @@ import (
 
 // blobFills tracks background cache fills, one per repository and digest.
 type blobFills struct {
-	mu      sync.Mutex
-	running map[string]bool
+	mu         sync.Mutex
+	running    map[string]bool
+	background int // fills started for range requests, running now
+}
+
+// maxBackgroundFills bounds the downloads range requests start on a node:
+// past it a range is served from the remote without filling the cache.
+const maxBackgroundFills = 16
+
+// startBackground is start for a fill no client waits on, within
+// maxBackgroundFills.
+func (f *blobFills) startBackground(key string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.running[key] || f.background >= maxBackgroundFills {
+		return false
+	}
+	if f.running == nil {
+		f.running = map[string]bool{}
+	}
+	f.running[key] = true
+	f.background++
+	return true
+}
+
+func (f *blobFills) doneBackground(key string) {
+	f.mu.Lock()
+	delete(f.running, key)
+	f.background--
+	f.mu.Unlock()
 }
 
 // start reports whether the caller should run the fill for key; false if
@@ -150,11 +178,11 @@ func (h *handler) proxyBlobRange(w http.ResponseWriter, r *http.Request, repo *c
 // or a client's whole-blob request).
 func (h *handler) fillInBackground(ctx context.Context, repo *core.Repository, image string, d core.Digest, remoteName, path string) {
 	key := fillKey(repo, d)
-	if !h.fills.start(key) {
+	if !h.fills.startBackground(key) {
 		return
 	}
 	go func() {
-		defer h.fills.done(key)
+		defer h.fills.doneBackground(key)
 		fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), proxyBlobTimeout)
 		defer cancel()
 		if err := h.fillBlob(fctx, repo, image, d, remoteName, path, io.Discard); err != nil {
