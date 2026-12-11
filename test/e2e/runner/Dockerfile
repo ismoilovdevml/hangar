@@ -2,7 +2,8 @@
 #
 # Every client the real-client acceptance tests (test/e2e) call, in one
 # image: docker CLI with buildx, npm, pnpm, yarn, python3 (pip, venv), uv,
-# poetry, hf (huggingface_hub), mvn, gradle, go, helm, dotnet, cargo, crane,
+# poetry, hf (huggingface_hub), php with composer, mvn, gradle, go, helm,
+# dotnet, cargo, crane,
 # cosign, terraform, tofu, curl, wget. Not ollama: its release is 1.6 GB of
 # GPU libraries; run-docker.sh lets TestOllama skip without it.
 # test/e2e/run-docker.sh builds it and runs `go test -tags e2e` inside it
@@ -36,12 +37,14 @@ ARG ANSIBLE_CORE_VERSION=2.22.1
 ARG HUGGINGFACE_HUB_VERSION=2.7.0
 ARG TERRAFORM_VERSION=1.17.3
 ARG TOFU_VERSION=1.13.11
+ARG COMPOSER_VERSION=2.11.4
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates curl wget git unzip xz-utils jq \
       python3 python3-venv python3-pip \
       openjdk-17-jdk-headless maven \
+      php-cli php-zip php-mbstring php-xml php-curl \
       libicu72 \
  && rm -rf /var/lib/apt/lists/*
 
@@ -104,8 +107,13 @@ RUN set -e; cd /tmp \
  && unzip -o -q "tofu_${TOFU_VERSION}_linux_${TARGETARCH}.zip" tofu -d /usr/local/bin \
  && rm -f ./*.zip
 
+# Composer, checked against its published sha256.
+RUN curl -fsSLo /usr/local/bin/composer "https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar" \
+ && curl -fsSL "https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar.sha256sum" | sed 's|composer.phar|/usr/local/bin/composer|' | sha256sum -c - \
+ && chmod +x /usr/local/bin/composer
+
 # Every client must answer; a broken install fails the build, not the tests.
-RUN set -e; for c in docker npm pnpm yarn python3 uv poetry hf ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu curl wget; do \
+RUN set -e; for c in docker npm pnpm yarn python3 uv poetry hf php composer ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu curl wget; do \
       command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 1; }; \
     done; docker buildx version; helm version; dotnet --version; cargo --version; ansible-galaxy --version
 
