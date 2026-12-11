@@ -4,6 +4,12 @@
 
 ### Features
 
+- **RPM security advisories.** A hosted repository takes an
+  `updateinfo.xml` per repodata root and lists it in its signed
+  `repomd.xml`; a group merges the advisories of its hosted members and of
+  its proxy members (verified with their `remote_keys`), so
+  `dnf update --security` and `dnf updateinfo` work through a group.
+
 - **New format: Terraform and OpenTofu** (`terraform`), the thirteenth.
   Providers through the provider network mirror protocol: hosted uploads
   (one zip per platform), proxies of registry.terraform.io and
