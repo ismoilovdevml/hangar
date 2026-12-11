@@ -1073,7 +1073,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Copies the version into another hosted repository of the same format (artifact promotion, e.g. dev to prod) without rebuilding it. Within one blob store no bytes are copied: the target references the same blobs; between stores they are copied once and checked. A Docker tag brings its manifests, layers and attached signatures, attestations and SBOMs; npm records the version in the target's dist-tags. Requires read access to the source, write access to the target, and delete access to the source with `move`. A quarantined version is refused (403), and so is one with open findings at or above `max_severity`. */
+        /** @description Copies the version into another hosted repository of the same format (artifact promotion, e.g. dev to prod) without rebuilding it. Within one blob store no bytes are copied: the target references the same blobs; between stores they are copied once and checked. A Docker tag brings its manifests, layers and attached signatures, attestations and SBOMs; npm records the version in the target's dist-tags. Requires read access to the source, write access to the target, and delete access to the source with `move`. A quarantined version is refused (403), and so is one with open findings at or above `max_severity` or, with `require_scan`, one no scan has looked at yet. */
         post: operations["promoteComponent"];
         delete?: never;
         options?: never;
@@ -3432,8 +3432,15 @@ export interface components {
         RubygemsFormatConfig: {
             [key: string]: unknown;
         };
-        /** @description `config.format` of huggingface repositories: none; any key is rejected. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, with `HF_HUB_DISABLE_XET=1`); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups. */
+        /** @description `config.format` of huggingface repositories. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, with `HF_HUB_DISABLE_XET=1`); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups. */
         HuggingfaceFormatConfig: {
+            /**
+             * @description Pickle files (.bin, .pt, .pth, .ckpt, .pkl, .joblib) run code when loaded. allow serves them; scan refuses (403) one that imports anything beyond what tensors and arrays need (os.system, builtins.eval, ...); deny refuses every pickle, so only safetensors, GGUF and other formats without code are served. Hosted repositories refuse such files in a commit.
+             * @default allow
+             * @enum {string}
+             */
+            pickle: "allow" | "scan" | "deny";
+        } & {
             [key: string]: unknown;
         };
         /** @description `config.format` of terraform repositories. A proxy's `proxy.remote_url` is a provider registry: `https://registry.terraform.io` or `https://registry.opentofu.org`. */
@@ -3882,6 +3889,11 @@ export interface components {
              * @enum {string}
              */
             max_severity?: "low" | "medium" | "high" | "critical";
+            /**
+             * @description With max_severity, also refuse a version no scan has looked at yet
+             * @default false
+             */
+            require_scan: boolean;
         };
         PromotionResult: {
             /** @description The version in the target repository */

@@ -44,6 +44,7 @@ export function PromoteDialog({
   const [target, setTarget] = useState('');
   const [gate, setGate] = useState<Gate>('');
   const [move, setMove] = useState(false);
+  const [requireScan, setRequireScan] = useState(false);
   const canMove = perms.can('delete', 'repo', c.repository);
   const chosen = target || targets[0]?.name || '';
 
@@ -51,7 +52,7 @@ export function PromoteDialog({
     e.preventDefault();
     if (!chosen || promote.isPending) return;
     promote.mutate(
-      { id: c.id, repository: chosen, move, ...(gate ? { max_severity: gate } : {}) },
+      { id: c.id, repository: chosen, move, require_scan: !!gate && requireScan, ...(gate ? { max_severity: gate } : {}) },
       {
         onSuccess: (r) => {
           onClose();
@@ -94,6 +95,12 @@ export function PromoteDialog({
               </label>
               <Select id={gateId} value={gate} options={GATES} onChange={setGate} />
             </div>
+            {gate && (
+              <label className="checkbox">
+                <input type="checkbox" checked={requireScan} onChange={(e) => setRequireScan(e.target.checked)} />
+                <span>Refuse it if no scan has looked at it yet</span>
+              </label>
+            )}
             <label className="checkbox">
               <input type="checkbox" checked={move} disabled={!canMove} onChange={(e) => setMove(e.target.checked)} />
               <span>Move: delete it from {c.repository} afterwards</span>
