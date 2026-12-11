@@ -89,32 +89,136 @@ func (p *LicensePolicy) Check(licenses []string) string {
 }
 
 // acceptsExpr evaluates an SPDX expression: OR binds looser than AND,
-// parentheses group, "X WITH exception" is X.
+// parentheses group, "X WITH exception" is X; operators in any case. A
+// license name of several words without operators ("Apache Software
+// License", "(GPL-3.0)") is one identifier. An expression that does not parse
+// (unbalanced parentheses, a missing operand) is not accepted.
 func (p *LicensePolicy) acceptsExpr(expr string) bool {
-	expr = strings.TrimSpace(expr)
-	for strings.HasPrefix(expr, "(") && strings.HasSuffix(expr, ")") && balanced(expr[1:len(expr)-1]) {
-		expr = strings.TrimSpace(expr[1 : len(expr)-1])
-	}
-	if alts := splitTop(expr, "OR"); len(alts) > 1 {
-		for _, a := range alts {
-			if p.acceptsExpr(a) {
-				return true
-			}
+	toks := licenseTokens(expr)
+	structured := false
+	var words []string
+	for _, t := range toks {
+		if licenseOperator(t) != "" {
+			structured = true
 		}
-		return false
-	}
-	if parts := splitTop(expr, "AND"); len(parts) > 1 {
-		for _, a := range parts {
-			if !p.acceptsExpr(a) {
-				return false
-			}
+		if t != "(" && t != ")" {
+			words = append(words, t)
 		}
-		return true
 	}
-	if id, _, ok := strings.Cut(expr, " WITH "); ok {
-		expr = id
+	if !structured {
+		// A name, perhaps with a parenthesised abbreviation ("BSD License
+		// (BSD)") or wrapped in parentheses ("(GPL-3.0)").
+		return p.acceptsID(strings.Join(words, " "))
 	}
-	return p.acceptsID(strings.TrimSpace(expr))
+	ps := &licenseParser{toks: toks, p: p}
+	ok := ps.or()
+	return ps.err == nil && ps.pos == len(toks) && ok
+}
+
+// licenseTokens splits an expression into parentheses and words.
+func licenseTokens(expr string) []string {
+	var out []string
+	word := strings.Builder{}
+	flush := func() {
+		if word.Len() > 0 {
+			out = append(out, word.String())
+			word.Reset()
+		}
+	}
+	for _, r := range expr {
+		switch r {
+		case '(', ')':
+			flush()
+			out = append(out, string(r))
+		case ' ', '\t', '\n', '\r':
+			flush()
+		default:
+			word.WriteRune(r)
+		}
+	}
+	flush()
+	return out
+}
+
+func licenseOperator(t string) string {
+	switch strings.ToUpper(t) {
+	case "AND", "OR", "WITH":
+		return strings.ToUpper(t)
+	}
+	return ""
+}
+
+// licenseParser is a recursive descent parser of SPDX expressions that
+// evaluates them against a policy as it goes.
+type licenseParser struct {
+	toks []string
+	pos  int
+	p    *LicensePolicy
+	err  error
+}
+
+func (ps *licenseParser) peek() string {
+	if ps.pos < len(ps.toks) {
+		return ps.toks[ps.pos]
+	}
+	return ""
+}
+
+func (ps *licenseParser) fail() bool {
+	if ps.err == nil {
+		ps.err = fmt.Errorf("malformed license expression")
+	}
+	return false
+}
+
+// or := and { OR and }
+func (ps *licenseParser) or() bool {
+	ok := ps.and()
+	for ps.err == nil && licenseOperator(ps.peek()) == "OR" {
+		ps.pos++
+		if ps.and() {
+			ok = true
+		}
+	}
+	return ok
+}
+
+// and := atom { AND atom }
+func (ps *licenseParser) and() bool {
+	ok := ps.atom()
+	for ps.err == nil && licenseOperator(ps.peek()) == "AND" {
+		ps.pos++
+		if !ps.atom() {
+			ok = false
+		}
+	}
+	return ok
+}
+
+// atom := "(" or ")" | id [ WITH id ]
+func (ps *licenseParser) atom() bool {
+	t := ps.peek()
+	switch {
+	case t == "(":
+		ps.pos++
+		ok := ps.or()
+		if ps.peek() != ")" {
+			return ps.fail()
+		}
+		ps.pos++
+		return ok
+	case t == "" || t == ")" || licenseOperator(t) != "":
+		return ps.fail()
+	}
+	ps.pos++
+	if licenseOperator(ps.peek()) == "WITH" {
+		ps.pos++
+		if e := ps.peek(); e == "" || e == "(" || e == ")" || licenseOperator(e) != "" {
+			return ps.fail()
+		}
+		ps.pos++
+	}
+	return ps.p.acceptsID(t)
 }
 
 func (p *LicensePolicy) acceptsID(id string) bool {
@@ -133,46 +237,6 @@ func (p *LicensePolicy) acceptsID(id string) bool {
 		}
 	}
 	return false
-}
-
-// splitTop splits expr at the operator op (surrounded by spaces) outside
-// parentheses, case-insensitively.
-func splitTop(expr, op string) []string {
-	var out []string
-	depth, start := 0, 0
-	upper := strings.ToUpper(expr)
-	sep := " " + op + " "
-	for i := 0; i < len(expr); i++ {
-		switch expr[i] {
-		case '(':
-			depth++
-		case ')':
-			depth--
-		default:
-			if depth == 0 && strings.HasPrefix(upper[i:], sep) {
-				out = append(out, expr[start:i])
-				start = i + len(sep)
-				i += len(sep) - 1
-			}
-		}
-	}
-	return append(out, expr[start:])
-}
-
-// balanced reports whether the parentheses of s pair up.
-func balanced(s string) bool {
-	depth := 0
-	for _, c := range s {
-		switch c {
-		case '(':
-			depth++
-		case ')':
-			if depth--; depth < 0 {
-				return false
-			}
-		}
-	}
-	return depth == 0
 }
 
 // licenseNames maps license names packages often declare instead of SPDX

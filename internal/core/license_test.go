@@ -26,6 +26,18 @@ func TestLicensePolicyCheck(t *testing.T) {
 		{[]string{"UNKNOWN"}, true},
 		{[]string{"GNU Affero General Public License v3"}, false}, // a PyPI classifier name
 		{[]string{"MIT License"}, true},
+		// Spacing, case and malformed expressions do not slip past the deny list.
+		{[]string{"(MIT)AND(GPL-3.0)"}, false},
+		{[]string{"MIT  AND  GPL-3.0"}, false},
+		{[]string{"MIT and GPL-3.0"}, false},
+		{[]string{"MIT or GPL-3.0"}, true},
+		{[]string{"GPL-3.0-only with Classpath-exception-2.0"}, false},
+		{[]string{"MIT) AND GPL-3.0"}, false},
+		{[]string{"(MIT AND GPL-3.0"}, false},
+		{[]string{"MIT AND"}, false},
+		{[]string{"Apache Software License"}, true},
+		{[]string{"BSD License (BSD)"}, true},
+		{[]string{"(GPL-3.0)"}, false},
 	} {
 		if got := p.Check(tc.licenses) == ""; got != tc.accepted {
 			t.Errorf("Check(%q) accepted = %v, want %v (%q)", tc.licenses, got, tc.accepted, p.Check(tc.licenses))
