@@ -1,5 +1,83 @@
 # Changelog
 
+## v0.4.2 (2026-12-12)
+
+Security and reliability fixes from a review of v0.4.1. One migration
+(00460, decoding stored SBOM package versions); no configuration change is
+required. Some requests that worked before are refused now: see the
+upgrade notes.
+
+### Security
+
+- **License expressions could stop the server.** v0.4.1's parser recursed
+  once per parenthesis; a package declaring a license of a million nested
+  parentheses overflowed the stack and ended the process. Expressions
+  longer than 4 KiB or nested deeper than 32 are not accepted.
+- **License policies and offline bundles.** A bundle's manifest sets a
+  version's attributes, and an attribute license was an alternative to
+  what the package files declare: `MIT` written there let an SSPL package
+  through. When the files name a license, they decide.
+- **allow_once and metadata.** A publish that called a released file
+  metadata could replace it (an offline bundle names any kind). Only a
+  file stored as metadata may change.
+- **Signature policies.** Only layers of signature, attestation and SBOM
+  types exempt a manifest now; a WASM module or another custom layer
+  tagged like a signature was served unsigned. sha512 digests of fetched
+  content are verified.
+- **Proxy credentials.** Any URL on a remote's host got the remote's
+  credentials; metadata naming another path of a shared host
+  (`https://corp/admin/`) received them. They go only beside the remote's
+  own path now.
+- **Promotion.** With `require_scan: true` (`hangar promote
+  --require-scan`), `max_severity` also refuses a version no scan has
+  looked at; write on the target is checked before its format and type
+  are told.
+- **CLI and migration.** `hangar upload --to ../x` left the repository;
+  `hangar plan-migration --url https://user:pw@nexus` wrote the password
+  into `repositories.yaml`, which is now written readable by its owner
+  only, and redirects to another host are not followed.
+
+### Reliability
+
+- **Blob cache.** One copy of a blob into the cache at a time, copies in
+  progress within half the bound; the rename into place happens under the
+  index lock; an upload too large to keep frees its partial copy at once.
+- **Docker proxies.** Range requests start at most 16 background downloads
+  per node.
+- **SBOMs.** Concurrent requests share one generation; the scan adapter
+  stops at the 64 MiB a client reads. Purl versions are decoded
+  (`1:2.3+dfsg`), and a distribution version no longer finds newer ones
+  (openssl 3.0 does not list images with 3.0.1).
+- **Config as code.** An update whose file leaves out a webhook's URL no
+  longer sends the redacted value back (it was refused).
+- **Offline bundles.** A manifest entry larger than its limit is refused
+  before it is read.
+- **Chart.** With `storage.cache` the pod requests the cache's ephemeral
+  storage; a cache with fs storage is refused; the migration job takes
+  `priorityClassName`.
+- **Dashboards.** Blob evictions, a count, have their own axis.
+
+### Web
+
+- Used by opens the image version it lists; a move no longer refetches
+  the moved version into 404s; the promote dialog says why repositories
+  could not be listed.
+- PagerDuty webhooks need the integration key; a quota of Infinity is
+  refused in the form; license fields hidden for a group are not checked.
+- The PyPI, Ansible and RPM marks are readable on Dusk's raised surfaces;
+  collapsed panels are not named by `aria-controls`.
+
+### Upgrade notes
+
+- Migration 00460 runs at startup or with `hangar migrate up`.
+- Refused now: license expressions over 4 KiB or nested over 32 levels;
+  replacing a released file by publishing it as metadata; unsigned
+  manifests with custom layers under signature tags; `hangar upload --to` paths
+  that leave the repository; a chart with `storage.cache.maxSizeGiB` and
+  `storage.kind: fs`.
+- A version whose files declare a license is judged by them alone: an
+  attribute license no longer accepts it.
+
 ## v0.4.1 (2026-12-11)
 
 Security and reliability fixes from a review of the v0.4.0 features. One
