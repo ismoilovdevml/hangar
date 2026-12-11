@@ -103,7 +103,8 @@ ON CONFLICT (component_id, format, platform) DO UPDATE SET digest = EXCLUDED.dig
 		if format != "cyclonedx" {
 			return nil
 		}
-		return indexSBOM(ctx, tx, c.ID, m.Platform, doc)
+		tagDigest, _ := c.Attributes["digest"].(string)
+		return indexSBOM(ctx, tx, c.ID, m.Platform, tagDigest, doc)
 	}); err != nil {
 		// The tag may have been deleted meanwhile; the document is still right.
 		s.log.WarnContext(ctx, "scanning: store SBOM failed", "component", c.ID, "error", err)

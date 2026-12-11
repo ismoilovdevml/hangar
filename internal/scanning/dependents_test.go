@@ -22,7 +22,7 @@ func TestDependents(t *testing.T) {
 	// finding of it; team/web:3.0 has another version.
 	sbomDoc := func(id, doc string) {
 		e.exec(`INSERT INTO component_sboms (component_id, format, digest, document) VALUES ($1, 'cyclonedx', 'sha256:x', convert_to($2, 'UTF8'))`, id, doc)
-		if err := scanning.IndexSBOM(ctx, e.pool, id, "", []byte(doc)); err != nil {
+		if err := scanning.IndexSBOM(ctx, e.pool, id, "", "", []byte(doc)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -56,6 +56,12 @@ func TestDependents(t *testing.T) {
 	}
 	if d.Pulls == nil || d.Pulls.Pulls != 1 || d.Pulls.Items[0].Label != "deploy-bot" {
 		t.Fatalf("pulls = %+v", d.Pulls)
+	}
+
+	// A tag pushed again (another digest) no longer shows its old SBOM.
+	e.exec(`UPDATE components SET attributes = attributes || '{"digest":"sha256:new"}' WHERE id = $1`, e.image)
+	if d, err = e.svc.Dependents(ctx, c, "npm", nil, 7); err != nil || len(d.Items) != 1 || d.Items[0].Name != "worker" {
+		t.Fatalf("after re-push = %+v, %v", d, err)
 	}
 
 	// Only repositories the caller may read are searched.

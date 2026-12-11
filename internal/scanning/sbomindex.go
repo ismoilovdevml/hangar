@@ -54,8 +54,9 @@ func sbomPackages(doc []byte) []sbomPackage {
 }
 
 // indexSBOM replaces the packages of componentID's SBOM for platform in
-// component_sbom_packages with those of doc, in tx.
-func indexSBOM(ctx context.Context, tx pgx.Tx, componentID, platform string, doc []byte) error {
+// component_sbom_packages with those of doc, in tx. imageDigest is the
+// digest of the tag the SBOM was made for.
+func indexSBOM(ctx context.Context, tx pgx.Tx, componentID, platform, imageDigest string, doc []byte) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM component_sbom_packages WHERE component_id = $1 AND platform = $2`, componentID, platform); err != nil {
 		return fmt.Errorf("index SBOM: %w", err)
 	}
@@ -65,10 +66,10 @@ func indexSBOM(ctx context.Context, tx pgx.Tx, componentID, platform string, doc
 	}
 	rows := make([][]any, 0, len(pkgs))
 	for _, p := range pkgs {
-		rows = append(rows, []any{componentID, platform, p.purl, p.typ, p.name, p.version})
+		rows = append(rows, []any{componentID, platform, imageDigest, p.purl, p.typ, p.name, p.version})
 	}
 	if _, err := tx.CopyFrom(ctx, pgx.Identifier{"component_sbom_packages"},
-		[]string{"component_id", "platform", "purl", "type", "name", "version"}, pgx.CopyFromRows(rows)); err != nil {
+		[]string{"component_id", "platform", "image_digest", "purl", "type", "name", "version"}, pgx.CopyFromRows(rows)); err != nil {
 		return fmt.Errorf("index SBOM: %w", err)
 	}
 	return nil
@@ -76,6 +77,6 @@ func indexSBOM(ctx context.Context, tx pgx.Tx, componentID, platform string, doc
 
 // IndexSBOM records the packages of a stored CycloneDX SBOM (tests and
 // tools that write component_sboms themselves).
-func IndexSBOM(ctx context.Context, pool *pgxpool.Pool, componentID, platform string, doc []byte) error {
-	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return indexSBOM(ctx, tx, componentID, platform, doc) })
+func IndexSBOM(ctx context.Context, pool *pgxpool.Pool, componentID, platform, imageDigest string, doc []byte) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return indexSBOM(ctx, tx, componentID, platform, imageDigest, doc) })
 }

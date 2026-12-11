@@ -69,7 +69,8 @@ func (s *Service) Dependents(ctx context.Context, c *core.Component, format stri
 	}
 	scope := "($5::uuid[] IS NULL OR c.repo_id = ANY($5::uuid[]))"
 	rows, err := s.opts.Pool.Query(ctx, `WITH hits AS (
-	SELECT p.component_id, 'sbom' AS source FROM component_sbom_packages p WHERE `+sbomMatch+`
+	SELECT p.component_id, 'sbom' AS source FROM component_sbom_packages p JOIN components ic ON ic.id = p.component_id
+	WHERE `+sbomMatch+` AND p.image_digest = coalesce(ic.attributes ->> 'digest', '')
 	UNION
 	SELECT f.component_id, 'findings' FROM findings f
 	WHERE f.package = $2 AND f.installed = $3 AND f.source = 'trivy' AND f.status <> 'fixed')
