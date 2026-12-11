@@ -3822,7 +3822,7 @@ components:
       description: Cursor for the next page; null or absent on the last page
     Format:
       type: string
-      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, ansible, terraform, huggingface, apt, rpm, raw]
+      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, ansible, terraform, huggingface, apt, rpm, raw]
     SigningKey:
       type: object
       required: [repository, key, algorithm, fingerprint, key_id, public_key]
@@ -4659,7 +4659,8 @@ components:
           description: |
             Format-specific settings. The keys depend on the repository's
             `format`; each format's keys are described by its own schema:
-            ansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker
+            ansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,
+            composer `ComposerFormatConfig`, docker
             `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface
             `HuggingfaceFormatConfig`,
             maven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget
@@ -4671,6 +4672,7 @@ components:
             ansible: "#/components/schemas/AnsibleFormatConfig"
             apt: "#/components/schemas/AptFormatConfig"
             cargo: "#/components/schemas/CargoFormatConfig"
+            composer: "#/components/schemas/ComposerFormatConfig"
             docker: "#/components/schemas/DockerFormatConfig"
             go: "#/components/schemas/GoFormatConfig"
             helm: "#/components/schemas/HelmFormatConfig"
@@ -4686,6 +4688,7 @@ components:
             - $ref: "#/components/schemas/AnsibleFormatConfig"
             - $ref: "#/components/schemas/AptFormatConfig"
             - $ref: "#/components/schemas/CargoFormatConfig"
+            - $ref: "#/components/schemas/ComposerFormatConfig"
             - $ref: "#/components/schemas/DockerFormatConfig"
             - $ref: "#/components/schemas/GoFormatConfig"
             - $ref: "#/components/schemas/HelmFormatConfig"
@@ -4872,6 +4875,12 @@ components:
           type: array
           items: { type: string }
           description: "Proxy repositories: the remote's ASCII-armored OpenPGP public keys. A group merges the proxy only after its `repomd.xml.asc` verifies with one of them; a proxy member without them makes the group answer 400."
+    ComposerFormatConfig:
+      type: object
+      description: "`config.format` of composer repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Composer 2 repository root, `https://repo.packagist.org` for Packagist."
+      x-format: composer
+      additionalProperties: true
+      maxProperties: 0
     HuggingfaceFormatConfig:
       type: object
       description: "`config.format` of huggingface repositories: none; any key is rejected. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, with `HF_HUB_DISABLE_XET=1`); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups."

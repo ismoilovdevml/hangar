@@ -22,6 +22,7 @@ var publicPaths = map[string][]string{
 	"go":          {"/repository/go-hosted/example.com/mod/@v/list"},
 	"helm":        {"/repository/helm-hosted/index.yaml"},
 	"huggingface": {"/repository/huggingface-hosted/api/models/acme/model/revision/main"},
+	"composer":    {"/repository/composer-hosted/packages.json", "/repository/composer-hosted/p2/acme/widget.json"},
 	"maven":       {"/repository/maven-hosted/com/acme/lib/maven-metadata.xml"},
 	"npm":         {"/repository/npm-hosted/lodash", "/repository/npm-hosted/-/ping"},
 	"nuget":       {"/repository/nuget-hosted/index.json", "/repository/nuget-hosted/v3-flatcontainer/acme/index.json"},

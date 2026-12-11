@@ -344,6 +344,13 @@
       },
       "type": "object"
     },
+    "ComposerFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of composer repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Composer 2 repository root, `https://repo.packagist.org` for Packagist.",
+      "maxProperties": 0,
+      "type": "object",
+      "x-format": "composer"
+    },
     "ConnectorConfig": {
       "description": "Dedicated entry point, mainly for Docker clients that need a host root",
       "properties": {
@@ -448,6 +455,7 @@
             "helm",
             "nuget",
             "cargo",
+            "composer",
             "ansible",
             "terraform",
             "huggingface",
@@ -1008,6 +1016,9 @@
               "$ref": "#/$defs/CargoFormatConfig"
             },
             {
+              "$ref": "#/$defs/ComposerFormatConfig"
+            },
+            {
               "$ref": "#/$defs/DockerFormatConfig"
             },
             {
@@ -1041,12 +1052,13 @@
               "$ref": "#/$defs/TerraformFormatConfig"
             }
           ],
-          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
+          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,\ncomposer `ComposerFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
           "type": "object",
           "x-format-schemas": {
             "ansible": "#/$defs/AnsibleFormatConfig",
             "apt": "#/$defs/AptFormatConfig",
             "cargo": "#/$defs/CargoFormatConfig",
+            "composer": "#/$defs/ComposerFormatConfig",
             "docker": "#/$defs/DockerFormatConfig",
             "go": "#/$defs/GoFormatConfig",
             "helm": "#/$defs/HelmFormatConfig",

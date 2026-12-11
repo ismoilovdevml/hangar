@@ -59,6 +59,7 @@ var clientPaths = map[string]string{
 	"go":          "/repository/go-hosted/example.com/m/@v/list",
 	"helm":        "/repository/helm-hosted/index.yaml",
 	"huggingface": "/repository/huggingface-hosted/api/models/acme/model/revision/main",
+	"composer":    "/repository/composer-hosted/p2/acme/widget.json",
 	"maven":       "/repository/maven-hosted/org/example/a/1.0/a-1.0.jar",
 	"npm":         "/repository/npm-hosted/left-pad",
 	"nuget":       "/repository/nuget-hosted/v3-flatcontainer/microsoft.net.workload.mono.toolchain.current.manifest-10.0.100/index.json",

@@ -43,7 +43,7 @@ type Plan struct {
 // nexusFormats maps Nexus Repository 3 formats to Hangar's.
 var nexusFormats = map[string]string{
 	"maven2": "maven", "npm": "npm", "pypi": "pypi", "nuget": "nuget", "docker": "docker", "helm": "helm",
-	"go": "go", "cargo": "cargo", "apt": "apt", "yum": "rpm", "raw": "raw",
+	"go": "go", "cargo": "cargo", "apt": "apt", "yum": "rpm", "raw": "raw", "composer": "composer",
 }
 
 // nexusRepo is one entry of GET /service/rest/v1/repositorySettings (or,
@@ -330,8 +330,8 @@ type ImportTask struct {
 func (p *Plan) ImportTasks() []ImportTask {
 	var out []ImportTask
 	for _, r := range p.Repositories {
-		if r.Type != "hosted" || r.URL == "" {
-			continue
+		if r.Type != "hosted" || r.URL == "" || r.Format == "composer" {
+			continue // composer content is not importable yet: proxy the old repository meanwhile
 		}
 		u := strings.TrimRight(r.URL, "/") + "/"
 		switch r.Format {

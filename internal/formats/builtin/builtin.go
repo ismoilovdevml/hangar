@@ -8,6 +8,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/formats/ansible"
 	"github.com/ismoilovdevml/hangar/internal/formats/apt"
 	"github.com/ismoilovdevml/hangar/internal/formats/cargo"
+	"github.com/ismoilovdevml/hangar/internal/formats/composer"
 	"github.com/ismoilovdevml/hangar/internal/formats/docker"
 	"github.com/ismoilovdevml/hangar/internal/formats/gomod"
 	"github.com/ismoilovdevml/hangar/internal/formats/helm"
@@ -42,6 +43,7 @@ func FormatsWith(o Options) []core.Format {
 		ansible.New(),
 		apt.New(o.Signing),
 		cargo.New(),
+		composer.New(),
 		docker.NewWithOptions(o.Docker),
 		gomod.New(),
 		helm.New(),
