@@ -44,12 +44,20 @@ const (
 //	format:
 //	  version_policy: release   # release | snapshot | mixed (default)
 //	  layout_policy: strict     # strict (default) | permissive
+//	  snapshot_builds_kept: 5   # hosted: keep the newest 5 builds of each SNAPSHOT (0 = all)
 type Config struct {
 	VersionPolicy string `json:"version_policy,omitempty"`
 	LayoutPolicy  string `json:"layout_policy,omitempty"`
+	// SnapshotBuildsKept bounds the timestamped builds kept of each SNAPSHOT
+	// version of a hosted repository: deploying a new build deletes the
+	// files of older builds beyond it. 0 keeps every build.
+	SnapshotBuildsKept int `json:"snapshot_builds_kept,omitempty"`
 }
 
-var configKeys = []string{"version_policy", "layout_policy"}
+// maxSnapshotBuildsKept bounds snapshot_builds_kept.
+const maxSnapshotBuildsKept = 1000
+
+var configKeys = []string{"version_policy", "layout_policy", "snapshot_builds_kept"}
 
 // ConfigOf returns repo's Maven settings with defaults applied.
 func ConfigOf(repo *core.Repository) (Config, error) {
@@ -75,6 +83,9 @@ func ConfigOf(repo *core.Repository) (Config, error) {
 	case LayoutStrict, LayoutPermissive:
 	default:
 		return c, fmt.Errorf("repository %q: layout_policy %q: want strict or permissive: %w", repo.Name, c.LayoutPolicy, core.ErrInvalid)
+	}
+	if c.SnapshotBuildsKept < 0 || c.SnapshotBuildsKept > maxSnapshotBuildsKept {
+		return c, fmt.Errorf("repository %q: snapshot_builds_kept %d: want 0 (keep all) to %d: %w", repo.Name, c.SnapshotBuildsKept, maxSnapshotBuildsKept, core.ErrInvalid)
 	}
 	return c, nil
 }
@@ -124,8 +135,8 @@ func (f *Format) Validate(repo *core.Repository) error {
 	if _, err := ConfigOf(repo); err != nil {
 		return err
 	}
-	if repo.Type == core.RepoGroup && repo.Config.Group != nil && repo.Config.Group.WriteMember != "" {
-		return fmt.Errorf("repository %q: maven groups are read-only; deploy to the hosted repository: %w", repo.Name, core.ErrInvalid)
+	if c, _ := ConfigOf(repo); c.SnapshotBuildsKept > 0 && repo.Type != core.RepoHosted {
+		return fmt.Errorf("repository %q: snapshot_builds_kept applies to hosted repositories: %w", repo.Name, core.ErrInvalid)
 	}
 	return nil
 }

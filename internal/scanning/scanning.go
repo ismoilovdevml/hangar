@@ -238,34 +238,57 @@ func (s *Service) scanPackages(ctx context.Context, targets []*Target) (Summary,
 	if len(targets) == 0 {
 		return sum, nil
 	}
-	pkgs := make([]osv.Package, len(targets))
-	queries := make([]osv.Query, len(targets))
-	versions := make([]string, len(targets))
+	// One query per component, and one per artifact a Maven fat jar
+	// carries (Target.Embedded): their findings belong to the jar.
+	type query struct {
+		target   int
+		pkg      osv.Package
+		version  string
+		embedded bool
+	}
+	var qs []query
 	for i, t := range targets {
 		eco, _ := t.Ecosystem()
-		pkgs[i] = osv.Package{Name: PackageName(t.Format, t.Namespace, t.Name, t.Attributes), Ecosystem: eco}
-		versions[i] = PackageVersion(t.Format, t.Version, t.Attributes)
-		queries[i] = osv.Query{Package: pkgs[i], Version: versions[i]}
+		qs = append(qs, query{target: i, pkg: osv.Package{Name: PackageName(t.Format, t.Namespace, t.Name, t.Attributes), Ecosystem: eco},
+			version: PackageVersion(t.Format, t.Version, t.Attributes)})
+		for _, e := range t.Embedded() {
+			qs = append(qs, query{target: i, pkg: osv.Package{Name: e[0], Ecosystem: eco}, version: e[1], embedded: true})
+		}
+	}
+	queries := make([]osv.Query, len(qs))
+	for i, q := range qs {
+		queries[i] = osv.Query{Package: q.pkg, Version: q.version}
 	}
 	refs, err := s.opts.Advisories.QueryBatch(ctx, queries)
 	if err != nil {
 		return s.fail(ctx, targets, err)
 	}
 	vulns, failed := s.details(ctx, refs)
+	byTarget := make([][]int, len(targets))
+	for i, q := range qs {
+		byTarget[q.target] = append(byTarget[q.target], i)
+	}
 	var ids []string
 	for i, t := range targets {
 		var missing error
 		var found []detected
-		for _, ref := range refs[i] {
-			if e, ok := failed[ref.ID]; ok {
-				missing = e
-				break
+		for _, qi := range byTarget[i] {
+			q := qs[qi]
+			for _, ref := range refs[qi] {
+				if e, ok := failed[ref.ID]; ok {
+					missing = e
+					break
+				}
+				v := vulns[ref.ID]
+				if v == nil || v.Withdrawn != "" {
+					continue
+				}
+				d := s.detect(v, q.pkg, q.version)
+				if q.embedded {
+					d.Location = "embedded in the jar"
+				}
+				found = append(found, d)
 			}
-			v := vulns[ref.ID]
-			if v == nil || v.Withdrawn != "" {
-				continue
-			}
-			found = append(found, s.detect(v, pkgs[i], versions[i]))
 		}
 		if missing != nil {
 			if err := s.store.saveFailure(ctx, []string{t.ComponentID}, "advisory details: "+missing.Error(), SourceOSV); err != nil {
@@ -316,14 +339,15 @@ func (s *Service) fail(ctx context.Context, targets []*Target, err error) (Summa
 	return Summary{Failed: len(targets)}, err
 }
 
-// dedupe keeps one finding per advisory id (an advisory can list a
-// package twice).
+// dedupe keeps one finding per advisory and package (an advisory can list
+// a package twice; a fat jar can carry two libraries one advisory names).
 func dedupe(list []detected) []detected {
 	seen := map[string]bool{}
 	out := list[:0]
 	for _, d := range list {
-		if !seen[d.AdvisoryID] {
-			seen[d.AdvisoryID] = true
+		k := d.AdvisoryID + "\x00" + d.Package
+		if !seen[k] {
+			seen[k] = true
 			out = append(out, d)
 		}
 	}

@@ -4835,6 +4835,13 @@ components:
           type: string
           enum: [strict, permissive]
           description: "`strict` stores only Maven-layout paths; `permissive` also stores other files. Default `strict`."
+        snapshot_builds_kept:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: >-
+            Hosted: the newest timestamped builds kept of each SNAPSHOT version;
+            deploying a newer build deletes older ones. 0 (default) keeps every build.
     NpmFormatConfig:
       type: object
       description: "`config.format` of npm repositories."

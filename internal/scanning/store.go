@@ -78,6 +78,27 @@ type Target struct {
 	Detected string
 }
 
+// maxEmbeddedQueries bounds the embedded artifacts checked per component.
+const maxEmbeddedQueries = 5000
+
+// Embedded returns the artifacts a Maven fat jar carries (the "embedded"
+// attribute the Maven format records on upload) as group:artifact and
+// version.
+func (t *Target) Embedded() [][2]string {
+	if t.Format != "maven" {
+		return nil
+	}
+	list, _ := t.Attributes["embedded"].([]any)
+	var out [][2]string
+	for _, e := range list {
+		s, _ := e.(string)
+		if i := strings.LastIndexByte(s, ':'); i > 0 && i < len(s)-1 && len(out) < maxEmbeddedQueries {
+			out = append(out, [2]string{s[:i], s[i+1:]})
+		}
+	}
+	return out
+}
+
 // Ecosystem is the OSV ecosystem the target is checked in; false when its
 // format has none or, for APT and RPM, its distribution release is unknown.
 func (t *Target) Ecosystem() (string, bool) {

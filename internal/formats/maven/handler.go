@@ -16,6 +16,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -23,6 +25,8 @@ import (
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats/internal/quarantine"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/redirect"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/repokit"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
 	"github.com/ismoilovdevml/hangar/internal/routing"
 )
@@ -478,6 +482,22 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request, e *entity) {
 		h.fail(w, r, err)
 		return
 	}
+	// Jars (a Spark assembly can be a gigabyte, fetched by every executor
+	// at once) go straight from an S3 store with redirect_downloads; the
+	// small metadata and POMs fall below its threshold and stay here.
+	if a.Kind == core.AssetContent {
+		bs, err := h.deps.Blobs.ForRepository(ctx, e.repo)
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+		if redirect.Blob(w, r, h.log, bs, a.BlobDigest, a.Size, path.Base(a.Path)) {
+			if a.ID != "" {
+				h.deps.Components.RecordDownload(ctx, a)
+			}
+			return
+		}
+	}
 	rc, err := h.open(ctx, e)
 	if err != nil {
 		h.fail(w, r, err)
@@ -502,8 +522,34 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// A group with a write member takes deploys for it (one URL to read and
+	// deploy, as an Artifactory virtual repository): the caller needs write
+	// on the group (checked) and on the member.
+	group := ""
+	if repo.Type == core.RepoGroup {
+		target, err := repokit.WriteTarget(ctx, h.deps.Repos, Name, repo)
+		switch {
+		case err != nil:
+			h.fail(w, r, err)
+			return
+		case target != nil:
+			if err := h.deps.AuthZ.Authorize(ctx, core.PrincipalFrom(ctx), core.ActionWrite, core.RepoResource(target.Name)); err != nil {
+				h.fail(w, r, err)
+				return
+			}
+			if cfg, err = ConfigOf(target); err != nil {
+				h.fail(w, r, err)
+				return
+			}
+			group, repo = repo.Name, target
+		}
+	}
 	if repo.Type != core.RepoHosted {
-		h.methodNotAllowed(w, r, fmt.Sprintf("%s is a %s repository; deploy to a hosted repository", repo.Name, repo.Type))
+		hint := "deploy to a hosted repository"
+		if repo.Type == core.RepoGroup {
+			hint += ", or give the group a write member"
+		}
+		h.methodNotAllowed(w, r, fmt.Sprintf("%s is a %s repository; %s", repo.Name, repo.Type, hint))
 		return
 	}
 	if repo.WritePolicy() == core.WriteDeny {
@@ -531,6 +577,12 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 		err = h.putMetadata(r, repo, mp)
 	case kindArtifact:
 		err = h.putFile(r, repo, mp)
+		if err == nil && mp.timestamp != "" && cfg.SnapshotBuildsKept > 0 {
+			// The deploy succeeded; pruning older builds is housekeeping.
+			if perr := h.pruneSnapshots(ctx, repo, mp, cfg.SnapshotBuildsKept); perr != nil {
+				h.log.Warn("snapshot retention", "repository", repo.Name, "version", mp.dir, "err", perr)
+			}
+		}
 	default:
 		if cfg.LayoutPolicy == LayoutStrict {
 			err = fmt.Errorf("%s is not a Maven artifact path (groupId/artifactId/version/artifactId-version[-classifier].ext); "+
@@ -542,6 +594,9 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 	// Drop generated metadata before answering, so the client's next request
 	// sees its deploy; events carry the change to other nodes.
 	h.meta.invalidate(repo.Name)
+	if group != "" {
+		h.meta.invalidate(group)
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -589,6 +644,18 @@ func (h *handler) putFile(r *http.Request, repo *core.Repository, mp *mavenPath)
 		comp := &core.Component{Namespace: mp.groupID, Name: mp.artifactID, Version: mp.version}
 		if pom != nil && !pom.truncated {
 			comp.Attributes = pomAttributes(pom.Bytes())
+		}
+		// A fat jar (a Spark or Flink assembly, a shaded jar) lists the
+		// artifacts it carries, so the scanner checks them too.
+		if slices.Contains(archiveExtensions, mp.extension) {
+			if list, err := embeddedArtifacts(ctx, bs, d, n, mp.groupID, mp.artifactID); err != nil {
+				h.log.Debug("no embedded artifacts read", "path", mp.path, "err", err)
+			} else if len(list) > 0 {
+				if comp.Attributes == nil {
+					comp.Attributes = map[string]any{}
+				}
+				comp.Attributes[AttrEmbedded] = list
+			}
 		}
 		req.Component = comp
 	}

@@ -113,9 +113,10 @@ func TestValidate(t *testing.T) {
 	if err := f.Validate(&core.Repository{Name: "m", Format: "npm"}); !errors.Is(err, core.ErrInvalid) {
 		t.Errorf("foreign format: %v", err)
 	}
+	// A group may take deploys for its write member (TestGroupDeploysToItsWriteMember).
 	g := &core.Repository{Name: "g", Format: Name, Type: core.RepoGroup,
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"a"}, WriteMember: "a"}}}
-	if err := f.Validate(g); !errors.Is(err, core.ErrInvalid) {
+	if err := f.Validate(g); err != nil {
 		t.Errorf("group write member: %v", err)
 	}
 }

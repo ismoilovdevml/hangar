@@ -3383,6 +3383,8 @@ export interface components {
              * @enum {string}
              */
             layout_policy?: "strict" | "permissive";
+            /** @description Hosted: the newest timestamped builds kept of each SNAPSHOT version; deploying a newer build deletes older ones. 0 (default) keeps every build. */
+            snapshot_builds_kept?: number;
         } & {
             [key: string]: unknown;
         };

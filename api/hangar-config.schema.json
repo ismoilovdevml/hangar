@@ -728,6 +728,12 @@
             }
           ]
         },
+        "snapshot_builds_kept": {
+          "description": "Hosted: the newest timestamped builds kept of each SNAPSHOT version; deploying a newer build deletes older ones. 0 (default) keeps every build.",
+          "maximum": 1000,
+          "minimum": 0,
+          "type": "integer"
+        },
         "version_policy": {
           "anyOf": [
             {
