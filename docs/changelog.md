@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **Promotion webhooks.** `promotion.requested` and `promotion.decided`
+  can be sent to Slack, Teams, Discord, Mattermost, Telegram, PagerDuty or
+  your own receiver: an approver hears of a promotion waiting for them.
+
 ## v0.9.0 (2026-12-12)
 
 For teams on the JVM data stack and regulated release pipelines: Maven

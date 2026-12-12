@@ -281,6 +281,14 @@ func summary(env Envelope) (title, text string) {
 		title = "Repository " + env.Repository + " deleted"
 	case core.EventScanFinding:
 		title = "New vulnerabilities in " + what
+	case core.EventPromotionRequested:
+		title = "Promotion of " + what + " to " + env.Repository + " waits for approval"
+	case core.EventPromotionDecided:
+		var d struct {
+			Status string `json:"status"`
+		}
+		_ = json.Unmarshal(env.Data, &d)
+		title = "Promotion of " + what + " to " + env.Repository + " " + d.Status
 	default:
 		title = env.Event + " " + what
 	}
@@ -298,6 +306,24 @@ func summary(env Envelope) (title, text string) {
 		}
 		if json.Unmarshal(env.Data, &d) == nil && d.Count > 0 {
 			parts = append(parts, fmt.Sprintf("New findings: %d (highest severity %s)", d.Count, d.MaxSeverity))
+		}
+	}
+	if env.Event == core.EventPromotionRequested || env.Event == core.EventPromotionDecided {
+		var d struct {
+			From, Note, Error string
+			RequestedBy       string `json:"requested_by"`
+		}
+		if json.Unmarshal(env.Data, &d) == nil {
+			parts = append(parts, "From: "+d.From)
+			if d.Note != "" {
+				parts = append(parts, "Note: "+d.Note)
+			}
+			if env.Event == core.EventPromotionDecided && d.RequestedBy != "" {
+				parts = append(parts, "Asked by: "+d.RequestedBy)
+			}
+			if d.Error != "" {
+				parts = append(parts, "Error: "+d.Error)
+			}
 		}
 	}
 	if env.Event == core.EventComponentQuarantined {
@@ -333,6 +359,8 @@ func pagerDutySeverity(event string) string {
 	switch event {
 	case core.EventComponentQuarantined, core.EventScanFinding:
 		return "error"
+	case core.EventPromotionRequested:
+		return "warning"
 	}
 	return "info"
 }

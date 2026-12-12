@@ -1886,7 +1886,9 @@
             "component.released",
             "repository.created",
             "repository.deleted",
-            "scan.finding"
+            "scan.finding",
+            "promotion.requested",
+            "promotion.decided"
           ],
           "type": "string"
         },

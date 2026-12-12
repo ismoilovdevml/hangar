@@ -73,6 +73,7 @@ func Events() []string {
 	return []string{
 		core.EventComponentPublished, core.EventComponentDeleted, core.EventComponentQuarantined,
 		core.EventComponentReleased, core.EventRepositoryCreated, core.EventRepositoryDeleted, core.EventScanFinding,
+		core.EventPromotionRequested, core.EventPromotionDecided,
 	}
 }
 

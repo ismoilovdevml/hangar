@@ -13,6 +13,8 @@ export const WEBHOOK_EVENTS: { value: WebhookEvent; label: string; hint: string 
   { value: 'repository.created', label: 'Repository created', hint: '' },
   { value: 'repository.deleted', label: 'Repository deleted', hint: '' },
   { value: 'scan.finding', label: 'New vulnerabilities', hint: 'A scan found findings new to a component' },
+  { value: 'promotion.requested', label: 'Promotion waits for approval', hint: 'Into a repository that needs a second person (four eyes)' },
+  { value: 'promotion.decided', label: 'Promotion approved or rejected', hint: '' },
 ];
 
 export const WEBHOOK_FORMATS: { value: WebhookFormat; label: string; hint: string }[] = [

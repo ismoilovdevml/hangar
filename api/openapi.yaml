@@ -7245,7 +7245,7 @@ components:
     WebhookEvent:
       type: string
       enum: [component.published, component.deleted, component.quarantined, component.released,
-        repository.created, repository.deleted, scan.finding]
+        repository.created, repository.deleted, scan.finding, promotion.requested, promotion.decided]
     WebhookDelivery:
       type: object
       required: [id, webhook_id, event_id, event, repository, subject, state, attempts, max_attempts, next_attempt_at,

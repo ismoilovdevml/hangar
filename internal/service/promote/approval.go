@@ -266,13 +266,21 @@ func (s *Service) recordAs(ctx context.Context, action, target, outcome string, 
 	}
 }
 
+// publish announces a request or a decision: Subject is the version
+// (namespace/name@version), Data the request.
 func (s *Service) publish(ctx context.Context, typ, repo string, pr *PendingRequest) {
-	if s.opts.Events == nil {
-		return
-	}
 	data, _ := jsonMarshal(pr)
-	e := core.Event{Type: typ, At: time.Now().UTC(), Actor: core.PrincipalFrom(ctx).Name, Repository: repo, Subject: pr.ID, Data: data}
-	if err := s.opts.Events.Publish(ctx, e); err != nil {
-		s.log.WarnContext(ctx, "promote: publish event", "type", typ, "error", err)
+	subject := pr.Name + "@" + pr.Version
+	if pr.Namespace != "" {
+		subject = pr.Namespace + "/" + subject
+	}
+	e := core.Event{Type: typ, At: time.Now().UTC(), Actor: core.PrincipalFrom(ctx).Name, Repository: repo, Subject: subject, Data: data}
+	if s.opts.Events != nil {
+		if err := s.opts.Events.Publish(ctx, e); err != nil {
+			s.log.WarnContext(ctx, "promote: publish event", "type", typ, "error", err)
+		}
+	}
+	if s.opts.Notifier != nil {
+		s.opts.Notifier.Notify(ctx, e)
 	}
 }

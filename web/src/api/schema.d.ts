@@ -5338,7 +5338,7 @@ export interface components {
          */
         WebhookFormat: "generic" | "slack" | "teams" | "discord" | "mattermost" | "telegram" | "pagerduty";
         /** @enum {string} */
-        WebhookEvent: "component.published" | "component.deleted" | "component.quarantined" | "component.released" | "repository.created" | "repository.deleted" | "scan.finding";
+        WebhookEvent: "component.published" | "component.deleted" | "component.quarantined" | "component.released" | "repository.created" | "repository.deleted" | "scan.finding" | "promotion.requested" | "promotion.decided";
         WebhookDelivery: {
             /**
              * Format: uuid

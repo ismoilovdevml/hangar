@@ -69,6 +69,11 @@ type Options struct {
 	Pool *pgxpool.Pool
 	// Events receives promotion.requested and promotion.decided.
 	Events core.EventBus
+	// Notifier, when set, also receives them (outgoing webhooks: Slack,
+	// Teams, Telegram...).
+	Notifier interface {
+		Notify(ctx context.Context, e core.Event)
+	}
 	Logger *slog.Logger
 }
 

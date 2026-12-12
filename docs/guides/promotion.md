@@ -82,6 +82,9 @@ target approves it under **Promotions** (or the bell's "A promotion waits
 for your approval"); only then is the version copied. The person who asked
 cannot approve their own request; they can withdraw it.
 
+A webhook subscribed to `promotion.requested` (and `promotion.decided`)
+tells the approvers in Slack, Teams, Telegram or any other chat.
+
 Approving runs every check again: a version that picked up a critical
 finding since it was asked for is not promoted, and the request is marked
 failed with the reason. Requests, approvals and rejections are in the audit
