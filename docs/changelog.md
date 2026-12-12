@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.8.0 (2026-12-12)
+
+Repositories move between blob stores while they stay in use, a
+notifications panel, a night wallpaper for the dark theme, and the
+version in the sidebar on every page. No migration; no configuration
+change is required.
 
 ### Features
 
