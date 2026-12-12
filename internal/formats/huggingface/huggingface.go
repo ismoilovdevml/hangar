@@ -406,6 +406,11 @@ func (h *handler) resolve(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, r, fmt.Errorf("path %q is no Hub file: %w", r.URL.Path, core.ErrNotFound))
 		return
 	}
+	if denyRemoteCode(repo) && remoteCode(file) {
+		// Refused before anything is fetched or stored, HEAD included.
+		h.writeError(w, r, remoteCodeRefusal(file))
+		return
+	}
 	t := target{kind: kind, org: org, name: name, revision: rev}
 	info, err := h.revision(ctx, repo, t)
 	if err != nil {
@@ -772,6 +777,12 @@ func (h *handler) fetchFile(ctx context.Context, repo *core.Repository, t target
 	}
 	if sib.LFS != nil && d.Hex() != sib.LFS.SHA256 {
 		return nil, fmt.Errorf("%s does not match the sha256 the Hub lists: %w", file, core.ErrUpstream)
+	}
+	// The repository's model policies decide before the file is stored: a
+	// refused file is not cached, so it is neither served later nor carried
+	// out in a bundle (its unreferenced blob is collected).
+	if err := h.checkPickle(ctx, repo, file, d, n); err != nil {
+		return nil, err
 	}
 	attrs := map[string]any{"kind": t.kind, "file": file, "blob_id": sib.BlobID}
 	_, assets, err := h.deps.Components.Publish(ctx, repo, core.PublishRequest{

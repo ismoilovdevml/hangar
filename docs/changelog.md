@@ -12,15 +12,17 @@
   allowed prefix, and caches each version read; a group lists your servers
   before the approved public ones. Reads answer CORS for GitHub Copilot
   and VS Code. Guide: `docs/guides/mcp.md`.
-- **AI model security.** Pickle policies cover Keras models: a `.keras` or
-  `.h5` model with a `Lambda` layer (Python bytecode that runs on load) is
-  refused under `scan` and `deny`. A Hugging Face repository's
-  `config.format.remote_code: deny` refuses the Python files
-  `trust_remote_code=True` would run (`modeling_*.py`). `scan` and `deny`
-  also refuse an ONNX model whose external data path is absolute or climbs
-  out with `..`, and a chat template (GGUF metadata,
-  `tokenizer_config.json`, `.jinja`) that reaches Python internals to leave
-  the Jinja sandbox.
+- **AI model security.** Pickle policies cover Keras models: `scan`
+  refuses a `.keras` or `.h5` model with a `Lambda` layer (Python bytecode
+  that runs on load), `deny` every Keras model. A Hugging Face repository's
+  `config.format.remote_code: deny` refuses the code
+  `trust_remote_code=True` would run (`.py`, `.pyc`, `.so`, `.pyd`, ...)
+  before fetching it, and configurations with an `auto_map`. `scan` and
+  `deny` also refuse an ONNX model whose external data path is absolute or
+  climbs out with `..` (or that cannot be read), and a chat template (GGUF
+  metadata, `tokenizer_config.json`, `chat_template.json`, `.jinja`) that
+  can reach Python internals to leave the Jinja sandbox. A proxy checks a
+  file before caching it, and remembers a verdict per content and check.
 - **Commercial-use license policies.** `license_policy.commercial_only`
   refuses licenses that forbid commercial use (CC-BY-NC and research-only
   model licenses), for AI models and packages alike. A Hugging Face

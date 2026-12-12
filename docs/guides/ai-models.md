@@ -146,8 +146,11 @@ curl -X PUT $H/api/v1/repositories/huggingface -H "Authorization: Bearer $HANGAR
        "config": {"proxy": {"remote_url": "https://huggingface.co"}, "format": {"pickle": "scan"}}}'
 ```
 
-Keras models (`.keras`, `.h5`) with a `Lambda` layer carry Python bytecode
-that runs when the model loads: `scan` and `deny` refuse them too.
+Keras models (`.keras`, `.h5`) name Python objects to rebuild, and a
+`Lambda` layer carries Python bytecode that runs when the model loads:
+`scan` refuses a model with a `Lambda` layer anywhere in its configuration
+(read as JSON, so escapes do not hide it) or a configuration it cannot
+read; `deny` refuses every Keras model.
 
 Files without code can still be dangerous to load, and `scan` and `deny`
 refuse these as well:
@@ -156,19 +159,31 @@ refuse these as well:
   an absolute path or one that climbs out with `..`: loading it reads, and
   `onnx.save_model` writes, a file elsewhere on the machine
   (CVE-2022-25882, CVE-2024-27318).
-- A chat template that reaches Python internals (`__class__`,
-  `__globals__`, an underscore spelled `\x5f`) to leave the Jinja sandbox:
-  renderers that do not sandbox it, such as llama-cpp-python before
-  0.2.72 (CVE-2024-34359), run what it reaches. Templates are read from a
-  GGUF file's metadata (`tokenizer.chat_template`), from
-  `tokenizer_config.json` and from `.jinja` files. A real chat template
-  only formats messages and uses none of these.
+- A chat template that can reach Python internals to leave the Jinja
+  sandbox: renderers that do not sandbox it, such as llama-cpp-python
+  before 0.2.72 (CVE-2024-34359), run what it reaches. Inside the
+  template's tags (read with their strings, so a `}}` in a string does not
+  end one) the check refuses `__`, strings that start or end with `_` (the
+  parts of an assembled `__class__`), escapes other than `\n`, `\r`,
+  `\t` and quotes, the `attr` and `format` filters, `chr`, and the
+  globals sandbox escapes start from (`cycler`, `joiner`, `lipsum`,
+  `self`, `config`, `request`). A real chat template only formats
+  messages: 33 current ones (Llama 3.1 and 3.2, Qwen 2.5 and 3, DeepSeek
+  V3, Mistral Small, Gemma 3, Phi-4, GLM, Kimi K2, gpt-oss and others)
+  pass. Templates are read from a GGUF file's metadata
+  (`tokenizer.chat_template`), from `tokenizer_config.json`,
+  `chat_template.json` and `.jinja` files; one of those that cannot be
+  read is refused.
 
-A model can also ship Python code that `transformers` runs with
-`trust_remote_code=True` (`modeling_*.py`, `configuration_*.py`).
-`config.format.remote_code: deny` refuses those files (403), so such a
-model cannot load from Hangar; the model's weights and configuration are
-served as usual.
+A model can also ship code that `transformers` runs with
+`trust_remote_code=True` (`modeling_*.py`, `configuration_*.py`, native
+extensions). `config.format.remote_code: deny` refuses `.py`, `.pyc`,
+`.pyo`, `.pyw`, `.so` and `.pyd` files, and any `*config.json` with an
+`auto_map` (which points `trust_remote_code` at code, possibly in another
+repository), with 403, so such a model cannot load from Hangar; its
+weights are served as usual. Refused files are not fetched (code) or not
+kept (configurations), so they are not served later nor exported in a
+bundle.
 
 `config.format.gated: deny` refuses models whose authors gate access
 behind accepting their terms. For licenses, a repository's license policy

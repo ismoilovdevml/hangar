@@ -71,7 +71,8 @@ func TestPicklePolicy(t *testing.T) {
 // run, and serves the model's other files.
 func TestRemoteCodePolicy(t *testing.T) {
 	env := coretest.NewEnv(t)
-	hub := &fakeHub{files: map[string]string{"modeling_acme.py": "import os\nos.system('id')\n", "config.json": `{"auto_map": {}}`}}
+	hub := &fakeHub{files: map[string]string{"modeling_acme.py": "import os\nos.system('id')\n", "kernels.so": "ELF",
+		"config.json": `{"auto_map": {"AutoModel": "modeling_acme.AcmeModel"}}`, "generation_config.json": `{"max_new_tokens": 16}`}}
 	env.AddRepo(t, &core.Repository{Name: "hf", Format: huggingface.Name, Type: core.RepoProxy,
 		Config: core.RepoConfig{Format: map[string]any{"remote_code": "deny"},
 			Proxy: &core.ProxyConfig{RemoteURL: "https://huggingface.co", MetadataTTL: core.Duration(time.Hour)}}})
@@ -86,11 +87,26 @@ func TestRemoteCodePolicy(t *testing.T) {
 		h.ServeHTTP(rec, req)
 		return rec
 	}
+	before := env.Upstreams.Calls("hf")
 	if rec := get("modeling_acme.py"); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "trust_remote_code") {
 		t.Fatalf("remote code = %d %s", rec.Code, rec.Body)
 	}
-	if rec := get("config.json"); rec.Code != http.StatusOK {
-		t.Fatalf("config.json = %d %s", rec.Code, rec.Body)
+	if n := env.Upstreams.Calls("hf") - before; n != 0 {
+		t.Errorf("refused code was fetched from the Hub (%d calls)", n)
+	}
+	if rec := get("kernels.so"); rec.Code != http.StatusForbidden {
+		t.Fatalf("native extension = %d %s", rec.Code, rec.Body)
+	}
+	// A configuration whose auto_map loads model code is refused, and not
+	// kept in the cache; one without is served.
+	if rec := get("config.json"); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "auto_map") {
+		t.Fatalf("config.json with auto_map = %d %s", rec.Code, rec.Body)
+	}
+	if _, err := env.Components.GetAsset(t.Context(), mustRepo(t, env, "hf").ID, "models/acme/tiny/"+commit+"/config.json"); err == nil {
+		t.Error("the refused config.json was cached")
+	}
+	if rec := get("generation_config.json"); rec.Code != http.StatusOK {
+		t.Fatalf("generation_config.json = %d %s", rec.Code, rec.Body)
 	}
 
 	// gated deny: acme/tiny is gated ("manual") on the fake Hub.
@@ -106,4 +122,13 @@ func TestRemoteCodePolicy(t *testing.T) {
 	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "gated") {
 		t.Fatalf("gated model = %d %s", rec.Code, rec.Body)
 	}
+}
+
+func mustRepo(t *testing.T, env *coretest.Env, name string) *core.Repository {
+	t.Helper()
+	r, err := env.Repos.Get(t.Context(), name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
 }
