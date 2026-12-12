@@ -36,7 +36,6 @@ button.tabs__item { background: transparent; cursor: pointer; }
 .button--danger-ghost { background: transparent; color: var(--bad-ink); border: 1px solid var(--bad-bg); margin-right: auto; }
 .button--danger-ghost:hover { background: var(--bad-bg); }
 .warn-note { padding: 10px 12px; border-radius: var(--r-small); background: var(--warn-bg); color: var(--warn-ink); font-size: 13px; font-weight: 500; line-height: 1.5; }
-.hint-box { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: var(--r-control); background: var(--surface-muted); }
 .fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .fieldset legend { padding: 0; margin-bottom: 8px; }
 .input--sm { min-height: 40px; font-size: 14px; padding: 0 10px; }

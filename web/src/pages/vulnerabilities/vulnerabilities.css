@@ -5,9 +5,6 @@
 /* ---------- header ---------- */
 .vhead { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 2px 4px 0; }
 .vhead__title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink-strong); }
-.vhead__pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.vhead__pill { font-size: 12px; font-weight: 700; padding: 5px 10px; }
-.vhead__pill.is-zero { background: var(--glass-bg-strong); color: var(--ink-2); }
 .vhead__spacer { flex: 1; }
 .vhead__scan { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; justify-content: flex-end; }
 .vhead__meta { font-size: 13px; color: var(--ink-2); }

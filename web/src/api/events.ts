@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { API_BASE } from './client';
 import { browseKeys } from './browse';
@@ -111,12 +111,6 @@ export function subscribeLiveEvents(listener: LiveListener): () => void {
   return () => {
     listeners.delete(listener);
   };
-}
-
-export const LiveStatusContext = createContext<LiveStatus>('connecting');
-
-export function useLiveStatus(): LiveStatus {
-  return useContext(LiveStatusContext);
 }
 
 /**

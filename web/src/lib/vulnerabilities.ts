@@ -16,7 +16,6 @@ export const SEVERITY_META: Record<Severity, { label: string; tone: Tone; color:
   unknown: { label: 'Unknown', tone: 'neutral', color: 'var(--ink-3)' },
 };
 
-export const isSeverity = (v: unknown): v is Severity => typeof v === 'string' && (SEVERITIES as readonly string[]).includes(v);
 
 /** Tabs of the fix plan; "in_use" (the default) is not written to the URL. */
 export const PLAN_TABS = [

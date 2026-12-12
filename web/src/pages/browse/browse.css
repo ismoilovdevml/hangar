@@ -68,7 +68,6 @@
 .pkg-head__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 .install { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.install__clients { align-self: flex-start; max-width: 100%; overflow-x: auto; }
 .install .code-block pre { font-size: 13px; padding-right: 48px; }
 
 /* Tabs wrap instead of clipping a label in a narrow column. */

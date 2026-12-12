@@ -212,16 +212,3 @@ export function useRepositoryNames(enabled: boolean) {
 
 /* ---------------------------------------------------------------- audit */
 
-export function useAccessAudit(action: string, target = '', limit = 50, enabled = true) {
-  return useQuery({
-    queryKey: [...accessKeys.audit(action, target), limit],
-    queryFn: ({ signal }) =>
-      apiFetch<AuditEventPage>('/audit', { query: { action, target: target || undefined, limit }, signal }),
-    enabled,
-  });
-}
-
-/** Fetches the next audit page for "Load more". */
-export function fetchAuditPage(action: string, target: string, cursor: string, limit = 50) {
-  return apiFetch<AuditEventPage>('/audit', { query: { action, target: target || undefined, cursor, limit } });
-}

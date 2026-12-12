@@ -25,7 +25,6 @@ export const catalogKeys = {
   dependents: (id: string) => ['components', 'dependents', id] as const,
   search: ['search'] as const,
   searchQuery: (q: string, sort: SearchSort) => ['search', 'query', q, sort] as const,
-  packages: (repo: string) => ['search', 'packages', repo] as const,
   repository: (name: string) => ['repositories', 'detail', name] as const,
   allRepositories: ['repositories', 'all'] as const,
   blobStore: (name: string) => ['blob-stores', 'detail', name] as const,
@@ -265,23 +264,6 @@ export function useSearch(q: string, sort: SearchSort) {
       apiFetch<SearchResult>('/search', { query: { q, sort, limit: SEARCH_PAGE, cursor: pageParam }, signal }),
     getNextPageParam: nextCursor,
     placeholderData: keepPreviousData,
-  });
-}
-
-export const PACKAGES_PAGE = 200;
-
-/** One row per package (newest version, version count) in a repository. */
-export function useRepositoryPackages(repo: string | undefined) {
-  return useInfiniteQuery({
-    queryKey: catalogKeys.packages(repo ?? ''),
-    enabled: !!repo,
-    initialPageParam: undefined as Cursor,
-    queryFn: ({ signal, pageParam }) =>
-      apiFetch<SearchResult>('/search', {
-        query: { q: `repo:${repo}`, sort: 'relevance', limit: PACKAGES_PAGE, cursor: pageParam },
-        signal,
-      }),
-    getNextPageParam: nextCursor,
   });
 }
 

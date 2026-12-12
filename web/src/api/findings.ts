@@ -23,7 +23,6 @@ import type {
   ScanResult,
   SearchResult,
   Severity,
-  WaiverInput,
 } from './types';
 
 export const findingKeys = {
@@ -228,18 +227,6 @@ function invalidateAll(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ['components'] });
   void qc.invalidateQueries({ queryKey: ['metrics', 'overview'] });
   void qc.invalidateQueries({ queryKey: ['search'] });
-}
-
-export function useWaiveFinding() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: WaiverInput }) =>
-      apiFetch<Finding>(`/findings/${encodeURIComponent(id)}/waiver`, { method: 'POST', body: input }),
-    onSuccess: (f) => {
-      qc.setQueryData(findingKeys.detail(f.id), f);
-      invalidateAll(qc);
-    },
-  });
 }
 
 /**

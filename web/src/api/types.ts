@@ -110,7 +110,6 @@ export type RescanStarted = Schemas['RescanStarted'];
 export type FacetValue = Schemas['FacetValue'];
 export type SearchResult = Schemas['SearchResult'];
 export type SearchSort = NonNullable<NonNullable<operations['search']['parameters']['query']>['sort']>;
-export type ComponentSort = NonNullable<NonNullable<operations['listComponents']['parameters']['query']>['sort']>;
 
 /* ---------- live events (SSE /api/v1/events) ---------- */
 
@@ -119,7 +118,6 @@ export type LiveEventType = LiveEvent['type'];
 
 /* Repository browse tree, asset detail and package facts. */
 export type BrowseEntry = Schemas['BrowseEntry'];
-export type BrowseEntryKind = BrowseEntry['kind'];
 export type BrowsePage = Schemas['BrowsePage'];
 export type BrowseComponent = Schemas['BrowseComponent'];
 export type AssetDetail = Schemas['AssetDetail'];

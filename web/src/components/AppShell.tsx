@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Outlet, useMatches, useNavigate } from '@tanstack/react-router';
 import { signalUnauthorized } from '../api/client';
-import { LiveStatusContext, useLiveEvents } from '../api/events';
+import { useLiveEvents } from '../api/events';
 import { leaveAfterLogout, useLogout, useSession } from '../api/hooks';
 import { passes } from '../lib/gates';
 import { ToastRegionContext } from '../lib/toastRegion';
@@ -15,7 +15,7 @@ import { TopBar } from './TopBar';
 export function AppShell() {
   const navigate = useNavigate();
   const { mutate: logout } = useLogout();
-  const live = useLiveEvents(signalUnauthorized);
+  useLiveEvents(signalUnauthorized);
   const privileges = useSession().data?.privileges;
   // The innermost page that names a gate decides; a refused page is never rendered, so it makes no calls.
   const page = useMatches({ select: (ms) => [...ms].reverse().find((m) => m.staticData?.gate)?.staticData });
@@ -27,8 +27,7 @@ export function AppShell() {
   }, [logout, navigate]);
 
   return (
-    <LiveStatusContext.Provider value={live}>
-      <ToastRegionContext.Provider value={toastRegion}>
+    <ToastRegionContext.Provider value={toastRegion}>
       <CommandPaletteProvider onSignOut={signOut}>
         <a href="#main" className="skip-link">
           Skip to content
@@ -46,7 +45,6 @@ export function AppShell() {
         <div ref={setToastRegion} role="status" aria-live="polite" />
         <ReauthDialog />
       </CommandPaletteProvider>
-      </ToastRegionContext.Provider>
-    </LiveStatusContext.Provider>
+    </ToastRegionContext.Provider>
   );
 }

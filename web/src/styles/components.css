@@ -62,8 +62,6 @@
 .link-button:hover { color: var(--lake-ink-hover); text-decoration: underline; }
 .link-button:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
 .panel__link { font-size: 13px; font-weight: 600; }
-.panel__actions { display: flex; align-items: center; gap: 14px; }
-.live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
 
 /* ---------- pill, status ---------- */
 .pill {
@@ -220,11 +218,6 @@
 }
 .popover__title { font-size: 14px; font-weight: 700; }
 .popover__text { font-size: 13px; color: var(--ink-2); }
-.menu-item {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 10px;
-  border: 0; border-radius: var(--r-small); background: transparent; color: var(--ink); font-weight: 600; text-align: left;
-}
-.menu-item:hover { background: var(--surface-muted); }
 
 /* ---------- form bits ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }

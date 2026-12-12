@@ -16,7 +16,6 @@ export type LDAPSettings = Schemas['LDAPProviderSettings'];
 export type LDAPInput = Schemas['LDAPSettingsInput'];
 export type GroupRole = Schemas['GroupRole'];
 export type TestResult = Schemas['SettingsTestResult'];
-export type TestStep = Schemas['SettingsTestStep'];
 export type OutboundProxy = Schemas['OutboundProxy'];
 export type OutboundProxyInput = Schemas['OutboundProxyInput'];
 export type OutboundProxyList = Schemas['OutboundProxyList'];
