@@ -4927,6 +4927,18 @@ components:
           description: >-
             Hosted: the newest timestamped builds kept of each SNAPSHOT version;
             deploying a newer build deletes older ones. 0 (default) keeps every build.
+        snapshot_max_age_days:
+          type: integer
+          minimum: 0
+          maximum: 36500
+          description: >-
+            Hosted: deploying a build deletes the builds of its SNAPSHOT version
+            older than this many days; the newest build always stays. 0 (default): off.
+        snapshot_remove_on_release:
+          type: boolean
+          description: >-
+            Hosted: delete a SNAPSHOT version (1.4.0-SNAPSHOT) once its release
+            (1.4.0) is deployed to any hosted Maven repository of the server.
     NpmFormatConfig:
       type: object
       description: "`config.format` of npm repositories."

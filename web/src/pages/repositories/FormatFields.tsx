@@ -129,6 +129,42 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
         </div>
       )}
 
+      {keys.includes('snapshot_max_age_days') && (
+        <div className="field">
+          <label htmlFor={fieldId('mavenSnapshotMaxAge')} className="field__label">
+            Snapshot builds older than (days)
+          </label>
+          <input
+            className="input input--mono"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={36500}
+            step={1}
+            value={form.mavenSnapshotMaxAge}
+            onChange={(e) => set('mavenSnapshotMaxAge', e.target.value)}
+            onBlur={blur('mavenSnapshotMaxAge')}
+            {...invalidProps('mavenSnapshotMaxAge', errors, 'repo-mavenSnapshotMaxAge-hint')}
+          />
+          {!errors.mavenSnapshotMaxAge && (
+            <span id="repo-mavenSnapshotMaxAge-hint" className="field__hint">
+              Deleted when a newer build is deployed; the newest build always stays. 0: off
+            </span>
+          )}
+          <FieldError field="mavenSnapshotMaxAge" errors={errors} />
+        </div>
+      )}
+
+      {keys.includes('snapshot_remove_on_release') && (
+        <label className="checkbox field--wide">
+          <input type="checkbox" checked={form.mavenSnapshotRemoveOnRelease} onChange={(e) => set('mavenSnapshotRemoveOnRelease', e.target.checked)} />
+          <span>
+            Remove a SNAPSHOT once its release is deployed{' '}
+            <span className="field__hint">1.4.0-SNAPSHOT goes when 1.4.0 lands in any hosted Maven repository</span>
+          </span>
+        </label>
+      )}
+
       {keys.includes('repodata_depth') && (
         <div className="field">
           <label htmlFor={fieldId('rpmRepodataDepth')} className="field__label">Repodata depth</label>

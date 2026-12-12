@@ -7,6 +7,9 @@
 - **Promotion webhooks.** `promotion.requested` and `promotion.decided`
   can be sent to Slack, Teams, Discord, Mattermost, Telegram, PagerDuty or
   your own receiver: an approver hears of a promotion waiting for them.
+- **More snapshot retention.** `snapshot_max_age_days` deletes SNAPSHOT
+  builds older than that (the newest stays); `snapshot_remove_on_release`
+  deletes `X-SNAPSHOT` once release `X` is deployed.
 
 ## v0.9.0 (2026-12-12)
 

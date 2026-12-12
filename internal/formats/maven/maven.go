@@ -45,6 +45,8 @@ const (
 //	  version_policy: release   # release | snapshot | mixed (default)
 //	  layout_policy: strict     # strict (default) | permissive
 //	  snapshot_builds_kept: 5   # hosted: keep the newest 5 builds of each SNAPSHOT (0 = all)
+//	  snapshot_max_age_days: 30 # hosted: delete builds older than 30 days, the newest kept (0 = off)
+//	  snapshot_remove_on_release: true # hosted: drop X-SNAPSHOT once release X is deployed
 type Config struct {
 	VersionPolicy string `json:"version_policy,omitempty"`
 	LayoutPolicy  string `json:"layout_policy,omitempty"`
@@ -52,12 +54,23 @@ type Config struct {
 	// version of a hosted repository: deploying a new build deletes the
 	// files of older builds beyond it. 0 keeps every build.
 	SnapshotBuildsKept int `json:"snapshot_builds_kept,omitempty"`
+	// SnapshotMaxAgeDays deletes, when a build is deployed, the builds of
+	// its SNAPSHOT version older than this many days; the newest build is
+	// always kept. 0 turns it off.
+	SnapshotMaxAgeDays int `json:"snapshot_max_age_days,omitempty"`
+	// SnapshotRemoveOnRelease deletes a SNAPSHOT version (1.4.0-SNAPSHOT)
+	// once its release (1.4.0) is deployed to any hosted Maven repository
+	// of this server.
+	SnapshotRemoveOnRelease bool `json:"snapshot_remove_on_release,omitempty"`
 }
+
+// snapshotRules reports whether c prunes snapshot builds when one is deployed.
+func (c Config) snapshotRules() bool { return c.SnapshotBuildsKept > 0 || c.SnapshotMaxAgeDays > 0 }
 
 // maxSnapshotBuildsKept bounds snapshot_builds_kept.
 const maxSnapshotBuildsKept = 1000
 
-var configKeys = []string{"version_policy", "layout_policy", "snapshot_builds_kept"}
+var configKeys = []string{"version_policy", "layout_policy", "snapshot_builds_kept", "snapshot_max_age_days", "snapshot_remove_on_release"}
 
 // ConfigOf returns repo's Maven settings with defaults applied.
 func ConfigOf(repo *core.Repository) (Config, error) {
@@ -86,6 +99,9 @@ func ConfigOf(repo *core.Repository) (Config, error) {
 	}
 	if c.SnapshotBuildsKept < 0 || c.SnapshotBuildsKept > maxSnapshotBuildsKept {
 		return c, fmt.Errorf("repository %q: snapshot_builds_kept %d: want 0 (keep all) to %d: %w", repo.Name, c.SnapshotBuildsKept, maxSnapshotBuildsKept, core.ErrInvalid)
+	}
+	if c.SnapshotMaxAgeDays < 0 || c.SnapshotMaxAgeDays > 36500 {
+		return c, fmt.Errorf("repository %q: snapshot_max_age_days %d: want 0 (off) to 36500: %w", repo.Name, c.SnapshotMaxAgeDays, core.ErrInvalid)
 	}
 	return c, nil
 }
@@ -135,8 +151,8 @@ func (f *Format) Validate(repo *core.Repository) error {
 	if _, err := ConfigOf(repo); err != nil {
 		return err
 	}
-	if c, _ := ConfigOf(repo); c.SnapshotBuildsKept > 0 && repo.Type != core.RepoHosted {
-		return fmt.Errorf("repository %q: snapshot_builds_kept applies to hosted repositories: %w", repo.Name, core.ErrInvalid)
+	if c, _ := ConfigOf(repo); (c.snapshotRules() || c.SnapshotRemoveOnRelease) && repo.Type != core.RepoHosted {
+		return fmt.Errorf("repository %q: snapshot retention applies to hosted repositories: %w", repo.Name, core.ErrInvalid)
 	}
 	return nil
 }

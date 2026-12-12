@@ -734,6 +734,16 @@
           "minimum": 0,
           "type": "integer"
         },
+        "snapshot_max_age_days": {
+          "description": "Hosted: deploying a build deletes the builds of its SNAPSHOT version older than this many days; the newest build always stays. 0 (default): off.",
+          "maximum": 36500,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "snapshot_remove_on_release": {
+          "description": "Hosted: delete a SNAPSHOT version (1.4.0-SNAPSHOT) once its release (1.4.0) is deployed to any hosted Maven repository of the server.",
+          "type": "boolean"
+        },
         "version_policy": {
           "anyOf": [
             {

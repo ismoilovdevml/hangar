@@ -3442,6 +3442,10 @@ export interface components {
             layout_policy?: "strict" | "permissive";
             /** @description Hosted: the newest timestamped builds kept of each SNAPSHOT version; deploying a newer build deletes older ones. 0 (default) keeps every build. */
             snapshot_builds_kept?: number;
+            /** @description Hosted: deploying a build deletes the builds of its SNAPSHOT version older than this many days; the newest build always stays. 0 (default): off. */
+            snapshot_max_age_days?: number;
+            /** @description Hosted: delete a SNAPSHOT version (1.4.0-SNAPSHOT) once its release (1.4.0) is deployed to any hosted Maven repository of the server. */
+            snapshot_remove_on_release?: boolean;
         } & {
             [key: string]: unknown;
         };

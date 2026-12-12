@@ -118,8 +118,14 @@ the version's `maven-metadata.xml` lists only those kept. In the UI: the
 repository's settings, **Snapshot builds kept**.
 
 ```json
-"config": { "format": { "version_policy": "snapshot", "snapshot_builds_kept": 5 } }
+"config": { "format": { "version_policy": "snapshot", "snapshot_builds_kept": 5,
+                        "snapshot_max_age_days": 30, "snapshot_remove_on_release": true } }
 ```
+
+`snapshot_max_age_days` also deletes builds older than that many days when a
+build is deployed (the newest build always stays), and
+`snapshot_remove_on_release` deletes `1.4.0-SNAPSHOT` once `1.4.0` is deployed
+to any hosted Maven repository of the server (its POM arrives).
 
 ### Upstreams for data platforms
 

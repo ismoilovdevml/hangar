@@ -577,11 +577,15 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) {
 		err = h.putMetadata(r, repo, mp)
 	case kindArtifact:
 		err = h.putFile(r, repo, mp)
-		if err == nil && mp.timestamp != "" && cfg.SnapshotBuildsKept > 0 {
+		if err == nil && mp.timestamp != "" && cfg.snapshotRules() {
 			// The deploy succeeded; pruning older builds is housekeeping.
-			if perr := h.pruneSnapshots(ctx, repo, mp, cfg.SnapshotBuildsKept); perr != nil {
+			if perr := h.pruneSnapshots(ctx, repo, mp, cfg.SnapshotBuildsKept, cfg.SnapshotMaxAgeDays); perr != nil {
 				h.log.Warn("snapshot retention", "repository", repo.Name, "version", mp.dir, "err", perr)
 			}
+		}
+		if err == nil && !isSnapshot(mp.version) && mp.extension == "pom" && mp.classifier == "" {
+			// A release: drop its SNAPSHOT where repositories ask for it.
+			go h.removeReleasedSnapshots(context.WithoutCancel(ctx), mp.groupID, mp.artifactID, mp.version)
 		}
 	default:
 		if cfg.LayoutPolicy == LayoutStrict {

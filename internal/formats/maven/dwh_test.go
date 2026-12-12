@@ -3,11 +3,13 @@ package maven_test
 import (
 	"archive/zip"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats/maven"
@@ -111,5 +113,63 @@ func TestFatJarRecordsEmbeddedArtifacts(t *testing.T) {
 	got := fmt.Sprint(c.Attributes[maven.AttrEmbedded])
 	if got != "[com.google.guava:guava:33.0.0-jre org.apache.logging.log4j:log4j-core:2.14.1]" {
 		t.Fatalf("embedded = %s", got)
+	}
+}
+
+// snapshot_max_age_days deletes old builds but always keeps the newest.
+func TestSnapshotMaxAge(t *testing.T) {
+	f := newFixture(t)
+	f.env.AddRepo(t, &core.Repository{Name: "nightly", Format: maven.Name, Type: core.RepoHosted,
+		Config: core.RepoConfig{Hosted: &core.HostedConfig{WritePolicy: core.WriteAllow},
+			Format: map[string]any{"version_policy": maven.PolicySnapshot, "snapshot_max_age_days": 30}}})
+	f.env.AuthZ.Grant("system", "repo:*:delete", "repo:*:read")
+	auth := user + ":" + pass
+	dir := "nightly/com/acme/job/2.0-SNAPSHOT/"
+	recent := time.Now().UTC().Add(-time.Hour).Format("20060102.150405")
+	builds := []string{"20200101.100000-1", "20200102.100000-2", recent + "-3"}
+	for _, b := range builds {
+		f.want(f.do(http.MethodPut, dir+"job-2.0-"+b+".jar", auth, "jar"+b), http.StatusCreated, "deploy "+b)
+	}
+	for i, b := range builds {
+		want := map[bool]int{true: http.StatusOK, false: http.StatusNotFound}[i == 2]
+		if code := f.do(http.MethodGet, dir+"job-2.0-"+b+".jar", auth, "").code; code != want {
+			t.Errorf("build %s: %d, want %d", b, code, want)
+		}
+	}
+	// Only old builds: the newest stays.
+	dir2 := "nightly/com/acme/old/1.0-SNAPSHOT/"
+	for _, b := range []string{"20200101.100000-1", "20200102.100000-2"} {
+		f.want(f.do(http.MethodPut, dir2+"old-1.0-"+b+".jar", auth, "jar"+b), http.StatusCreated, "deploy old "+b)
+	}
+	if code := f.do(http.MethodGet, dir2+"old-1.0-20200102.100000-2.jar", auth, "").code; code != http.StatusOK {
+		t.Fatalf("the newest build was deleted: %d", code)
+	}
+}
+
+// snapshot_remove_on_release drops 1.4.0-SNAPSHOT once 1.4.0 is deployed
+// to any hosted repository.
+func TestSnapshotRemovedOnRelease(t *testing.T) {
+	f := newFixture(t)
+	snaps := f.env.AddRepo(t, &core.Repository{Name: "nightly", Format: maven.Name, Type: core.RepoHosted,
+		Config: core.RepoConfig{Hosted: &core.HostedConfig{WritePolicy: core.WriteAllow},
+			Format: map[string]any{"version_policy": maven.PolicySnapshot, "snapshot_remove_on_release": true}}})
+	f.env.AuthZ.Grant("system", "repo:*:delete", "repo:*:read")
+	auth := user + ":" + pass
+	f.want(f.do(http.MethodPut, "nightly/com/acme/etl/1.4.0-SNAPSHOT/etl-1.4.0-20261201.100000-1.jar", auth, "snap"), http.StatusCreated, "snapshot")
+	f.want(f.do(http.MethodPut, "nightly/com/acme/etl/1.5.0-SNAPSHOT/etl-1.5.0-20261201.100000-1.jar", auth, "next"), http.StatusCreated, "next snapshot")
+	f.want(f.do(http.MethodPut, "releases/com/acme/etl/1.4.0/etl-1.4.0.pom", auth, "<project/>"), http.StatusCreated, "release pom")
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		_, err := f.env.Components.GetComponent(t.Context(), snaps.ID, "com.acme", "etl", "1.4.0-SNAPSHOT")
+		if errors.Is(err, core.ErrNotFound) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("1.4.0-SNAPSHOT still there after the release: %v", err)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if _, err := f.env.Components.GetComponent(t.Context(), snaps.ID, "com.acme", "etl", "1.5.0-SNAPSHOT"); err != nil {
+		t.Fatalf("another SNAPSHOT went too: %v", err)
 	}
 }
