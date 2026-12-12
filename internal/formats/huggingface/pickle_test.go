@@ -132,3 +132,38 @@ func mustRepo(t *testing.T, env *coretest.Env, name string) *core.Repository {
 	}
 	return r
 }
+
+// A proxy refuses a model its license policy refuses before downloading a
+// file of it, without waiting for the policy's job. The card's license
+// decides (mit here; the tag says apache-2.0).
+func TestProxyLicensePolicy(t *testing.T) {
+	env := coretest.NewEnv(t)
+	hub := &fakeHub{files: map[string]string{"config.json": `{"model_type":"gpt2"}`}}
+	env.AddRepo(t, &core.Repository{Name: "hf", Format: huggingface.Name, Type: core.RepoProxy,
+		Config: core.RepoConfig{LicensePolicy: &core.LicensePolicy{Deny: []string{"MIT"}},
+			Proxy: &core.ProxyConfig{RemoteURL: "https://huggingface.co", MetadataTTL: core.Duration(time.Hour)}}})
+	env.AddRepo(t, &core.Repository{Name: "hf-mit", Format: huggingface.Name, Type: core.RepoProxy,
+		Config: core.RepoConfig{LicensePolicy: &core.LicensePolicy{Allow: []string{"MIT"}},
+			Proxy: &core.ProxyConfig{RemoteURL: "https://huggingface.co", MetadataTTL: core.Duration(time.Hour)}}})
+	env.Upstreams.Set("hf", hub)
+	env.Upstreams.Set("hf-mit", hub)
+	env.Auth.AddUser("bob", "secret")
+	env.AuthZ.Grant("bob", "repo:*:read")
+	h := formats.NewHandler(env.Deps(), huggingface.New())
+	get := func(repo string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/repository/"+repo+"/acme/tiny/resolve/main/config.json", nil)
+		req.SetBasicAuth("bob", "secret")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := get("hf"); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "License not accepted") {
+		t.Fatalf("refused license = %d %s", rec.Code, rec.Body)
+	}
+	if n := hub.gets.Load(); n != 0 {
+		t.Errorf("a file of a refused model was downloaded (%d)", n)
+	}
+	if rec := get("hf-mit"); rec.Code != http.StatusOK {
+		t.Fatalf("accepted license = %d %s", rec.Code, rec.Body)
+	}
+}

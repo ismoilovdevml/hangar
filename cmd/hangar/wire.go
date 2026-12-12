@@ -688,10 +688,6 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		ExtraRoutes:    []api.RouteRegistrar{settingsSvc, signer, trust, hooks},
 	}
 	restAPI.BlobStoreTester = blobStoreTester{keyring: keyring, dialGuard: guard.CheckServiceAddr}
-	restAPI.Bundles = bundle.New(bundle.Options{
-		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
-		Formats: reg.Get, Deps: deps, Instance: cfg.Server.BaseURL, Logger: log,
-	})
 	// Open event streams end when their session or token stops working.
 	restAPI.Revalidate = httpapi.Revalidate(authSvc)
 	a.onClose(restAPI.Close)
@@ -785,6 +781,12 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	restAPI.Promoter = promote.New(promote.Options{
 		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
 		Formats: reg.Get, Deps: deps, Findings: promote.PGFindings{Pool: pool}, Licenses: licenses, Logger: log,
+	})
+	// Offline bundles: an imported version is checked against the license
+	// policy before the import answers, not by a job afterwards.
+	restAPI.Bundles = bundle.New(bundle.Options{
+		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
+		Formats: reg.Get, Deps: deps, Instance: cfg.Server.BaseURL, Licenses: licenses, Logger: log,
 	})
 	stopLicenseEvents, err := licenses.Subscribe(ctx, bus, queue)
 	if err != nil {

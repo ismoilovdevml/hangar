@@ -565,22 +565,9 @@ func (i *revisionInfo) attributes(kind string) map[string]any {
 			out["gated"] = "true"
 		}
 	}
-	var licenses []string
-	switch l := i.CardData.License.(type) {
-	case string:
-		licenses = append(licenses, l)
-	case []any:
-		for _, x := range l {
-			if s, ok := x.(string); ok {
-				licenses = append(licenses, s)
-			}
-		}
-	}
+	licenses := i.licenses()
 	var tags []string
 	for _, t := range i.Tags {
-		if lic, ok := strings.CutPrefix(t, "license:"); ok && len(licenses) == 0 {
-			licenses = append(licenses, lic)
-		}
 		if len(tags) < maxTags {
 			tags = append(tags, t)
 		}
@@ -596,6 +583,56 @@ func (i *revisionInfo) attributes(kind string) map[string]any {
 		out["license"] = licenses
 	}
 	return out
+}
+
+// licenses are the licenses a model's card declares (one or a list), else
+// all of its license: tags (the Hub derives them from the card), each once.
+// The Hub's "other" (a custom license named elsewhere on the card) names no
+// license: a policy treats it as unknown.
+func (i *revisionInfo) licenses() []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(l string) {
+		l = strings.TrimSpace(l)
+		if l == "" || strings.EqualFold(l, "other") || seen[strings.ToLower(l)] {
+			return
+		}
+		seen[strings.ToLower(l)] = true
+		out = append(out, l)
+	}
+	switch l := i.CardData.License.(type) {
+	case string:
+		add(l)
+	case []any:
+		for _, x := range l {
+			if s, ok := x.(string); ok {
+				add(s)
+			}
+		}
+	}
+	if len(out) > 0 {
+		return out
+	}
+	for _, t := range i.Tags {
+		if lic, ok := strings.CutPrefix(t, "license:"); ok {
+			add(lic)
+		}
+	}
+	return out
+}
+
+// licenseRefusal is why repo's license policy refuses the model of info,
+// or nil. A proxy asks before serving a file, so a refused model is not
+// downloadable until the policy's job quarantines it.
+func licenseRefusal(repo *core.Repository, t target, info *revisionInfo) error {
+	p := repo.Config.LicensePolicy
+	if !p.Active() {
+		return nil
+	}
+	if reason := p.Check(info.licenses()); reason != "" {
+		return fmt.Errorf("%s: %s (license policy): %w", t.id(), reason, core.ErrQuarantined)
+	}
+	return nil
 }
 
 func (i *revisionInfo) file(name string) (sibling, bool) {
@@ -703,6 +740,11 @@ func filePath(t target, commit, file string) string {
 func (h *handler) file(ctx context.Context, repo *core.Repository, t target, info *revisionInfo, file string, sib sibling) (*core.Asset, error) {
 	if denyGated(repo) && info.gated() {
 		return nil, fmt.Errorf("%s is gated: its terms must be accepted, and this repository serves no gated models (gated policy deny): %w", t.id(), core.ErrQuarantined)
+	}
+	if repo.Type == core.RepoProxy {
+		if err := licenseRefusal(repo, t, info); err != nil {
+			return nil, err
+		}
 	}
 	p := filePath(t, info.Sha, file)
 	if a, err := h.deps.Components.GetAsset(ctx, repo.ID, p); err == nil {

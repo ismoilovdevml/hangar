@@ -35,11 +35,15 @@ type LicensePolicy struct {
 var nonCommercial = []string{
 	"cc-by-nc*", "cc-nc*", "*-nc-*", "*-nc", "deepfloyd-if-license", "apple-amlr", "apple-ascl",
 	"cc-by-nc-sa*", "cc-by-nc-nd*", "research-only*", "*-research-only*", "*noncommercial*", "*non-commercial*",
+	// Model licenses for research use: Qwen's and Mistral's research
+	// licenses, the Mistral Non-Production License.
+	"*-research", "*-research-license*", "mrl", "mnpl*", "mistral-ai-non-production*",
 }
 
 // NonCommercial reports a license identifier that forbids commercial use.
+// Underscores and spaces count as hyphens ("cc_by_nc_4.0").
 func NonCommercial(id string) bool {
-	id = strings.ToLower(strings.TrimSpace(id))
+	id = strings.NewReplacer("_", "-", " ", "-").Replace(strings.ToLower(strings.TrimSpace(id)))
 	for _, p := range nonCommercial {
 		if glob(p, id) {
 			return true

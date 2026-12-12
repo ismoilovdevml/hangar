@@ -282,6 +282,14 @@ func (s *Service) check(ctx context.Context, repo *core.Repository, c *core.Comp
 	return d, nil
 }
 
+// Enforce checks version c of repo now, quarantining it when the policy
+// refuses it, as the job does. Paths that make a version downloadable at
+// once (an offline bundle's import) call it so no window opens before the
+// job runs.
+func (s *Service) Enforce(ctx context.Context, repo *core.Repository, c *core.Component) (*Decision, error) {
+	return s.check(ctx, repo, c)
+}
+
 // Refusal reports why dst's license policy refuses version c, whose files
 // are in src: "" when it accepts it (or dst has no policy). Promotion asks
 // it before copying, so a refused version never becomes downloadable from

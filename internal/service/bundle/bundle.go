@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/service/licensepolicy"
 )
 
 // ManifestName is the first entry of a bundle.
@@ -107,7 +108,16 @@ type Options struct {
 	Deps       core.Deps
 	// Instance names the exporting server in manifests.
 	Instance string
+	// Licenses checks each imported version against the target's license
+	// policy before Import returns (nil: the policy's job does, later).
+	Licenses LicenseEnforcer
 	Logger   *slog.Logger
+}
+
+// LicenseEnforcer quarantines a version its repository's license policy
+// refuses (licensepolicy.Service).
+type LicenseEnforcer interface {
+	Enforce(ctx context.Context, repo *core.Repository, c *core.Component) (*licensepolicy.Decision, error)
 }
 
 // Service exports and imports bundles.
@@ -238,6 +248,8 @@ type ImportResult struct {
 	Components int    `json:"components"`
 	Blobs      int    `json:"blobs"`
 	Bytes      int64  `json:"bytes"`
+	// Quarantined counts imported versions the license policy refused.
+	Quarantined int `json:"quarantined,omitempty"`
 }
 
 // Import publishes the versions of the bundle read from r into the hosted
@@ -352,6 +364,15 @@ func (s *Service) Import(ctx context.Context, r io.Reader, target string) (*Impo
 		})
 		if err != nil {
 			return res, fmt.Errorf("%s: %w", coordinates(c.Namespace, c.Name, c.Version), err)
+		}
+		if s.opts.Licenses != nil && comp != nil && repo.Config.LicensePolicy.Active() {
+			d, err := s.opts.Licenses.Enforce(ctx, repo, comp)
+			if err != nil {
+				return res, fmt.Errorf("%s: imported, but the license check failed: %w", coordinates(c.Namespace, c.Name, c.Version), err)
+			}
+			if d.Reason != "" {
+				res.Quarantined++
+			}
 		}
 		if promoter != nil && comp != nil {
 			if err := promoter.Promoted(ctx, s.opts.Deps, repo, comp); err != nil {

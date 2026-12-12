@@ -28,7 +28,9 @@ of their own; the policies of their members apply.
 - `commercial_only` refuses licenses that forbid commercial use: the
   Creative Commons NonCommercial family (`CC-BY-NC-4.0`, `CC-BY-NC-SA-4.0`,
   ...), which many AI models and datasets on the Hugging Face Hub use, and
-  research-only model licenses. Licenses that allow commercial use with
+  research licenses of models (`*-research`, `qwen-research`, the Mistral
+  research and non-production licenses); `_` and spaces count as `-`.
+  Licenses that allow commercial use with
   conditions (Llama, Gemma, OpenRAIL) are not refused by it; deny them by
   name if your legal team asks.
 - Licenses are read as packages declare them: SPDX expressions are evaluated.
@@ -66,7 +68,12 @@ license: with
 
 The check runs as a background job a moment after a version is published or
 cached, so the very first download of a proxied version can complete before
-the quarantine applies; every later download is refused. It runs again for
+the quarantine applies; every later download is refused. Two paths do not
+wait for it: a Hugging Face proxy checks a model's license (its card's,
+else its `license:` tags; `other` counts as unknown) before it downloads a
+file, and an offline bundle's import checks each version before it answers
+(`quarantined` in its result counts the refused ones). Promotion checks the
+target's policy before copying. It runs again for
 the whole repository when its settings change (a burst of edits is checked
 once), and for a version whose quarantine for another reason (vulnerability,
 by hand) is lifted.

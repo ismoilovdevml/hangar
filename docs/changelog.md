@@ -24,8 +24,11 @@
   can reach Python internals to leave the Jinja sandbox. A proxy checks a
   file before caching it, and remembers a verdict per content and check.
 - **Commercial-use license policies.** `license_policy.commercial_only`
-  refuses licenses that forbid commercial use (CC-BY-NC and research-only
-  model licenses), for AI models and packages alike. A Hugging Face
+  refuses licenses that forbid commercial use (CC-BY-NC, research-only and
+  research model licenses such as `qwen-research`), for AI models and
+  packages alike. A Hugging Face proxy checks a model's license before it
+  downloads a file, and an offline bundle's import checks each version
+  before it answers, instead of leaving the first download to the job. A Hugging Face
   repository's `config.format.gated: deny` refuses gated models.
 - **Model card 2.0.** The model card estimates the GPU memory a model's
   weights need and the smallest common GPU that holds them; Hugging Face

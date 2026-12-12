@@ -96,6 +96,7 @@ func TestLicensePolicyCommercialOnly(t *testing.T) {
 		"cc-by-nc-4.0": false, "CC-BY-NC-SA-4.0": false, "deepfloyd-if-license": false, "apple-amlr": false,
 		"MIT": true, "apache-2.0": true, "llama3.1": true, "gemma": true, "openrail": true, "cc-by-4.0": true,
 		"MIT OR cc-by-nc-4.0": true, "MIT AND cc-by-nc-4.0": false,
+		"cc_by_nc_4.0": false, "qwen-research": false, "mistral-research-license": false, "mnpl": false, "mrl": false,
 	} {
 		if got := p.Check([]string{lic}) == ""; got != accepted {
 			t.Errorf("Check(%q) accepted = %v, want %v", lic, got, accepted)

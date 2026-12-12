@@ -17,6 +17,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/core/coretest"
 	"github.com/ismoilovdevml/hangar/internal/service/bundle"
 	"github.com/ismoilovdevml/hangar/internal/service/component"
+	"github.com/ismoilovdevml/hangar/internal/service/licensepolicy"
 	"github.com/ismoilovdevml/hangar/internal/service/repository"
 	"github.com/ismoilovdevml/hangar/internal/service/repository/pgtest"
 )
@@ -258,4 +259,42 @@ func bundleOf(t *testing.T, m bundle.Manifest, blobs [][]byte) []byte {
 	_ = tw.Close()
 	_ = zw.Close()
 	return out.Bytes()
+}
+
+// enforcer refuses every version, as a license policy that accepts none.
+type enforcer struct{ seen []string }
+
+func (e *enforcer) Enforce(_ context.Context, _ *core.Repository, c *core.Component) (*licensepolicy.Decision, error) {
+	e.seen = append(e.seen, c.Version)
+	return &licensepolicy.Decision{ComponentID: c.ID, Reason: "License not accepted: MIT", Changed: "quarantined"}, nil
+}
+
+// An imported version is checked against the target's license policy
+// before Import answers.
+func TestImportEnforcesLicensePolicy(t *testing.T) {
+	f, repo := setup(t)
+	src := repo("raw-mirror", "raw", "connected")
+	dst := repo("raw-offline", "raw", "airgapped")
+	dst.Config.LicensePolicy = &core.LicensePolicy{Deny: []string{"MIT"}}
+	if _, err := f.repos.Update(coretest.AsUser(context.Background(), "admin"), dst); err != nil {
+		t.Fatal(err)
+	}
+	f.publish(t, src, "tool", "1.0", map[string]string{"tool/1.0/tool.bin": "binary-1"})
+	m, srcRepo, err := f.svc.Plan(f.dev, "raw-mirror", bundle.Selection{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if _, err := f.svc.Export(f.dev, &buf, m, srcRepo); err != nil {
+		t.Fatal(err)
+	}
+	e := &enforcer{}
+	authz := coretest.NewAuthZ()
+	authz.Grant("dev", "repo:*:read", "repo:*:write")
+	svc := bundle.New(bundle.Options{Repos: f.repos, Components: f.comps, Blobs: f.stores, AuthZ: authz,
+		Deps: core.Deps{Repos: f.repos, Components: f.comps, Blobs: f.stores}, Licenses: e})
+	imp, err := svc.Import(f.dev, bytes.NewReader(buf.Bytes()), "raw-offline")
+	if err != nil || imp.Quarantined != 1 || len(e.seen) != 1 {
+		t.Fatalf("import = %+v (checked %v), %v", imp, e.seen, err)
+	}
 }
