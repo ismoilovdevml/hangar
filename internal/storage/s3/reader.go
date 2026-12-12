@@ -106,6 +106,10 @@ func (o *objectReader) Seek(offset int64, whence int) (int64, error) {
 	return abs, nil
 }
 
+// Size is the object's size, known from the response to Get: a cache in
+// front of the store need not ask for it again.
+func (o *objectReader) Size() int64 { return o.size }
+
 func (o *objectReader) Close() error {
 	if o.closed {
 		return nil

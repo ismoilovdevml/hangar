@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -272,5 +273,48 @@ func TestLargeUploadFreesItsCopy(t *testing.T) {
 	_, _ = w.Write([]byte("def"))
 	if !truncated || !errors.Is(w.err, errTooLarge) {
 		t.Fatalf("abandon called = %v, err = %v", truncated, w.err)
+	}
+}
+
+// sizedStore answers Get with a reader that knows its size, as the S3
+// driver's does, and counts Stat calls.
+type sizedStore struct {
+	*memStore
+	stats atomic.Int32
+}
+
+type sizedReader struct {
+	io.ReadSeekCloser
+	n int64
+}
+
+func (r sizedReader) Size() int64 { return r.n }
+
+func (s *sizedStore) Get(ctx context.Context, d core.Digest) (io.ReadSeekCloser, error) {
+	rc, err := s.memStore.Get(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	return sizedReader{rc, int64(len(s.blobs[d.Hex()]))}, nil
+}
+
+func (s *sizedStore) Stat(ctx context.Context, d core.Digest) (core.BlobInfo, error) {
+	s.stats.Add(1)
+	return s.memStore.Stat(ctx, d)
+}
+
+// A miss whose reader knows its size fills the cache without asking the
+// store for the size again.
+func TestMissUsesTheReadersSize(t *testing.T) {
+	inner := &sizedStore{memStore: &memStore{blobs: map[string][]byte{}}}
+	body := []byte(strings.Repeat("weights", 1000))
+	d, _, _ := inner.Put(context.Background(), bytes.NewReader(body))
+	c := newCache(t, t.TempDir())
+	s := c.Wrap(inner)
+	if got := readAll(t, s, d); !bytes.Equal(got, body) {
+		t.Fatal("first read")
+	}
+	if n := inner.stats.Load(); n != 0 || c.Size() != int64(len(body)) {
+		t.Fatalf("Stat calls = %d, cache bytes = %d; want none and the blob cached", n, c.Size())
 	}
 }

@@ -11,6 +11,9 @@
   version into each index of the row, the three GIN search indexes
   included. The counters' tables have two or three small indexes; lists
   sorted by downloads and a repository's last activity read them.
+- **Blob cache.** A miss on an S3 store no longer asks the bucket for the
+  blob's size (one HEAD request per miss): the GET's answer has it. A hit
+  records its use on disk at most once a minute instead of on every read.
 
 ## v0.6.0 (2026-12-12)
 

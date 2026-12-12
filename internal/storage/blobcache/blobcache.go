@@ -89,7 +89,14 @@ type Cache struct {
 type entry struct {
 	hex  string
 	size int64
+	// touched is when the file's modification time last recorded a use.
+	touched time.Time
 }
+
+// touchEvery bounds how often a hit records its use on disk (the order of
+// use survives a restart through modification times): once a minute is
+// enough for an order kept in memory meanwhile.
+const touchEvery = time.Minute
 
 // New opens (creating) the cache in dir, bounded to max bytes.
 func New(dir string, max int64, log *slog.Logger) (*Cache, error) {
@@ -168,10 +175,15 @@ func (c *Cache) open(hex string) (*os.File, bool) {
 	if !validHex(hex) {
 		return nil, false
 	}
+	now := time.Now()
+	touch := false
 	c.mu.Lock()
 	e, ok := c.byID[hex]
 	if ok {
 		c.lru.MoveToFront(e)
+		if en := e.Value.(*entry); now.Sub(en.touched) >= touchEvery {
+			en.touched, touch = now, true
+		}
 	}
 	c.mu.Unlock()
 	if !ok {
@@ -182,8 +194,9 @@ func (c *Cache) open(hex string) (*os.File, bool) {
 		c.remove(hex) // gone from disk: forget it
 		return nil, false
 	}
-	now := time.Now()
-	_ = os.Chtimes(c.path(hex), now, now) // the order survives a restart
+	if touch {
+		_ = os.Chtimes(c.path(hex), now, now) // the order survives a restart
+	}
 	return f, true
 }
 
@@ -212,7 +225,7 @@ func (c *Cache) commit(tmp, hex string, size int64) {
 		c.log.Warn("blob cache: keeping a blob failed", "digest", hex, "err", err)
 		return
 	}
-	c.byID[hex] = c.lru.PushFront(&entry{hex: hex, size: size})
+	c.byID[hex] = c.lru.PushFront(&entry{hex: hex, size: size, touched: time.Now()})
 	c.size += size
 	c.evict()
 }
@@ -304,19 +317,30 @@ func (s *store) Get(ctx context.Context, d core.Digest) (io.ReadSeekCloser, erro
 	if !validHex(d.Hex()) {
 		return rc, nil
 	}
-	info, err := s.Stat(ctx, d)
-	if err != nil || info.Size > s.c.maxBlob() {
-		return rc, nil //nolint:nilerr // too large to keep, or unknown: served without a copy
+	// The size, from the reader when it knows it (the S3 driver's does,
+	// from its response), else from the store: one request less per miss.
+	var size int64
+	if sz, ok := rc.(interface{ Size() int64 }); ok {
+		size = sz.Size()
+	} else {
+		info, err := s.Stat(ctx, d)
+		if err != nil {
+			return rc, nil //nolint:nilerr // unknown size: served without a copy
+		}
+		size = info.Size
 	}
-	if !s.c.startFill(d.Hex(), info.Size) {
+	if size > s.c.maxBlob() {
+		return rc, nil // too large to keep
+	}
+	if !s.c.startFill(d.Hex(), size) {
 		return rc, nil // copied in by another read already, or tmp/ is full
 	}
 	tmp, err := os.CreateTemp(s.c.tmpDir(), "fill-*")
 	if err != nil {
-		s.c.endFill(d.Hex(), info.Size)
+		s.c.endFill(d.Hex(), size)
 		return rc, nil //nolint:nilerr // serving matters more than caching
 	}
-	return &fill{ReadSeekCloser: rc, c: s.c, hex: d.Hex(), size: info.Size, tmp: tmp, h: sha256.New(), teeing: true}, nil
+	return &fill{ReadSeekCloser: rc, c: s.c, hex: d.Hex(), size: size, tmp: tmp, h: sha256.New(), teeing: true}, nil
 }
 
 // startFill reserves a copy of hex (size bytes) into tmp/: false when one
