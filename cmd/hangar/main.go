@@ -2,6 +2,7 @@
 //
 //	hangar serve   [--config hangar.yaml] [--migrate]
 //	hangar migrate [--config hangar.yaml] up|down|status|version
+//	hangar db      backup|restore [--config hangar.yaml] ...
 //	hangar admin   bootstrap | reset-password | token create ...
 //	hangar apply   -f FILE|DIR --server URL [--prune --apply-set NAME] [--dry-run]
 //	hangar diff    -f FILE|DIR --server URL
@@ -30,6 +31,8 @@ Usage:
   hangar serve   [--config FILE] [--migrate]       run the server
   hangar migrate [--config FILE] up|down|status|version
                                                     manage the database schema
+  hangar db      backup [--config FILE] -o FILE   write a backup of the database (no pg_dump needed)
+  hangar db      restore [--config FILE] FILE     restore a backup into an empty database
   hangar admin   bootstrap --username NAME --password-stdin
                                                     create the first administrator
   hangar admin   reset-password --user NAME        print a one-time password for a local user
@@ -91,6 +94,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		err = adminCmd(args[1:], stdin, stdout, stderr)
 	case "migrate":
 		err = migrateCmd(args[1:], stdout, stderr)
+	case "db":
+		err = dbCmd(args[1:], stdout, stderr)
 	case "apply", "diff", "export":
 		err = cacCommand(clientContext(), args[0], args[1:], stdin, stdout, stderr)
 	case "login", "logout", "search", "promote", "upload", "doctor", "bundle":

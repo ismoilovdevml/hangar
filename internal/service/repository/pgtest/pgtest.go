@@ -24,6 +24,22 @@ const EnvDatabaseURL = "HANGAR_TEST_DATABASE_URL"
 // HANGAR_TEST_DATABASE_URL is unset.
 func Pool(t testing.TB) *pgxpool.Pool {
 	t.Helper()
+	pool := EmptyPool(t)
+	m, err := db.NewMigrator(pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = m.Close() }()
+	if err := m.Up(context.Background(), nil); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	return pool
+}
+
+// EmptyPool returns a pool connected to a fresh schema without migrations,
+// dropped when the test ends.
+func EmptyPool(t testing.TB) *pgxpool.Pool {
+	t.Helper()
 	base := os.Getenv(EnvDatabaseURL)
 	if base == "" {
 		t.Skipf("%s not set; skipping database integration test", EnvDatabaseURL)
@@ -58,14 +74,6 @@ func Pool(t testing.TB) *pgxpool.Pool {
 		}
 		admin.Close()
 	})
-	m, err := db.NewMigrator(pool)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = m.Close() }()
-	if err := m.Up(ctx, nil); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	return pool
 }
 

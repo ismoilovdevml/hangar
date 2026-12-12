@@ -55,6 +55,9 @@ interface Draft {
   blobStore: string;
   /** docker_gc: one repository; empty = all Docker repositories. */
   gcRepository: string;
+  /** db_backup: the raw hosted repository the backups go to, and how many are kept. */
+  backupRepository: string;
+  backupKeep: string;
   olderThanDays: string;
   dryRun: boolean;
 }
@@ -84,6 +87,8 @@ const EMPTY: Draft = {
   maintenance: 'blob_compaction',
   blobStore: '',
   gcRepository: '',
+  backupRepository: '',
+  backupKeep: '',
   olderThanDays: '',
   dryRun: false,
 };
@@ -91,10 +96,15 @@ const EMPTY: Draft = {
 const MAINTENANCE: { value: MaintenanceType; label: string; hint: string }[] = [
   { value: 'blob_compaction', label: 'Blob compaction', hint: 'Frees the space of soft-deleted blobs' },
   { value: 'docker_gc', label: 'Docker garbage collection', hint: 'Removes unreferenced image layers' },
+  { value: 'db_backup', label: 'Database backup', hint: 'Backs up the database into a raw repository' },
 ];
 
 function maintenanceConfig(d: Draft): Record<string, unknown> {
   if (d.maintenance === 'blob_compaction') return d.blobStore ? { blob_store: d.blobStore } : {};
+  if (d.maintenance === 'db_backup') {
+    const keep = num(d.backupKeep);
+    return { repository: d.backupRepository, ...(keep !== undefined ? { keep } : {}) };
+  }
   const days = num(d.olderThanDays);
   return {
     ...(days !== undefined ? { older_than_days: days } : {}),
@@ -105,6 +115,7 @@ function maintenanceConfig(d: Draft): Record<string, unknown> {
 
 function maintenanceDescription(d: Draft): string {
   if (d.maintenance === 'blob_compaction') return `Blob compaction · ${d.blobStore || 'all blob stores'}`;
+  if (d.maintenance === 'db_backup') return `Database backup · into ${d.backupRepository}`;
   return `Docker garbage collection · ${d.gcRepository || 'all Docker repositories'}`;
 }
 
@@ -175,6 +186,11 @@ function validate(kind: NewTaskKind, d: Draft): Record<string, string> {
   if (kind === 'maintenance') {
     const days = d.olderThanDays.trim();
     if (d.maintenance === 'docker_gc' && days !== '' && !(Number.isInteger(Number(days)) && Number(days) >= 0)) e.olderThanDays = 'Whole days, 0 or more';
+    if (d.maintenance === 'db_backup') {
+      if (!d.backupRepository) e.backupRepository = 'Choose the raw hosted repository to keep the backups in';
+      const keep = d.backupKeep.trim();
+      if (keep !== '' && !(Number.isInteger(Number(keep)) && Number(keep) >= 1 && Number(keep) <= 1000)) e.backupKeep = 'A whole number from 1 to 1000';
+    }
     return e;
   }
   if (!d.repository) e.repository = kind === 'import' ? 'Choose the hosted repository to import into' : 'Choose the proxy or group to fill';
@@ -212,10 +228,12 @@ export function NewTaskPage() {
     () =>
       (repos.data?.items ?? []).filter((r: Repository) =>
         kind === 'maintenance'
-          ? r.format === 'docker' && r.type !== 'group'
+          ? draft.maintenance === 'db_backup'
+            ? r.format === 'raw' && r.type === 'hosted'
+            : r.format === 'docker' && r.type !== 'group'
           : importsFormat(r.format) && (kind === 'import' ? r.type === 'hosted' : r.type === 'proxy' || r.type === 'group'),
       ),
-    [repos.data, kind],
+    [repos.data, kind, draft.maintenance],
   );
   const repo = candidates.find((r) => r.name === draft.repository);
   const format = repo?.format ?? '';
@@ -337,7 +355,7 @@ export function NewTaskPage() {
                   id={f('name')}
                   className="input input--mono"
                   value={draft.name}
-                  placeholder={kind === 'import' ? 'import-npm' : kind === 'prewarm' ? 'prewarm-npm' : draft.maintenance === 'docker_gc' ? 'docker-gc-weekly' : 'compaction-weekly'}
+                  placeholder={kind === 'import' ? 'import-npm' : kind === 'prewarm' ? 'prewarm-npm' : draft.maintenance === 'docker_gc' ? 'docker-gc-weekly' : draft.maintenance === 'db_backup' ? 'db-backup-nightly' : 'compaction-weekly'}
                   {...invalid('name')}
                   onChange={(e) => set({ name: e.target.value.trim() })}
                   autoComplete="off"
@@ -353,7 +371,46 @@ export function NewTaskPage() {
                     </label>
                     <Select<MaintenanceType> id={f('mtype')} value={draft.maintenance} options={MAINTENANCE} onChange={(v) => set({ maintenance: v })} />
                   </div>
-                  {draft.maintenance === 'blob_compaction' ? (
+                  {draft.maintenance === 'db_backup' ? (
+                    <>
+                      <div className="field">
+                        <label className="field__label" htmlFor={f('backuprepo')}>
+                          Store backups in
+                        </label>
+                        <Select
+                          id={f('backuprepo')}
+                          value={draft.backupRepository}
+                          searchable
+                          placeholder="A raw hosted repository"
+                          options={candidates.map((r) => ({ value: r.name, label: r.name, hint: r.blob_store }))}
+                          onChange={(v) => set({ backupRepository: v })}
+                          {...invalid('backupRepository', f('backuprepo-hint'))}
+                        />
+                        <span id={f('backuprepo-hint')} className="field__hint">
+                          Each run adds hangar-db/hangar-db-&lt;time&gt;.tar.gz on the repository&apos;s blob store. Restore with hangar db restore
+                        </span>
+                        {fieldError('backupRepository')}
+                      </div>
+                      <div className="field">
+                        <label className="field__label" htmlFor={f('keep')}>
+                          Backups kept <span className="field__optional">optional</span>
+                        </label>
+                        <input
+                          id={f('keep')}
+                          className="input"
+                          type="number"
+                          min={1}
+                          max={1000}
+                          inputMode="numeric"
+                          placeholder="7"
+                          value={draft.backupKeep}
+                          {...invalid('backupKeep')}
+                          onChange={(e) => set({ backupKeep: e.target.value })}
+                        />
+                        {fieldError('backupKeep')}
+                      </div>
+                    </>
+                  ) : draft.maintenance === 'blob_compaction' ? (
                     <div className="field">
                       <label className="field__label" htmlFor={f('store')}>
                         Blob store

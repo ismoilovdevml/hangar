@@ -133,6 +133,61 @@ a database URL, and the compose stack with MinIO (backup, `docker compose
 down -v`, restore, start, and the uploaded artifact downloaded with the same
 SHA-256).
 
+## Database backups from Hangar itself
+
+Where `pg_dump` is not at hand (Kubernetes with a managed database, a
+team without shell access to the hosts), Hangar backs up its own database
+on a schedule and keeps the copies in a raw hosted repository: on that
+repository's blob store (an S3 bucket in another region, for example),
+downloaded with the repository's access rules.
+
+Create a raw hosted repository on the blob store the backups should live
+on, then the task: **Scheduled tasks → New task → Maintenance → Database
+backup**, or
+
+```bash
+curl -X POST https://hangar.example.com/api/v1/tasks -H "Authorization: Bearer $HANGAR_TOKEN" \
+  -H 'Content-Type: application/json' -d '{
+    "name": "db-backup-nightly", "type": "db_backup", "schedule": "30 2 * * *",
+    "config": {"repository": "hangar-backups", "keep": 14}}'
+```
+
+Each run writes `hangar-db/hangar-db-<UTC time>.tar.gz` into the repository
+from one consistent snapshot (every table as COPY text, the schema version,
+audit partitions and sequence positions) and deletes the backups beyond
+`keep` (7 by default). Creating or running the task needs the administration
+of users and settings (the backup holds every account) and write and delete
+on the repository. Credentials in the database are sealed with
+`HANGAR_SECRET_KEY` and passwords and tokens are stored as hashes, so a
+backup holds no secret in clear.
+
+The same backup from the command line, on any host that reaches the
+database:
+
+```bash
+hangar db backup --config hangar.yaml -o hangar-db.tar.gz
+```
+
+Restore into an **empty** database (a new one, or after dropping the
+schema), with the same `HANGAR_SECRET_KEY`:
+
+```bash
+hangar db restore --config hangar.yaml hangar-db-20261212T023000Z.tar.gz
+hangar serve --config hangar.yaml --migrate
+```
+
+`db restore` applies the migrations up to the backup's schema version,
+loads every table in one transaction (in foreign-key order, with the
+triggers that keep counters turned off: the counters are in the rows),
+recreates audit partitions and sets the sequences. A newer Hangar then
+applies its newer migrations on start. A database that already has
+migrations applied is refused.
+
+The blobs stay where they are: a backup younger than
+`storage.gc.grace_period` finds every blob it references in the blob
+stores. Copy the blob store separately (the scripts above, or bucket
+replication) for a site that loses it.
+
 ## Point-in-time recovery
 
 `pg_dump` gives one consistent point per run. For a smaller recovery point,

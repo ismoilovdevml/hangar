@@ -67,6 +67,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/tasks"
 	"github.com/ismoilovdevml/hangar/internal/tasks/blobgc"
 	"github.com/ismoilovdevml/hangar/internal/tasks/blobmove"
+	"github.com/ismoilovdevml/hangar/internal/tasks/dbbackup"
 	"github.com/ismoilovdevml/hangar/internal/tasks/dockergc"
 	"github.com/ismoilovdevml/hangar/internal/tasks/dockeruploads"
 	"github.com/ismoilovdevml/hangar/internal/tasks/importer"
@@ -827,7 +828,8 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		CheckURL:   func(ctx context.Context, u string) error { return guard.ValidateRemote(ctx, u, false) },
 	})
 	mover := blobmove.New(pool, repos, blobs.ByName, authz, log)
-	taskSvc, cleanupSvc, err := buildTasks(ctx, cfg, pool, queue, deps, collector, authSvc, dockerFormat, scanner, imports, mover, log)
+	backups := dbbackup.New(pool, repos, deps.Components, deps.Blobs, authz, version.Get().Version, log)
+	taskSvc, cleanupSvc, err := buildTasks(ctx, cfg, pool, queue, deps, collector, authSvc, dockerFormat, scanner, imports, mover, backups, log)
 	if err != nil {
 		return nil, err
 	}
@@ -873,7 +875,7 @@ var dockerUploadCleanupTask = tasks.Builtin{Name: "docker-upload-cleanup", Type:
 // policy service, and makes sure the built-in tasks exist.
 func buildTasks(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, queue core.JobQueue, deps core.Deps,
 	collector *blobgc.Collector, authSvc *auth.Service, dockerFormat *docker.Format, scanner *scanning.Service,
-	imports *importer.Service, mover *blobmove.Mover, log *slog.Logger,
+	imports *importer.Service, mover *blobmove.Mover, backups *dbbackup.Backup, log *slog.Logger,
 ) (*tasks.Service, *cleanup.Service, error) {
 	if g := cfg.Storage.GC.GracePeriod; g > 0 && g <= docker.DefaultUploadTTL {
 		log.Warn("storage.gc.grace_period should exceed the docker upload session lifetime, or blobs of uploads "+
@@ -917,6 +919,7 @@ func buildTasks(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, queu
 	taskSvc.Register(importer.TypeImport, imports.ImportExecutor(), tasks.TypeOptions{Creatable: true})
 	taskSvc.Register(importer.TypePrewarm, imports.PrewarmExecutor(), tasks.TypeOptions{Creatable: true})
 	taskSvc.Register(blobmove.TaskType, mover.Executor(), tasks.TypeOptions{Creatable: true})
+	taskSvc.Register(dbbackup.TaskType, backups.Executor(), tasks.TypeOptions{Creatable: true})
 	builtins := append(slices.Clone(builtinTasks), scanning.RescanTask)
 	if dockerFormat != nil {
 		taskSvc.Register(tasks.TypeDockerUploadCleanup, dockeruploads.Executor(dockerFormat, pool), tasks.TypeOptions{})

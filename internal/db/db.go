@@ -225,6 +225,19 @@ func (m *Migrator) Up(ctx context.Context, log *slog.Logger) error {
 	})
 }
 
+// UpTo applies the pending migrations up to version (a restore brings an
+// empty schema to the version of its backup first).
+func (m *Migrator) UpTo(ctx context.Context, version int64, log *slog.Logger) error {
+	return m.withLock(ctx, log, func() error {
+		results, err := m.provider.UpTo(ctx, version)
+		logResults(log, results)
+		if err != nil {
+			return fmt.Errorf("migrate up to %d: %w", version, err)
+		}
+		return nil
+	})
+}
+
 // Down rolls back the most recent migration.
 func (m *Migrator) Down(ctx context.Context, log *slog.Logger) error {
 	return m.withLock(ctx, log, func() error {

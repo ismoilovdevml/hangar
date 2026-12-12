@@ -4,6 +4,11 @@
 
 ### Features
 
+- **Scheduled database backups.** A `db_backup` task (Scheduled tasks →
+  New task → Maintenance) writes a consistent backup of the database into
+  a raw hosted repository, on that repository's blob store, and keeps the
+  newest ones; `hangar db backup` and `hangar db restore` do the same from
+  the command line, without pg_dump (docs/deploy/backup-restore.md).
 - **Signed releases through Maven proxies.** A Maven proxy with
   `remote_keys` (a project's KEYS file: Apache, Confluent) caches an
   artifact only when its `.asc` signature on the remote verifies with one

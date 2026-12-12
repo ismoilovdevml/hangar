@@ -130,6 +130,29 @@ describe('new import and pre-warm tasks', () => {
     server.events.removeAllListeners();
   });
 
+  it('schedules a database backup into a raw hosted repository', async () => {
+    let sent: TaskInput | undefined;
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'POST' && new URL(request.url).pathname === `${API}/tasks`) sent = (await request.clone().json()) as TaskInput;
+    });
+    const user = userEvent.setup();
+    const { history } = renderApp('/tasks/new');
+    const form = await screen.findByRole('form', { name: 'New task' });
+    await user.click(within(form).getByRole('radio', { name: 'Maintenance' }));
+    await user.type(within(form).getByLabelText('Task name'), 'db-backup-nightly');
+    await choose(user, within(form).getByLabelText('Maintenance'), 'db_backup');
+    // A repository is required, and only raw hosted ones are offered.
+    await user.click(within(form).getByRole('button', { name: 'Create task' }));
+    expect(await within(form).findByText('Choose the raw hosted repository to keep the backups in')).toBeInTheDocument();
+    await choose(user, within(form).getByLabelText('Store backups in'), 'raw-artifacts');
+    await user.type(within(form).getByLabelText(/^Backups kept/), '14');
+    await user.click(within(form).getByRole('button', { name: 'Create task' }));
+
+    await waitFor(() => expect(history.location.pathname).toBe('/tasks/t_db_backup_nightly'));
+    expect(sent).toMatchObject({ name: 'db-backup-nightly', type: 'db_backup', config: { repository: 'raw-artifacts', keep: 14 } });
+    server.events.removeAllListeners();
+  });
+
   it('schedules an import from More options', async () => {
     let sent: TaskInput | undefined;
     server.events.on('request:start', async ({ request }) => {
