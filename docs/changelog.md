@@ -11,6 +11,8 @@
   `layout_policy: permissive`, hosted (sbt publish Ivy-style) and proxied
   (repo.scala-sbt.org); the repository form now edits a Maven repository's
   version and layout policies.
+- **Zero-downtime migration guide**: the old registry as a proxy behind a
+  group while the import task moves the rest (docs/guides/migrate.md).
 - **More snapshot retention.** `snapshot_max_age_days` deletes SNAPSHOT
   builds older than that (the newest stays); `snapshot_remove_on_release`
   deletes `X-SNAPSHOT` once release `X` is deployed.

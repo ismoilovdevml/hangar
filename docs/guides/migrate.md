@@ -67,6 +67,30 @@ The user needs read access to the repository settings
   (see [docs/security.md](../security.md)). The server-wide outbound proxy and
   CA settings apply.
 
+## Zero downtime: the old registry behind Hangar while it moves
+
+A registry of several terabytes does not move in a night. Put the old
+registry behind Hangar first, switch the clients on day one, and let the
+content move while everything keeps working:
+
+1. **A proxy of the old registry.** For each hosted repository of the old
+   registry, a Hangar proxy whose remote is that repository's URL, with a
+   service account's credentials (**Upstream credentials and connection**)
+   and content cached for ever (content TTL `0`).
+2. **One group per format** with, in order: the new hosted repository, the
+   proxy of the old one, and the public proxies (Maven Central, npmjs...).
+   Give the group a write member, the new hosted repository, where the format
+   publishes through groups (Maven, npm, Docker, Cargo...): from now on CI
+   publishes to Hangar.
+3. **Switch the clients** to the group (below). Every version a build fetches
+   from the old registry is cached in Hangar as it is used: the hot set moves
+   first, by itself.
+4. **Import the rest** with the import task into the new hosted repository
+   (next section), in the background; schedule it to pick up anything still
+   published to the old registry.
+5. When the import has nothing left to copy, remove the old registry's proxy
+   from the group and retire the old registry.
+
 ## 1. Import hosted packages
 
 **Scheduled tasks → New task → Import packages** (or **Import** on a hosted
