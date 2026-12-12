@@ -247,6 +247,9 @@ func (a *API) packageBOM(ctx context.Context, repo *core.Repository, c *core.Com
 	if repo.Format == "huggingface" {
 		files = append(hfMLBOM(c, &main), files...)
 	}
+	if repo.Format == "maven" {
+		files = append(files, embeddedLibraries(c)...)
+	}
 	var serial [16]byte
 	_, _ = rand.Read(serial[:])
 	serial[6] = serial[6]&0x0f | 0x40
@@ -262,6 +265,35 @@ func (a *API) packageBOM(ctx context.Context, repo *core.Repository, c *core.Com
 		},
 		Components: files,
 	}, nil
+}
+
+// embeddedLibraries are the Maven artifacts a fat jar carries inside it
+// (the "embedded" attribute: group:artifact:version from the jar's
+// pom.properties files), as library components: a Spark assembly's SBOM
+// lists the libraries shaded into it, as the scanner checks them.
+func embeddedLibraries(c *core.Component) []cdxComponent {
+	var gavs []string
+	switch l := c.Attributes["embedded"].(type) {
+	case []string:
+		gavs = l
+	case []any:
+		for _, x := range l {
+			if s, ok := x.(string); ok {
+				gavs = append(gavs, s)
+			}
+		}
+	}
+	var out []cdxComponent
+	for _, gav := range gavs {
+		parts := strings.Split(gav, ":")
+		if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
+			continue
+		}
+		purl := core.PackageURL("maven", parts[0], parts[1], parts[2])
+		out = append(out, cdxComponent{Type: "library", BOMRef: purl, Group: parts[0], Name: parts[1], Version: parts[2], PURL: purl,
+			Description: "embedded in " + c.Name + "-" + c.Version})
+	}
+	return out
 }
 
 // hfMLBOM makes the component of a Hugging Face version an ML-BOM

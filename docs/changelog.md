@@ -4,6 +4,10 @@
 
 ### Features
 
+- **Fat jars in the SBOM.** A Maven version's CycloneDX document lists
+  the libraries shaded into the jar (read from its `pom.properties`
+  files) as components of their own, as the vulnerability scanner already
+  checks them.
 - **Promotion webhooks.** `promotion.requested` and `promotion.decided`
   can be sent to Slack, Teams, Discord, Mattermost, Telegram, PagerDuty or
   your own receiver: an approver hears of a promotion waiting for them.

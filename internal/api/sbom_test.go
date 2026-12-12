@@ -65,6 +65,20 @@ func TestPackageSBOM(t *testing.T) {
 	f.expect("alice", http.MethodGet, "/api/v1/components/"+c.ID+"/sbom?format=xml", nil, http.StatusBadRequest)
 }
 
+// A fat jar's BOM lists the libraries shaded into it.
+func TestEmbeddedLibraries(t *testing.T) {
+	c := &core.Component{Name: "etl-assembly", Version: "2.1.0", Attributes: map[string]any{
+		"embedded": []any{"org.apache.logging.log4j:log4j-core:2.14.1", "bad", "com.fasterxml.jackson.core:jackson-databind:2.13.0"}}}
+	libs := embeddedLibraries(c)
+	if len(libs) != 2 || libs[0].PURL != "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1" || libs[0].Type != "library" ||
+		libs[0].Group != "org.apache.logging.log4j" || libs[1].Name != "jackson-databind" || libs[0].Description != "embedded in etl-assembly-2.1.0" {
+		t.Fatalf("libraries = %+v", libs)
+	}
+	if embeddedLibraries(&core.Component{}) != nil {
+		t.Fatal("a jar without embedded artifacts listed some")
+	}
+}
+
 func TestPackageURL(t *testing.T) {
 	for _, tc := range []struct {
 		format string
