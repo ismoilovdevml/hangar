@@ -28,9 +28,23 @@ a:hover { color: var(--lake-ink-hover); }
 /* code is copied character by character: no ligatures (<!-- and -> stay as typed) */
 code, pre, kbd, samp { font-family: var(--font-mono); font-variant-ligatures: none; }
 
+/* The wallpaper fills the window, not the page: a long page (a table of
+   repositories, the audit log) scrolls over the whole picture instead of
+   stretching it until only sky is left. A fixed layer behind the content,
+   not background-attachment: fixed, which mobile Safari ignores. */
 .wall {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
-  background: var(--wall-color) var(--wall-image) center top / cover no-repeat;
+  background: var(--wall-color);
+}
+.wall::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--wall-color) var(--wall-image) center / cover no-repeat;
 }
 
 .glass {

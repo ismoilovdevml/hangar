@@ -64,7 +64,7 @@ export function NotFoundPage() {
 /** The 404 for addresses outside the signed-in area (no shell around it). */
 export function StandaloneNotFound() {
   return (
-    <main id="main" className="standalone-screen">
+    <main id="main" className="standalone-screen wall">
       <div className="screen">
         <PageHeader title="Page not found" />
         <div className="panel glass state-notfound">
