@@ -47,12 +47,16 @@ var onnxFields = map[onnxMsg]map[uint64]onnxMsg{
 // stored outside the model names a file by a path relative to the model;
 // one that is absolute or climbs out with ".." makes loading read (and
 // onnx.save_model write) a file elsewhere on the machine (CVE-2022-25882,
-// CVE-2024-27318). Tensor data is skipped, not read. A file that is not
-// a model, or is cut short, is not looked at: a runtime would not load it.
+// CVE-2024-27318). Tensor data is skipped, not read. A file the walk
+// cannot read to its end (cut short, a field past its message, a wire type
+// ONNX does not use) is refused: a check that gives up must not pass it.
 func scanONNX(ra io.ReaderAt, size int64) Result {
 	w := &onnxWalk{p: newPager(ra, size)}
-	if err := w.message(size, onnxModel, 0); errors.Is(err, errTooBig) {
+	switch err := w.message(size, onnxModel, 0); {
+	case errors.Is(err, errTooBig):
 		w.hazards = append(w.hazards, "is an ONNX model too large to check")
+	case err != nil:
+		w.hazards = append(w.hazards, "is an ONNX model that cannot be read")
 	}
 	return hazards(w.hazards...)
 }
@@ -95,6 +99,9 @@ func (w *onnxWalk) message(end int64, m onnxMsg, depth int) error {
 		if err != nil {
 			return err
 		}
+		if w.p.off > end {
+			return errTruncated // a field runs past its message
+		}
 	}
 	if m == onnxEntry && key == "location" && escapes(value) && len(w.hazards) < 5 {
 		w.hazards = append(w.hazards, fmt.Sprintf("reads %q outside its folder (ONNX external data)", clip(value, 120)))
@@ -109,10 +116,13 @@ func (w *onnxWalk) field(end int64, m onnxMsg, num uint64, depth int, key, value
 	if err != nil {
 		return err
 	}
-	if n > uint64(end-w.p.off) { //nolint:gosec // off <= end
+	if w.p.off > end || n > uint64(end-w.p.off) { //nolint:gosec // off <= end here
 		return errTruncated
 	}
-	if m == onnxEntry && (num == 1 || num == 2) && n <= maxONNXString {
+	if m == onnxEntry && (num == 1 || num == 2) {
+		if n > maxONNXString {
+			return errTooBig // a location too long to check is not passed
+		}
 		b, err := w.p.read(int(n))
 		if err != nil {
 			return err

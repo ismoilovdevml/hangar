@@ -18,11 +18,11 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"path"
-	"regexp"
 	"sort"
 	"strings"
 )
@@ -65,13 +65,33 @@ var pickleExts = map[string]bool{
 // hazardExts are the files without code that are checked for hazards.
 var hazardExts = map[string]bool{".onnx": true, ".gguf": true, ".jinja": true}
 
-// tokenizerConfig is the file whose chat_template is checked.
-const tokenizerConfig = "tokenizer_config.json" //nolint:gosec // a file name, not a credential
+// templateConfigs are the JSON files whose chat_template is checked.
+var templateConfigs = map[string]bool{"tokenizer_config.json": true, "chat_template.json": true}
 
 // MayHold reports whether a file of this name is looked at.
-func MayHold(name string) bool {
+func MayHold(name string) bool { return Kind(name) != "" }
+
+// Kind names the check File applies to a file of this name, "" for none.
+// A result holds for that check only: callers that remember results by a
+// file's content key them by its kind too, or a file scanned under one
+// name would pass unchecked under another.
+func Kind(name string) string {
 	ext := strings.ToLower(path.Ext(name))
-	return pickleExts[ext] || hazardExts[ext] || path.Base(name) == tokenizerConfig
+	switch {
+	case ext == ".onnx":
+		return "onnx"
+	case ext == ".gguf":
+		return "gguf"
+	case ext == ".jinja":
+		return "template"
+	case templateConfigs[path.Base(name)]:
+		return "template-config"
+	case ext == ".keras" || ext == ".h5" || ext == ".hdf5":
+		return "keras"
+	case pickleExts[ext]:
+		return "pickle"
+	}
+	return ""
 }
 
 // Result is what a scan found.
@@ -117,18 +137,19 @@ func File(name string, ra io.ReaderAt, size int64) Result {
 	head := make([]byte, 8)
 	n, _ := ra.ReadAt(head, 0)
 	head = head[:n]
-	ext := strings.ToLower(path.Ext(name))
-	switch {
-	case ext == ".onnx":
+	switch Kind(name) {
+	case "onnx":
 		return scanONNX(ra, size)
-	case ext == ".gguf":
+	case "gguf":
 		return scanGGUF(ra, size)
-	case ext == ".jinja":
+	case "template":
 		return scanTemplate(ra, size)
-	case path.Base(name) == tokenizerConfig:
+	case "template-config":
 		return scanTokenizerConfig(ra, size)
-	case ext == ".keras" || ext == ".h5" || ext == ".hdf5":
+	case "keras":
 		return scanKeras(ra, size, bytes.HasPrefix(head, []byte("PK\x03\x04")))
+	}
+	switch {
 	case bytes.HasPrefix(head, []byte("PK\x03\x04")):
 		return scanZip(ra, size)
 	case len(head) > 0 && isPickleStart(head[0]):
@@ -485,42 +506,121 @@ func (c *countingReader) index(op byte) (uint64, error) {
 	return n, err
 }
 
-// kerasLambda marks a Keras Lambda layer in a model's configuration: its
-// function is Python bytecode that runs when the model loads.
-var kerasLambda = regexp.MustCompile(`"class_name"\s*:\s*"Lambda"`)
+// maxKerasConfig bounds a .keras file's config.json, and how much of an
+// HDF5 file is searched for its model_config.
+const (
+	maxKerasConfig = 8 << 20
+	maxH5Search    = 64 << 20
+)
 
-// maxKerasConfig bounds what a Keras scan reads: a .keras file's
-// config.json, or the start of an HDF5 file, where model_config lives.
-const maxKerasConfig = 64 << 20
-
-// scanKeras reports a Keras model with a Lambda layer as code that runs
-// on load (unsafe under scan, refused under deny).
+// scanKeras checks a Keras model. Every Keras file can name Python
+// objects to deserialize, so it counts as a file that may run code
+// (refused under deny); a Lambda layer, whose function is Python bytecode
+// that runs when the model loads, makes it unsafe (refused under scan
+// too). The configuration is read as JSON, so escapes do not hide a
+// layer's class; a configuration that cannot be read is unsafe.
 func scanKeras(ra io.ReaderAt, size int64, isZip bool) Result {
-	var cfg []byte
+	res := Result{Pickle: true}
 	if isZip {
-		zr, err := zip.NewReader(ra, size)
+		cfg, err := kerasZipConfig(ra, size)
 		if err != nil {
-			return Result{}
+			res.Unsafe = []string{"unreadable: " + err.Error()}
+			return res
 		}
-		for _, f := range zr.File {
-			if f.Name != "config.json" {
-				continue
-			}
-			rc, err := f.Open()
-			if err != nil {
-				return Result{Pickle: true, Unsafe: []string{"unreadable: config.json"}}
-			}
-			cfg, _ = io.ReadAll(io.LimitReader(rc, maxKerasConfig))
-			_ = rc.Close()
+		if cfg != nil && hasLambda(cfg) {
+			return lambdaResult()
 		}
-	} else {
-		n := min(size, maxKerasConfig)
-		cfg = make([]byte, n)
-		k, _ := ra.ReadAt(cfg, 0)
-		cfg = cfg[:k]
+		return res
 	}
-	if kerasLambda.Match(cfg) {
-		return Result{Pickle: true, Imports: []string{"a Keras Lambda layer"}, Unsafe: []string{"a Keras Lambda layer (Python code)"}}
+	// HDF5 (.h5): model_config is a JSON string attribute of the root group,
+	// written near the start; weights-only files have none.
+	n := min(size, maxH5Search)
+	b := make([]byte, n)
+	k, _ := ra.ReadAt(b, 0)
+	b = b[:k]
+	found := false
+	for i := 0; ; {
+		j := bytes.Index(b[i:], []byte(`{"class_name"`))
+		if j < 0 {
+			break
+		}
+		i += j
+		var v any
+		dec := json.NewDecoder(bytes.NewReader(b[i:]))
+		if dec.Decode(&v) == nil {
+			found = true
+			if hasLambda(v) {
+				return lambdaResult()
+			}
+			i += int(dec.InputOffset())
+			continue
+		}
+		i++
 	}
-	return Result{}
+	if !found && bytes.Contains(b, []byte("model_config")) {
+		res.Unsafe = []string{"unreadable: an HDF5 model_config that is not JSON"}
+	}
+	return res
+}
+
+func lambdaResult() Result {
+	return Result{Pickle: true, Imports: []string{"a Keras Lambda layer"}, Unsafe: []string{"a Keras Lambda layer (Python code)"}}
+}
+
+// kerasZipConfig reads the config.json of a .keras archive (nil when it
+// has none).
+func kerasZipConfig(ra io.ReaderAt, size int64) (any, error) {
+	zr, err := zip.NewReader(ra, size)
+	if err != nil {
+		return nil, errors.New("not a zip archive")
+	}
+	var cfg any
+	seen := false
+	for _, f := range zr.File {
+		if f.Name != "config.json" {
+			continue
+		}
+		if seen {
+			return nil, errors.New("two config.json files")
+		}
+		seen = true
+		if f.UncompressedSize64 > maxKerasConfig {
+			return nil, fmt.Errorf("config.json larger than %d MiB", maxKerasConfig>>20)
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return nil, errors.New("config.json")
+		}
+		b, err := io.ReadAll(io.LimitReader(rc, maxKerasConfig+1))
+		_ = rc.Close()
+		if err != nil || len(b) > maxKerasConfig {
+			return nil, errors.New("config.json")
+		}
+		if err := json.Unmarshal(b, &cfg); err != nil {
+			return nil, errors.New("config.json is not JSON")
+		}
+	}
+	return cfg, nil
+}
+
+// hasLambda reports a Lambda layer anywhere in a Keras configuration.
+func hasLambda(v any) bool {
+	switch x := v.(type) {
+	case map[string]any:
+		if c, _ := x["class_name"].(string); c == "Lambda" {
+			return true
+		}
+		for _, e := range x {
+			if hasLambda(e) {
+				return true
+			}
+		}
+	case []any:
+		for _, e := range x {
+			if hasLambda(e) {
+				return true
+			}
+		}
+	}
+	return false
 }

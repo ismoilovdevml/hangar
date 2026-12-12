@@ -76,12 +76,33 @@ func TestKeras(t *testing.T) {
 	if r := scan("model.keras", keras(lambda)); !r.Pickle || len(r.Unsafe) != 1 || r.Refusal(Scan) == "" {
 		t.Fatalf("keras with a Lambda layer: %+v", r)
 	}
-	if r := scan("model.keras", keras(dense)); r.Pickle || r.Refusal(Deny) != "" {
+	// Without a Lambda layer: passes scan; deny takes no Keras file.
+	if r := scan("model.keras", keras(dense)); r.Refusal(Scan) != "" || r.Refusal(Deny) == "" {
 		t.Fatalf("keras without code: %+v", r)
+	}
+	// The class read as JSON: an escape does not hide it.
+	escaped := strings.Replace(lambda, `"Lambda"`, `"Lamb\u0064a"`, 1)
+	if r := scan("model.keras", keras(escaped)); len(r.Unsafe) != 1 || r.Refusal(Scan) == "" {
+		t.Fatalf("escaped Lambda: %+v", r)
+	}
+	for name, cfg := range map[string]string{"not JSON": `{"class_name": `, "too large": strings.Repeat(" ", maxKerasConfig+1)} {
+		if r := scan("model.keras", keras(cfg)); r.Refusal(Scan) == "" {
+			t.Errorf("%s config.json passes scan: %+v", name, r)
+		}
 	}
 	h5 := append([]byte("\x89HDF\r\n\x1a\n...model_config..."), []byte(lambda)...)
 	if r := scan("model.h5", h5); !r.Pickle || r.Refusal(Scan) == "" {
 		t.Fatalf("h5 with a Lambda layer: %+v", r)
+	}
+	h5 = append([]byte("\x89HDF\r\n\x1a\n...model_config..."), []byte(dense)...)
+	if r := scan("model.h5", h5); r.Refusal(Scan) != "" {
+		t.Fatalf("h5 without code: %+v", r)
+	}
+	if r := scan("model.h5", []byte("\x89HDF\r\n\x1a\n...model_config...\x00garbled")); r.Refusal(Scan) == "" {
+		t.Fatalf("h5 whose model_config cannot be read: %+v", r)
+	}
+	if r := scan("weights.h5", []byte("\x89HDF\r\n\x1a\n weights only")); r.Refusal(Scan) != "" {
+		t.Fatalf("weights-only h5: %+v", r)
 	}
 }
 

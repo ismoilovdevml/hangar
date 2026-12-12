@@ -63,9 +63,21 @@ func TestONNX(t *testing.T) {
 	if r := scan("m.onnx", append(append([]byte{}, irVersion...), fn...)); len(r.Hazards) != 1 {
 		t.Fatalf("function: %+v", r)
 	}
-	// A cut-short file is not a model a runtime loads.
-	if r := scan("m.onnx", evil[:len(evil)-4]); len(r.Hazards) != 0 {
+	// A file the walk cannot read is refused, not passed.
+	if r := scan("m.onnx", evil[:len(evil)-4]); len(r.Hazards) != 1 || !strings.Contains(r.Hazards[0], "cannot be read") {
 		t.Fatalf("truncated: %+v", r)
+	}
+	// A message whose field runs past it.
+	inner := pbBytes(5, extTensor("w", "x.bin"))
+	bad := append(append([]byte{}, irVersion...), pbVarint(7<<3|2)...)
+	bad = append(bad, pbVarint(uint64(len(inner)-3))...)
+	bad = append(bad, inner...)
+	if r := scan("m.onnx", bad); len(r.Hazards) != 1 {
+		t.Fatalf("a field past its message: %+v", r)
+	}
+	// A location too long to check.
+	if r := scan("m.onnx", onnxModelBytes(pbBytes(5, extTensor("w", strings.Repeat("a/", 40000)+"../x")))); len(r.Hazards) != 1 {
+		t.Fatalf("long location: %+v", r)
 	}
 }
 
@@ -124,7 +136,7 @@ func TestGGUF(t *testing.T) {
 	}
 	evil := "{% for m in messages %}{{ m['content'] }}{% endfor %}{{ cycler.__init__.__globals__.os.popen('id').read() }}"
 	r := scan("evil.gguf", ggufModel(le, evil))
-	if len(r.Hazards) != 1 || !strings.Contains(r.Refusal(Scan), "reaches Python internals (__init__)") {
+	if len(r.Hazards) != 1 || !strings.Contains(r.Refusal(Scan), "reaches Python internals") {
 		t.Fatalf("evil template: %+v", r)
 	}
 	// The underscores spelled as escapes, in a big-endian file.
@@ -150,6 +162,42 @@ func TestGGUF(t *testing.T) {
 	}
 }
 
+// The ways a template assembles a dunder, each refused.
+func TestChatTemplateBypasses(t *testing.T) {
+	for name, tpl := range map[string]string{
+		"brace in a string ends the tag early": `{{ '}}' ~ cycler.__init__.__globals__ }}`,
+		"concatenated underscores":             `{{ ''['_' ~ '_class_' ~ '_'] }}`,
+		"attr filter":                          `{{ x|attr(name) }}`,
+		"format filter":                        `{{ '%c'|format(95) }}`,
+		"chr":                                  `{{ chr(95) }}`,
+		"joined parts":                         `{{ ['_','_']|join }}`,
+		"reversed":                             `{{ '__ssalc__'|reverse }}`,
+		"replaced":                             `{{ 'xxclassxx'|replace('x', '_') }}`,
+		"hex escape":                           `{{ '\x5f\x5fclass\x5f\x5f' }}`,
+		"long unicode escape":                  `{{ '\U0000005f' }}`,
+		"named escape":                         `{{ '\N{LOW LINE}' }}`,
+		"octal escape":                         `{{ '\137' }}`,
+		"lipsum":                               `{{ lipsum }}`,
+		"joiner":                               `{% set j = joiner() %}`,
+		"self":                                 `{{ self }}`,
+		"open tag":                             `{{ messages`,
+		"open string":                          `{{ 'abc }}`,
+		"open comment":                         `{# note`,
+	} {
+		if h := templateHazard(tpl); h == "" {
+			t.Errorf("%s: %s passes", name, tpl)
+		}
+	}
+	// What real templates do passes: namespace, strftime_now, raise_exception,
+	// \n in strings, braces in output text, comments.
+	ok := `{%- set ns = namespace(found=false) -%}{# a note #}{{- bos_token }}{% for m in messages %}` +
+		`{{ '<|start_header_id|>' + m['role'] + '<|end_header_id|>\n\n' + m['content'] | trim + '<|eot_id|>' }}` +
+		`{% if m['role'] == 'system' %}{{ raise_exception('no') }}{% endif %}{% endfor %}{{ strftime_now('%d %b %Y') }} text {braces}`
+	if h := templateHazard(ok); h != "" {
+		t.Errorf("a real-looking template: %s", h)
+	}
+}
+
 func TestChatTemplateFiles(t *testing.T) {
 	if r := scan("chat_template.jinja", []byte(chatML)); len(r.Hazards) != 0 {
 		t.Fatalf("jinja: %+v", r)
@@ -170,5 +218,14 @@ func TestChatTemplateFiles(t *testing.T) {
 	}
 	if r := scan("config.json", []byte(one)); len(r.Hazards) != 0 {
 		t.Fatalf("config.json is not a tokenizer config: %+v", r)
+	}
+	if r := scan("chat_template.json", []byte(`{"chat_template": "{{ x.__class__ }}"}`)); len(r.Hazards) != 1 {
+		t.Fatalf("chat_template.json: %+v", r)
+	}
+	if r := scan("tokenizer_config.json", []byte(`{"chat_template": "{{ x }}", `)); len(r.Hazards) != 1 {
+		t.Fatalf("unreadable tokenizer_config.json passes: %+v", r)
+	}
+	if r := scan("tokenizer_config.json", []byte(`{"model_max_length": 10}`)); len(r.Hazards) != 0 {
+		t.Fatalf("no template: %+v", r)
 	}
 }
