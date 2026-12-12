@@ -3,8 +3,7 @@
 Each milestone ends with: green `make test lint e2e`, updated `api/openapi.yaml`,
 a short `docs/changelog.md` entry, and a ticked demo checklist.
 
-Status as of v0.1.9 (2026-11-20) and the work in progress for v0.2.0 (see
-the [changelog](changelog.md)): **done** (shipped and covered by tests),
+Status as of v0.6.0 (2026-12-12) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
 **partial** (shipped with the gaps named), **in progress** (being built for
 the next release, not shipped) or **planned** (not implemented; API
 operations for it are marked `x-status: planned` in `api/openapi.yaml` and
@@ -56,7 +55,7 @@ describes what actually ships.
 | M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Partial: cosign signature policies and licence policies are in (v0.4.0); SAML is planned. |
 | M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, Composer, RubyGems, APT, RPM, Ansible collections, Terraform/OpenTofu, Hugging Face and MCP registries, 17 formats in all. |
 | M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done; edge replication and the Cluster screen are planned; the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
-| M7 | Long tail | e2e green; dark "dusk" theme; Terraform provider. | Partial: the dark theme is in (account menu → Appearance: System, Light or Dark; System follows `prefers-color-scheme`); no Terraform provider yet. |
+| M7 | Long tail | e2e green; dark "dusk" theme; Terraform provider. | Partial: the dark theme is in (account menu → Appearance: System, Light or Dark; System follows `prefers-color-scheme`); the Terraform/OpenTofu provider is its own repository, [terraform-provider-hangar](https://github.com/ismoilovdevml/terraform-provider-hangar), not yet on the Terraform Registry. |
 
 ## Item by item
 
@@ -79,7 +78,7 @@ describes what actually ships.
 | Search reindex task | Planned | `reindex` is a reserved task type. |
 | Scheduled database backup | Planned | Use `deploy/scripts/backup.sh` ([backup and restore](deploy/backup-restore.md)). |
 | Config as code (`hangar apply -f`, `hangar diff`, `hangar export`) | Done (0.2.0) | [guides/config-as-code.md](guides/config-as-code.md). Users, tokens, tasks and sign-in providers are not managed yet. |
-| Terraform provider | Planned | |
+| Terraform provider | Partial | [terraform-provider-hangar](https://github.com/ismoilovdevml/terraform-provider-hangar) manages repositories and their routing, blob stores, cleanup policies, roles and role bindings, service accounts, outbound proxies, CI trust policies, webhooks, signing keys and the OIDC and LDAP settings; it is not yet published on the Terraform Registry. |
 | Dark theme | Done (0.3.1) | Account menu → Appearance. |
 | AI models | Done (0.4.0) | Hugging Face Hub proxy and hosted repositories, Ollama and Docker Model Runner models ([guide](guides/ai-models.md)). |
 | Artifact promotion, offline bundles, storage quotas | Done (0.4.0) | [promotion](guides/promotion.md), [offline bundles](guides/offline-bundles.md). |

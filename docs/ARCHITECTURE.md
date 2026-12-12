@@ -125,14 +125,17 @@ system_nodes(id, hostname, url, version, role, status, heartbeat_at, subsystems 
   Resources: repositories, blob-stores, components, assets, search, findings, waivers,
   cleanup-policies (+ `/preview`, `/{name}/run`, `/{name}/stop`, `/{name}/runs`), tasks (+ `/{id}/run`, `/{id}/stop`, `/{id}/runs`), users, roles, tokens,
   audit, nodes, system/status, metrics/overview. Operations marked `x-status: planned`
-  (replication targets, SBOM, dependents, moving repositories between blob stores)
-  answer 501 until they are implemented.
+  (replication targets, moving repositories between blob stores) answer 501
+  until they are implemented.
 - `GET /api/v1/events` — Server-Sent Events: publishes, quarantines, task progress.
 - Config as code: `hangar apply -f` / `hangar diff` / `hangar export` manage
-  repositories, blob stores, cleanup policies, roles and outbound proxies from
-  YAML over the REST API; ownership for `--prune` is kept in resource labels
-  (`/resource-labels`). See [guides/config-as-code.md](guides/config-as-code.md).
-  A Terraform provider does not exist yet.
+  repositories, blob stores, cleanup policies, roles, outbound proxies, CI
+  trust policies and webhooks from YAML over the REST API; ownership for
+  `--prune` is kept in resource labels (`/resource-labels`). See
+  [guides/config-as-code.md](guides/config-as-code.md). The Terraform/OpenTofu
+  provider, [terraform-provider-hangar](https://github.com/ismoilovdevml/terraform-provider-hangar),
+  manages these and also routing, service accounts, role bindings, signing
+  keys and the OIDC and LDAP settings over the same API.
 - Health: `/healthz` (liveness), `/readyz` (DB, blob store, event listener connected), `/metrics`.
 
 ## Security
