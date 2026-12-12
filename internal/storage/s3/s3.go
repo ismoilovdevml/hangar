@@ -45,6 +45,7 @@ import (
 	"fmt"
 	"hash"
 	"io"
+	"mime"
 	"net"
 	"net/http"
 	"net/netip"
@@ -314,6 +315,10 @@ func (s *Store) setRedirects(cfg Config, creds *credentials.Credentials, region 
 	if err != nil {
 		return err
 	}
+	if cfg.RedirectEndpoint == "" && internalHost(host) {
+		return fmt.Errorf("s3 blob store: redirect_downloads would send clients to %s, a name only reachable inside "+
+			"Hangar's network; set redirect_endpoint to where clients reach the bucket: %w", host, core.ErrInvalid)
+	}
 	signer, err := minio.New(host, &minio.Options{Creds: creds, Secure: secure, Region: region, BucketLookup: lookup})
 	if err != nil {
 		return fmt.Errorf("s3 blob store: redirect_endpoint: %w: %w", err, core.ErrInvalid)
@@ -325,10 +330,21 @@ func (s *Store) setRedirects(cfg Config, creds *credentials.Credentials, region 
 	return nil
 }
 
+// internalHost reports a host[:port] clients outside Hangar's network
+// cannot resolve: a single-label name such as a Compose or Kubernetes
+// service ("minio"). IP addresses and localhost are taken as meant.
+func internalHost(hostport string) bool {
+	h := hostport
+	if hh, _, err := net.SplitHostPort(hostport); err == nil {
+		h = hh
+	}
+	return h != "localhost" && net.ParseIP(h) == nil && !strings.Contains(h, ".")
+}
+
 // RedirectURL returns a presigned GET URL for blob d of size bytes, valid
 // for RedirectExpiry, or "" when redirects are off or the blob is smaller
 // than redirect_min_bytes. Presigning is local: no request is sent.
-func (s *Store) RedirectURL(ctx context.Context, d core.Digest, size int64) (string, error) {
+func (s *Store) RedirectURL(ctx context.Context, d core.Digest, size int64, o core.RedirectOptions) (string, error) {
 	if s.signer == nil || size < s.redirectMin {
 		return "", nil
 	}
@@ -336,7 +352,15 @@ func (s *Store) RedirectURL(ctx context.Context, d core.Digest, size int64) (str
 	if err != nil {
 		return "", err
 	}
-	u, err := s.signer.PresignedGetObject(ctx, s.bucket, key, RedirectExpiry, nil)
+	// The bucket answers with the headers the URL signs: never a type a
+	// browser renders (uploaded HTML or SVG), an attachment when named.
+	params := url.Values{"response-content-type": {"application/octet-stream"}}
+	if o.Filename != "" {
+		if cd := mime.FormatMediaType("attachment", map[string]string{"filename": o.Filename}); cd != "" {
+			params.Set("response-content-disposition", cd)
+		}
+	}
+	u, err := s.signer.PresignedGetObject(ctx, s.bucket, key, RedirectExpiry, params)
 	if err != nil {
 		return "", fmt.Errorf("s3 blob store: presign %s: %w", d, err)
 	}

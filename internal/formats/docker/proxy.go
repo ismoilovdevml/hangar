@@ -268,7 +268,7 @@ func (h *handler) proxyBlob(w http.ResponseWriter, r *http.Request, repo *core.R
 			}
 			proxy.NoteCacheHit(ctx, info.Size)
 			a := h.cacheFill(ctx, repo, core.PublishRequest{Assets: []*core.Asset{blobAsset(image, d, d, info.Size)}})[0]
-			h.serveAsset(w, r, repo, a, d, a.ContentType)
+			h.serveAsset(w, r, repo, a, d, a.ContentType, true)
 			return true, nil
 		}
 	}

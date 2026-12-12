@@ -5145,6 +5145,19 @@ components:
             access_key_id: { type: string }
             secret_access_key: { type: string, writeOnly: true }
             use_path_style: { type: boolean }
+            redirect_downloads:
+              type: boolean
+              description: >-
+                Answer downloads of blobs from redirect_min_bytes with a 307 to a presigned URL (valid 15 minutes) so
+                clients read them straight from the bucket. Each download is authorized and checked first.
+            redirect_endpoint:
+              type: string
+              description: Where clients reach the bucket when it differs from endpoint (an http(s) URL without path); required when endpoint is a name only reachable inside Hangar's network
+            redirect_min_bytes:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Smallest blob redirected; 0 means 64 MiB
     BlobStore:
       allOf:
         - $ref: "#/components/schemas/BlobStoreInput"

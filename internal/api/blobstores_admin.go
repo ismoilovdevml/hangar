@@ -29,8 +29,7 @@ func (in *blobStoreInput) toNew() catalog.NewBlobStore {
 		n.FS = &catalog.FSConfig{Path: in.FS.Path}
 	}
 	if in.S3 != nil {
-		n.S3 = &catalog.S3Config{Endpoint: in.S3.Endpoint, Region: in.S3.Region, Bucket: in.S3.Bucket, Prefix: in.S3.Prefix,
-			AccessKeyID: in.S3.AccessKeyID, SecretAccessKey: in.S3.SecretAccessKey, UsePathStyle: in.S3.UsePathStyle}
+		n.S3 = in.S3.catalog()
 	}
 	return n
 }

@@ -25,6 +25,17 @@ type s3JSON struct {
 	AccessKeyID     string `json:"access_key_id,omitempty"`
 	SecretAccessKey string `json:"secret_access_key,omitempty"` // input only
 	UsePathStyle    bool   `json:"use_path_style"`
+	// RedirectDownloads, RedirectEndpoint and RedirectMinBytes send
+	// clients to the bucket for large blobs.
+	RedirectDownloads bool   `json:"redirect_downloads,omitempty"`
+	RedirectEndpoint  string `json:"redirect_endpoint,omitempty"`
+	RedirectMinBytes  int64  `json:"redirect_min_bytes,omitempty"`
+}
+
+func (s *s3JSON) catalog() *catalog.S3Config {
+	return &catalog.S3Config{Endpoint: s.Endpoint, Region: s.Region, Bucket: s.Bucket, Prefix: s.Prefix,
+		AccessKeyID: s.AccessKeyID, SecretAccessKey: s.SecretAccessKey, UsePathStyle: s.UsePathStyle,
+		RedirectDownloads: s.RedirectDownloads, RedirectEndpoint: s.RedirectEndpoint, RedirectMinBytes: s.RedirectMinBytes}
 }
 
 // blobStoreInput is schema BlobStoreInput.
@@ -83,7 +94,8 @@ func (a *API) toBlobStoreJSON(r *http.Request, s *catalog.BlobStore) blobStoreJS
 	}
 	if s.S3 != nil {
 		out.S3 = &s3JSON{Endpoint: s.S3.Endpoint, Region: s.S3.Region, Bucket: s.S3.Bucket, Prefix: s.S3.Prefix,
-			AccessKeyID: s.S3.AccessKeyID, UsePathStyle: s.S3.UsePathStyle}
+			AccessKeyID: s.S3.AccessKeyID, UsePathStyle: s.S3.UsePathStyle, RedirectDownloads: s.S3.RedirectDownloads,
+			RedirectEndpoint: s.S3.RedirectEndpoint, RedirectMinBytes: s.S3.RedirectMinBytes}
 	}
 	a.applyStoreState(&out)
 	return out
@@ -188,8 +200,7 @@ func (a *API) createBlobStore(w http.ResponseWriter, r *http.Request) {
 		n.FS = &catalog.FSConfig{Path: in.FS.Path}
 	}
 	if in.S3 != nil {
-		n.S3 = &catalog.S3Config{Endpoint: in.S3.Endpoint, Region: in.S3.Region, Bucket: in.S3.Bucket, Prefix: in.S3.Prefix,
-			AccessKeyID: in.S3.AccessKeyID, SecretAccessKey: in.S3.SecretAccessKey, UsePathStyle: in.S3.UsePathStyle}
+		n.S3 = in.S3.catalog()
 	}
 	s, err := a.Catalog.CreateBlobStore(ctx, n)
 	if err != nil {

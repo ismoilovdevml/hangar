@@ -38,6 +38,11 @@ type S3Config struct {
 	Prefix       string `json:"prefix,omitempty"`
 	AccessKeyID  string `json:"access_key_id,omitempty"`
 	UsePathStyle bool   `json:"use_path_style,omitempty"`
+	// Redirect* send clients to the bucket for large blobs (the s3
+	// driver's redirect_downloads, redirect_endpoint, redirect_min_bytes).
+	RedirectDownloads bool   `json:"redirect_downloads,omitempty"`
+	RedirectEndpoint  string `json:"redirect_endpoint,omitempty"`
+	RedirectMinBytes  int64  `json:"redirect_min_bytes,omitempty"`
 	// SecretAccessKey is write-only: accepted on create, never read back.
 	SecretAccessKey string `json:"-"`
 	// SecretSealed is the sealed secret as stored; never returned by the API.
@@ -257,6 +262,18 @@ func (n *NewBlobStore) Validate() error {
 		}
 		if (n.S3.AccessKeyID == "") != (n.S3.SecretAccessKey == "") {
 			return fmt.Errorf("s3 access_key_id and secret_access_key go together: %w", core.ErrInvalid)
+		}
+		if !n.S3.RedirectDownloads && (n.S3.RedirectEndpoint != "" || n.S3.RedirectMinBytes != 0) {
+			return fmt.Errorf("s3.redirect_endpoint and s3.redirect_min_bytes need s3.redirect_downloads: %w", core.ErrInvalid)
+		}
+		if n.S3.RedirectMinBytes < 0 {
+			return fmt.Errorf("s3.redirect_min_bytes must not be negative: %w", core.ErrInvalid)
+		}
+		if e := n.S3.RedirectEndpoint; e != "" {
+			u, err := url.Parse(e)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || (u.Path != "" && u.Path != "/") {
+				return fmt.Errorf("s3.redirect_endpoint must be an http(s) URL without path or credentials: %w", core.ErrInvalid)
+			}
 		}
 	default:
 		return fmt.Errorf("blob store kind %q: want fs or s3: %w", n.Kind, core.ErrInvalid)

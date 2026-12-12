@@ -50,7 +50,7 @@ func (h *handler) serveFile(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, r, err)
 		return
 	}
-	if redirect.Blob(w, r, h.log, bs, asset.BlobDigest, asset.Size) {
+	if redirect.Blob(w, r, h.log, bs, asset.BlobDigest, asset.Size, filename) {
 		if !strings.HasSuffix(filename, metadataSuffix) {
 			h.deps.Components.RecordDownload(ctx, asset)
 		}

@@ -277,7 +277,7 @@ func (h *handler) getManifest(w http.ResponseWriter, r *http.Request, rq *reques
 	if !h.allowSigned(w, r, rq, hit) {
 		return
 	}
-	h.serveAsset(w, r, hit.repo, hit.asset, hit.digest, hit.mediaType)
+	h.serveAsset(w, r, hit.repo, hit.asset, hit.digest, hit.mediaType, false)
 }
 
 // readManifestBody reads at most maxManifestSize bytes.

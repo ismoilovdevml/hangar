@@ -148,6 +148,12 @@ function Configuration({ s }: { s: BlobStore }) {
           ['Endpoint', s.s3?.endpoint || 'AWS S3'],
           ['Region', s.s3?.region || '—'],
           ['Addressing', s.s3?.use_path_style ? 'Path-style' : 'Virtual-hosted'],
+          [
+            'Large downloads',
+            s.s3?.redirect_downloads
+              ? `Straight from the bucket from ${(s.s3.redirect_min_bytes ?? 64 * 2 ** 20) / 2 ** 20} MiB${s.s3.redirect_endpoint ? ` (${s.s3.redirect_endpoint})` : ''}`
+              : 'Through Hangar',
+          ],
           ['Access key id', s.s3?.access_key_id || (s.from_config ? 'From the server configuration' : 'From the environment')],
           ['Secret access key', s.s3?.access_key_id ? 'Stored encrypted, write-only' : '—'],
         ];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BlobStore } from '../api/types';
-import { dedupShare, humanDays, initialBlobStoreForm, quotaBytes, quotaToForm, storeBadge, toBlobStoreInput, validateBlobStoreForm } from './blobStores';
+import { dedupShare, humanDays, initialBlobStoreForm, quotaBytes, quotaToForm, redirectDraftOf, storeBadge, toBlobStoreInput, validateBlobStoreForm } from './blobStores';
 
 const store = (over: Partial<BlobStore>): BlobStore => ({
   id: 'b', name: 'b', kind: 'fs', state: 'ok', location: '/x', used_bytes: 0, repository_count: 0, blob_count: 0, ...over,
@@ -75,5 +75,21 @@ describe('quota editor units', () => {
       const f = quotaToForm(b);
       expect(quotaBytes(f.quota, f.quotaUnit)).toBe(b);
     }
+  });
+});
+
+describe('redirect settings', () => {
+  it('sends the redirect keys only when redirects are on', () => {
+    const base = { ...initialBlobStoreForm(), kind: 's3' as const, name: 's3-a', bucket: 'bkt' };
+    expect(toBlobStoreInput(base).s3).toEqual({ bucket: 'bkt', use_path_style: false });
+    expect(toBlobStoreInput({ ...base, redirectEndpoint: 'https://s3.example.com', redirectMinMiB: '8' }).s3?.redirect_downloads).toBeUndefined();
+    expect(toBlobStoreInput({ ...base, redirectDownloads: true, redirectEndpoint: ' https://s3.example.com ', redirectMinMiB: '8' }).s3).toEqual({
+      bucket: 'bkt',
+      use_path_style: false,
+      redirect_downloads: true,
+      redirect_endpoint: 'https://s3.example.com',
+      redirect_min_bytes: 8 * 2 ** 20,
+    });
+    expect(redirectDraftOf({ redirect_downloads: true, redirect_min_bytes: 2 ** 26 })).toEqual({ redirectDownloads: true, redirectEndpoint: '', redirectMinMiB: '64' });
   });
 });

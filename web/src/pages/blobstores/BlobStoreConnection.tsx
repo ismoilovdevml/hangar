@@ -4,8 +4,10 @@ import { useUpdateBlobStore } from '../../api/catalog';
 import type { BlobStore, BlobStoreInput } from '../../api/types';
 import { TestOutcome } from './TestOutcome';
 import { useConnectionTest } from './useConnectionTest';
+import { RedirectFields } from './RedirectFields';
+import { redirectDraftOf, redirectInput, type RedirectDraft } from '../../lib/blobStores';
 
-interface Draft {
+interface Draft extends RedirectDraft {
   endpoint: string;
   bucket: string;
   prefix: string;
@@ -23,6 +25,7 @@ const draftOf = (s: BlobStore): Draft => ({
   accessKeyId: s.s3?.access_key_id ?? '',
   secret: '',
   usePathStyle: !!s.s3?.use_path_style,
+  ...redirectDraftOf(s.s3),
 });
 
 /**
@@ -52,6 +55,7 @@ export function BlobStoreConnection({ s }: { s: BlobStore }) {
     s3: {
       bucket: d.bucket.trim(),
       use_path_style: d.usePathStyle,
+      ...redirectInput(d),
       ...(d.endpoint.trim() ? { endpoint: d.endpoint.trim() } : {}),
       ...(d.prefix.trim() ? { prefix: d.prefix.trim() } : {}),
       ...(d.region.trim() ? { region: d.region.trim() } : {}),
@@ -141,6 +145,7 @@ export function BlobStoreConnection({ s }: { s: BlobStore }) {
           <input type="checkbox" checked={d.usePathStyle} onChange={(e) => set('usePathStyle', e.target.checked)} />
           Path-style addressing (MinIO and most S3-compatible servers)
         </label>
+        <RedirectFields id="conn" d={d} set={(k, v) => set(k, v as never)} />
       </div>
       {locked && (
         <p className="field__hint">

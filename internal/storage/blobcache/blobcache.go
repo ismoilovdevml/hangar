@@ -270,6 +270,19 @@ type store struct {
 // walks its blobs, monitoring names its driver.
 func (s *store) Unwrap() core.BlobStore { return s.BlobStore }
 
+// Holds implements core.LocalHolder: a blob on this node's disk is served
+// from it rather than redirected to the bucket.
+func (s *store) Holds(d core.Digest) bool {
+	hex := d.Hex()
+	if !validHex(hex) {
+		return false
+	}
+	s.c.mu.Lock()
+	defer s.c.mu.Unlock()
+	_, ok := s.c.byID[hex]
+	return ok
+}
+
 func (s *store) Ping(ctx context.Context) error {
 	if p, ok := s.BlobStore.(interface{ Ping(context.Context) error }); ok {
 		return p.Ping(ctx)

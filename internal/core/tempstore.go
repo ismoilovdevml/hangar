@@ -48,12 +48,27 @@ func TempStoreOf(bs BlobStore) (TempStore, bool) {
 	return nil, false
 }
 
+// RedirectOptions shape what a redirect URL's response says of the blob.
+type RedirectOptions struct {
+	// Filename, when set, makes the response an attachment of that name
+	// (raw files, packages), so a browser saves it and never renders it.
+	Filename string
+}
+
 // BlobRedirector is a blob store whose clients can read a blob straight
-// from it: an S3 bucket with redirect_downloads.
+// from it: an S3 bucket with redirect_downloads. Its URLs answer
+// application/octet-stream, whatever the bytes are.
 type BlobRedirector interface {
 	// RedirectURL returns a short-lived URL that reads blob d of size
 	// bytes, or "" when this blob is served through Hangar.
-	RedirectURL(ctx context.Context, d Digest, size int64) (string, error)
+	RedirectURL(ctx context.Context, d Digest, size int64, o RedirectOptions) (string, error)
+}
+
+// LocalHolder is a store in front of another that may hold a blob on this
+// node's disk (the per-node blob cache): such a blob is served from there,
+// not redirected to the store behind.
+type LocalHolder interface {
+	Holds(d Digest) bool
 }
 
 // RedirectURL is bs's URL for reading blob d of size bytes directly
@@ -61,13 +76,16 @@ type BlobRedirector interface {
 // goes through Hangar. Call it only after the request is authorized and
 // every policy has passed: whoever holds the URL can read the blob until it
 // expires.
-func RedirectURL(ctx context.Context, bs BlobStore, d Digest, size int64) (string, error) {
+func RedirectURL(ctx context.Context, bs BlobStore, d Digest, size int64, o RedirectOptions) (string, error) {
 	for range 8 {
 		if bs == nil {
 			return "", nil
 		}
+		if l, ok := bs.(LocalHolder); ok && l.Holds(d) {
+			return "", nil
+		}
 		if r, ok := bs.(BlobRedirector); ok {
-			return r.RedirectURL(ctx, d, size)
+			return r.RedirectURL(ctx, d, size, o)
 		}
 		u, ok := bs.(interface{ Unwrap() BlobStore })
 		if !ok {

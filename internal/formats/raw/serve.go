@@ -202,7 +202,7 @@ func (h *handler) serveAsset(w http.ResponseWriter, r *http.Request, loc *locate
 		h.fail(w, r, err)
 		return
 	}
-	if redirect.Blob(w, r, h.deps.Logger, bs, a.BlobDigest, a.Size) {
+	if _, name := splitPath(a.Path); redirect.Blob(w, r, h.deps.Logger, bs, a.BlobDigest, a.Size, name) {
 		h.deps.Components.RecordDownload(ctx, a)
 		return
 	}

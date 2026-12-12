@@ -73,6 +73,9 @@ export interface BlobStoreForm {
   accessKeyId: string;
   secretAccessKey: string;
   usePathStyle: boolean;
+  redirectDownloads: boolean;
+  redirectEndpoint: string;
+  redirectMinMiB: string;
 }
 
 export const initialBlobStoreForm = (): BlobStoreForm => ({
@@ -88,6 +91,9 @@ export const initialBlobStoreForm = (): BlobStoreForm => ({
   accessKeyId: '',
   secretAccessKey: '',
   usePathStyle: false,
+  redirectDownloads: false,
+  redirectEndpoint: '',
+  redirectMinMiB: '',
 });
 
 export type BlobStoreField = 'name' | 'quota' | 'path' | 'endpoint' | 'bucket' | 'accessKeyId' | 'secretAccessKey';
@@ -155,7 +161,7 @@ export function toBlobStoreInput(f: BlobStoreForm): BlobStoreInput {
   if (f.quota.trim()) input.soft_quota_bytes = Math.round(Number(f.quota) * UNIT[f.quotaUnit]);
   if (f.kind === 'fs') input.fs = { path: f.path.trim() };
   else {
-    input.s3 = { bucket: f.bucket.trim(), use_path_style: f.usePathStyle };
+    input.s3 = { bucket: f.bucket.trim(), use_path_style: f.usePathStyle, ...redirectInput(f) };
     if (f.endpoint.trim()) input.s3.endpoint = f.endpoint.trim();
     if (f.region.trim()) input.s3.region = f.region.trim();
     if (f.prefix.trim()) input.s3.prefix = f.prefix.trim();
@@ -165,4 +171,28 @@ export function toBlobStoreInput(f: BlobStoreForm): BlobStoreInput {
     }
   }
   return input;
+}
+
+/** The S3 settings that send clients straight to the bucket for large blobs. */
+export interface RedirectDraft {
+  redirectDownloads: boolean;
+  redirectEndpoint: string;
+  redirectMinMiB: string;
+}
+
+export const redirectDraftOf = (s3?: { redirect_downloads?: boolean; redirect_endpoint?: string; redirect_min_bytes?: number }): RedirectDraft => ({
+  redirectDownloads: !!s3?.redirect_downloads,
+  redirectEndpoint: s3?.redirect_endpoint ?? '',
+  redirectMinMiB: s3?.redirect_min_bytes ? String(s3.redirect_min_bytes / 2 ** 20) : '',
+});
+
+/** The s3 keys of a draft; none when redirects are off. */
+export function redirectInput(d: RedirectDraft): { redirect_downloads?: boolean; redirect_endpoint?: string; redirect_min_bytes?: number } {
+  if (!d.redirectDownloads) return {};
+  const mib = Number(d.redirectMinMiB);
+  return {
+    redirect_downloads: true,
+    ...(d.redirectEndpoint.trim() ? { redirect_endpoint: d.redirectEndpoint.trim() } : {}),
+    ...(d.redirectMinMiB.trim() && Number.isFinite(mib) && mib > 0 ? { redirect_min_bytes: Math.round(mib * 2 ** 20) } : {}),
+  };
 }

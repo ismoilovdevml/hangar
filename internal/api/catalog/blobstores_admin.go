@@ -81,7 +81,9 @@ FROM blob_stores s WHERE s.name = $1 FOR UPDATE OF s`, name).Scan(&id, &kind, &r
 			moved := next.Bucket != cur.Bucket || strings.Trim(next.Prefix, "/") != strings.Trim(cur.Prefix, "/") ||
 				next.Endpoint != cur.Endpoint
 			changed := moved || next.AccessKeyID != cur.AccessKeyID || next.SecretAccessKey != "" ||
-				next.Region != cur.Region || next.UsePathStyle != cur.UsePathStyle
+				next.Region != cur.Region || next.UsePathStyle != cur.UsePathStyle ||
+				next.RedirectDownloads != cur.RedirectDownloads || next.RedirectEndpoint != cur.RedirectEndpoint ||
+				next.RedirectMinBytes != cur.RedirectMinBytes
 			if (c.configured(name) && changed) || (moved && !empty) {
 				return c.locationLocked(name)
 			}
@@ -190,6 +192,15 @@ func (c *Catalog) BlobStoreTestConfig(ctx context.Context, n NewBlobStore) (map[
 		return nil, "", err
 	}
 	cfg := map[string]any{"bucket": in.Bucket, "use_path_style": in.UsePathStyle}
+	if in.RedirectDownloads {
+		cfg["redirect_downloads"] = true
+		if in.RedirectEndpoint != "" {
+			cfg["redirect_endpoint"] = in.RedirectEndpoint
+		}
+		if in.RedirectMinBytes != 0 {
+			cfg["redirect_min_bytes"] = in.RedirectMinBytes
+		}
+	}
 	for k, v := range map[string]string{"endpoint": in.Endpoint, "region": in.Region, "prefix": in.Prefix, "access_key_id": in.AccessKeyID} {
 		if v != "" {
 			cfg[k] = v

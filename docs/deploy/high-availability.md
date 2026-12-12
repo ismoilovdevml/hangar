@@ -108,25 +108,32 @@ storage:
 ```
 
 With the Helm chart: `storage.s3.redirectDownloads`, `redirectEndpoint`
-and `redirectMinBytes`. An S3 store added through the API takes the same
-keys in its configuration.
+and `redirectMinBytes`. An S3 store added in the web UI (Blob stores, its
+connection settings) or the API (`s3.redirect_downloads`,
+`s3.redirect_endpoint`, `s3.redirect_min_bytes`) takes them too.
 
 - Each download is authorized, and quarantine and model policies are
   applied, before the redirect; only then is a URL signed. Whoever holds
   the URL can read that one blob until it expires, as with the Hub's and
   Docker Hub's own CDN redirects.
-- HEAD requests, blobs below the threshold and stores without the setting
-  are served as before; if signing fails the node streams the blob itself.
+- The bucket answers `application/octet-stream`, and raw files, packages
+  and model files as an attachment of their name, so an uploaded HTML or
+  SVG file is never rendered by a browser from the bucket's origin.
+- HEAD and conditional requests (`If-None-Match`, `If-Modified-Since`:
+  Hangar answers 304 itself), image manifests (clients read their
+  `Docker-Content-Digest`), blobs below the threshold, blobs the node holds
+  in its disk cache (`storage.cache`) and stores without the setting are
+  served as before; if signing fails the node streams the blob itself.
 - Hugging Face files, Docker/OCI blobs (images and Ollama, Docker Model
   Runner and ModelPack models), PyPI files and raw files are redirected.
   `hf download`, `podman pull` and `curl -L` were checked: they follow
   the 307 and do not send their Hangar credentials to the bucket. Any
   client that downloads from the Hub or Docker Hub follows such redirects.
 - Clients must reach the bucket: set `redirect_endpoint` when Hangar uses
-  an address inside the cluster (`http://minio:9000`) that clients cannot.
-  Signing is local and sends no request.
-- A redirected download skips the node's disk cache (`storage.cache`); the
-  two combine well, since the cache keeps the blobs below the threshold.
+  an address inside the cluster. An endpoint that is a single-label name
+  (`http://minio:9000`) without `redirect_endpoint` is refused, so an
+  internal address is never handed to clients. Signing is local and sends
+  no request.
 
 ## PgBouncer
 

@@ -457,7 +457,7 @@ func (h *handler) resolve(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, r, err)
 		return
 	}
-	if redirect.Blob(w, r, h.log, bs, asset.BlobDigest, asset.Size) {
+	if redirect.Blob(w, r, h.log, bs, asset.BlobDigest, asset.Size, path.Base(file)) {
 		h.deps.Components.RecordDownload(ctx, asset)
 		return
 	}

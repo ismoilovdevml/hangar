@@ -64,7 +64,7 @@ func (h *handler) getBlob(w http.ResponseWriter, r *http.Request, rq *request) {
 			if m.Type == core.RepoProxy {
 				proxy.NoteCacheHit(ctx, a.Size)
 			}
-			h.serveAsset(w, r, m, a, d, a.ContentType)
+			h.serveAsset(w, r, m, a, d, a.ContentType, true)
 			return
 		}
 		if !errors.Is(err, core.ErrNotFound) || m.Type != core.RepoProxy {

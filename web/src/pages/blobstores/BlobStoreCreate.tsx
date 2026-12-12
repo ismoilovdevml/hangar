@@ -18,6 +18,7 @@ import {
 } from '../../lib/blobStores';
 import { TestOutcome } from './TestOutcome';
 import { useConnectionTest } from './useConnectionTest';
+import { RedirectFields } from './RedirectFields';
 
 const FIELD_ORDER: BlobStoreField[] = ['name', 'quota', 'path', 'endpoint', 'bucket', 'accessKeyId', 'secretAccessKey'];
 const id = (f: BlobStoreField) => `store-${f}`;
@@ -173,6 +174,7 @@ export function BlobStoreCreate({ onClose }: { onClose: () => void }) {
                 <input type="checkbox" checked={form.usePathStyle} onChange={(e) => set('usePathStyle', e.target.checked)} />
                 Path-style addressing (MinIO and most S3-compatible servers)
               </label>
+              <RedirectFields id="store" d={form} set={(k, v) => set(k, v as never)} />
             </>
           )}
         </div>

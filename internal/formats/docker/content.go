@@ -172,8 +172,10 @@ func (h *handler) target(w http.ResponseWriter, r *http.Request, rq *request, ac
 }
 
 // serveAsset streams an asset's blob, honouring Range and conditional
-// requests, and records the download.
-func (h *handler) serveAsset(w http.ResponseWriter, r *http.Request, repo *core.Repository, a *core.Asset, digest core.Digest, contentType string) {
+// requests, and records the download. A blob (not a manifest, whose
+// Content-Type and Docker-Content-Digest the client reads) may be
+// redirected to its blob store.
+func (h *handler) serveAsset(w http.ResponseWriter, r *http.Request, repo *core.Repository, a *core.Asset, digest core.Digest, contentType string, blob bool) {
 	ctx := r.Context()
 	hd := w.Header()
 	hd.Set("Content-Type", contentType)
@@ -189,7 +191,7 @@ func (h *handler) serveAsset(w http.ResponseWriter, r *http.Request, repo *core.
 		h.internal(w, r, "blob store", err)
 		return
 	}
-	if redirect.Blob(w, r, h.log, bs, a.BlobDigest, a.Size) {
+	if blob && redirect.Blob(w, r, h.log, bs, a.BlobDigest, a.Size, "") {
 		if a.ID != "" && !isScanner(ctx) {
 			h.deps.Components.RecordDownload(ctx, a)
 		}
