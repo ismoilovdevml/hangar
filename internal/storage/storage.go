@@ -60,15 +60,3 @@ func Open(cfg config.Storage) (Store, error) {
 		return nil, fmt.Errorf("storage kind %q: %w", cfg.Kind, core.ErrInvalid)
 	}
 }
-
-// Single resolves every repository to one store. It is the single-node
-// resolver until blob stores are managed in the database.
-type Single struct{ Store core.BlobStore }
-
-// ForRepository implements core.BlobStores.
-func (s Single) ForRepository(_ context.Context, repo *core.Repository) (core.BlobStore, error) {
-	if repo != nil && repo.Type == core.RepoGroup {
-		return nil, fmt.Errorf("group %q has no blob store; resolve a member: %w", repo.Name, core.ErrInvalid)
-	}
-	return s.Store, nil
-}

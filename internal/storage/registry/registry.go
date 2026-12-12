@@ -9,7 +9,7 @@
 //
 // Stores provided by the process configuration can be pinned by name with
 // Options.Static, and Options.Fallback serves repositories whose store name
-// is empty or has no row — the single-store behaviour of storage.Single.
+// is empty or has no row.
 package registry
 
 import (
