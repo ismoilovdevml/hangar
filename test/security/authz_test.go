@@ -636,6 +636,8 @@ var formatRequests = map[string][]formatRequest{
 		{Method: "GET", Path: "/repository/R/v0/servers"},
 		{Method: "GET", Path: "/repository/R/v0/servers/io.github.acme/weather/versions/1.0.0"},
 		{Method: "POST", Path: "/repository/R/v0/publish", Body: `{"name":"io.github.acme/weather","description":"x","version":"1.0.1"}`, Write: true},
+		{Method: "POST", Path: "/repository/R/v0/validate", Body: `{"name":"io.github.acme/weather","description":"x","version":"1.0.1"}`, Public: true},
+		{Method: "POST", Path: "/repository/R/v0.1/validate", Body: `{}`, Public: true},
 	},
 	"huggingface": {
 		{Method: "GET", Path: "/repository/R/api/models/acme/model/revision/main"},

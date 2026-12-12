@@ -49,39 +49,54 @@ type serverDoc struct {
 	} `json:"remotes"`
 }
 
+// fieldError is a server.json refused for one field, which validation
+// results name.
+type fieldError struct {
+	path, msg string
+}
+
+func (e *fieldError) Error() string { return e.msg }
+
+// Unwrap makes errors.Is(err, core.ErrInvalid) hold.
+func (e *fieldError) Unwrap() error { return core.ErrInvalid }
+
+func refuse(path, format string, args ...any) error {
+	return &fieldError{path: path, msg: fmt.Sprintf(format, args...)}
+}
+
 // parseServer checks a server.json as the registry API describes it and
-// returns what Hangar reads of it.
+// returns what Hangar reads of it. A refusal is a *fieldError.
 func parseServer(b []byte) (*serverDoc, error) {
 	if len(b) > maxServerJSON {
-		return nil, fmt.Errorf("server.json is larger than %d KiB: %w", maxServerJSON>>10, core.ErrInvalid)
+		return nil, refuse("", "server.json is larger than %d KiB", maxServerJSON>>10)
 	}
 	var s serverDoc
 	if err := json.Unmarshal(b, &s); err != nil {
-		return nil, fmt.Errorf("server.json: %w: %w", err, core.ErrInvalid)
+		return nil, refuse("", "server.json: %s", err.Error())
 	}
 	switch {
 	case len(s.Name) < 3 || len(s.Name) > 200 || !serverNameRE.MatchString(s.Name):
-		return nil, fmt.Errorf("server name %q: want namespace/name in reverse-DNS form (io.github.acme/weather): %w", s.Name, core.ErrInvalid)
+		return nil, refuse("name", "server name %q: want namespace/name in reverse-DNS form (io.github.acme/weather)", s.Name)
 	case s.Description == "" || utf8.RuneCountInString(s.Description) > 100:
-		return nil, fmt.Errorf("description: 1 to 100 characters: %w", core.ErrInvalid)
+		return nil, refuse("description", "description: 1 to 100 characters")
 	case utf8.RuneCountInString(s.Title) > 100:
-		return nil, fmt.Errorf("title: at most 100 characters: %w", core.ErrInvalid)
+		return nil, refuse("title", "title: at most 100 characters")
 	case s.Version == "" || len(s.Version) > 255 || strings.ContainsAny(s.Version, "/\\") || core.CleanPath(s.Version) != s.Version:
-		return nil, fmt.Errorf("version %q: want a version such as 1.0.2: %w", s.Version, core.ErrInvalid)
+		return nil, refuse("version", "version %q: want a version such as 1.0.2", s.Version)
 	case s.Version == "latest" || versionRange.MatchString(s.Version):
-		return nil, fmt.Errorf("version %q: a version, not a range: %w", s.Version, core.ErrInvalid)
+		return nil, refuse("version", "version %q: a version, not a range", s.Version)
 	}
 	for i, p := range s.Packages {
 		if p.RegistryType == "" || p.Identifier == "" || len(p.Transport) == 0 {
-			return nil, fmt.Errorf("packages[%d]: registryType, identifier and transport are required: %w", i, core.ErrInvalid)
+			return nil, refuse(fmt.Sprintf("packages[%d]", i), "packages[%d]: registryType, identifier and transport are required", i)
 		}
 		if p.Version == "latest" || p.Version != "" && versionRange.MatchString(p.Version) {
-			return nil, fmt.Errorf("packages[%d]: version %q: a version, not a range: %w", i, p.Version, core.ErrInvalid)
+			return nil, refuse(fmt.Sprintf("packages[%d].version", i), "packages[%d]: version %q: a version, not a range", i, p.Version)
 		}
 	}
 	for i, r := range s.Remotes {
 		if r.Type == "" || r.URL == "" {
-			return nil, fmt.Errorf("remotes[%d]: type and url are required: %w", i, core.ErrInvalid)
+			return nil, refuse(fmt.Sprintf("remotes[%d]", i), "remotes[%d]: type and url are required", i)
 		}
 	}
 	return &s, nil

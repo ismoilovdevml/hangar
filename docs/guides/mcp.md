@@ -30,6 +30,7 @@ URLs of a repository `<repo>`:
 | Versions of a server | `GET .../v0.1/servers/{namespace}%2F{name}/versions` |
 | One version (`latest` allowed) | `GET .../v0.1/servers/{namespace}%2F{name}/versions/{version}` |
 | Publish (hosted, or a group with a write member) | `POST .../v0.1/publish` (also `v0/publish`, where `mcp-publisher` posts) |
+| Check a `server.json` without publishing | `POST .../v0.1/validate` (`mcp-publisher validate`; no token needed, nothing stored) |
 
 `v0/...` paths are answered as `v0.1/...`. Server names may be URL-encoded
 (`io.github.acme%2Fweather`) or not.

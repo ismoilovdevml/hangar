@@ -11,6 +11,7 @@
 //	GET  v0.1/servers/{serverName}/versions              versions of a server
 //	GET  v0.1/servers/{serverName}/versions/{version}    one version ("latest" allowed)
 //	POST v0.1/publish                                    publish a server.json (hosted; mcp-publisher posts to v0/publish)
+//	POST v0.1/validate                                   check a server.json (mcp-publisher validate; no token sent)
 //
 // Reads carry CORS headers (any origin), as VS Code and GitHub Copilot need
 // of a private registry; OPTIONS answers their preflight.
@@ -75,6 +76,7 @@ func (f *Format) Mount(r chi.Router, deps core.Deps) {
 		r.Options(v+"/servers", preflight)
 		r.Options(v+"/servers/*", preflight)
 		r.Post(v+"/publish", h.publish)
+		r.Post(v+"/validate", h.validate)
 	}
 }
 

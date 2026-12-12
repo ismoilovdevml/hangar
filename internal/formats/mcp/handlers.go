@@ -517,6 +517,43 @@ func (h *handler) publish(w http.ResponseWriter, r *http.Request) {
 	h.fail(w, r, fmt.Errorf("published %s %s is not listed: %w", s.Name, s.Version, core.ErrNotFound))
 }
 
+// validationIssue and validationResult are the registry's answer to
+// v0/validate, which mcp-publisher prints.
+type validationIssue struct {
+	Type      string `json:"type"`
+	Path      string `json:"path"`
+	Message   string `json:"message"`
+	Severity  string `json:"severity"`
+	Reference string `json:"reference"`
+}
+
+type validationResult struct {
+	Valid  bool              `json:"valid"`
+	Issues []validationIssue `json:"issues"`
+}
+
+// validate serves POST v0.1/validate: the checks publishing makes, without
+// storing anything. mcp-publisher sends no token here, and the answer
+// reveals nothing of the repository, so it needs no authorization.
+func (h *handler) validate(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxServerJSON+1))
+	if err != nil {
+		h.fail(w, r, fmt.Errorf("read server.json: %w: %w", err, core.ErrInvalid))
+		return
+	}
+	res := validationResult{Valid: true, Issues: []validationIssue{}}
+	if _, err := parseServer(body); err != nil {
+		var fe *fieldError
+		path := ""
+		if errors.As(err, &fe) {
+			path = fe.path
+		}
+		res.Valid = false
+		res.Issues = append(res.Issues, validationIssue{Type: "semantic", Path: path, Message: err.Error(), Severity: "error", Reference: "hangar"})
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 // ---- proxy ----
 
 func (h *handler) remoteBase(repo *core.Repository) (string, error) {

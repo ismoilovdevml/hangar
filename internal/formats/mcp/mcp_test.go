@@ -119,6 +119,15 @@ func TestHostedRegistry(t *testing.T) {
 		}
 	}
 
+	// mcp-publisher validate posts without a token; nothing is stored.
+	rec := c.do(http.MethodPost, "/repository/mcp/v0/validate", "", serverJSON("io.github.acme/weather", "^2.0.0", "a range"))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"valid":false`) || !strings.Contains(rec.Body.String(), `"path":"version"`) {
+		t.Fatalf("validate = %d %s", rec.Code, rec.Body)
+	}
+	if rec := c.do(http.MethodPost, "/repository/mcp/v0.1/validate", "", serverJSON("io.github.acme/weather", "2.0.0", "ok")); !strings.Contains(rec.Body.String(), `{"valid":true,"issues":[]}`) {
+		t.Fatalf("validate a good document = %d %s", rec.Code, rec.Body)
+	}
+
 	l := c.list("/repository/mcp/v0.1/servers", "reader")
 	if got := strings.Join(l.names(), " "); got != "com.acme/db@0.3.0 io.github.acme/weather@1.0.0 io.github.acme/weather@1.10.0 io.github.acme/weather@1.9.0" || l.Metadata.Count != 4 {
 		t.Fatalf("list = %s (%d)", got, l.Metadata.Count)
