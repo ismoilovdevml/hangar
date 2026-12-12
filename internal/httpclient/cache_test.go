@@ -3,9 +3,11 @@ package httpclient
 import (
 	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -116,5 +118,47 @@ func TestRequestsDoNotTakeFactoryLock(t *testing.T) {
 		}
 	case <-ctx.Done():
 		t.Fatal("request blocked on the factory lock")
+	}
+}
+
+// A client pushed out of the cache closes its idle connections at once,
+// instead of holding them until IdleConnTimeout.
+func TestEvictionClosesIdleConnections(t *testing.T) {
+	var closed atomic.Int32
+	remote := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ok") }))
+	remote.Config.ConnState = func(_ net.Conn, s http.ConnState) {
+		if s == http.StateClosed {
+			closed.Add(1)
+		}
+	}
+	remote.Start()
+	t.Cleanup(remote.Close)
+
+	f, err := New(Options{environ: env(nil), MaxClients: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := f.ForUpstream("http://a.example/", core.UpstreamHTTP{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := a.Get(remote.URL + "/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.Copy(io.Discard, resp.Body)
+	_ = resp.Body.Close()
+	if closed.Load() != 0 {
+		t.Fatal("the connection closed before the client was evicted")
+	}
+	if _, err := f.ForUpstream("http://b.example/", core.UpstreamHTTP{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for closed.Load() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the evicted client's idle connection is still open")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }

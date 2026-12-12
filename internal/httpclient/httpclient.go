@@ -282,7 +282,7 @@ func (f *Factory) SetOutbound(o Outbound) error {
 	// Connections made with the old settings are not reused: each client
 	// builds a new transport with its next request. Closing the idle ones
 	// now frees them at once for the cached clients; a client dropped from
-	// the cache closes them when it next sends, or IdleConnTimeout does.
+	// the cache had them closed when it was dropped.
 	for _, l := range live {
 		l.CloseIdleConnections()
 	}
@@ -492,18 +492,28 @@ func (f *Factory) ForUpstream(remoteURL string, cfg core.UpstreamHTTP, auth *cor
 		},
 	}
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	if e, ok := f.clients[key]; ok {
 		// Another caller built the same client meanwhile; ours has not
 		// connected yet and is dropped.
 		f.lru.MoveToFront(e)
+		f.mu.Unlock()
 		return e.Value.(*cachedClient).client, nil
 	}
 	f.clients[key] = f.lru.PushFront(&cachedClient{key: key, client: c, live: live})
+	var evicted []*liveTransport
 	for f.lru.Len() > f.opts.MaxClients {
 		oldest := f.lru.Back()
 		f.lru.Remove(oldest)
-		delete(f.clients, oldest.Value.(*cachedClient).key)
+		cc := oldest.Value.(*cachedClient)
+		delete(f.clients, cc.key)
+		evicted = append(evicted, cc.live)
+	}
+	f.mu.Unlock()
+	// An evicted client's idle connections would otherwise stay open until
+	// IdleConnTimeout. Whoever still holds the client can send with it: it
+	// dials again.
+	for _, l := range evicted {
+		l.CloseIdleConnections()
 	}
 	return c, nil
 }
