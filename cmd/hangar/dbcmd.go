@@ -11,8 +11,29 @@ import (
 
 	"github.com/ismoilovdevml/hangar/internal/db"
 	"github.com/ismoilovdevml/hangar/internal/db/backup"
+	"github.com/ismoilovdevml/hangar/internal/secrets"
 	"github.com/ismoilovdevml/hangar/internal/version"
 )
+
+// backupKeys are the secret keys a backup is sealed with (the first) and
+// opened with (all, for backups made before a key rotation).
+func backupKeys(current string, previous []string) ([][]byte, error) {
+	var out [][]byte
+	for i, s := range append([]string{current}, previous...) {
+		if s == "" {
+			continue
+		}
+		k, err := secrets.ParseKey(s)
+		if err != nil {
+			if i == 0 {
+				return nil, fmt.Errorf("security.secret_key: %w", err)
+			}
+			return nil, fmt.Errorf("security.previous_secret_keys[%d]: %w", i-1, err)
+		}
+		out = append(out, k)
+	}
+	return out, nil
+}
 
 // dbCmd is `hangar db backup|restore`: a logical backup of the database
 // without pg_dump, and its restore into an empty database.
@@ -24,7 +45,12 @@ func dbCmd(args []string, stdout, stderr io.Writer) error {
 	action := args[0]
 	fs := flag.NewFlagSet("db "+action, flag.ContinueOnError)
 	out := fs.String("o", "", "backup: the file to write (- for standard output)")
+	encrypt := fs.Bool("encrypt", true, "backup: seal the file with a key derived from security.secret_key")
 	cfg, log, err := loadConfig(fs, args[1:], stderr)
+	if err != nil {
+		return err
+	}
+	keys, err := backupKeys(cfg.Security.SecretKey, cfg.Security.PreviousSecretKeys)
 	if err != nil {
 		return err
 	}
@@ -49,7 +75,20 @@ func dbCmd(args []string, stdout, stderr io.Writer) error {
 			}
 			w = f
 		}
+		var sealer io.WriteCloser
+		if *encrypt {
+			if len(keys) == 0 {
+				return fmt.Errorf("--encrypt needs security.secret_key (HANGAR_SECRET_KEY); give --encrypt=false for a plain backup")
+			}
+			if sealer, err = backup.Encrypt(w, keys[0]); err != nil {
+				return err
+			}
+			w = sealer
+		}
 		m, err := backup.Dump(ctx, pool, w, version.Get().Version)
+		if err == nil && sealer != nil {
+			err = sealer.Close()
+		}
 		if f != nil {
 			if cerr := f.Close(); err == nil {
 				err = cerr
@@ -65,7 +104,7 @@ func dbCmd(args []string, stdout, stderr io.Writer) error {
 		for _, t := range m.Tables {
 			rows += t.Rows
 		}
-		log.Info("database backed up", "file", *out, "tables", len(m.Tables), "rows", rows, "schema_version", m.SchemaVersion)
+		log.Info("database backed up", "file", *out, "tables", len(m.Tables), "rows", rows, "schema_version", m.SchemaVersion, "encrypted", *encrypt)
 		return nil
 	default:
 		if fs.NArg() != 1 {
@@ -76,7 +115,11 @@ func dbCmd(args []string, stdout, stderr io.Writer) error {
 			return err
 		}
 		defer f.Close()
-		m, err := backup.Restore(ctx, pool, f, func(ctx context.Context, v int64) error {
+		archive, err := backup.OpenArchive(f, keys)
+		if err != nil {
+			return err
+		}
+		m, err := backup.Restore(ctx, pool, archive, func(ctx context.Context, v int64) error {
 			mg, err := db.NewMigrator(pool)
 			if err != nil {
 				return err

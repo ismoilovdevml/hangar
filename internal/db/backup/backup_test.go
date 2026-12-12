@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"testing"
 	"time"
 
@@ -127,5 +128,57 @@ func TestDumpRestore(t *testing.T) {
 	}
 	if _, err := backup.Restore(ctx, pgtest.EmptyPool(t), bytes.NewReader([]byte("junk")), migrateFn(dst)); err == nil {
 		t.Fatal("junk restored")
+	}
+}
+
+// An encrypted backup restores with the key (or a previous one) and is
+// refused with another key, truncated or altered.
+func TestEncryptedRoundTrip(t *testing.T) {
+	for _, size := range []int{0, 1, 64<<10 - 1, 64 << 10, 64<<10 + 1, 300_000} {
+		plain := make([]byte, size)
+		for i := range plain {
+			plain[i] = byte(i * 7)
+		}
+		key, other := bytes.Repeat([]byte{1}, 32), bytes.Repeat([]byte{2}, 32)
+		var buf bytes.Buffer
+		w, err := backup.Encrypt(&buf, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write(plain)
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		sealed := buf.Bytes()
+		read := func(b []byte, keys ...[]byte) ([]byte, error) {
+			r, err := backup.OpenArchive(bytes.NewReader(b), keys)
+			if err != nil {
+				return nil, err
+			}
+			return io.ReadAll(r)
+		}
+		if got, err := read(sealed, other, key); err != nil || !bytes.Equal(got, plain) {
+			t.Fatalf("size %d: round trip %v", size, err)
+		}
+		if _, err := read(sealed, other); !errors.Is(err, backup.ErrNoKey) {
+			t.Fatalf("size %d: other key: %v", size, err)
+		}
+		if size > 0 {
+			if _, err := read(sealed[:len(sealed)-1], key); err == nil {
+				t.Fatalf("size %d: truncated backup opened", size)
+			}
+			bad := bytes.Clone(sealed)
+			bad[len(bad)/2+20] ^= 1
+			if _, err := read(bad, key); err == nil {
+				t.Fatalf("size %d: altered backup opened", size)
+			}
+		}
+		if size > 64<<10 {
+			// Dropping the last chunk is caught too.
+			cut := len(sealed) - (len(sealed)-38)%(64<<10+16)
+			if _, err := read(sealed[:cut], key); err == nil {
+				t.Fatalf("size %d: backup without its last chunk opened", size)
+			}
+		}
 	}
 }

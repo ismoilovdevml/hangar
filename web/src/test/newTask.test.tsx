@@ -150,6 +150,7 @@ describe('new import and pre-warm tasks', () => {
 
     await waitFor(() => expect(history.location.pathname).toBe('/tasks/t_db_backup_nightly'));
     expect(sent).toMatchObject({ name: 'db-backup-nightly', type: 'db_backup', config: { repository: 'raw-artifacts', keep: 14 } });
+    expect(sent?.config).not.toHaveProperty('encrypt'); // encrypted by default
     server.events.removeAllListeners();
   });
 

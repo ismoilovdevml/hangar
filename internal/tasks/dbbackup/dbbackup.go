@@ -45,7 +45,13 @@ type Config struct {
 	// Keep is how many backups are kept; older ones are deleted after a
 	// successful run. 0 means the default, 7.
 	Keep int `json:"keep,omitempty"`
+	// Encrypt seals the backup with a key derived from security.secret_key
+	// (default true); false stores it as a plain gzip tar.
+	Encrypt *bool `json:"encrypt,omitempty"`
 }
+
+// encrypt reports whether backups of c are encrypted.
+func (c Config) encrypt() bool { return c.Encrypt == nil || *c.Encrypt }
 
 var nameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,62}$`)
 
@@ -77,15 +83,18 @@ type Backup struct {
 	blobs   core.BlobStores
 	authz   core.AuthZ
 	version string
+	secret  []byte
 	log     *slog.Logger
 }
 
-// New returns the backup runner. authz may be nil (tests).
-func New(pool *pgxpool.Pool, repos core.RepositoryService, comps core.ComponentService, blobs core.BlobStores, authz core.AuthZ, version string, log *slog.Logger) *Backup {
+// New returns the backup runner. authz may be nil (tests). secret is
+// security.secret_key, which encrypted backups are sealed with (nil: none,
+// and only unencrypted backups can be made).
+func New(pool *pgxpool.Pool, repos core.RepositoryService, comps core.ComponentService, blobs core.BlobStores, authz core.AuthZ, version string, secret []byte, log *slog.Logger) *Backup {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	return &Backup{pool: pool, repos: repos, comps: comps, blobs: blobs, authz: authz, version: version, log: log}
+	return &Backup{pool: pool, repos: repos, comps: comps, blobs: blobs, authz: authz, version: version, secret: secret, log: log}
 }
 
 // Executor is the tasks.Executor of TaskType.
@@ -149,6 +158,7 @@ type Result struct {
 	Tables        int      `json:"tables"`
 	Rows          int64    `json:"rows"`
 	SchemaVersion int64    `json:"schema_version"`
+	Encrypted     bool     `json:"encrypted"`
 	Deleted       []string `json:"deleted,omitempty"`
 }
 
@@ -180,17 +190,31 @@ func (b *Backup) Run(ctx context.Context, c Config, progress func(float64, strin
 	if repo.Format != "raw" || repo.Type != core.RepoHosted {
 		return nil, fmt.Errorf("repository %s is a %s %s repository; backups go to a raw hosted one: %w", repo.Name, repo.Format, repo.Type, core.ErrInvalid)
 	}
+	if c.encrypt() && len(b.secret) == 0 {
+		return nil, fmt.Errorf("encrypted backups need security.secret_key; set it, or encrypt: false: %w", core.ErrInvalid)
+	}
 	tmp, err := os.CreateTemp("", "hangar-db-*.tar.gz")
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = tmp.Close(); _ = os.Remove(tmp.Name()) }()
 	progress(0.05, "Reading the database")
-	m, err := backup.Dump(ctx, b.pool, tmp, b.version)
+	var w io.Writer = tmp
+	var sealer io.WriteCloser
+	if c.encrypt() {
+		if sealer, err = backup.Encrypt(tmp, b.secret); err != nil {
+			return nil, err
+		}
+		w = sealer
+	}
+	m, err := backup.Dump(ctx, b.pool, w, b.version)
+	if err == nil && sealer != nil {
+		err = sealer.Close()
+	}
 	if err != nil {
 		return nil, fmt.Errorf("dump: %w", err)
 	}
-	res := &Result{Tables: len(m.Tables), SchemaVersion: m.SchemaVersion}
+	res := &Result{Tables: len(m.Tables), SchemaVersion: m.SchemaVersion, Encrypted: c.encrypt()}
 	for _, t := range m.Tables {
 		res.Rows += t.Rows
 	}
@@ -207,12 +231,17 @@ func (b *Backup) Run(ctx context.Context, c Config, progress func(float64, strin
 		return nil, fmt.Errorf("store the backup: %w", err)
 	}
 	name := "hangar-db-" + m.CreatedAt.UTC().Format("20060102T150405Z") + ".tar.gz"
+	ct := "application/gzip"
+	if c.encrypt() {
+		name += ".enc"
+		ct = "application/octet-stream"
+	}
 	res.Path, res.Bytes = Dir+"/"+name, n
 	if _, _, err := b.comps.Publish(ctx, repo, core.PublishRequest{
 		Component: &core.Component{Namespace: Dir, Name: name, Attributes: map[string]any{
-			"schema_version": m.SchemaVersion, "tables": len(m.Tables), "rows": res.Rows, "hangar": b.version}},
+			"schema_version": m.SchemaVersion, "tables": len(m.Tables), "rows": res.Rows, "hangar": b.version, "encrypted": c.encrypt()}},
 		Assets: []*core.Asset{{Path: res.Path, Kind: core.AssetContent, BlobDigest: d, Size: n,
-			ContentType: "application/gzip", Checksums: map[string]string{"sha256": d.Hex()}}},
+			ContentType: ct, Checksums: map[string]string{"sha256": d.Hex()}}},
 	}); err != nil {
 		return res, fmt.Errorf("publish %s: %w", res.Path, err)
 	}
@@ -232,7 +261,7 @@ func (b *Backup) prune(ctx context.Context, repo *core.Repository, keep int) ([]
 			return nil, err
 		}
 		for _, a := range page.Items {
-			if strings.HasPrefix(a.Path, Dir+"/hangar-db-") && strings.HasSuffix(a.Path, ".tar.gz") {
+			if strings.HasPrefix(a.Path, Dir+"/hangar-db-") && (strings.HasSuffix(a.Path, ".tar.gz") || strings.HasSuffix(a.Path, ".tar.gz.enc")) {
 				paths = append(paths, a.Path)
 			}
 		}

@@ -157,15 +157,22 @@ from one consistent snapshot (every table as COPY text, the schema version,
 audit partitions and sequence positions) and deletes the backups beyond
 `keep` (7 by default). Creating or running the task needs the administration
 of users and settings (the backup holds every account) and write and delete
-on the repository. Credentials in the database are sealed with
-`HANGAR_SECRET_KEY` and passwords and tokens are stored as hashes, so a
-backup holds no secret in clear.
+on the repository.
+
+Backups are encrypted by default (`hangar-db-<time>.tar.gz.enc`): sealed in
+64 KiB chunks with ChaCha20-Poly1305 under a key derived from
+`HANGAR_SECRET_KEY`, so a copy in a bucket is useless without the server's
+key, and a file cut short or altered is refused at restore. `"encrypt":
+false` stores a plain `.tar.gz`. Either way the credentials inside are
+sealed with `HANGAR_SECRET_KEY` and passwords and tokens are hashes. Keep the
+key in your secret store: an encrypted backup cannot be restored without
+it (or a previous key listed in `security.previous_secret_keys`).
 
 The same backup from the command line, on any host that reaches the
 database:
 
 ```bash
-hangar db backup --config hangar.yaml -o hangar-db.tar.gz
+hangar db backup --config hangar.yaml -o hangar-db.tar.gz.enc   # --encrypt=false for a plain .tar.gz
 ```
 
 Restore into an **empty** database (a new one, or after dropping the

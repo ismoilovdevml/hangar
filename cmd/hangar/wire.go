@@ -855,7 +855,15 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		CheckURL:   func(ctx context.Context, u string) error { return guard.ValidateRemote(ctx, u, false) },
 	})
 	mover := blobmove.New(pool, repos, blobs.ByName, authz, log)
-	backups := dbbackup.New(pool, repos, deps.Components, deps.Blobs, authz, version.Get().Version, log)
+	backupSecrets, err := backupKeys(cfg.Security.SecretKey, nil)
+	if err != nil {
+		return nil, err
+	}
+	var backupSecret []byte
+	if len(backupSecrets) > 0 {
+		backupSecret = backupSecrets[0]
+	}
+	backups := dbbackup.New(pool, repos, deps.Components, deps.Blobs, authz, version.Get().Version, backupSecret, log)
 	taskSvc, cleanupSvc, err := buildTasks(ctx, cfg, pool, queue, deps, collector, authSvc, dockerFormat, scanner, imports, mover, backups, log)
 	if err != nil {
 		return nil, err

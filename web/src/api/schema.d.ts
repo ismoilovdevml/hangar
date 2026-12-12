@@ -4812,6 +4812,11 @@ export interface components {
              * @default 7
              */
             keep: number;
+            /**
+             * @description Seal the backup (ChaCha20-Poly1305 in 64 KiB chunks) with a key derived from security.secret_key; the file is then hangar-db-<time>.tar.gz.enc.
+             * @default true
+             */
+            encrypt: boolean;
         };
         /** @description Config of a blob_store_move task, written by POST /blob-stores/{name}/move-repositories. */
         BlobStoreMoveConfig: {

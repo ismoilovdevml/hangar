@@ -6569,6 +6569,12 @@ components:
       properties:
         repository: { type: string, description: A raw hosted repository }
         keep: { type: integer, minimum: 1, maximum: 1000, default: 7, description: Backups kept }
+        encrypt:
+          type: boolean
+          default: true
+          description: >-
+            Seal the backup (ChaCha20-Poly1305 in 64 KiB chunks) with a key derived from
+            security.secret_key; the file is then hangar-db-<time>.tar.gz.enc.
     BlobStoreMoveConfig:
       type: object
       description: Config of a blob_store_move task, written by POST /blob-stores/{name}/move-repositories.

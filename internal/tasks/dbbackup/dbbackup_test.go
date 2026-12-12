@@ -47,13 +47,14 @@ func TestRun(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	b := dbbackup.New(pool, repos, comps, coretest.SingleStore{Store: env.Blob}, nil, "test", nil)
+	b := dbbackup.New(pool, repos, comps, coretest.SingleStore{Store: env.Blob}, nil, "test", nil, nil)
 	env.AuthZ.Grant("alice", "repo:*:read", "repo:*:write", "repo:*:delete")
 	sys := coretest.AsUser(ctx, "alice")
 
+	plain := false
 	var last *dbbackup.Result
 	for i := range 3 {
-		res, err := b.Run(sys, dbbackup.Config{Repository: "backups", Keep: 2}, nil)
+		res, err := b.Run(sys, dbbackup.Config{Repository: "backups", Keep: 2, Encrypt: &plain}, nil)
 		if err != nil {
 			t.Fatalf("run %d: %v", i, err)
 		}
@@ -81,7 +82,17 @@ func TestRun(t *testing.T) {
 		t.Fatalf("archive starts with %+v %v", hdr, err)
 	}
 
-	if _, err := b.Run(sys, dbbackup.Config{Repository: "npm-hosted", Keep: 1}, nil); !errors.Is(err, core.ErrInvalid) {
+	// Encrypted (the default) needs the server's key.
+	if _, err := b.Run(sys, dbbackup.Config{Repository: "backups"}, nil); !errors.Is(err, core.ErrInvalid) {
+		t.Fatalf("encrypted backup without a key: %v", err)
+	}
+	secret := make([]byte, 32)
+	enc := dbbackup.New(pool, repos, comps, coretest.SingleStore{Store: env.Blob}, nil, "test", secret, nil)
+	res, err := enc.Run(sys, dbbackup.Config{Repository: "backups", Keep: 5}, nil)
+	if err != nil || !res.Encrypted || !strings.HasSuffix(res.Path, ".tar.gz.enc") {
+		t.Fatalf("encrypted backup %+v %v", res, err)
+	}
+	if _, err := b.Run(sys, dbbackup.Config{Repository: "npm-hosted", Keep: 1, Encrypt: &plain}, nil); !errors.Is(err, core.ErrInvalid) {
 		t.Fatalf("backup into an npm repository: %v", err)
 	}
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **Encrypted database backups.** Backups of the `db_backup` task and
+  `hangar db backup` are sealed by default (ChaCha20-Poly1305 in 64 KiB
+  chunks, a key derived from `security.secret_key`); `hangar db restore`
+  opens them with the current or a previous key and refuses a file cut
+  short or altered. `encrypt: false` / `--encrypt=false` keeps plain
+  `.tar.gz` backups.
+
 ## v0.10.0 (2026-12-12)
 
 Conda, the eighteenth format, and SAML 2.0 sign-in; database backups

@@ -58,6 +58,7 @@ interface Draft {
   /** db_backup: the raw hosted repository the backups go to, and how many are kept. */
   backupRepository: string;
   backupKeep: string;
+  backupPlain: boolean;
   olderThanDays: string;
   dryRun: boolean;
 }
@@ -89,6 +90,7 @@ const EMPTY: Draft = {
   gcRepository: '',
   backupRepository: '',
   backupKeep: '',
+  backupPlain: false,
   olderThanDays: '',
   dryRun: false,
 };
@@ -103,7 +105,7 @@ function maintenanceConfig(d: Draft): Record<string, unknown> {
   if (d.maintenance === 'blob_compaction') return d.blobStore ? { blob_store: d.blobStore } : {};
   if (d.maintenance === 'db_backup') {
     const keep = num(d.backupKeep);
-    return { repository: d.backupRepository, ...(keep !== undefined ? { keep } : {}) };
+    return { repository: d.backupRepository, ...(keep !== undefined ? { keep } : {}), ...(d.backupPlain ? { encrypt: false } : {}) };
   }
   const days = num(d.olderThanDays);
   return {
@@ -409,6 +411,10 @@ export function NewTaskPage() {
                         />
                         {fieldError('backupKeep')}
                       </div>
+                      <label className="checkbox">
+                        <input type="checkbox" checked={!draft.backupPlain} onChange={(e) => set({ backupPlain: !e.target.checked })} /> Encrypt with the
+                        server&apos;s secret key (restoring needs that key)
+                      </label>
                     </>
                   ) : draft.maintenance === 'blob_compaction' ? (
                     <div className="field">
