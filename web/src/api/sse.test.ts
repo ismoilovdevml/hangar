@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { browseKeys } from './browse';
 import { catalogKeys } from './catalog';
-import { applyLiveEvent } from './events';
+import { applyLiveEvent, batchedInvalidate } from './events';
 import { findingKeys } from './findings';
 import { queryKeys } from './hooks';
 import { createSseParser, openEventStream, type SseMessage, type StreamStatus } from './sse';
@@ -117,5 +117,47 @@ describe('applyLiveEvent', () => {
     expect(up).toHaveLength(upstreams.length);
     expect(invalidated).toContainEqual(queryKeys.upstreams);
     expect(invalidated).toContainEqual(queryKeys.systemStatus);
+  });
+});
+
+describe('live invalidation', () => {
+  it('sends the Overview counters to the slow lane and leaves task progress to the cache', () => {
+    const qc = new QueryClient();
+    const calls: [unknown, boolean | undefined][] = [];
+    applyLiveEvent(qc, { type: 'component.published', data: { ...recentComponents()[0]!, id: 'c_new' } }, (k, slow) => calls.push([k, slow]));
+    expect(calls).toContainEqual([['metrics', 'overview'], true]);
+    expect(calls).toContainEqual([catalogKeys.search, undefined]);
+
+    const keys: unknown[] = [];
+    applyLiveEvent(qc, { type: 'task.progress', data: { task_id: 't', run_id: 'r', progress: 40 } } as LiveEvent, (k) => keys.push(k));
+    expect(keys).toEqual([]);
+  });
+
+  it('refetches once per key after a jittered delay, and only marks queries stale in a hidden tab', () => {
+    vi.useFakeTimers();
+    try {
+      const qc = new QueryClient();
+      const spy = vi.spyOn(qc, 'invalidateQueries').mockResolvedValue();
+      const b = batchedInvalidate(qc, 2_000, 2_000, () => 0.5);
+      b.invalidate(['a']);
+      b.invalidate(['a']);
+      b.invalidate(['b']);
+      vi.advanceTimersByTime(2_999);
+      expect(spy).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(spy.mock.calls.map((c) => c[0])).toEqual([
+        { queryKey: ['a'], refetchType: 'active' },
+        { queryKey: ['b'], refetchType: 'active' },
+      ]);
+
+      spy.mockClear();
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      b.invalidate(['a']);
+      vi.advanceTimersByTime(3_000);
+      expect(spy).toHaveBeenCalledWith({ queryKey: ['a'], refetchType: 'none' });
+      hidden.mockRestore();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

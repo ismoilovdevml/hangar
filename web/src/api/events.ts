@@ -21,8 +21,13 @@ const EVENT_TYPES: readonly LiveEventType[] = [
 
 const isLiveType = (t: string): t is LiveEventType => (EVENT_TYPES as readonly string[]).includes(t);
 
-/** Query keys refetched (at most once per `delay`) after events that change them. */
-type Invalidate = (key: readonly unknown[]) => void;
+/**
+ * Marks a query key for refetch after events that change it. `slow` keys
+ * (the Overview's counters, which every screen's bell reads) wait longer, so
+ * a CI pipeline publishing for minutes costs a few refetches, not one every
+ * two seconds per open tab.
+ */
+type Invalidate = (key: readonly unknown[], slow?: boolean) => void;
 
 /**
  * Applies one live event to the query cache. Exported for tests. Component
@@ -34,7 +39,7 @@ export function applyLiveEvent(qc: QueryClient, event: LiveEvent, invalidate: In
   switch (event.type) {
     case 'component.published':
     case 'component.deleted':
-      invalidate(['metrics', 'overview']);
+      invalidate(['metrics', 'overview'], true);
       invalidate(queryKeys.repositories);
       invalidate(catalogKeys.components);
       invalidate(catalogKeys.search);
@@ -42,12 +47,15 @@ export function applyLiveEvent(qc: QueryClient, event: LiveEvent, invalidate: In
       invalidate(findingKeys.all);
       break;
     case 'component.quarantined':
-      invalidate(['metrics', 'overview']);
+      invalidate(['metrics', 'overview'], true);
       invalidate(catalogKeys.components);
       invalidate(catalogKeys.search);
       invalidate(findingKeys.all);
       break;
     case 'task.progress':
+      // useTaskLiveUpdates folds progress into the cached lists; a refetch
+      // per progress tick would only repeat what the event carried.
+      break;
     case 'task.finished':
       invalidate(['tasks']);
       break;
@@ -66,19 +74,26 @@ export function applyLiveEvent(qc: QueryClient, event: LiveEvent, invalidate: In
   }
 }
 
-/** Collapses bursts of invalidations (a CI pipeline publishing 50 packages) into one refetch per key. */
-function batchedInvalidate(qc: QueryClient, delayMs: number) {
+/**
+ * Collapses bursts of invalidations (a CI pipeline publishing 50 packages)
+ * into one refetch per key. The delay has a random part, so the tabs that
+ * all got the same event do not refetch in the same instant, and a hidden tab
+ * only marks its queries stale: it refetches when it is shown again.
+ * Exported for tests.
+ */
+export function batchedInvalidate(qc: QueryClient, delayMs: number, jitterMs: number, random: () => number = Math.random) {
   const pending = new Map<string, readonly unknown[]>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const flush = () => {
     timer = undefined;
-    for (const key of pending.values()) void qc.invalidateQueries({ queryKey: key });
+    const refetchType = typeof document !== 'undefined' && document.hidden ? 'none' : 'active';
+    for (const key of pending.values()) void qc.invalidateQueries({ queryKey: key, refetchType });
     pending.clear();
   };
   return {
     invalidate: (key: readonly unknown[]) => {
       pending.set(JSON.stringify(key), key);
-      timer ??= setTimeout(flush, delayMs);
+      timer ??= setTimeout(flush, delayMs + random() * jitterMs);
     },
     cancel: () => clearTimeout(timer),
   };
@@ -119,7 +134,9 @@ export function useLiveEvents(onUnauthorized: () => void, enabled = true): LiveS
 
   useEffect(() => {
     if (!enabled) return;
-    const batch = batchedInvalidate(qc, 2_000);
+    const fast = batchedInvalidate(qc, 2_000, 2_000);
+    const slow = batchedInvalidate(qc, 15_000, 15_000);
+    const invalidate: Invalidate = (key, isSlow) => (isSlow ? slow : fast).invalidate(key);
     const close = openEventStream({
       url: `${API_BASE}/events?types=${EVENT_TYPES.join(',')}`,
       onStatus: setStatus,
@@ -129,7 +146,7 @@ export function useLiveEvents(onUnauthorized: () => void, enabled = true): LiveS
         let event: LiveEvent;
         try {
           event = { type: m.event, data: JSON.parse(m.data) } as LiveEvent;
-          applyLiveEvent(qc, event, batch.invalidate);
+          applyLiveEvent(qc, event, invalidate);
         } catch {
           // A malformed frame is skipped; the next refetch reconciles state.
           return;
@@ -145,7 +162,8 @@ export function useLiveEvents(onUnauthorized: () => void, enabled = true): LiveS
     });
     return () => {
       close();
-      batch.cancel();
+      fast.cancel();
+      slow.cancel();
     };
   }, [enabled, qc]);
 
