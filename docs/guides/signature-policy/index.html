@@ -51,7 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="../migrate/">Move to Hangar</a></li><li><a href="../ci/">CI integration</a></li><li><a href="../ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../config-as-code/">Configuration as code</a></li><li><a href="../webhooks/">Webhooks</a></li><li><a href="../access/">Access management</a></li><li><a href="../sso/">Single sign-on</a></li><li><a href="../routing-rules/">Routing rules</a></li><li><a href="../vulnerabilities/">Vulnerability scanning</a></li><li><a href="../promotion/">Promotion</a></li><li><a href="./" aria-current="page">Signature policies</a></li><li><a href="../license-policy/">License policies</a></li><li><a href="../offline-bundles/">Offline bundles</a></li><li><a href="../cli/">Command line</a></li><li><a href="../api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../conda/">undefined</a></li><li><a href="../move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../conda/">undefined</a></li><li><a href="../move-blob-store/">undefined</a></li><li><a href="../projects/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -61,7 +61,8 @@
 <p class="lead">A Docker repository can refuse to serve images that your pipeline has not
 signed. With a signature policy enforced, an image manifest is served only
 when the image carries a <a href="https://github.com/sigstore/cosign">cosign</a>
-signature that one of the repository's public keys verifies. Deployments and
+signature that one of the repository's public keys verifies, or a keyless
+signature from one of its trusted signers. Deployments and
 cluster nodes pulling with read-only credentials then get signed images only.</p>
 <h2 id="set-it-up">Set it up<a class="anchor" href="#set-it-up" aria-label="Link to this section">#</a></h2>
 <ol>
@@ -72,7 +73,7 @@ store:</p>
 </li>
 <li>
 <p>Give the repository the public key, in the web UI (repository
-<strong>Settings → Serve only images signed with these keys</strong>) or as code:</p>
+<strong>Settings → Serve only images signed by these keys or signers</strong>) or as code:</p>
 <div class="code"><div class="code-head"><span>yaml</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="yaml"><code><span class="hljs-attr">name:</span> <span class="hljs-string">docker-prod</span>
 <span class="hljs-attr">format:</span> <span class="hljs-string">docker</span>
 <span class="hljs-attr">type:</span> <span class="hljs-string">hosted</span>
@@ -96,12 +97,46 @@ cosign sign --key cosign.key registry.example.com/docker-prod/team/app@sha256:..
 promote: the signature travels with the image.</p>
 </li>
 </ol>
+<h2 id="keyless-signatures">Keyless signatures<a class="anchor" href="#keyless-signatures" aria-label="Link to this section">#</a></h2>
+<p>A pipeline can sign without a key: <code>cosign sign</code> gets a short-lived Fulcio
+certificate for its OIDC identity (a GitHub Actions workflow, a GitLab CI
+job, a person's email) and logs the signature in Rekor. List the identities
+you trust instead of keys:</p>
+<div class="code"><div class="code-head"><span>yaml</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="yaml"><code><span class="hljs-attr">config:</span>
+  <span class="hljs-attr">format:</span>
+    <span class="hljs-attr">signature_policy:</span>
+      <span class="hljs-attr">enforce:</span> <span class="hljs-literal">true</span>
+      <span class="hljs-attr">identities:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">issuer:</span> <span class="hljs-string">https://token.actions.githubusercontent.com</span>
+          <span class="hljs-attr">subject_regexp:</span> <span class="hljs-string">^https://github\.com/acme/[^/]+/\.github/workflows/release\.yml@refs/heads/main$</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">issuer:</span> <span class="hljs-string">https://gitlab.example.com</span>
+          <span class="hljs-attr">subject:</span> <span class="hljs-string">https://gitlab.example.com/platform/app//.gitlab-ci.yml@refs/heads/main</span></code></pre></div>
+<p>In the web UI, write one signer per line in <strong>Keyless signers</strong>: the issuer,
+a space, then the identity; start either with <code>~</code> for a regular expression.</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code>cosign sign registry.example.com/docker-prod/team/app@sha256:...</code></pre></div>
+<ul>
+<li>The certificate must chain to Fulcio, name a listed issuer and identity,
+and the signature must be in Rekor (its signed entry timestamp proves the
+certificate was valid when it signed).</li>
+<li>By default the public-good Sigstore (fulcio.sigstore.dev, rekor.sigstore.dev)
+is trusted; its trusted root is fetched through TUF from
+tuf-repo-cdn.sigstore.dev and cached. For a private Sigstore, or a server
+without that access, set <code>trusted_root</code> to the contents of a
+<code>trusted_root.json</code> (<code>cosign trusted-root create</code>).</li>
+<li>Keys and identities can be combined: a signature from either counts.</li>
+</ul>
 <h2 id="what-is-checked">What is checked<a class="anchor" href="#what-is-checked" aria-label="Link to this section">#</a></h2>
 <ul>
-<li>The signature is the one cosign stores next to the image as the tag
+<li>cosign 2 stores the signature next to the image as the tag
 <code>sha256-&lt;digest&gt;.sig</code>: one layer per signature, whose payload must name the
-image's manifest digest and whose signature must verify with a listed key.
-A signature copied from another image does not count.</li>
+image's manifest digest and whose signature must verify with a listed key
+(or, keyless, with its certificate and Rekor entry). A signature copied from
+another image does not count.</li>
+<li>cosign 3 signing keyless stores a Sigstore bundle as a referrer of the
+image: its DSSE
+statement must be cosign's signing predicate
+(<code>https://sigstore.dev/cosign/sign/v1</code>) for the image's digest. Other
+attestations (SLSA provenance, SBOMs) do not count as signatures.</li>
 <li>A multi-platform image is signed once, on its index: platform manifests
 pulled by digest are served when an index of the same image that lists
 them is signed.</li>
@@ -125,10 +160,13 @@ without its manifest. Clients that already hold an image's content may
 resolve its tag with a HEAD request and use their local copy.</p>
 <h2 id="limits">Limits<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
 <ul>
-<li>Keyed signatures only: keyless (Fulcio certificate and Rekor) verification
-is not done, and transparency log inclusion is not checked.</li>
-<li>Signatures stored with the referrers API (cosign's new bundle format) are
-not read; sign with the tag-based format (cosign 2's default).</li>
+<li>With keys, sign in cosign 2's tag format: cosign 3 needs
+<code>--new-bundle-format=false --use-signing-config=false</code>. Keyed bundles are
+not read yet.</li>
+<li>Keyed signatures are not looked up in Rekor: a key's signature counts
+whether or not it was logged.</li>
+<li>Keyless signatures need the public-good TUF repository to be reachable the
+first time, unless <code>trusted_root</code> is set.</li>
 <li>Verdicts are cached for ten minutes (unsigned: fifteen seconds) and dropped
 when a tag of the repository changes, on every node.</li>
 </ul>
@@ -137,7 +175,7 @@ when a tag of the repository changes, on every node.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../promotion/" rel="prev"><small>Previous</small><b>Promotion</b></a><a class="next" href="../license-policy/" rel="next"><small>Next</small><b>License policies</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#set-it-up">Set it up</a></li><li class="l2"><a href="#what-is-checked">What is checked</a></li><li class="l2"><a href="#who-is-not-held-to-it">Who is not held to it</a></li><li class="l2"><a href="#limits">Limits</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#set-it-up">Set it up</a></li><li class="l2"><a href="#keyless-signatures">Keyless signatures</a></li><li class="l2"><a href="#what-is-checked">What is checked</a></li><li class="l2"><a href="#who-is-not-held-to-it">Who is not held to it</a></li><li class="l2"><a href="#limits">Limits</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

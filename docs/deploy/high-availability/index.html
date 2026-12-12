@@ -51,7 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="../../guides/migrate/">Move to Hangar</a></li><li><a href="../../guides/ci/">CI integration</a></li><li><a href="../../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../../guides/config-as-code/">Configuration as code</a></li><li><a href="../../guides/webhooks/">Webhooks</a></li><li><a href="../../guides/access/">Access management</a></li><li><a href="../../guides/sso/">Single sign-on</a></li><li><a href="../../guides/routing-rules/">Routing rules</a></li><li><a href="../../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../../guides/promotion/">Promotion</a></li><li><a href="../../guides/signature-policy/">Signature policies</a></li><li><a href="../../guides/license-policy/">License policies</a></li><li><a href="../../guides/offline-bundles/">Offline bundles</a></li><li><a href="../../guides/cli/">Command line</a></li><li><a href="../../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../../guides/conda/">undefined</a></li><li><a href="../../guides/move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../../guides/conda/">undefined</a></li><li><a href="../../guides/move-blob-store/">undefined</a></li><li><a href="../../guides/projects/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -403,16 +403,45 @@ anyway, so this only matters for its brief outages. Buckets that are full
 again are deleted by every node's hourly purge.</p>
 <h2 id="multiple-sites">Multiple sites<a class="anchor" href="#multiple-sites" aria-label="Link to this section">#</a></h2>
 <p>Run one Hangar cluster per site against that site's database and blob
-store. Replication between sites is on the roadmap (M6). Until then, use the
-database's and the object store's own replication for disaster recovery, and
-keep <code>HANGAR_SECRET_KEY</code> and <code>HANGAR_DOCKER_TOKEN_KEY</code> identical at the DR
-site.</p>
+store, and replicate between them.</p>
+<h3 id="replication-to-an-edge-site-or-a-disaster-recovery-copy">Replication to an edge site or a disaster recovery copy<a class="anchor" href="#replication-to-an-edge-site-or-a-disaster-recovery-copy" aria-label="Link to this section">#</a></h3>
+<p>A replication target is another Hangar that receives every version
+published to the hosted repositories you choose: an edge site close to its
+users (a branch office, a factory, another region) or a copy to restore
+from. <strong>System → Nodes → Replication → Add target</strong>, or:</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code>curl -X POST https://hangar.example.com/api/v1/replication/targets \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;edge-samarkand&quot;, &quot;kind&quot;: &quot;edge&quot;, &quot;url&quot;: &quot;https://hangar-sam.example.com&quot;,
+       &quot;repositories&quot;: [&quot;docker-prod&quot;, &quot;helm-*&quot;], &quot;token&quot;: &quot;&lt;a token of the edge Hangar&gt;&quot;}&#x27;</span></code></pre></div>
+<ul>
+<li>On the target, create hosted repositories of the same names and formats,
+and a service account token with write on them; give that token to the
+source. It is stored sealed with <code>security.secret_key</code>.</li>
+<li>Every minute the built-in <code>replication</code> task sends what each target lacks
+as <a href="../../guides/offline-bundles/">offline bundles</a> to the target's
+<code>POST /api/v1/repositories/{name}/bundle:import</code>: every blob is checked
+against its digest there, versions keep their attributes, and the target's
+license policies apply. A version is sent once; <strong>Sync now</strong> does not wait
+for the task.</li>
+<li>The panel shows each target's state (in sync, catching up, failing),
+versions waiting and the age of the oldest, versions sent today and the
+last error. A failing target is retried after 1, 2, 4 ... minutes, up to an
+hour, and catches up from where it stopped.</li>
+<li>Quarantined versions are not sent; deletions and cleanup are not
+replicated: each site runs its own cleanup policies. Proxy repositories
+are not replicated: an edge site proxies its own upstreams (or the main
+site's group).</li>
+</ul>
+<p>For a full disaster recovery copy of everything (settings, users, proxy
+caches), use the database's and the object store's own replication instead,
+and keep <code>HANGAR_SECRET_KEY</code> and <code>HANGAR_DOCKER_TOKEN_KEY</code> identical at the
+DR site.</p>
 
       <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/deploy/high-availability.md"><code>docs/deploy/high-availability.md</code></a> on main · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/deploy/high-availability.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../verify-release/" rel="prev"><small>Previous</small><b>Verify a release</b></a><a class="next" href="../troubleshooting/" rel="next"><small>Next</small><b>Troubleshooting</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#what-each-node-needs">What each node needs</a></li><li class="l2"><a href="#how-the-cluster-behaves">How the cluster behaves</a></li><li class="l2"><a href="#blob-cache-on-each-node-s3">Blob cache on each node (S3)</a></li><li class="l2"><a href="#downloads-straight-from-the-bucket-s3">Downloads straight from the bucket (S3)</a></li><li class="l2"><a href="#pgbouncer">PgBouncer</a></li><li class="l2"><a href="#job-queue">Job queue</a></li><li class="l2"><a href="#draining-nodes">Draining nodes</a></li><li class="l2"><a href="#failure-scenarios">Failure scenarios</a></li><li class="l2"><a href="#known-limits">Known limits</a></li><li class="l2"><a href="#cluster-wide-and-per-node-state">Cluster-wide and per-node state</a></li><li class="l2"><a href="#multiple-sites">Multiple sites</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#what-each-node-needs">What each node needs</a></li><li class="l2"><a href="#how-the-cluster-behaves">How the cluster behaves</a></li><li class="l2"><a href="#blob-cache-on-each-node-s3">Blob cache on each node (S3)</a></li><li class="l2"><a href="#downloads-straight-from-the-bucket-s3">Downloads straight from the bucket (S3)</a></li><li class="l2"><a href="#pgbouncer">PgBouncer</a></li><li class="l2"><a href="#job-queue">Job queue</a></li><li class="l2"><a href="#draining-nodes">Draining nodes</a></li><li class="l2"><a href="#failure-scenarios">Failure scenarios</a></li><li class="l2"><a href="#known-limits">Known limits</a></li><li class="l2"><a href="#cluster-wide-and-per-node-state">Cluster-wide and per-node state</a></li><li class="l2"><a href="#multiple-sites">Multiple sites</a></li><li class="l3"><a href="#replication-to-an-edge-site-or-a-disaster-recovery-copy">Replication to an edge site or a disaster recovery copy</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

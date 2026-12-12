@@ -51,7 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="./" aria-current="page">Move to Hangar</a></li><li><a href="../ci/">CI integration</a></li><li><a href="../ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../config-as-code/">Configuration as code</a></li><li><a href="../webhooks/">Webhooks</a></li><li><a href="../access/">Access management</a></li><li><a href="../sso/">Single sign-on</a></li><li><a href="../routing-rules/">Routing rules</a></li><li><a href="../vulnerabilities/">Vulnerability scanning</a></li><li><a href="../promotion/">Promotion</a></li><li><a href="../signature-policy/">Signature policies</a></li><li><a href="../license-policy/">License policies</a></li><li><a href="../offline-bundles/">Offline bundles</a></li><li><a href="../cli/">Command line</a></li><li><a href="../api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../conda/">undefined</a></li><li><a href="../move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../conda/">undefined</a></li><li><a href="../move-blob-store/">undefined</a></li><li><a href="../projects/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -102,6 +102,40 @@ create them as in step 1.</li>
 </ul>
 <p>The user needs read access to the repository settings
 (<code>nx-repository-admin-*-*-read</code>).</p>
+<h2 id="from-jfrog-artifactory">From JFrog Artifactory<a class="anchor" href="#from-jfrog-artifactory" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code><span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;<span class="hljs-variable">$ARTIFACTORY_TOKEN</span>&quot;</span> | hangar plan-migration --from artifactory \
+  --url https://acme.jfrog.io/artifactory --username mover --password-stdin -o artifactory-move</code></pre></div>
+<ul>
+<li>Local and federated repositories become hosted ones, remote repositories
+proxies with their URL, virtual repositories groups with their members and
+default deployment repository as the write member.</li>
+<li>Package types: Maven, Gradle, Ivy and sbt (Maven repositories; Ivy and sbt
+with <code>layout_policy: permissive</code>), npm, PyPI, NuGet, Docker, Helm, Go,
+Cargo, Debian (apt), RPM, generic (raw), Composer, Gems (rubygems), Conda,
+Terraform, Hugging Face and Ansible; others are listed as skipped, and so
+are Conda and Hugging Face virtual repositories (Hangar has no groups for
+them).</li>
+<li>A remote's URL and a virtual's members come from
+<code>/api/repositories/&lt;key&gt;</code>, which needs an administrator or a user who may
+manage the repository; the repositories it cannot read are skipped with
+the reason.</li>
+<li>The import tasks read each local repository at the URL its clients use
+(<code>/api/npm/&lt;key&gt;</code>, <code>/api/docker/&lt;key&gt;</code>, ...). The password may be an
+access token.</li>
+</ul>
+<h2 id="from-harbor">From Harbor<a class="anchor" href="#from-harbor" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code><span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;<span class="hljs-variable">$HARBOR_PASSWORD</span>&quot;</span> | hangar plan-migration --from harbor \
+  --url https://harbor.example.com --username <span class="hljs-string">&#x27;robot$mover&#x27;</span> --password-stdin -o harbor-move</code></pre></div>
+<p>Every project becomes a Docker repository of the same name: a proxy-cache
+project a Docker proxy of its registry endpoint (Docker Hub's becomes
+<code>https://registry-1.docker.io</code>), the others hosted (public projects with
+anonymous read). Each hosted project's import task reads the registry with
+the filter <code>&lt;project&gt;/*</code> and <code>strip_prefix: &lt;project&gt;/</code>, so
+<code>harbor.example.com/team-a/app:1.4</code> becomes
+<code>hangar.example.com/team-a/app:1.4</code> (the repository <code>team-a</code>, the image
+<code>app</code>). The filter needs the registry's catalog (<code>/v2/_catalog</code>), which
+Harbor serves to administrators: run the import as one, or list the images
+instead of the pattern.</p>
 <h2 id="before-you-start">Before you start<a class="anchor" href="#before-you-start" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>Create the hosted, proxy and group repositories first (see the format
@@ -123,23 +157,48 @@ CA settings apply.</li>
 registry behind Hangar first, switch the clients on day one, and let the
 content move while everything keeps working:</p>
 <ol>
-<li><strong>A proxy of the old registry.</strong> For each hosted repository of the old
+<li>
+<p><strong>A proxy of the old registry.</strong> For each hosted repository of the old
 registry, a Hangar proxy whose remote is that repository's URL, with a
 service account's credentials (<strong>Upstream credentials and connection</strong>)
-and content cached for ever (content TTL <code>0</code>).</li>
-<li><strong>One group per format</strong> with, in order: the new hosted repository, the
+and content cached for ever (content TTL <code>0</code>).</p>
+</li>
+<li>
+<p><strong>One group per format</strong> with, in order: the new hosted repository, the
 proxy of the old one, and the public proxies (Maven Central, npmjs...).
 Give the group a write member, the new hosted repository, where the format
 publishes through groups (Maven, npm, Docker, Cargo...): from now on CI
-publishes to Hangar.</li>
-<li><strong>Switch the clients</strong> to the group (below). Every version a build fetches
+publishes to Hangar.</p>
+</li>
+<li>
+<p><strong>Switch the clients</strong> to the group (below). Every version a build fetches
 from the old registry is cached in Hangar as it is used: the hot set moves
-first, by itself.</li>
-<li><strong>Import the rest</strong> with the import task into the new hosted repository
+first, by itself.</p>
+</li>
+<li>
+<p><strong>Copy what is used</strong> into the new hosted repository with a scheduled
+<em>Proxy copy</em> task (<strong>Tasks → New task → Maintenance → Proxy copy</strong>): each
+run promotes every version the proxy has cached that the hosted repository
+does not hold yet. Within one blob store nothing is copied but rows; the
+hosted repository then answers before the proxy in the group.</p>
+<div class="code"><div class="code-head"><span>json</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="json"><code><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;copy-nexus-npm&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;proxy_copy&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;schedule&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;*/30 * * * *&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;config&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;npm-nexus&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;target&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;npm-hosted&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;limit&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5000</span> <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p><code>limit</code> bounds the versions copied per run; <code>max_severity</code> and
+<code>require_scan</code> hold back versions with open findings, as for a promotion.
+Quarantined versions and versions the target's license policy refuses are
+skipped and listed in the run's log.</p>
+</li>
+<li>
+<p><strong>Import the rest</strong> with the import task into the new hosted repository
 (next section), in the background; schedule it to pick up anything still
-published to the old registry.</li>
-<li>When the import has nothing left to copy, remove the old registry's proxy
-from the group and retire the old registry.</li>
+published to the old registry.</p>
+</li>
+<li>
+<p>When the import and the copy have nothing left to do, remove the old
+registry's proxy from the group and retire the old registry.</p>
+</li>
 </ol>
 <h2 id="1-import-hosted-packages">1. Import hosted packages<a class="anchor" href="#1-import-hosted-packages" aria-label="Link to this section">#</a></h2>
 <p><strong>Scheduled tasks → New task → Import packages</strong> (or <strong>Import</strong> on a hosted
@@ -307,7 +366,7 @@ conflicts.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../raw/" rel="prev"><small>Previous</small><b>Raw files</b></a><a class="next" href="../ci/" rel="next"><small>Next</small><b>CI integration</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#from-nexus-repository-plan-the-repositories">From Nexus Repository: plan the repositories</a></li><li class="l2"><a href="#before-you-start">Before you start</a></li><li class="l2"><a href="#zero-downtime-the-old-registry-behind-hangar-while-it-moves">Zero downtime: the old registry behind Hangar while it moves</a></li><li class="l2"><a href="#1-import-hosted-packages">1. Import hosted packages</a></li><li class="l2"><a href="#2-pre-warm-proxies">2. Pre-warm proxies</a></li><li class="l2"><a href="#3-switch-the-clients">3. Switch the clients</a></li><li class="l2"><a href="#4-verify">4. Verify</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#from-nexus-repository-plan-the-repositories">From Nexus Repository: plan the repositories</a></li><li class="l2"><a href="#from-jfrog-artifactory">From JFrog Artifactory</a></li><li class="l2"><a href="#from-harbor">From Harbor</a></li><li class="l2"><a href="#before-you-start">Before you start</a></li><li class="l2"><a href="#zero-downtime-the-old-registry-behind-hangar-while-it-moves">Zero downtime: the old registry behind Hangar while it moves</a></li><li class="l2"><a href="#1-import-hosted-packages">1. Import hosted packages</a></li><li class="l2"><a href="#2-pre-warm-proxies">2. Pre-warm proxies</a></li><li class="l2"><a href="#3-switch-the-clients">3. Switch the clients</a></li><li class="l2"><a href="#4-verify">4. Verify</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

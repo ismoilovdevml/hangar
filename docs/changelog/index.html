@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Changelog · Hangar docs</title>
-<meta name="description" content="Changelog: Conda, the eighteenth format, and SAML 2.0 sign-in; database backups from Hangar itself; Maven proxies that cache only signed releases; more for…">
+<meta name="description" content="Changelog: For larger organisations: projects that give each team its repositories, people and quota, replication to edge and disaster recovery sites, SCIM…">
 <link rel="canonical" href="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar — self-hosted package registry">
 <meta property="og:title" content="Changelog">
-<meta property="og:description" content="Changelog: Conda, the eighteenth format, and SAML 2.0 sign-in; database backups from Hangar itself; Maven proxies that cache only signed releases; more for…">
+<meta property="og:description" content="Changelog: For larger organisations: projects that give each team its repositories, people and quota, replication to edge and disaster recovery sites, SCIM…">
 <meta property="og:url" content="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="Hangar, the self-hosted registry for seventeen package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog">
-<meta name="twitter:description" content="Changelog: Conda, the eighteenth format, and SAML 2.0 sign-in; database backups from Hangar itself; Maven proxies that cache only signed releases; more for…">
+<meta name="twitter:description" content="Changelog: For larger organisations: projects that give each team its repositories, people and quota, replication to edge and disaster recovery sites, SCIM…">
 <meta name="twitter:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -51,13 +51,100 @@
 <p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/promotion/">Promotion</a></li><li><a href="../guides/signature-policy/">Signature policies</a></li><li><a href="../guides/license-policy/">License policies</a></li><li><a href="../guides/offline-bundles/">Offline bundles</a></li><li><a href="../guides/cli/">Command line</a></li><li><a href="../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../security/">Security</a></li><li><a href="../operations/monitoring/">Monitoring</a></li><li><a href="../operations/runbooks/">Alert runbooks</a></li><li><a href="../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../architecture/">Architecture</a></li><li><a href="../formats/">Format protocols</a></li><li><a href="../adr/">Decision records</a></li><li><a href="../product-spec/">Product specification</a></li><li><a href="../design-system/">Design system</a></li><li><a href="../roadmap/">Roadmap</a></li><li><a href="./" aria-current="page">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../guides/conda/">undefined</a></li><li><a href="../guides/move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../guides/conda/">undefined</a></li><li><a href="../guides/move-blob-store/">undefined</a></li><li><a href="../guides/projects/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
     <article class="article" id="article">
       <p class="crumb">Project</p>
       <h1>Changelog</h1>
+<h2 id="v0110-2026-12-12">v0.11.0 (2026-12-12)<a class="anchor" href="#v0110-2026-12-12" aria-label="Link to this section">#</a></h2>
+<p>For larger organisations: projects that give each team its repositories,
+people and quota, replication to edge and disaster recovery sites, SCIM
+provisioning and Kerberos sign-in; keyless cosign signatures; migration
+plans from Artifactory and Harbor and a lazy migration task; model
+lineage and dataset previews; encrypted database backups.</p>
+<p><strong>Upgrade notes.</strong></p>
+<ul>
+<li>Migrations 00500 (SCIM), 00510 (projects: a <code>projects</code> table and
+<code>roles.project_id</code>) and 00520 (replication targets and their log) only add
+tables and columns.</li>
+<li>Database backups are now encrypted by default with a key derived from
+<code>security.secret_key</code> (<code>hangar-db-&lt;time&gt;.tar.gz.enc</code>); restoring needs the
+same key. Set <code>encrypt: false</code> on the <code>db_backup</code> task to keep plain
+archives.</li>
+<li>Hosted Hugging Face repositories now read the <code>README.md</code> card of each
+commit, including its license: a repository with a license policy checks
+models uploaded there as it does proxied ones.</li>
+<li>A built-in <code>replication</code> task runs every minute; with no replication
+target it does nothing.</li>
+</ul>
+<h3 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Kerberos sign-in (SPNEGO).</strong> With <code>auth.kerberos</code> and a keytab,
+browsers on domain-joined machines sign in without a password
+(<strong>Windows sign-in (Kerberos)</strong>), and API clients send
+<code>Authorization: Negotiate</code>. Existing directory users only (LDAP by
+default), by the ticket's principal name; tokens are accepted once.</li>
+<li><strong>Replication to edge and disaster recovery sites.</strong> A replication
+target is another Hangar that receives every version published to the
+hosted repositories you choose, within a minute: the built-in
+<code>replication</code> task pushes what it lacks as offline bundles to its import
+endpoint, checked blob by blob there. Its state, backlog and last error
+are on System → Nodes; failures back off and catch up. The
+<code>/replication/targets</code> API is no longer planned (501).</li>
+<li><strong>Data file preview.</strong> Parquet, CSV, TSV and JSON Lines files of a
+version (a Hugging Face dataset's splits, say) open in a preview of their
+columns and first 50 rows from the package's Files tab
+(<code>GET /components/{id}/preview?path=</code>). Parquet is read from its footer
+and first row groups, with column types and the row count.</li>
+<li><strong>Projects.</strong> A project gives a team its repositories (by name pattern,
+such as <code>payments-*</code>), members with viewer, developer or admin rights on
+them, and a storage quota for all of them together. Its admins add and
+remove members and create the team's repositories without a users or
+repositories administrator; its roles map to identity provider groups
+like any role. Projects in the sidebar; <code>/api/v1/projects</code>.</li>
+<li><strong>Model lineage.</strong> A Hugging Face model's page lists its base models (a
+fine-tune, quantization, adapter or merge of what) and the models in
+Hangar derived from it (<code>GET /components/{id}/lineage</code>). Hosted Hugging
+Face repositories now read each commit's <code>README.md</code> card: license (for
+license policies), task, library, base models and datasets, as proxies do
+from the Hub.</li>
+<li><strong>Lazy migration: proxy copy task.</strong> A scheduled <code>proxy_copy</code> task
+promotes every version a repository (a proxy of the registry being
+retired) has cached into a hosted repository that lacks it, zero-copy
+within one blob store, so what clients actually pull moves over while they
+keep working. Severity gates, quarantine, license policies and promotion
+approval apply as for a promotion. Tasks → New task → Maintenance →
+Proxy copy.</li>
+<li><strong>Keyless cosign signatures.</strong> Docker signature policies trust signers by
+identity: <code>signature_policy.identities</code> lists OIDC issuers and certificate
+identities (exact or regular expressions), such as a GitHub Actions release
+workflow. Signatures need a Fulcio certificate and a Rekor entry, checked
+against the public-good Sigstore or a <code>trusted_root</code> of your own. cosign 3's
+keyless bundle referrers are read as well as cosign 2's <code>.sig</code> tags.
+Repository settings → Keyless signers.</li>
+<li><strong>SCIM 2.0 provisioning.</strong> Microsoft Entra ID, Okta and other
+provisioners create, update, deactivate and delete Hangar accounts and
+keep groups (<code>/api/v1/scim/v2</code>, with a token of a users administrator).
+Provisioned users belong to the chosen sign-in (SAML, OIDC or LDAP) and are
+linked at their first sign-in; group members get the roles of the sign-in's
+group mapping at once and at every sign-in. Settings → Sign-in → SCIM
+provisioning; migration 00500 adds the groups.</li>
+<li><strong>Plans from Artifactory and Harbor.</strong> <code>hangar plan-migration --from artifactory</code> turns local, remote and virtual repositories into hosted,
+proxy and group repositories (20 package types, Ivy and sbt as permissive
+Maven) with import tasks at each repository's client URL; <code>--from harbor</code>
+turns projects into Docker repositories, proxy-cache projects into Docker
+proxies, and imports each project's images without its prefix (the new
+<code>strip_prefix</code> of Docker imports). Nexus plans now carry RubyGems and
+Conda repositories too.</li>
+<li><strong>Encrypted database backups.</strong> Backups of the <code>db_backup</code> task and
+<code>hangar db backup</code> are sealed by default (ChaCha20-Poly1305 in 64 KiB
+chunks, a key derived from <code>security.secret_key</code>); <code>hangar db restore</code>
+opens them with the current or a previous key and refuses a file cut
+short or altered. <code>encrypt: false</code> / <code>--encrypt=false</code> keeps plain
+<code>.tar.gz</code> backups.</li>
+</ul>
 <h2 id="v0100-2026-12-12">v0.10.0 (2026-12-12)<a class="anchor" href="#v0100-2026-12-12" aria-label="Link to this section">#</a></h2>
 <p>Conda, the eighteenth format, and SAML 2.0 sign-in; database backups
 from Hangar itself; Maven proxies that cache only signed releases; more
@@ -66,7 +153,7 @@ fat jars in the SBOM); promotion webhooks.</p>
 <p><strong>Upgrade notes.</strong> Migration 00490 lets the settings table hold the SAML
 settings (no existing row is touched). The e2e runner image adds
 micromamba, pixi and rattler-build.</p>
-<h3 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h3>
+<h3 id="features-1">Features<a class="anchor" href="#features-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>SAML 2.0 sign-in.</strong> Settings → Sign-in → SAML 2.0 connects Hangar
 as a service provider to Microsoft Entra ID, ADFS, Okta, Keycloak or
@@ -127,7 +214,7 @@ sbt, Coursier and Spark commands, data-platform upstream presets, jars and
 OS packages straight from S3, and four-eyes promotion.</p>
 <p><strong>Upgrade notes.</strong> Migration 00480 adds the <code>promotion_requests</code> table (no
 existing row is touched).</p>
-<h3 id="features-1">Features<a class="anchor" href="#features-1" aria-label="Link to this section">#</a></h3>
+<h3 id="features-2">Features<a class="anchor" href="#features-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Four-eyes promotion.</strong> <code>hosted.promotion_approval</code> (repository
 settings, <strong>Promotions into it need approval</strong>) turns a promotion into
@@ -165,7 +252,7 @@ executor fleet fetching one assembly does not load the Hangar nodes.</li>
 notifications panel, a night wallpaper for the dark theme, and the
 version in the sidebar on every page. No migration; no configuration
 change is required.</p>
-<h3 id="features-2">Features<a class="anchor" href="#features-2" aria-label="Link to this section">#</a></h3>
+<h3 id="features-3">Features<a class="anchor" href="#features-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Move repositories between blob stores while they stay in use.</strong>
 <code>POST /blob-stores/{name}/move-repositories</code>, or <strong>Move repositories
@@ -261,7 +348,7 @@ ONNX and chat template checks, code and gated-model policies, research
 licenses, ML-BOMs, llama.cpp, vLLM and SGLang through Hangar, and
 downloads straight from S3. No migration; no configuration change is
 required.</p>
-<h3 id="features-3">Features<a class="anchor" href="#features-3" aria-label="Link to this section">#</a></h3>
+<h3 id="features-4">Features<a class="anchor" href="#features-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>New format: MCP registry</strong> (<code>mcp</code>), the seventeenth. Catalogs of
 Model Context Protocol servers through the registry API v0.1: a hosted
@@ -333,7 +420,7 @@ refuses <code>redirect_downloads</code> without <code>redirect_endpoint</code>.<
 <p>Two new formats, Composer and RubyGems (sixteen in all), and pickle
 policies for AI models. No migration; no configuration change is
 required.</p>
-<h3 id="features-4">Features<a class="anchor" href="#features-4" aria-label="Link to this section">#</a></h3>
+<h3 id="features-5">Features<a class="anchor" href="#features-5" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>New format: Composer (PHP)</strong> (<code>composer</code>), the fifteenth. Hosted
 repositories take zip uploads at <code>packages/upload/{vendor}/{package}/{version}</code>
@@ -564,7 +651,7 @@ artifact promotion, offline bundles, storage quotas, a blob cache on each
 node, a plan for moving from Nexus, and client commands. Fourteen formats.
 Three migrations; no configuration change is required. See the upgrade
 notes.</p>
-<h3 id="features-5">Features<a class="anchor" href="#features-5" aria-label="Link to this section">#</a></h3>
+<h3 id="features-6">Features<a class="anchor" href="#features-6" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>
 <p><strong>AI models.</strong> A <code>huggingface</code> proxy repository caches models and
@@ -794,7 +881,7 @@ a feed key); <code>hangar apply</code> skips a group whose member group failed.<
 <li>Search text of one or two characters matches words that start with it
 through the full-text index, instead of comparing every package name.</li>
 </ul>
-<h3 id="features-6">Features<a class="anchor" href="#features-6" aria-label="Link to this section">#</a></h3>
+<h3 id="features-7">Features<a class="anchor" href="#features-7" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Webhooks for Discord, Mattermost and Telegram</strong>, besides Slack and
 Teams. Mentions such as <code>@everyone</code> in package names never ping a
@@ -2930,7 +3017,7 @@ fallback page is served.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../roadmap/" rel="prev"><small>Previous</small><b>Roadmap</b></a><a class="next" href="../guides/conda/" rel="next"><small>Next</small><b>Conda</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#v0100-2026-12-12">v0.10.0 (2026-12-12)</a></li><li class="l3"><a href="#features">Features</a></li><li class="l3"><a href="#fixes">Fixes</a></li><li class="l2"><a href="#v090-2026-12-12">v0.9.0 (2026-12-12)</a></li><li class="l3"><a href="#features-1">Features</a></li><li class="l3"><a href="#performance">Performance</a></li><li class="l2"><a href="#v080-2026-12-12">v0.8.0 (2026-12-12)</a></li><li class="l3"><a href="#features-2">Features</a></li><li class="l3"><a href="#fixes-1">Fixes</a></li><li class="l2"><a href="#v070-2026-12-12">v0.7.0 (2026-12-12)</a></li><li class="l3"><a href="#configuration">Configuration</a></li><li class="l3"><a href="#performance-1">Performance</a></li><li class="l3"><a href="#fixes-2">Fixes</a></li><li class="l2"><a href="#v060-2026-12-12">v0.6.0 (2026-12-12)</a></li><li class="l3"><a href="#features-3">Features</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l2"><a href="#v050-2026-12-12">v0.5.0 (2026-12-12)</a></li><li class="l3"><a href="#features-4">Features</a></li><li class="l3"><a href="#reliability-and-security">Reliability and security</a></li><li class="l2"><a href="#v042-2026-12-12">v0.4.2 (2026-12-12)</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#web">Web</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l2"><a href="#v041-2026-12-11">v0.4.1 (2026-12-11)</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#reliability-1">Reliability</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#operations">Operations</a></li><li class="l3"><a href="#upgrade-notes-2">Upgrade notes</a></li><li class="l2"><a href="#v040-2026-12-11">v0.4.0 (2026-12-11)</a></li><li class="l3"><a href="#features-5">Features</a></li><li class="l3"><a href="#reliability-2">Reliability</a></li><li class="l3"><a href="#upgrade-notes-3">Upgrade notes</a></li><li class="l2"><a href="#v031-2026-12-11">v0.3.1 (2026-12-11)</a></li><li class="l3"><a href="#security-2">Security</a></li><li class="l3"><a href="#reliability-3">Reliability</a></li><li class="l3"><a href="#features-6">Features</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#build-and-release">Build and release</a></li><li class="l3"><a href="#upgrade-notes-4">Upgrade notes</a></li><li class="l2"><a href="#v030-2026-12-09">v0.3.0 (2026-12-09)</a></li><li class="l2"><a href="#v022-2026-12-06">v0.2.2 (2026-12-06)</a></li><li class="l3"><a href="#upgrade-notes-5">Upgrade notes</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes-6">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security-3">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui-2">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-7">Upgrade notes</a></li><li class="l3"><a href="#security-4">Security</a></li><li class="l3"><a href="#reliability-4">Reliability</a></li><li class="l3"><a href="#web-ui-3">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#v0110-2026-12-12">v0.11.0 (2026-12-12)</a></li><li class="l3"><a href="#features">Features</a></li><li class="l2"><a href="#v0100-2026-12-12">v0.10.0 (2026-12-12)</a></li><li class="l3"><a href="#features-1">Features</a></li><li class="l3"><a href="#fixes">Fixes</a></li><li class="l2"><a href="#v090-2026-12-12">v0.9.0 (2026-12-12)</a></li><li class="l3"><a href="#features-2">Features</a></li><li class="l3"><a href="#performance">Performance</a></li><li class="l2"><a href="#v080-2026-12-12">v0.8.0 (2026-12-12)</a></li><li class="l3"><a href="#features-3">Features</a></li><li class="l3"><a href="#fixes-1">Fixes</a></li><li class="l2"><a href="#v070-2026-12-12">v0.7.0 (2026-12-12)</a></li><li class="l3"><a href="#configuration">Configuration</a></li><li class="l3"><a href="#performance-1">Performance</a></li><li class="l3"><a href="#fixes-2">Fixes</a></li><li class="l2"><a href="#v060-2026-12-12">v0.6.0 (2026-12-12)</a></li><li class="l3"><a href="#features-4">Features</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l2"><a href="#v050-2026-12-12">v0.5.0 (2026-12-12)</a></li><li class="l3"><a href="#features-5">Features</a></li><li class="l3"><a href="#reliability-and-security">Reliability and security</a></li><li class="l2"><a href="#v042-2026-12-12">v0.4.2 (2026-12-12)</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#web">Web</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l2"><a href="#v041-2026-12-11">v0.4.1 (2026-12-11)</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#reliability-1">Reliability</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#operations">Operations</a></li><li class="l3"><a href="#upgrade-notes-2">Upgrade notes</a></li><li class="l2"><a href="#v040-2026-12-11">v0.4.0 (2026-12-11)</a></li><li class="l3"><a href="#features-6">Features</a></li><li class="l3"><a href="#reliability-2">Reliability</a></li><li class="l3"><a href="#upgrade-notes-3">Upgrade notes</a></li><li class="l2"><a href="#v031-2026-12-11">v0.3.1 (2026-12-11)</a></li><li class="l3"><a href="#security-2">Security</a></li><li class="l3"><a href="#reliability-3">Reliability</a></li><li class="l3"><a href="#features-7">Features</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#build-and-release">Build and release</a></li><li class="l3"><a href="#upgrade-notes-4">Upgrade notes</a></li><li class="l2"><a href="#v030-2026-12-09">v0.3.0 (2026-12-09)</a></li><li class="l2"><a href="#v022-2026-12-06">v0.2.2 (2026-12-06)</a></li><li class="l3"><a href="#upgrade-notes-5">Upgrade notes</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes-6">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security-3">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui-2">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-7">Upgrade notes</a></li><li class="l3"><a href="#security-4">Security</a></li><li class="l3"><a href="#reliability-4">Reliability</a></li><li class="l3"><a href="#web-ui-3">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

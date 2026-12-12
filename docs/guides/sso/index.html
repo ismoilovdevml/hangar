@@ -51,7 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="../migrate/">Move to Hangar</a></li><li><a href="../ci/">CI integration</a></li><li><a href="../ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../config-as-code/">Configuration as code</a></li><li><a href="../webhooks/">Webhooks</a></li><li><a href="../access/">Access management</a></li><li><a href="./" aria-current="page">Single sign-on</a></li><li><a href="../routing-rules/">Routing rules</a></li><li><a href="../vulnerabilities/">Vulnerability scanning</a></li><li><a href="../promotion/">Promotion</a></li><li><a href="../signature-policy/">Signature policies</a></li><li><a href="../license-policy/">License policies</a></li><li><a href="../offline-bundles/">Offline bundles</a></li><li><a href="../cli/">Command line</a></li><li><a href="../api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../conda/">undefined</a></li><li><a href="../move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../conda/">undefined</a></li><li><a href="../move-blob-store/">undefined</a></li><li><a href="../projects/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -463,6 +463,41 @@ sends group object IDs, not names: map those IDs. Signed AuthnRequests,
 encrypted assertions and single logout are not supported; configure the
 provider not to require them (they are off by default at the providers
 above).</p>
+<h2 id="scim-20-provisioning">SCIM 2.0 provisioning<a class="anchor" href="#scim-20-provisioning" aria-label="Link to this section">#</a></h2>
+<p>With SCIM, the identity provider creates the Hangar accounts of the people
+assigned to the Hangar application, keeps their name, email and groups up to
+date, and deactivates or deletes them when they leave: access ends at once,
+not at the next sign-in attempt.</p>
+<ol>
+<li><strong>Settings → Sign-in → SCIM provisioning</strong>: switch it on and choose the
+sign-in the provisioned users use (SAML, OIDC or LDAP; they sign in only
+that way). Save. The panel shows the tenant URL,
+<code>https://hangar.example.com/api/v1/scim/v2</code>.</li>
+<li>Create a service account with the <code>Admin</code> role (or a role holding
+<code>system:users:admin</code>) and a token for it.</li>
+<li>At the provider, turn on automatic provisioning with that tenant URL and
+the token as the secret token. Entra ID: the enterprise application →
+Provisioning → Automatic; Okta: the app → Provisioning → SCIM 2.0 with
+HTTP Header authentication.</li>
+</ol>
+<p>What happens:</p>
+<ul>
+<li><strong>Users</strong> are created with the provider's <code>userName</code>, display name and
+primary email, without a password. Their first sign-in through the chosen
+sign-in links them by username, so <code>userName</code> must be what the sign-in
+reports (the UPN or email with SAML's NameID, <code>preferred_username</code> with
+OIDC).</li>
+<li><strong>Groups</strong> are kept in Hangar with their members. Their names go through
+the group → role mapping of the chosen sign-in (and the database group
+mappings): members get the mapped roles at once, and again at every sign-in
+together with the groups the sign-in itself carries. Leaving a group, or
+the group's deletion, takes its roles away.</li>
+<li><strong>Deactivation</strong> (<code>active: false</code>) disables the account and ends its
+sessions; <strong>deletion</strong> deletes it.</li>
+</ul>
+<p>Filters (<code>userName</code>, <code>externalId</code>, <code>displayName</code>, <code>id</code> with <code>eq</code>), paging
+and the PATCH forms of Entra ID and Okta are supported; bulk operations,
+sorting and ETags are not.</p>
 <h2 id="ldap-and-active-directory">LDAP and Active Directory<a class="anchor" href="#ldap-and-active-directory" aria-label="Link to this section">#</a></h2>
 <p>A sign-in binds as the service account, searches <code>user_base_dn</code> for exactly
 one entry matching <code>user_filter</code> (the login name is escaped), binds as that
@@ -507,6 +542,48 @@ password with HTTP Basic; verified credentials are cached for
     <span class="hljs-attr">name_attribute:</span> <span class="hljs-string">cn</span>
     <span class="hljs-attr">group_base_dn:</span> <span class="hljs-string">ou=groups,dc=example,dc=com</span>
     <span class="hljs-attr">group_filter:</span> <span class="hljs-string">(&amp;(objectClass=groupOfNames)(member={dn}))</span></code></pre></div>
+<h2 id="kerberos-spnego-windows-sign-in">Kerberos (SPNEGO, Windows sign-in)<a class="anchor" href="#kerberos-spnego-windows-sign-in" aria-label="Link to this section">#</a></h2>
+<p>On an Active Directory or MIT Kerberos domain, Kerberos signs users in
+without a password: a browser on a domain-joined machine uses the user's
+ticket (<strong>Windows sign-in (Kerberos)</strong> on the sign-in page), and clients send
+<code>Authorization: Negotiate</code> (<code>curl --negotiate -u : https://hangar.corp.example/api/v1/me</code>).</p>
+<p>It signs in <strong>existing</strong> users only, by the name of the ticket's client
+principal without its realm (<code>jdoe@CORP.EXAMPLE</code> is <code>jdoe</code>): users that
+LDAP sign-in or SCIM created, so their roles still come from the group
+mapping. Accounts of other sources (a local <code>admin</code>) are never signed in
+by a ticket of the same name.</p>
+<ol>
+<li>
+<p>Create the service principal and keytab for Hangar's host name, as
+browsers ask for it (<code>HTTP/&lt;host&gt;</code>):</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code><span class="hljs-comment"># Active Directory, on a domain controller (svc-hangar is a service account):</span>
+setspn -S HTTP/hangar.corp.example CORP\svc-hangar
+ktpass -princ HTTP/hangar.corp.example@CORP.EXAMPLE -mapuser CORP\svc-hangar \
+  -crypto AES256-SHA1 -ptype KRB5_NT_PRINCIPAL -pass * -out hangar.keytab
+<span class="hljs-comment"># MIT Kerberos:</span>
+kadmin -q <span class="hljs-string">&quot;addprinc -randkey HTTP/hangar.corp.example&quot;</span> -q <span class="hljs-string">&quot;ktadd -k hangar.keytab HTTP/hangar.corp.example&quot;</span></code></pre></div>
+</li>
+<li>
+<p>Give Hangar the keytab (readable by Hangar only) and turn it on:</p>
+<div class="code"><div class="code-head"><span>yaml</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="yaml"><code><span class="hljs-attr">auth:</span>
+  <span class="hljs-attr">kerberos:</span>
+    <span class="hljs-attr">enabled:</span> <span class="hljs-literal">true</span>
+    <span class="hljs-attr">keytab:</span> <span class="hljs-string">/etc/hangar/hangar.keytab</span>
+    <span class="hljs-attr">service_principal:</span> <span class="hljs-string">HTTP/hangar.corp.example</span>
+    <span class="hljs-attr">realms:</span> [<span class="hljs-string">CORP.EXAMPLE</span>]      <span class="hljs-comment"># empty: any realm the key is trusted by</span>
+    <span class="hljs-attr">sources:</span> [<span class="hljs-string">ldap</span>]             <span class="hljs-comment"># the default; add oidc, saml or local deliberately</span></code></pre></div>
+</li>
+<li>
+<p>Let browsers send tickets to Hangar: add <code>https://hangar.corp.example</code> to
+the Local intranet zone (Windows group policy, &quot;Site to Zone Assignment
+List&quot;), or for Chrome and Edge the <code>AuthServerAllowlist</code> policy, and for
+Firefox <code>network.negotiate-auth.trusted-uris</code>.</p>
+</li>
+</ol>
+<p>Hangar's clock must be within five minutes of the domain controllers'
+(<code>max_clock_skew</code>). Each token is accepted once; a replayed one is refused.
+A refused ticket sends the browser back to the sign-in page with the
+reason, and the audit log records <code>login.failed</code> with method <code>kerberos</code>.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="anchor" href="#troubleshooting" aria-label="Link to this section">#</a></h2>
 <p>After a failed single sign-on the browser lands on <code>/login?error=&lt;code&gt;</code>.
 The audit log (<code>auth.login.failed</code>) and the server log carry the detail.</p>
@@ -590,7 +667,7 @@ LDAP_E2E_DIRECTORIES=ad <span class="hljs-built_in">test</span>/e2e/ldap/run.sh 
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../access/" rel="prev"><small>Previous</small><b>Access management</b></a><a class="next" href="../routing-rules/" rel="next"><small>Next</small><b>Routing rules</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#configure-from-the-web-ui-or-the-api">Configure from the web UI or the API</a></li><li class="l3"><a href="#walkthrough-pick-a-preset">Walkthrough: pick a preset</a></li><li class="l2"><a href="#how-external-users-work">How external users work</a></li><li class="l2"><a href="#oidc">OIDC</a></li><li class="l3"><a href="#sign-out">Sign-out</a></li><li class="l3"><a href="#keycloak">Keycloak</a></li><li class="l2"><a href="#saml-20">SAML 2.0</a></li><li class="l2"><a href="#ldap-and-active-directory">LDAP and Active Directory</a></li><li class="l3"><a href="#active-directory">Active Directory</a></li><li class="l3"><a href="#openldap">OpenLDAP</a></li><li class="l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="l3"><a href="#testing-against-real-directories">Testing against real directories</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#configure-from-the-web-ui-or-the-api">Configure from the web UI or the API</a></li><li class="l3"><a href="#walkthrough-pick-a-preset">Walkthrough: pick a preset</a></li><li class="l2"><a href="#how-external-users-work">How external users work</a></li><li class="l2"><a href="#oidc">OIDC</a></li><li class="l3"><a href="#sign-out">Sign-out</a></li><li class="l3"><a href="#keycloak">Keycloak</a></li><li class="l2"><a href="#saml-20">SAML 2.0</a></li><li class="l2"><a href="#scim-20-provisioning">SCIM 2.0 provisioning</a></li><li class="l2"><a href="#ldap-and-active-directory">LDAP and Active Directory</a></li><li class="l3"><a href="#active-directory">Active Directory</a></li><li class="l3"><a href="#openldap">OpenLDAP</a></li><li class="l2"><a href="#kerberos-spnego-windows-sign-in">Kerberos (SPNEGO, Windows sign-in)</a></li><li class="l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="l3"><a href="#testing-against-real-directories">Testing against real directories</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

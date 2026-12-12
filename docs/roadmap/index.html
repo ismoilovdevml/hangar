@@ -51,7 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/promotion/">Promotion</a></li><li><a href="../guides/signature-policy/">Signature policies</a></li><li><a href="../guides/license-policy/">License policies</a></li><li><a href="../guides/offline-bundles/">Offline bundles</a></li><li><a href="../guides/cli/">Command line</a></li><li><a href="../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../security/">Security</a></li><li><a href="../operations/monitoring/">Monitoring</a></li><li><a href="../operations/runbooks/">Alert runbooks</a></li><li><a href="../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../architecture/">Architecture</a></li><li><a href="../formats/">Format protocols</a></li><li><a href="../adr/">Decision records</a></li><li><a href="../product-spec/">Product specification</a></li><li><a href="../design-system/">Design system</a></li><li><a href="./" aria-current="page">Roadmap</a></li><li><a href="../changelog/">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../guides/conda/">undefined</a></li><li><a href="../guides/move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../guides/conda/">undefined</a></li><li><a href="../guides/move-blob-store/">undefined</a></li><li><a href="../guides/projects/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -60,7 +60,7 @@
       <h1>Roadmap</h1>
 <p class="lead">Each milestone ends with: green <code>make test lint e2e</code>, updated <code>api/openapi.yaml</code>,
 a short <code>docs/changelog.md</code> entry, and a ticked demo checklist.</p>
-<p>Status as of v0.10.0 (2026-12-12) (see the <a href="../changelog/">changelog</a>): <strong>done</strong> (shipped and covered by tests),
+<p>Status as of v0.11.0 (2026-12-12) (see the <a href="../changelog/">changelog</a>): <strong>done</strong> (shipped and covered by tests),
 <strong>partial</strong> (shipped with the gaps named), <strong>in progress</strong> (being built for
 the next release, not shipped) or <strong>planned</strong> (not implemented; API
 operations for it are marked <code>x-status: planned</code> in <code>api/openapi.yaml</code> and
@@ -180,6 +180,11 @@ answer 501).</p>
 <td>2026-12-12</td>
 <td>Conda (eighteen formats); SAML 2.0 sign-in; scheduled database backups and <code>hangar db backup/restore</code>; signed-release Maven proxies; snapshot rules, sbt plugins, Scala builds, Mill; promotion webhooks.</td>
 </tr>
+<tr>
+<td>v0.11.0</td>
+<td>2026-12-12</td>
+<td>Projects for teams; replication to edge and DR sites; SCIM 2.0 and Kerberos sign-in; keyless cosign; Artifactory and Harbor migration plans and lazy migration; model lineage and dataset previews; encrypted database backups.</td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="v020-2026-11-21">v0.2.0 (2026-11-21)<a class="anchor" href="#v020-2026-11-21" aria-label="Link to this section">#</a></h2>
@@ -281,7 +286,7 @@ describes what actually ships.</p>
 <td>M6</td>
 <td>HA &amp; replication</td>
 <td>Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s.</td>
-<td>Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done; edge replication and the Cluster screen are planned; the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see <a href="../operations/performance/">performance</a>.</td>
+<td>Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done, and replication of hosted repositories to edge and disaster recovery sites (v0.11.0); the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see <a href="../operations/performance/">performance</a>.</td>
 </tr>
 <tr>
 <td>M7</td>
@@ -308,8 +313,8 @@ describes what actually ships.</p>
 </tr>
 <tr>
 <td>Edge replication</td>
-<td>Planned</td>
-<td><code>/api/v1/replication/targets</code> answers 501; the web UI's replication placeholder was removed in v0.1.9.</td>
+<td>Done (v0.11.0)</td>
+<td>Hosted repositories are pushed to other Hangar servers as bundles; deletions and proxy caches are not replicated.</td>
 </tr>
 <tr>
 <td>On-disk blob cache per node</td>
@@ -355,6 +360,11 @@ describes what actually ships.</p>
 <td>SAML 2.0 sign-in</td>
 <td>Done</td>
 <td>SP-initiated, group mapping (<a href="../guides/sso/#saml-20">SSO guide</a>).</td>
+</tr>
+<tr>
+<td>SCIM 2.0 provisioning</td>
+<td>Done</td>
+<td>Users and groups from Entra ID or Okta (<a href="../guides/sso/#scim-20-provisioning">SSO guide</a>).</td>
 </tr>
 <tr>
 <td>Component SBOM download</td>
