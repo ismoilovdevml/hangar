@@ -45,7 +45,7 @@ v0.2.0 removes NATS. Events between nodes go through PostgreSQL
 **Before the upgrade**
 
 - PostgreSQL connections: every node opens one more long-lived session (the
-  event listener). Allow `nodes x (database.max_conns + 17)` connections. A
+  event listener). Allow `nodes x (database.max_conns + database.lock_conns + 1)` connections. A
   PgBouncer in front of Hangar must use session pooling for its database;
   in transaction pooling mode the listener cannot work and the nodes stay
   unready ([high-availability.md](high-availability.md#pgbouncer)).

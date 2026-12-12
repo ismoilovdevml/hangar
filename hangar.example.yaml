@@ -79,11 +79,15 @@ database:
   # production; percent-encode special characters in the password.
   url: "postgres://hangar@localhost:5432/hangar?sslmode=disable"
   # Connection pool per process (at least 2); size PostgreSQL
-  # max_connections for nodes x (max_conns + 17) plus maintenance headroom:
-  # each node also holds up to 16 lock connections and one event listener.
+  # max_connections for nodes x (max_conns + lock_conns + 1) plus maintenance
+  # headroom: each node also holds up to lock_conns lock connections and one
+  # event listener.
   max_conns: 20
   min_conns: 2
   conn_lifetime: 1h
+  # Connections that hold cluster-wide named locks (index regeneration, npm
+  # package state), opened on demand: a held lock pins one (1 to 1024).
+  lock_conns: 16
   # Apply pending schema migrations on `hangar serve` (default false; or run
   # `hangar migrate up`). Migrations hold a PostgreSQL advisory lock, so
   # several nodes may start with this at once: one migrates, the others wait

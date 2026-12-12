@@ -132,10 +132,10 @@ Other changes:
 - **Packument rendering for proxy and group repositories** is not cached
   (upstream documents are cached as assets). The group merge renders on every
   request.
-- **Advisory locks add connections**: each node opens up to 16 lock
+- **Advisory locks add connections**: each node opens up to `database.lock_conns` (16) lock
   connections beyond `database.max_conns`, created on demand and closed after
   one idle minute. Size PostgreSQL's `max_connections` for
-  `nodes x (max_conns + 17)` plus other clients.
+  `nodes x (max_conns + lock_conns + 1)` plus other clients.
 - **Cache staleness after a lost event**: a repository change can be served
   stale for up to 30 s, and generated Maven metadata for up to 1 minute, if a
   node misses the event. Events are PostgreSQL LISTEN/NOTIFY: a node whose

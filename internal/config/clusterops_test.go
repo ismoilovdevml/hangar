@@ -89,6 +89,19 @@ func TestDatabaseMaxConnsForMigrationLock(t *testing.T) {
 	wantErr(t, err, "database.max_conns 1: want at least 2")
 }
 
+func TestDatabaseLockConns(t *testing.T) {
+	cfg, err := loadWith(t, nil)
+	if err != nil || cfg.Database.LockConns != 16 {
+		t.Fatalf("default lock_conns = %d, %v", cfg.Database.LockConns, err)
+	}
+	cfg, err = loadWith(t, map[string]string{"HANGAR_DATABASE_LOCK_CONNS": "48"})
+	if err != nil || cfg.Database.LockConns != 48 {
+		t.Fatalf("lock_conns from the environment = %d, %v", cfg.Database.LockConns, err)
+	}
+	_, err = loadWith(t, map[string]string{"HANGAR_DATABASE_LOCK_CONNS": "2000"})
+	wantErr(t, err, "database.lock_conns 2000: want 1 to 1024")
+}
+
 func TestMetricsAuthSettings(t *testing.T) {
 	const token = "0123456789abcdef-token"
 	cfg, err := loadWith(t, nil)

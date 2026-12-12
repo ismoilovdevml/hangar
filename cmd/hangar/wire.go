@@ -489,7 +489,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	a.onClose(func() { _ = watch.Unsubscribe() })
 
 	// Cluster-wide named locks (npm package state) on their own small pool.
-	locks, err := lock.New(ctx, pool, lock.Options{Logger: log})
+	locks, err := lock.New(ctx, pool, lock.Options{MaxHeld: cfg.Database.LockConns, Logger: log})
 	if err != nil {
 		return nil, err
 	}

@@ -36,7 +36,7 @@ The body names the failing check:
 
 | Check | Typical causes |
 |---|---|
-| `database` | PostgreSQL down, `max_connections` exhausted (`nodes x (max_conns + 17)`), credentials changed. |
+| `database` | PostgreSQL down, `max_connections` exhausted (`nodes x (max_conns + lock_conns + 1)`), credentials changed. |
 | `blobstore` | S3 endpoint unreachable, wrong credentials or bucket, bucket policy missing an action; filesystem full or read-only. |
 | `eventbus` | The event listener connection to PostgreSQL is down (it reconnects on its own); PostgreSQL unreachable or out of connections. |
 

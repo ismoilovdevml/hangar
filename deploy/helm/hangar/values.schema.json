@@ -150,6 +150,11 @@
             },
             "conn_lifetime": {
               "$ref": "#/definitions/duration"
+            },
+            "lock_conns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1024
             }
           }
         },

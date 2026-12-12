@@ -15,7 +15,7 @@ explanation.
 - PostgreSQL 16+ reachable from the cluster: a managed service,
   CloudNativePG, or similar. Create a database and an owner role
   ([requirements.md](requirements.md)). Allow `replicas x
-  (database.max_conns + 17)` connections; a PgBouncer in front must use
+  (database.max_conns + database.lock_conns + 1)` connections; a PgBouncer in front must use
   session pooling, not transaction pooling
   ([high-availability.md](high-availability.md#what-each-node-needs)).
 - S3-compatible storage and a bucket, or a ReadWriteMany storage class for

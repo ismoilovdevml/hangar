@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Configuration
+
+- **`database.lock_conns`** (default 16, as before; env
+  `HANGAR_DATABASE_LOCK_CONNS`, chart `config.database.lock_conns`): the
+  connections a node uses to hold cluster-wide named locks. Size
+  PostgreSQL's `max_connections` for
+  `nodes x (max_conns + lock_conns + 1)`.
+
 ### Performance
 
 - **Downloads no longer rewrite components and assets.** Download counters

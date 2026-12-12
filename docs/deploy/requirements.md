@@ -67,9 +67,9 @@ What drives each resource:
   artifact size. Start with a 2 GiB limit per node and watch
   `go_memstats_heap_inuse_bytes`.
 - **Database connections**: each node uses up to `database.max_conns` (20),
-  plus up to 16 connections for advisory locks and one for the event
+  plus up to `database.lock_conns` (16) for advisory locks and one for the event
   listener. Set PostgreSQL `max_connections` to at least
-  `nodes x (max_conns + 17)` plus room for backups and administration.
+  `nodes x (max_conns + lock_conns + 1)` plus room for backups and administration.
 - **Database size**: metadata only (no artifact bytes), roughly a few KiB per
   asset plus the audit log, which is partitioned by month.
 - **Blob storage**: the sum of unique artifact bytes (identical layers and

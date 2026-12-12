@@ -197,6 +197,10 @@ type Database struct {
 	MaxConns     int32         `yaml:"max_conns"`
 	MinConns     int32         `yaml:"min_conns"`
 	ConnLifetime time.Duration `yaml:"conn_lifetime"`
+	// LockConns bounds the connections that hold cluster-wide named locks
+	// (index regeneration, npm package state), in addition to MaxConns: a
+	// held lock pins a connection. Default 16; at most 1024.
+	LockConns int `yaml:"lock_conns"`
 	// MigrateOnStart applies pending migrations when `hangar serve` starts.
 	MigrateOnStart bool `yaml:"migrate_on_start"`
 }
@@ -592,7 +596,7 @@ func Default() Config {
 			ShutdownTimeout:   30 * time.Second,
 		},
 		Log:      Log{Level: "info", Format: "json", BufferSize: 5000},
-		Database: Database{MaxConns: 20, MinConns: 2, ConnLifetime: time.Hour},
+		Database: Database{MaxConns: 20, MinConns: 2, ConnLifetime: time.Hour, LockConns: 16},
 		Storage: Storage{Kind: "fs", FS: FSStorage{Path: "./data/blobs"},
 			GC: GC{GracePeriod: 48 * time.Hour, BatchSize: 100, TempMaxAge: 24 * time.Hour}},
 		Auth: auth.DefaultConfig(),
@@ -725,6 +729,9 @@ func (c *Config) Validate() error {
 	}
 	if d := c.Server.DrainDelay; d < 0 || d > MaxDrainDelay {
 		errs = append(errs, fmt.Errorf("server.drain_delay %s: want 0 to %s", d, MaxDrainDelay))
+	}
+	if n := c.Database.LockConns; n < 0 || n > 1024 {
+		errs = append(errs, fmt.Errorf("database.lock_conns %d: want 1 to 1024 (0 = the default, 16)", n))
 	}
 	if n := c.Database.MaxConns; n != 0 && n < 2 {
 		errs = append(errs, fmt.Errorf("database.max_conns %d: want at least 2 (schema migrations hold one connection for their lock)", n))
