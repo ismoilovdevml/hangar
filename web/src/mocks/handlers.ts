@@ -9,7 +9,7 @@ import { accessHandlers, resetAccessState, setMockPassword } from './access';
 import { catalogHandlers, catalogState, resetCatalogState } from './catalog';
 import { findingsHandlers, findingsState, resetFindingsState } from './findings';
 import * as data from './data';
-import { onMockLiveEvent, opsHandlers, resetOpsMockState } from './ops';
+import { onMockLiveEvent, opsHandlers, resetOpsMockState, resetReplicationTargets } from './ops';
 import { mockSystemStatus, resetSystemMockState, systemHandlers } from './system';
 import { resetSettingsState, settingsHandlers } from './settings';
 import { routingHandlers } from './routing';
@@ -56,6 +56,7 @@ export function resetMockState(): void {
   resetWebhooksState();
   resetTrustPoliciesState();
   resetProjectsState();
+  resetReplicationTargets();
 }
 
 /** Test helpers: inspect or change the mock server's state. */

@@ -4185,8 +4185,10 @@ paths:
     get:
       tags: [cluster]
       operationId: listReplicationTargets
-      x-status: planned
-      description: Planned (edge replication); not implemented yet (answers 501).
+      description: >-
+        Other Hangar servers that receive the versions published to the hosted
+        repositories whose names match (an edge site, a disaster recovery
+        copy), with how far each is. Needs system:cluster:read.
       responses:
         "200":
           description: Targets
@@ -4199,12 +4201,19 @@ paths:
                   items:
                     type: array
                     items: { $ref: "#/components/schemas/ReplicationTarget" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
+        "403": { $ref: "#/components/responses/Forbidden" }
     post:
       tags: [cluster]
       operationId: createReplicationTarget
-      x-status: planned
-      description: Planned (edge replication); not implemented yet (answers 501).
+      description: >-
+        Adds a target (system:cluster:admin). Every minute the built-in
+        `replication` task sends each matching hosted repository's versions
+        the target has not received yet, as offline bundles, to the target's
+        POST /repositories/{name}/bundle:import, into the hosted repository of
+        the same name and format there; `token` is a token of the target with
+        write on those repositories, stored sealed. Quarantined versions are
+        not sent; deletions are not replicated. Failures back off up to an
+        hour.
       requestBody:
         required: true
         content:
@@ -4216,7 +4225,9 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ReplicationTarget" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /replication/targets/{name}:
     parameters:
       - name: name
@@ -4226,11 +4237,34 @@ paths:
     delete:
       tags: [cluster]
       operationId: deleteReplicationTarget
-      x-status: planned
-      description: Planned (edge replication); not implemented yet (answers 501).
+      description: Removes the target (system:cluster:admin); it keeps what it received.
       responses:
         "204": { description: Deleted }
-        "501": { $ref: "#/components/responses/NotImplemented" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /replication/targets/{name}/sync:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [cluster]
+      operationId: syncReplicationTarget
+      description: Sends what the target lacks now, without waiting for the task (system:cluster:admin).
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sent]
+                properties:
+                  sent: { type: integer, description: Versions sent }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { description: The target refused or could not be reached; the error says why }
 
   # ---------------------------------------------------------------- events
   /events:
@@ -8317,28 +8351,37 @@ components:
           items: { $ref: "#/components/schemas/DependencyStatus" }
     ReplicationTargetInput:
       type: object
-      required: [name, url, repositories]
+      required: [name, url, repositories, token]
       properties:
-        name: { type: string }
-        url: { type: string, format: uri }
+        name: { type: string, pattern: "^[a-z0-9][a-z0-9-]{1,62}$" }
+        url: { type: string, format: uri, description: "The target Hangar, such as https://hangar-edge.example.com" }
         kind: { type: string, enum: [edge, dr], default: edge }
         repositories:
           type: array
-          description: Repository name patterns
+          minItems: 1
+          maxItems: 50
+          description: Hosted repository names or patterns
           items: { type: string }
         enabled: { type: boolean, default: true }
+        token: { type: string, writeOnly: true, description: A token of the target with write on those repositories }
     ReplicationTarget:
-      allOf:
-        - $ref: "#/components/schemas/ReplicationTargetInput"
-        - type: object
-          required: [id, state, objects_today]
-          properties:
-            id: { type: string }
-            state: { type: string, enum: [in_sync, lagging, failing, disabled] }
-            lag_seconds: { type: [integer, "null"] }
-            objects_today: { type: integer }
-            last_error: { type: [string, "null"] }
-            retry_at: { type: [string, "null"], format: date-time }
+      type: object
+      required: [id, name, url, kind, repositories, enabled, state, lag_seconds, objects_today, pending, last_error, last_success_at, retry_at, created_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        url: { type: string }
+        kind: { type: string, enum: [edge, dr] }
+        repositories: { type: array, items: { type: string } }
+        enabled: { type: boolean }
+        state: { type: string, enum: [in_sync, lagging, failing, disabled] }
+        lag_seconds: { type: [integer, "null"], description: Age of the oldest version not sent yet; 0 in sync }
+        objects_today: { type: integer, description: Versions sent today (UTC) }
+        pending: { type: integer, description: Versions not sent yet }
+        last_error: { type: [string, "null"] }
+        last_success_at: { type: [string, "null"], format: date-time }
+        retry_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
 
     # ------------------------------------------------------------ events
     LiveEvent:

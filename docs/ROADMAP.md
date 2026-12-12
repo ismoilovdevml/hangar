@@ -58,7 +58,7 @@ describes what actually ships.
 | M3 | Policies & jobs | Scheduler, cleanup policies with preview, compaction, Docker GC, reindex, backup; Tasks and Cleanup screens. | Partial: reindex is planned; backups are the `deploy/scripts/backup.sh` script, not a scheduled task. |
 | M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Done: cosign signature policies and licence policies (v0.4.0); SAML 2.0 sign-in. |
 | M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, Composer, RubyGems, APT, RPM, Ansible collections, Terraform/OpenTofu, Hugging Face, MCP registries and Conda, 18 formats in all. |
-| M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done; edge replication and the Cluster screen are planned; the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
+| M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done, and replication of hosted repositories to edge and disaster recovery sites (v0.11.0); the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
 | M7 | Long tail | e2e green; dark "dusk" theme; Terraform provider. | Partial: the dark theme is in (account menu → Appearance: System, Light or Dark; System follows `prefers-color-scheme`); the Terraform/OpenTofu provider is its own repository, [terraform-provider-hangar](https://github.com/ismoilovdevml/terraform-provider-hangar), not yet on the Terraform Registry. |
 
 ## Item by item
@@ -66,7 +66,7 @@ describes what actually ships.
 | Item | Status | Notes |
 |---|---|---|
 | Multi-node (HA) | Done | Stateless nodes, PostgreSQL advisory-lock leader, job queue and events in PostgreSQL; [high availability](deploy/high-availability.md). |
-| Edge replication | Planned | `/api/v1/replication/targets` answers 501; the web UI's replication placeholder was removed in v0.1.9. |
+| Edge replication | Done (v0.11.0) | Hosted repositories are pushed to other Hangar servers as bundles; deletions and proxy caches are not replicated. |
 | On-disk blob cache per node | Done (0.4.0) | `storage.cache.path` and `max_size`. |
 | Image scanning (Trivy) | Done | Optional scan adapter; [vulnerabilities](guides/vulnerabilities.md). |
 | Package scanning (OSV) | Done | npm, Maven, PyPI, NuGet, Go, Cargo, APT and RPM. |

@@ -43,6 +43,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/httpclient"
 	"github.com/ismoilovdevml/hangar/internal/observability"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
+	"github.com/ismoilovdevml/hangar/internal/replication"
 	"github.com/ismoilovdevml/hangar/internal/rollup"
 	"github.com/ismoilovdevml/hangar/internal/routing"
 	"github.com/ismoilovdevml/hangar/internal/scanning"
@@ -822,10 +823,16 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	restAPI.Promoter = promoter
 	// Offline bundles: an imported version is checked against the license
 	// policy before the import answers, not by a job afterwards.
-	restAPI.Bundles = bundle.New(bundle.Options{
+	bundles := bundle.New(bundle.Options{
 		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
 		Formats: reg.Get, Deps: deps, Instance: cfg.Server.BaseURL, Licenses: licenses, Logger: log,
 	})
+	restAPI.Bundles = bundles
+	// Replication: versions of matching hosted repositories pushed as
+	// bundles to other Hangar servers by the replication task.
+	replicator := replication.New(replication.Options{Pool: pool, Repos: deps.Repos, Bundles: bundles, Keyring: keyring,
+		AuthZ: authz, Audit: auditLog, Guard: guard, Clients: clients, Logger: log})
+	restAPI.Replication = replicator
 	stopLicenseEvents, err := licenses.Subscribe(ctx, bus, queue)
 	if err != nil {
 		return nil, err
@@ -868,7 +875,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		backupSecret = backupSecrets[0]
 	}
 	backups := dbbackup.New(pool, repos, deps.Components, deps.Blobs, authz, version.Get().Version, backupSecret, log)
-	taskSvc, cleanupSvc, err := buildTasks(ctx, cfg, pool, queue, deps, collector, authSvc, dockerFormat, scanner, imports, mover, backups, log)
+	taskSvc, cleanupSvc, err := buildTasks(ctx, cfg, pool, queue, deps, collector, authSvc, dockerFormat, scanner, imports, mover, backups, replicator, log)
 	if err != nil {
 		return nil, err
 	}
@@ -908,6 +915,11 @@ var builtinTasks = []tasks.Builtin{
 		Description: "Create the audit log partitions for the coming months and drop those past audit.retention"},
 }
 
+// replicationTask sends new versions to the replication targets; with none
+// it finds nothing to do.
+var replicationTask = tasks.Builtin{Name: "replication", Type: replication.TaskType, Schedule: "* * * * *",
+	Description: "Send the versions published to replicated hosted repositories to their replication targets"}
+
 // dockerUploadCleanupTask ends abandoned docker upload sessions and hands
 // their chunks to blob GC, which frees them after its grace period.
 var dockerUploadCleanupTask = tasks.Builtin{Name: "docker-upload-cleanup", Type: tasks.TypeDockerUploadCleanup, Schedule: "40 * * * *",
@@ -917,7 +929,7 @@ var dockerUploadCleanupTask = tasks.Builtin{Name: "docker-upload-cleanup", Type:
 // policy service, and makes sure the built-in tasks exist.
 func buildTasks(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, queue core.JobQueue, deps core.Deps,
 	collector *blobgc.Collector, authSvc *auth.Service, dockerFormat *docker.Format, scanner *scanning.Service,
-	imports *importer.Service, mover *blobmove.Mover, backups *dbbackup.Backup, log *slog.Logger,
+	imports *importer.Service, mover *blobmove.Mover, backups *dbbackup.Backup, replicator *replication.Service, log *slog.Logger,
 ) (*tasks.Service, *cleanup.Service, error) {
 	if g := cfg.Storage.GC.GracePeriod; g > 0 && g <= docker.DefaultUploadTTL {
 		log.Warn("storage.gc.grace_period should exceed the docker upload session lifetime, or blobs of uploads "+
@@ -962,7 +974,8 @@ func buildTasks(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, queu
 	taskSvc.Register(importer.TypePrewarm, imports.PrewarmExecutor(), tasks.TypeOptions{Creatable: true})
 	taskSvc.Register(blobmove.TaskType, mover.Executor(), tasks.TypeOptions{Creatable: true})
 	taskSvc.Register(dbbackup.TaskType, backups.Executor(), tasks.TypeOptions{Creatable: true})
-	builtins := append(slices.Clone(builtinTasks), scanning.RescanTask)
+	taskSvc.Register(replication.TaskType, replicator.Executor(), tasks.TypeOptions{})
+	builtins := append(slices.Clone(builtinTasks), scanning.RescanTask, replicationTask)
 	if dockerFormat != nil {
 		taskSvc.Register(tasks.TypeDockerUploadCleanup, dockeruploads.Executor(dockerFormat, pool), tasks.TypeOptions{})
 		builtins = append(builtins, dockerUploadCleanupTask)

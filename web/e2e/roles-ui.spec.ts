@@ -209,7 +209,7 @@ test('system nodes, account and advisory pages at both widths', async ({ page })
     await page.setViewportSize(size);
     await page.goto('/system/nodes');
     await expect(page.getByRole('list', { name: 'Cluster nodes' }).getByRole('listitem')).toHaveCount(3);
-    await expect(page.getByRole('region', { name: /Replication/ })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Replication targets' }).getByRole('listitem')).toHaveCount(1);
     await frame(page, `cluster-${w}`);
 
     await page.goto('/account');

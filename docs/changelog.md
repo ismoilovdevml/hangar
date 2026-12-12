@@ -4,6 +4,13 @@
 
 ### Features
 
+- **Replication to edge and disaster recovery sites.** A replication
+  target is another Hangar that receives every version published to the
+  hosted repositories you choose, within a minute: the built-in
+  `replication` task pushes what it lacks as offline bundles to its import
+  endpoint, checked blob by blob there. Its state, backlog and last error
+  are on System → Nodes; failures back off and catch up. The
+  `/replication/targets` API is no longer planned (501).
 - **Data file preview.** Parquet, CSV, TSV and JSON Lines files of a
   version (a Hugging Face dataset's splits, say) open in a preview of their
   columns and first 50 rows from the package's Files tab

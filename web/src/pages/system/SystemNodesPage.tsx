@@ -8,6 +8,7 @@ import { versionText } from '../../lib/format';
 import { Time } from '../../components/Time';
 import { formatUptime } from '../../lib/system';
 import { useNow } from '../../lib/useNow';
+import { ReplicationPanel } from './ReplicationPanel';
 
 const ROLE_LABEL: Record<ClusterNode['role'], string> = { leader: 'Leader', follower: 'Follower', edge: 'Edge' };
 
@@ -62,48 +63,51 @@ export function SystemNodesPage() {
   const leader = data?.nodes.find((n) => n.role === 'leader');
 
   return (
-    <Panel title="Nodes" titleId="cluster-nodes-title" aria-busy={cluster.isPending || undefined}>
-      {cluster.isError ? (
-        isMissingEndpoint(cluster.error) ? (
-          <p className="meta">This server does not list its nodes yet. Upgrade Hangar to see them here.</p>
-        ) : (
-          <ErrorNote what="cluster nodes" error={cluster.error} privilege="system:cluster:read" onRetry={() => void cluster.refetch()} />
-        )
-      ) : !data ? (
-        <p className="meta">Loading nodes…</p>
-      ) : (
-        <>
-          <p className="cluster-summary">
-            <StatusDot
-              tone={healthy === total && total > 0 ? 'ok' : healthy === 0 ? 'bad' : 'warn'}
-              halo
-              label={
-                <strong>
-                  {total === 0
-                    ? 'No node has reported in yet'
-                    : healthy === total
-                      ? `${total === 1 ? 'The node is' : `All ${total} nodes are`} healthy`
-                      : `${healthy} of ${total} nodes healthy`}
-                </strong>
-              }
-            />
-            <span className="meta">
-              {total > 1 && (data.quorum ? 'Quorum held' : 'No quorum: scheduled work is paused')}
-              {total > 1 && leader && ' · '}
-              {leader && `${leader.name} runs scheduled tasks`}
-            </span>
-          </p>
-          {total === 0 ? (
-            <p className="meta">No node has reported a heartbeat yet.</p>
+    <>
+      <Panel title="Nodes" titleId="cluster-nodes-title" aria-busy={cluster.isPending || undefined}>
+        {cluster.isError ? (
+          isMissingEndpoint(cluster.error) ? (
+            <p className="meta">This server does not list its nodes yet. Upgrade Hangar to see them here.</p>
           ) : (
-            <ul className="node-grid" aria-label="Cluster nodes">
-              {data.nodes.map((n) => (
-                <NodeCard key={n.id} n={n} now={now} />
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </Panel>
+            <ErrorNote what="cluster nodes" error={cluster.error} privilege="system:cluster:read" onRetry={() => void cluster.refetch()} />
+          )
+        ) : !data ? (
+          <p className="meta">Loading nodes…</p>
+        ) : (
+          <>
+            <p className="cluster-summary">
+              <StatusDot
+                tone={healthy === total && total > 0 ? 'ok' : healthy === 0 ? 'bad' : 'warn'}
+                halo
+                label={
+                  <strong>
+                    {total === 0
+                      ? 'No node has reported in yet'
+                      : healthy === total
+                        ? `${total === 1 ? 'The node is' : `All ${total} nodes are`} healthy`
+                        : `${healthy} of ${total} nodes healthy`}
+                  </strong>
+                }
+              />
+              <span className="meta">
+                {total > 1 && (data.quorum ? 'Quorum held' : 'No quorum: scheduled work is paused')}
+                {total > 1 && leader && ' · '}
+                {leader && `${leader.name} runs scheduled tasks`}
+              </span>
+            </p>
+            {total === 0 ? (
+              <p className="meta">No node has reported a heartbeat yet.</p>
+            ) : (
+              <ul className="node-grid" aria-label="Cluster nodes">
+                {data.nodes.map((n) => (
+                  <NodeCard key={n.id} n={n} now={now} />
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Panel>
+      <ReplicationPanel />
+    </>
   );
 }

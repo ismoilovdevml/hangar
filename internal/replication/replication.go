@@ -1,0 +1,522 @@
+// Package replication copies the versions published to hosted repositories
+// to other Hangar servers: an edge site close to its users, or a disaster
+// recovery copy. A target is a Hangar URL, a token of it allowed to write,
+// and repository name patterns; every minute the "replication" task sends
+// each matching hosted repository's versions the target has not received
+// yet as an offline bundle to the target's import endpoint
+// (POST /repositories/{name}/bundle:import), into the repository of the
+// same name there. A version is sent once; failures back off.
+package replication
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/secrets"
+	"github.com/ismoilovdevml/hangar/internal/service/bundle"
+	"github.com/ismoilovdevml/hangar/internal/tasks"
+)
+
+// TaskType is the task that replicates.
+const TaskType = "replication"
+
+// Audit actions.
+const (
+	AuditCreate = "replication.target.create"
+	AuditDelete = "replication.target.delete"
+)
+
+// Target states.
+const (
+	StateInSync   = "in_sync"
+	StateLagging  = "lagging"
+	StateFailing  = "failing"
+	StateDisabled = "disabled"
+)
+
+const (
+	// batch bounds the versions of one bundle.
+	batch = 200
+	// maxPatterns bounds a target's repository patterns.
+	maxPatterns = 50
+	// maxBackoff bounds the wait after failures.
+	maxBackoff = time.Hour
+	// runBudget bounds one run per target, so a large backlog does not hold
+	// the task: the next run carries on.
+	runBudget = 10 * time.Minute
+)
+
+var nameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,62}$`)
+var patternRE = regexp.MustCompile(`^[a-z0-9*?\[\]^!-]{1,64}$`)
+
+// TargetInput creates a target.
+type TargetInput struct {
+	Name         string   `json:"name"`
+	URL          string   `json:"url"`
+	Kind         string   `json:"kind"`
+	Repositories []string `json:"repositories"`
+	Enabled      *bool    `json:"enabled"`
+	// Token is a token of the target with write on its repositories.
+	Token string `json:"token"`
+}
+
+// Target is a replication target and how far it is.
+type Target struct {
+	ID           string     `json:"id"`
+	Name         string     `json:"name"`
+	URL          string     `json:"url"`
+	Kind         string     `json:"kind"`
+	Repositories []string   `json:"repositories"`
+	Enabled      bool       `json:"enabled"`
+	State        string     `json:"state"`
+	LagSeconds   *int64     `json:"lag_seconds"`
+	ObjectsToday int        `json:"objects_today"`
+	Pending      int        `json:"pending"`
+	LastError    *string    `json:"last_error"`
+	LastSuccess  *time.Time `json:"last_success_at"`
+	RetryAt      *time.Time `json:"retry_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+	token        string
+	failures     int
+}
+
+// URLGuard vets an outbound URL (proxy.Guard).
+type URLGuard interface {
+	ValidateRemote(ctx context.Context, remoteURL string, proxied bool) error
+}
+
+// Bundles plans and writes bundles (bundle.Service).
+type Bundles interface {
+	Plan(ctx context.Context, repository string, sel bundle.Selection) (*bundle.Manifest, *core.Repository, error)
+	Export(ctx context.Context, w io.Writer, m *bundle.Manifest, repo *core.Repository) (*bundle.ExportResult, error)
+}
+
+// Options are the collaborators of the service; all but Logger and Now
+// are required.
+type Options struct {
+	Pool    *pgxpool.Pool
+	Repos   core.RepositoryService
+	Bundles Bundles
+	Keyring *secrets.Keyring
+	AuthZ   core.AuthZ
+	Audit   core.AuditLog
+	Guard   URLGuard
+	Clients core.HTTPClientFactory
+	Logger  *slog.Logger
+	Now     func() time.Time
+}
+
+// Service manages targets and replicates.
+type Service struct {
+	opts Options
+	log  *slog.Logger
+}
+
+// New returns the service.
+func New(o Options) *Service {
+	if o.Logger == nil {
+		o.Logger = slog.New(slog.DiscardHandler)
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	return &Service{opts: o, log: o.Logger}
+}
+
+func (s *Service) require(ctx context.Context, action core.Action) error {
+	return s.opts.AuthZ.Authorize(ctx, core.PrincipalFrom(ctx), action, core.SystemResource(core.SystemCluster))
+}
+
+// validate checks in and returns the URL without a trailing slash.
+func (s *Service) validate(ctx context.Context, in *TargetInput) error {
+	in.URL = strings.TrimRight(strings.TrimSpace(in.URL), "/")
+	if !nameRE.MatchString(in.Name) {
+		return fmt.Errorf("name: 2 to 63 lower-case letters, digits and dashes: %w", core.ErrInvalid)
+	}
+	u, err := url.Parse(in.URL)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("url: the target Hangar's address, such as https://hangar-edge.example.com, without credentials: %w", core.ErrInvalid)
+	}
+	if err := s.opts.Guard.ValidateRemote(ctx, in.URL, false); err != nil {
+		return fmt.Errorf("url: %w", err)
+	}
+	switch in.Kind {
+	case "":
+		in.Kind = "edge"
+	case "edge", "dr":
+	default:
+		return fmt.Errorf("kind: edge or dr: %w", core.ErrInvalid)
+	}
+	if len(in.Repositories) == 0 || len(in.Repositories) > maxPatterns {
+		return fmt.Errorf("repositories: 1 to %d names or patterns: %w", maxPatterns, core.ErrInvalid)
+	}
+	for _, p := range in.Repositories {
+		if !patternRE.MatchString(p) {
+			return fmt.Errorf("repositories: %q: a repository name or pattern: %w", p, core.ErrInvalid)
+		}
+		if _, err := path.Match(p, ""); err != nil {
+			return fmt.Errorf("repositories: %q: bad pattern: %w", p, core.ErrInvalid)
+		}
+	}
+	if strings.TrimSpace(in.Token) == "" {
+		return fmt.Errorf("token: a token of the target that may write its repositories: %w", core.ErrInvalid)
+	}
+	return nil
+}
+
+// Create adds a target (system:cluster:admin).
+func (s *Service) Create(ctx context.Context, in TargetInput) (*Target, error) {
+	if err := s.require(ctx, core.ActionAdmin); err != nil {
+		return nil, err
+	}
+	if err := s.validate(ctx, &in); err != nil {
+		return nil, err
+	}
+	if s.opts.Keyring == nil {
+		return nil, fmt.Errorf("replication tokens are sealed with security.secret_key; set it: %w", core.ErrInvalid)
+	}
+	enabled := in.Enabled == nil || *in.Enabled
+	var id string
+	err := pgx.BeginFunc(ctx, s.opts.Pool, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT gen_random_uuid()::text`).Scan(&id); err != nil {
+			return err
+		}
+		sealed, err := s.opts.Keyring.SealString(secrets.ReplicationContext(id), in.Token)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO replication_targets (id, name, url, kind, repositories, enabled, token)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)`, id, in.Name, in.URL, in.Kind, in.Repositories, enabled, sealed)
+		return err
+	})
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return nil, fmt.Errorf("replication target %q: %w", in.Name, core.ErrAlreadyExists)
+	}
+	if err != nil {
+		return nil, err
+	}
+	s.record(ctx, AuditCreate, in.Name, map[string]any{"url": in.URL, "kind": in.Kind, "repositories": in.Repositories})
+	return s.get(ctx, in.Name)
+}
+
+// Delete removes a target and what it recorded (system:cluster:admin).
+// The target keeps what it received.
+func (s *Service) Delete(ctx context.Context, name string) error {
+	if err := s.require(ctx, core.ActionAdmin); err != nil {
+		return err
+	}
+	tag, err := s.opts.Pool.Exec(ctx, `DELETE FROM replication_targets WHERE name = $1`, name)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("replication target %q: %w", name, core.ErrNotFound)
+	}
+	s.record(ctx, AuditDelete, name, nil)
+	return nil
+}
+
+// List returns the targets with their state (system:cluster:read).
+func (s *Service) List(ctx context.Context) ([]*Target, error) {
+	if err := s.require(ctx, core.ActionRead); err != nil {
+		return nil, err
+	}
+	return s.targets(ctx, "")
+}
+
+func (s *Service) get(ctx context.Context, name string) (*Target, error) {
+	ts, err := s.targets(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	if len(ts) == 0 {
+		return nil, fmt.Errorf("replication target %q: %w", name, core.ErrNotFound)
+	}
+	return ts[0], nil
+}
+
+func (s *Service) targets(ctx context.Context, name string) ([]*Target, error) {
+	now := s.opts.Now()
+	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	rows, err := s.opts.Pool.Query(ctx, `SELECT t.id::text, t.name, t.url, t.kind, t.repositories, t.enabled, t.token, t.failures,
+		t.last_error, t.last_success_at, t.retry_at, t.created_at,
+		(SELECT count(*) FROM replication_log l WHERE l.target_id = t.id AND l.replicated_at >= $2)
+		FROM replication_targets t WHERE $1 = '' OR t.name = $1 ORDER BY t.name`, name, day)
+	if err != nil {
+		return nil, err
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*Target, error) {
+		t := &Target{}
+		err := r.Scan(&t.ID, &t.Name, &t.URL, &t.Kind, &t.Repositories, &t.Enabled, &t.token, &t.failures,
+			&t.LastError, &t.LastSuccess, &t.RetryAt, &t.CreatedAt, &t.ObjectsToday)
+		return t, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range out {
+		if err := s.fillState(ctx, t, now); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// fillState sets what is pending and the state of t.
+func (s *Service) fillState(ctx context.Context, t *Target, now time.Time) error {
+	ids, err := s.repoIDs(ctx, t.Repositories)
+	if err != nil {
+		return err
+	}
+	var oldest *time.Time
+	if err := s.opts.Pool.QueryRow(ctx, `SELECT count(*), min(c.created_at) FROM components c
+		WHERE c.repo_id = ANY($1::uuid[]) AND NOT c.quarantined
+		AND NOT EXISTS (SELECT 1 FROM replication_log l WHERE l.target_id = $2 AND l.component_id = c.id)`, ids, t.ID).Scan(&t.Pending, &oldest); err != nil {
+		return err
+	}
+	if oldest != nil {
+		lag := int64(now.Sub(*oldest).Seconds())
+		t.LagSeconds = &lag
+	} else {
+		zero := int64(0)
+		t.LagSeconds = &zero
+	}
+	switch {
+	case !t.Enabled:
+		t.State = StateDisabled
+	case t.LastError != nil:
+		t.State = StateFailing
+	case t.Pending > 0:
+		t.State = StateLagging
+	default:
+		t.State = StateInSync
+	}
+	return nil
+}
+
+// repoIDs are the hosted repositories whose names match patterns.
+func (s *Service) repoIDs(ctx context.Context, patterns []string) ([]string, error) {
+	rows, err := s.opts.Pool.Query(ctx, `SELECT id::text, name FROM repositories WHERE type = 'hosted' ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	for rows.Next() {
+		var id, name string
+		if err := rows.Scan(&id, &name); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if matches(patterns, name) {
+			ids = append(ids, id)
+		}
+	}
+	rows.Close()
+	return ids, rows.Err()
+}
+
+func matches(patterns []string, name string) bool {
+	return slices.ContainsFunc(patterns, func(p string) bool {
+		ok, _ := path.Match(p, name)
+		return ok
+	})
+}
+
+func (s *Service) record(ctx context.Context, action, target string, details map[string]any) {
+	if s.opts.Audit == nil {
+		return
+	}
+	if err := s.opts.Audit.Record(ctx, core.AuditEvent{Action: action, Target: "replication:" + target, Outcome: core.OutcomeSuccess, Details: details}); err != nil {
+		s.log.WarnContext(ctx, "replication: audit failed", "error", err)
+	}
+}
+
+// Executor is the tasks.Executor of TaskType: one pass over every enabled
+// target not waiting out a failure.
+func (s *Service) Executor() tasks.Executor {
+	return tasks.Func(func(ctx context.Context, x *tasks.Exec) error {
+		ts, err := s.targets(ctx, "")
+		if err != nil {
+			return err
+		}
+		now := s.opts.Now()
+		var sent, failed int
+		for _, t := range ts {
+			if !t.Enabled || t.Pending == 0 || (t.RetryAt != nil && t.RetryAt.After(now)) {
+				continue
+			}
+			n, err := s.replicate(ctx, t)
+			sent += n
+			if err != nil {
+				failed++
+				x.Logf("%s: %d versions sent, then: %v", t.Name, n, err)
+				continue
+			}
+			x.Logf("%s: %d versions sent", t.Name, n)
+		}
+		x.Progress(1, fmt.Sprintf("%d versions sent, %d targets failing", sent, failed))
+		return nil
+	})
+}
+
+// Replicate sends what target name lacks now (system:cluster:admin): the
+// "Sync now" of a target.
+func (s *Service) Replicate(ctx context.Context, name string) (int, error) {
+	if err := s.require(ctx, core.ActionAdmin); err != nil {
+		return 0, err
+	}
+	t, err := s.get(ctx, name)
+	if err != nil {
+		return 0, err
+	}
+	return s.replicate(core.WithPrincipal(ctx, tasks.SystemPrincipal()), t)
+}
+
+// replicate sends t's pending versions, repository by repository, in
+// bundles of batch versions, and records the outcome on t.
+func (s *Service) replicate(ctx context.Context, t *Target) (int, error) {
+	token, err := s.opts.Keyring.Reveal(secrets.ReplicationContext(t.ID), t.token)
+	if err != nil {
+		return 0, s.fail(ctx, t, fmt.Errorf("the token cannot be unsealed: %w", err))
+	}
+	client, err := s.client(t.URL)
+	if err != nil {
+		return 0, s.fail(ctx, t, err)
+	}
+	deadline := s.opts.Now().Add(runBudget)
+	rows, err := s.opts.Pool.Query(ctx, `SELECT id::text, name FROM repositories WHERE type = 'hosted' ORDER BY name`)
+	if err != nil {
+		return 0, err
+	}
+	type repo struct{ id, name string }
+	var repos []repo
+	for rows.Next() {
+		var r repo
+		if err := rows.Scan(&r.id, &r.name); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		if matches(t.Repositories, r.name) {
+			repos = append(repos, r)
+		}
+	}
+	rows.Close()
+	sent := 0
+	for _, r := range repos {
+		for s.opts.Now().Before(deadline) {
+			ids, err := s.pending(ctx, t.ID, r.id)
+			if err != nil {
+				return sent, err
+			}
+			if len(ids) == 0 {
+				break
+			}
+			if err := s.push(ctx, client, t, token, r.name, ids); err != nil {
+				return sent, s.fail(ctx, t, fmt.Errorf("%s: %w", r.name, err))
+			}
+			if _, err := s.opts.Pool.Exec(ctx, `INSERT INTO replication_log (target_id, component_id)
+				SELECT $1, unnest($2::uuid[]) ON CONFLICT DO NOTHING`, t.ID, ids); err != nil {
+				return sent, err
+			}
+			sent += len(ids)
+		}
+	}
+	_, err = s.opts.Pool.Exec(ctx, `UPDATE replication_targets SET failures = 0, last_error = NULL, retry_at = NULL, last_success_at = now()
+		WHERE id = $1`, t.ID)
+	return sent, err
+}
+
+// pending are up to batch versions of repository repoID the target lacks,
+// oldest first.
+func (s *Service) pending(ctx context.Context, targetID, repoID string) ([]string, error) {
+	rows, err := s.opts.Pool.Query(ctx, `SELECT c.id::text FROM components c
+		WHERE c.repo_id = $2 AND NOT c.quarantined
+		AND NOT EXISTS (SELECT 1 FROM replication_log l WHERE l.target_id = $1 AND l.component_id = c.id)
+		ORDER BY c.created_at, c.id LIMIT $3`, targetID, repoID, batch)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// push streams a bundle of ids to the target's import endpoint.
+func (s *Service) push(ctx context.Context, client *http.Client, t *Target, token, repo string, ids []string) error {
+	m, src, err := s.opts.Bundles.Plan(ctx, repo, bundle.Selection{ComponentIDs: ids})
+	if err != nil {
+		return err
+	}
+	pr, pw := io.Pipe()
+	go func() {
+		_, err := s.opts.Bundles.Export(ctx, pw, m, src)
+		_ = pw.CloseWithError(err)
+	}()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.URL+"/api/v1/repositories/"+url.PathEscape(repo)+"/bundle:import", pr)
+	if err != nil {
+		_ = pr.CloseWithError(err)
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/octet-stream")
+	resp, err := client.Do(req)
+	_ = pr.Close()
+	if err != nil {
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err // without the URL
+		}
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
+	if resp.StatusCode != http.StatusOK {
+		msg := strings.TrimSpace(string(body))
+		if resp.StatusCode == http.StatusNotFound {
+			msg = "the target has no repository " + repo + " (create it there, hosted, of the same format): " + msg
+		}
+		return fmt.Errorf("the target answered %d: %s", resp.StatusCode, msg)
+	}
+	return nil
+}
+
+// client is the outbound client for the target, without redirects.
+func (s *Service) client(raw string) (*http.Client, error) {
+	base, err := s.opts.Clients.ForUpstream(raw, core.UpstreamHTTP{}, nil)
+	if err != nil {
+		return nil, err
+	}
+	c := *base
+	c.Timeout = 0 // bundles stream for as long as they take; the context bounds them
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &c, nil
+}
+
+// fail records err on t with a growing backoff and returns it.
+func (s *Service) fail(ctx context.Context, t *Target, err error) error {
+	wait := min(time.Duration(1<<min(t.failures, 6))*time.Minute, maxBackoff)
+	msg := err.Error()
+	if len(msg) > 1000 {
+		msg = msg[:1000]
+	}
+	if _, uerr := s.opts.Pool.Exec(ctx, `UPDATE replication_targets SET failures = failures + 1, last_error = $2, retry_at = $3 WHERE id = $1`,
+		t.ID, msg, s.opts.Now().Add(wait)); uerr != nil {
+		s.log.ErrorContext(ctx, "replication: recording a failure", "target", t.Name, "error", uerr)
+	}
+	s.log.WarnContext(ctx, "replication failed", "target", t.Name, "error", err, "retry_in", wait)
+	return err
+}

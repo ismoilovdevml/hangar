@@ -230,6 +230,7 @@ var apiPolicy = map[string]policy{
 	"GET /replication/targets":                     privileged,
 	"POST /replication/targets":                    privileged,
 	"DELETE /replication/targets/{name}":           privileged,
+	"POST /replication/targets/{name}/sync":        privileged,
 
 	// Webhooks: system:webhooks, plus read access to the repositories a
 	// webhook names (webhooks_test.go).

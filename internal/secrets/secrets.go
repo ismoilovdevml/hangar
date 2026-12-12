@@ -180,6 +180,12 @@ func WebhookContext(id string) Context {
 	return Context{Table: "webhooks", Row: id, Field: "secret"}
 }
 
+// ReplicationContext is the context of the token of a replication target
+// (replication_targets.token); row is the target id.
+func ReplicationContext(id string) Context {
+	return Context{Table: "replication_targets", Row: id, Field: "token"}
+}
+
 // IsSealed reports whether s has a sealed form, current or legacy (it may
 // still fail to open).
 func IsSealed(s string) bool { return strings.HasPrefix(s, Prefix) || IsLegacy(s) }

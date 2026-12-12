@@ -261,7 +261,41 @@ again are deleted by every node's hourly purge.
 ## Multiple sites
 
 Run one Hangar cluster per site against that site's database and blob
-store. Replication between sites is on the roadmap (M6). Until then, use the
-database's and the object store's own replication for disaster recovery, and
-keep `HANGAR_SECRET_KEY` and `HANGAR_DOCKER_TOKEN_KEY` identical at the DR
-site.
+store, and replicate between them.
+
+### Replication to an edge site or a disaster recovery copy
+
+A replication target is another Hangar that receives every version
+published to the hosted repositories you choose: an edge site close to its
+users (a branch office, a factory, another region) or a copy to restore
+from. **System → Nodes → Replication → Add target**, or:
+
+```sh
+curl -X POST https://hangar.example.com/api/v1/replication/targets \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name": "edge-samarkand", "kind": "edge", "url": "https://hangar-sam.example.com",
+       "repositories": ["docker-prod", "helm-*"], "token": "<a token of the edge Hangar>"}'
+```
+
+- On the target, create hosted repositories of the same names and formats,
+  and a service account token with write on them; give that token to the
+  source. It is stored sealed with `security.secret_key`.
+- Every minute the built-in `replication` task sends what each target lacks
+  as [offline bundles](../guides/offline-bundles.md) to the target's
+  `POST /api/v1/repositories/{name}/bundle:import`: every blob is checked
+  against its digest there, versions keep their attributes, and the target's
+  license policies apply. A version is sent once; **Sync now** does not wait
+  for the task.
+- The panel shows each target's state (in sync, catching up, failing),
+  versions waiting and the age of the oldest, versions sent today and the
+  last error. A failing target is retried after 1, 2, 4 ... minutes, up to an
+  hour, and catches up from where it stopped.
+- Quarantined versions are not sent; deletions and cleanup are not
+  replicated: each site runs its own cleanup policies. Proxy repositories
+  are not replicated: an edge site proxies its own upstreams (or the main
+  site's group).
+
+For a full disaster recovery copy of everything (settings, users, proxy
+caches), use the database's and the object store's own replication instead,
+and keep `HANGAR_SECRET_KEY` and `HANGAR_DOCKER_TOKEN_KEY` identical at the
+DR site.

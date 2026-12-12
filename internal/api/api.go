@@ -168,6 +168,8 @@ type API struct {
 	Lineage Lineage
 	// Bundles serves the offline bundle export and import; nil answers 501.
 	Bundles Bundles
+	// Replication serves /replication/targets; nil answers 501.
+	Replication Replication
 	// AuthMiddleware authenticates every /api/v1 request (session cookie,
 	// CSRF, Bearer/Basic) and stores the principal with core.WithPrincipal.
 	// When nil, only Basic/Bearer credentials are accepted, via Deps.Auth.
@@ -235,6 +237,10 @@ func (a *API) Mount(r chi.Router) {
 		r.Post("/repositories/{name}/cache:invalidate", a.invalidateRepositoryCache)
 		r.Post("/repositories/{name}/bundle:export", a.exportBundle)
 		r.Post("/repositories/{name}/bundle:import", a.importBundle)
+		r.Get("/replication/targets", a.listReplicationTargets)
+		r.Post("/replication/targets", a.createReplicationTarget)
+		r.Delete("/replication/targets/{name}", a.deleteReplicationTarget)
+		r.Post("/replication/targets/{name}/sync", a.syncReplicationTarget)
 		r.Get("/repositories/{name}/browse", a.browseRepository)
 		r.Post("/repositories/{name}:scan", a.scanRepository)
 		r.Get("/repositories/{name}/routing", a.getRouting)

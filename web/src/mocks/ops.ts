@@ -20,6 +20,7 @@ import type {
   TaskRun,
   TaskType,
 } from '../api/opsTypes';
+import type { components } from '../api/schema';
 import type { ApiError, Format, PublishedComponent } from '../api/types';
 import { describeCron, nextRuns, parseCron } from '../lib/cron';
 import * as data from './data';
@@ -813,8 +814,77 @@ export function opsHandlers(guard: Guard) {
       return HttpResponse.json(clusterStatus());
     }),
 
+    /* ---------- replication ---------- */
+    http.get(api('/replication/targets'), ({ request }) => {
+      const denied = guard(request);
+      if (denied) return denied;
+      return HttpResponse.json({ items: replicationTargets });
+    }),
+    http.post(api('/replication/targets'), async ({ request }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      const b = (await request.json()) as { name: string; url: string; kind?: 'edge' | 'dr'; repositories: string[] };
+      if (replicationTargets.some((t) => t.name === b.name)) return error(409, { code: 'already_exists', message: `replication target "${b.name}": already exists` });
+      const t: ReplicationTarget = {
+        id: `rt_${replicationTargets.length + 1}`,
+        name: b.name,
+        url: b.url.replace(/\/+$/, ''),
+        kind: b.kind ?? 'edge',
+        repositories: b.repositories,
+        enabled: true,
+        state: 'in_sync',
+        lag_seconds: 0,
+        objects_today: 0,
+        pending: 0,
+        last_error: null,
+        last_success_at: null,
+        retry_at: null,
+        created_at: new Date().toISOString(),
+      };
+      replicationTargets.push(t);
+      return HttpResponse.json(t, { status: 201 });
+    }),
+    http.post(api('/replication/targets/:name/sync'), ({ request }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      return HttpResponse.json({ sent: 0 });
+    }),
+    http.delete(api('/replication/targets/:name'), ({ request, params }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      const i = replicationTargets.findIndex((t) => t.name === String(params.name));
+      if (i < 0) return error(404, { code: 'not_found', message: 'not found' });
+      replicationTargets.splice(i, 1);
+      return new HttpResponse(null, { status: 204 });
+    }),
   ];
 }
+
+type ReplicationTarget = components['schemas']['ReplicationTarget'];
+let replicationTargets: ReplicationTarget[] = [];
+
+/** Resets the replication targets (tests). */
+export function resetReplicationTargets(): void {
+  replicationTargets = [
+    {
+      id: 'rt_1',
+      name: 'edge-samarkand',
+      url: 'https://hangar-sam.acme.example',
+      kind: 'edge',
+      repositories: ['docker-prod', 'helm-*'],
+      enabled: true,
+      state: 'failing',
+      lag_seconds: 540,
+      objects_today: 46,
+      pending: 3,
+      last_error: 'docker-prod: the target answered 503: maintenance',
+      last_success_at: new Date(Date.now() - 12 * 60_000).toISOString(),
+      retry_at: new Date(Date.now() + 4 * 60_000).toISOString(),
+      created_at: '2026-11-02T09:00:00Z',
+    },
+  ];
+}
+resetReplicationTargets();
 
 function prefixMatch(pattern: string | null, value: string): boolean {
   if (!pattern) return true;

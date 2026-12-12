@@ -3045,10 +3045,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Planned (edge replication); not implemented yet (answers 501). */
+        /** @description Other Hangar servers that receive the versions published to the hosted repositories whose names match (an edge site, a disaster recovery copy), with how far each is. Needs system:cluster:read. */
         get: operations["listReplicationTargets"];
         put?: never;
-        /** @description Planned (edge replication); not implemented yet (answers 501). */
+        /** @description Adds a target (system:cluster:admin). Every minute the built-in `replication` task sends each matching hosted repository's versions the target has not received yet, as offline bundles, to the target's POST /repositories/{name}/bundle:import, into the hosted repository of the same name and format there; `token` is a token of the target with write on those repositories, stored sealed. Quarantined versions are not sent; deletions are not replicated. Failures back off up to an hour. */
         post: operations["createReplicationTarget"];
         delete?: never;
         options?: never;
@@ -3068,8 +3068,27 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Planned (edge replication); not implemented yet (answers 501). */
+        /** @description Removes the target (system:cluster:admin); it keeps what it received. */
         delete: operations["deleteReplicationTarget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/replication/targets/{name}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends what the target lacks now, without waiting for the task (system:cluster:admin). */
+        post: operations["syncReplicationTarget"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6194,27 +6213,46 @@ export interface components {
         };
         ReplicationTargetInput: {
             name: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description The target Hangar, such as https://hangar-edge.example.com
+             */
             url: string;
             /**
              * @default edge
              * @enum {string}
              */
             kind: "edge" | "dr";
-            /** @description Repository name patterns */
+            /** @description Hosted repository names or patterns */
             repositories: string[];
             /** @default true */
             enabled: boolean;
+            /** @description A token of the target with write on those repositories */
+            token: string;
         };
-        ReplicationTarget: components["schemas"]["ReplicationTargetInput"] & {
+        ReplicationTarget: {
             id: string;
+            name: string;
+            url: string;
+            /** @enum {string} */
+            kind: "edge" | "dr";
+            repositories: string[];
+            enabled: boolean;
             /** @enum {string} */
             state: "in_sync" | "lagging" | "failing" | "disabled";
-            lag_seconds?: number | null;
+            /** @description Age of the oldest version not sent yet; 0 in sync */
+            lag_seconds: number | null;
+            /** @description Versions sent today (UTC) */
             objects_today: number;
-            last_error?: string | null;
+            /** @description Versions not sent yet */
+            pending: number;
+            last_error: string | null;
             /** Format: date-time */
-            retry_at?: string | null;
+            last_success_at: string | null;
+            /** Format: date-time */
+            retry_at: string | null;
+            /** Format: date-time */
+            created_at: string;
         };
         /** @description One SSE message; `type` is the SSE `event:` field, `data` its JSON payload. */
         LiveEvent: {
@@ -11675,7 +11713,7 @@ export interface operations {
                     };
                 };
             };
-            501: components["responses"]["NotImplemented"];
+            403: components["responses"]["Forbidden"];
         };
     };
     createReplicationTarget: {
@@ -11700,7 +11738,9 @@ export interface operations {
                     "application/json": components["schemas"]["ReplicationTarget"];
                 };
             };
-            501: components["responses"]["NotImplemented"];
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
         };
     };
     deleteReplicationTarget: {
@@ -11721,7 +11761,42 @@ export interface operations {
                 };
                 content?: never;
             };
-            501: components["responses"]["NotImplemented"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    syncReplicationTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Versions sent */
+                        sent: number;
+                    };
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The target refused or could not be reached; the error says why */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     streamEvents: {

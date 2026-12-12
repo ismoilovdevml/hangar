@@ -166,3 +166,9 @@ button.check__row:hover { background: var(--wash-strong); }
 .node-card__facts > div { display: contents; }
 .node-card__facts dt { color: var(--ink-3); }
 .node-card__facts dd { margin: 0; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+
+.replication-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.replication-target { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--hairline-strong); }
+.replication-target:last-child { border-bottom: 0; }
+.replication-target__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.replication-target__error { margin: 0; color: var(--bad-ink); font-size: 13px; }

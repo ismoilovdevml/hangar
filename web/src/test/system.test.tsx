@@ -316,7 +316,7 @@ describe('system model', () => {
 });
 
 describe('system nodes', () => {
-  it('lists the nodes from the server, with no promise of replication', async () => {
+  it('lists the nodes from the server', async () => {
     renderApp('/system/nodes');
     const nodes = await screen.findByRole('list', { name: 'Cluster nodes' });
     const cards = await within(nodes).findAllByRole('listitem');
@@ -326,8 +326,29 @@ describe('system nodes', () => {
     expect(cards[0]).toHaveTextContent('v1.0.0');
     expect(screen.getByText('All 3 nodes are healthy')).toBeInTheDocument();
     expect(screen.getByText(/Quorum held · hangar-1 runs scheduled tasks/)).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: /Replication/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/This screen is in progress/)).not.toBeInTheDocument();
+  });
+
+  it('shows the replication targets and adds one', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderApp('/system/nodes');
+    const region = await screen.findByRole('region', { name: 'Replication' });
+    const target = (await within(region).findByText('edge-samarkand')).closest('li')!;
+    expect(within(target).getByText('Failing')).toBeInTheDocument();
+    expect(within(target).getByRole('note')).toHaveTextContent('the target answered 503: maintenance');
+    expect(target).toHaveTextContent('46 sent today · 3 waiting');
+    await user.click(within(region).getByRole('button', { name: 'Add target' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add replication target' });
+    await user.click(within(dialog).getByRole('button', { name: 'Add target' }));
+    expect(within(dialog).getByText(/A token of the other Hangar/)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Name'), 'dr-copy');
+    await user.selectOptions(within(dialog).getByLabelText('Kind'), 'dr');
+    await user.type(within(dialog).getByLabelText('Hangar URL'), 'https://hangar-dr.acme.example');
+    await user.type(within(dialog).getByLabelText('Hosted repositories'), '*{Enter}');
+    await user.type(within(dialog).getByLabelText('Token'), 'secret-token');
+    await user.click(within(dialog).getByRole('button', { name: 'Add target' }));
+    expect(await within(region).findByText('dr-copy')).toBeInTheDocument();
+    expect(within(region).getByText('Disaster recovery')).toBeInTheDocument();
   });
 
   it('says plainly when the server does not list nodes', async () => {
