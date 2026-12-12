@@ -499,9 +499,6 @@ func (p *blobPin) confirm(ctx context.Context, tx pgx.Tx, revived []core.Digest)
 	return nil
 }
 
-// lockRepo takes a key-share lock on the repository row, so the repository
-// cannot be deleted mid-write (repository updates are not blocked), and
-// returns its blob store id.
 // lockedUsage serialises the publishes of a repository with a quota (an
 // advisory lock until the transaction ends) and returns its stored size.
 func lockedUsage(ctx context.Context, tx pgx.Tx, repoID string) (int64, error) {
@@ -552,6 +549,9 @@ func humanBytes(n int64) string {
 	return fmt.Sprintf("%.1f %ciB", float64(n)/float64(div), "KMGTPE"[exp])
 }
 
+// lockRepo takes a key-share lock on the repository row, so the repository
+// cannot be deleted mid-write (repository updates are not blocked), and
+// returns its blob store id.
 func lockRepo(ctx context.Context, tx pgx.Tx, repo *core.Repository) (string, error) {
 	var storeID *string
 	err := tx.QueryRow(ctx, `SELECT blob_store_id::text FROM repositories WHERE id = $1 FOR KEY SHARE`, repo.ID).Scan(&storeID)
