@@ -22,8 +22,8 @@ const GPUS: [number, string][] = [
 export function gpuMemory(weights: number): string {
   const gib = (weights * 1.2) / 1024 ** 3;
   const fits = GPUS.find(([gb]) => gib <= gb * 0.93);
-  const need = gib < 10 ? gib.toFixed(1) : Math.ceil(gib).toString();
-  return `About ${need} GiB with a short context${fits ? `; fits one ${fits[1]}` : '; needs several GPUs'}`;
+  const need = gib < 1 ? `${Math.max(1, Math.ceil(gib * 1024))} MiB` : `${gib < 10 ? gib.toFixed(1) : Math.ceil(gib).toString()} GiB`;
+  return `About ${need} with a short context${fits ? `; fits one ${fits[1]}` : '; needs several GPUs'}`;
 }
 
 /** The model facts of one version: layout, format, size and how it was trained and quantized. */

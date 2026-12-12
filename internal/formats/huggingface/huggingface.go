@@ -547,8 +547,34 @@ func (i *revisionInfo) gated() bool {
 	return false
 }
 
+// weightsBytes is the size of a model's weights: its safetensors files,
+// else its PyTorch checkpoints; 0 when it has neither (a GGUF repository
+// holds one file per quantization, any one of which is the model).
+func (i *revisionInfo) weightsBytes() int64 {
+	var st, pt int64
+	for _, s := range i.Siblings {
+		switch strings.ToLower(path.Ext(s.RFilename)) {
+		case ".safetensors":
+			st += s.Size
+		case ".bin", ".pt", ".pth":
+			if !strings.Contains(path.Base(s.RFilename), "training_args") {
+				pt += s.Size
+			}
+		}
+	}
+	if st > 0 {
+		return st
+	}
+	return pt
+}
+
 func (i *revisionInfo) attributes(kind string) map[string]any {
 	out := map[string]any{"kind": strings.TrimSuffix(kind, "s")}
+	if kind == "models" {
+		if n := i.weightsBytes(); n > 0 {
+			out["weights_bytes"] = n
+		}
+	}
 	if i.PipelineTag != "" {
 		out["pipeline_tag"] = i.PipelineTag
 	}

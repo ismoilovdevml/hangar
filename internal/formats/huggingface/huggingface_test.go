@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -143,6 +144,9 @@ func TestHubProxy(t *testing.T) {
 		t.Fatalf("component = %+v, %v", c, err)
 	}
 	// What the Hub says about the model; the model card's license wins over the tag.
+	if fmt.Sprint(c.Attributes["weights_bytes"]) != "17" {
+		t.Errorf("weights_bytes = %v, want the safetensors file's 17", c.Attributes["weights_bytes"])
+	}
 	for k, want := range map[string]any{"pipeline_tag": "text-generation", "library_name": "transformers", "gated": "manual", "license": "mit"} {
 		if c.Attributes[k] != want {
 			t.Errorf("attribute %s = %#v, want %#v", k, c.Attributes[k], want)

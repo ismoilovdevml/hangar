@@ -287,7 +287,7 @@ export function clientSetup(t: ClientTarget): ClientSetup {
       // huggingface_hub, transformers, datasets and the hf CLI read HF_ENDPOINT and HF_TOKEN.
       return {
         shell: [],
-        setup: [l(`export HF_ENDPOINT=${url.replace(/\/$/, '')}`), l(`export HF_TOKEN=${tok}`)],
+        setup: [l(`export HF_ENDPOINT=${url.replace(/\/$/, '')}`), l(`export HF_TOKEN="${tok}"`)],
         // Hangar does not offer Xet: hf_xet would take every upload.
         publish: t.publishes
           ? [l('export HF_HUB_DISABLE_XET=1'), l('hf upload <org>/<model> ./model-dir . --commit-message "Upload"'), c('# datasets: add --repo-type dataset')]
@@ -539,7 +539,7 @@ export function installCommands(
     }
     case 'huggingface': {
       const id = p.namespace ? `${p.namespace}/${p.name}` : p.name;
-      const env = `HF_ENDPOINT=${url.replace(/\/$/, '')} HF_TOKEN=${tok}`;
+      const env = `HF_ENDPOINT=${url.replace(/\/$/, '')} HF_TOKEN="${tok}"`;
       const dataset = p.kind === 'dataset';
       const out: InstallCommand[] = [
         { id: 'cli', label: 'hf', lines: [l(`${env} hf download ${id}${dataset ? ' --repo-type dataset' : ''} --revision ${v}`)] },
@@ -563,7 +563,7 @@ export function installCommands(
         out.push({
           id: 'llama.cpp',
           label: 'llama.cpp',
-          lines: [c('# downloads the newest commit of main'), l(`HF_ENDPOINT=${base} HF_TOKEN=${hfToken(tok)} llama-server -hf ${id}`)],
+          lines: [c('# downloads the newest commit of main'), l(`HF_ENDPOINT=${base} HF_TOKEN="${hfToken(tok)}" llama-server -hf ${id}`)],
         });
         return out;
       }

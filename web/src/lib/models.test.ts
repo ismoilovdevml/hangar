@@ -15,6 +15,7 @@ describe('modelOf', () => {
     const attributes = { kind: 'model', pipeline_tag: 'text-generation', library_name: 'transformers', gated: 'manual' };
     expect(modelOf({ format: 'huggingface', attributes })).toEqual({ runtime: 'huggingface', task: 'text-generation', library: 'transformers', gated: 'manual' });
     expect(modelOf({ format: 'huggingface', attributes: { kind: 'dataset' } })).toBeUndefined();
+    expect(modelOf({ format: 'huggingface', attributes: { kind: 'model', weights_bytes: 2 ** 30 } })?.weights_bytes).toBe(2 ** 30);
   });
 });
 

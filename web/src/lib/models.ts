@@ -40,7 +40,7 @@ export function modelOf(c: Pick<ComponentDetail, 'format' | 'attributes'>): Mode
   if (c.format === 'huggingface') {
     const a = c.attributes ?? {};
     if (a.kind !== 'model') return undefined;
-    return { runtime: 'huggingface', task: str(a.pipeline_tag), library: str(a.library_name), gated: str(a.gated) };
+    return { runtime: 'huggingface', task: str(a.pipeline_tag), library: str(a.library_name), gated: str(a.gated), ...(num(a.weights_bytes) ? { weights_bytes: num(a.weights_bytes) } : {}) };
   }
   const m = c.format === 'docker' ? c.attributes?.model : undefined;
   if (!m || typeof m !== 'object') return undefined;

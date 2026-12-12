@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"mime"
 	"net/http"
 	"strings"
 	"time"
@@ -67,7 +68,7 @@ func (a *API) getComponentSBOM(w http.ResponseWriter, r *http.Request) {
 			ct = mediaSPDX
 		}
 		w.Header().Set("Content-Type", ct)
-		w.Header().Set("Content-Disposition", `attachment; filename="`+name+sbomSuffix(format)+`"`)
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name + sbomSuffix(format)}))
 		w.Header().Set("X-Hangar-Sbom-Digest", sb.Digest)
 		if sb.Platform != "" {
 			w.Header().Set("X-Hangar-Sbom-Platform", sb.Platform)
@@ -84,7 +85,7 @@ func (a *API) getComponentSBOM(w http.ResponseWriter, r *http.Request) {
 		a.writeErr(w, r, err)
 		return
 	}
-	w.Header().Set("Content-Disposition", `attachment; filename="`+name+sbomSuffix(format)+`"`)
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name + sbomSuffix(format)}))
 	w.Header().Set("Content-Type", mediaCycloneDX)
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
@@ -210,15 +211,33 @@ func (a *API) packageBOM(ctx context.Context, repo *core.Repository, c *core.Com
 		}
 	}
 	if len(main.Licenses) == 0 {
-		if l, ok := c.Attributes["license"].(string); ok && strings.TrimSpace(l) != "" {
-			main.Licenses = append(main.Licenses, cdxLicenseOf(l))
+		// attributes.license is one license or a list of them.
+		var declared []string
+		switch l := c.Attributes["license"].(type) {
+		case string:
+			declared = append(declared, l)
+		case []any:
+			for _, x := range l {
+				if s, ok := x.(string); ok {
+					declared = append(declared, s)
+				}
+			}
+		case []string:
+			declared = l
+		}
+		for _, l := range declared {
+			if strings.TrimSpace(l) != "" {
+				main.Licenses = append(main.Licenses, cdxLicenseOf(l))
+			}
 		}
 	}
 	var files []cdxComponent
 	for _, as := range page.Items {
 		f := cdxComponent{Type: "file", BOMRef: "file:" + as.Path, Name: as.Path, Hashes: cdxHashes(as)}
 		files = append(files, f)
-		if len(page.Items) == 1 || main.Hashes == nil && as.Kind == core.AssetContent {
+		// A package's hash is its file's; a model of many files (weights,
+		// README, configuration) has no one file to stand for it.
+		if repo.Format != "huggingface" && (len(page.Items) == 1 || main.Hashes == nil && as.Kind == core.AssetContent) {
 			main.Hashes = f.Hashes
 		}
 	}
