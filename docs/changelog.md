@@ -10,6 +10,17 @@
   into the target, then switches each repository in one transaction that
   checks the target has them all. Downloads keep working; the old copies are
   freed by blob compaction. Guide: `docs/guides/move-blob-store.md`.
+- **Notifications panel.** The bell opens a panel of its own: what needs
+  attention first, recommendations after, an icon and a link for each,
+  dismissible reminders and an "All clear" state.
+- **Dusk wallpaper.** The dark theme has the lake too, at night under the
+  moon.
+
+### Fixes
+
+- The sidebar's status card, with the server version, shows on the
+  Overview as on every other page (it was replaced there by a status pill
+  without the version).
 
 ## v0.7.0 (2026-12-12)
 
