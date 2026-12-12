@@ -206,6 +206,11 @@ func (h *handler) hostedEntries(ctx context.Context, repo *core.Repository) ([]e
 // content is unchanged keep their Date, so repeated runs (one per node
 // after a delete event) write nothing.
 func (h *handler) reindex(ctx context.Context, repo *core.Repository) error {
+	return h.indexes.Do(ctx, repo.ID, func(ctx context.Context) error { return h.regenerate(ctx, repo) })
+}
+
+// regenerate rebuilds the indexes now; reindex coalesces callers into it.
+func (h *handler) regenerate(ctx context.Context, repo *core.Repository) error {
 	unlock, err := h.Lock(ctx, "index:"+repo.ID)
 	if err != nil {
 		return err

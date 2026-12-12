@@ -188,6 +188,9 @@ type handler struct {
 	// builds runs one regeneration of a group index at a time per key;
 	// concurrent requests share its result.
 	builds singleflight.Group
+	// indexes merges hosted index regenerations asked for while one runs
+	// (parallel uploads) into one next run.
+	indexes repokit.Coalescer
 
 	remoteMu sync.Mutex
 	remotes  map[string]*remoteRelease // verified remote Releases by digest and keys

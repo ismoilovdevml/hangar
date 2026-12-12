@@ -149,6 +149,12 @@ func (h *handler) checkDuplicate(ctx context.Context, repo *core.Repository, hd 
 // written when the documents are unchanged; superseded files stay for
 // oldRepodataGrace.
 func (h *handler) reindex(ctx context.Context, repo *core.Repository, root string) error {
+	return h.repodata.Do(ctx, repo.ID+":"+root, func(ctx context.Context) error { return h.regenerate(ctx, repo, root) })
+}
+
+// regenerate rebuilds the repodata of root now; reindex coalesces callers
+// into it.
+func (h *handler) regenerate(ctx context.Context, repo *core.Repository, root string) error {
 	unlock, err := h.Lock(ctx, "repodata:"+repo.ID+":"+root)
 	if err != nil {
 		return err

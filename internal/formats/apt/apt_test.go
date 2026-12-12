@@ -735,3 +735,31 @@ func TestRotationResigns(t *testing.T) {
 		t.Fatalf("gpgv after rotation: %v\n%s", err, out)
 	}
 }
+
+// Parallel uploads share index regenerations, and each still answers only
+// once its package is in the index.
+func TestParallelUploadsAreAllIndexed(t *testing.T) {
+	f := newFixture(t)
+	const n = 16
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			p := apttest.Package{Name: fmt.Sprintf("pkg%02d", i), Version: "1.0", Architecture: "amd64"}
+			rec := f.do(t, http.MethodPut, "/repository/apt-hosted/upload", bytes.NewReader(p.MustBuild()))
+			if rec.Code != http.StatusCreated {
+				t.Errorf("upload %s = %d %s", p.Name, rec.Code, rec.Body)
+				return
+			}
+			idx := f.do(t, http.MethodGet, "/repository/apt-hosted/dists/stable/main/binary-amd64/Packages", nil)
+			if amd := stanzas(idx.Body.String()); idx.Code != http.StatusOK || amd[p.Name] == "" {
+				t.Errorf("%s is not in Packages after its upload answered", p.Name)
+			}
+		}()
+	}
+	wg.Wait()
+	if amd := stanzas(string(f.get(t, "/repository/apt-hosted/dists/stable/main/binary-amd64/Packages"))); len(amd) != n {
+		t.Fatalf("Packages lists %d packages, want %d", len(amd), n)
+	}
+}
