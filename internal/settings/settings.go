@@ -107,6 +107,8 @@ type Options struct {
 	ApplyAuth func(ctx context.Context, oidc auth.OIDCConfig, ldap auth.LDAPConfig) error
 	// ApplySAML puts the SAML settings into effect (AuthRuntime.ApplySAML).
 	ApplySAML func(ctx context.Context, saml auth.SAMLConfig) error
+	// ApplySCIM puts the SCIM settings into effect (auth.Service.SetSCIM).
+	ApplySCIM func(scim auth.SCIMConfig) error
 	// ApplyOutbound puts the proxies into effect (httpclient.Factory.SetOutbound).
 	ApplyOutbound func(httpclient.Outbound) error
 	// EnvironmentProxy describes the proxy from HTTPS_PROXY, if used
@@ -252,6 +254,15 @@ func (s *Service) Reload(ctx context.Context) error {
 		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("SAML: %w", err))
+		}
+	}
+	if s.opts.ApplySCIM != nil {
+		cfg, err := s.effectiveSCIM(ctx)
+		if err == nil {
+			err = s.opts.ApplySCIM(cfg)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("SCIM: %w", err))
 		}
 	}
 	if s.opts.ApplyOutbound != nil {

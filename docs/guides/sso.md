@@ -334,6 +334,43 @@ encrypted assertions and single logout are not supported; configure the
 provider not to require them (they are off by default at the providers
 above).
 
+## SCIM 2.0 provisioning
+
+With SCIM, the identity provider creates the Hangar accounts of the people
+assigned to the Hangar application, keeps their name, email and groups up to
+date, and deactivates or deletes them when they leave: access ends at once,
+not at the next sign-in attempt.
+
+1. **Settings → Sign-in → SCIM provisioning**: switch it on and choose the
+   sign-in the provisioned users use (SAML, OIDC or LDAP; they sign in only
+   that way). Save. The panel shows the tenant URL,
+   `https://hangar.example.com/api/v1/scim/v2`.
+2. Create a service account with the `Admin` role (or a role holding
+   `system:users:admin`) and a token for it.
+3. At the provider, turn on automatic provisioning with that tenant URL and
+   the token as the secret token. Entra ID: the enterprise application →
+   Provisioning → Automatic; Okta: the app → Provisioning → SCIM 2.0 with
+   HTTP Header authentication.
+
+What happens:
+
+- **Users** are created with the provider's `userName`, display name and
+  primary email, without a password. Their first sign-in through the chosen
+  sign-in links them by username, so `userName` must be what the sign-in
+  reports (the UPN or email with SAML's NameID, `preferred_username` with
+  OIDC).
+- **Groups** are kept in Hangar with their members. Their names go through
+  the group → role mapping of the chosen sign-in (and the database group
+  mappings): members get the mapped roles at once, and again at every sign-in
+  together with the groups the sign-in itself carries. Leaving a group, or
+  the group's deletion, takes its roles away.
+- **Deactivation** (`active: false`) disables the account and ends its
+  sessions; **deletion** deletes it.
+
+Filters (`userName`, `externalId`, `displayName`, `id` with `eq`), paging
+and the PATCH forms of Entra ID and Okta are supported; bulk operations,
+sorting and ETags are not.
+
 ## LDAP and Active Directory
 
 A sign-in binds as the service account, searches `user_base_dn` for exactly

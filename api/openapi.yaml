@@ -76,6 +76,8 @@ tags:
     description: Users, service accounts, roles and access tokens.
   - name: settings
     description: Sign-in providers, outbound proxies and CI OIDC trust policies.
+  - name: scim
+    description: SCIM 2.0 provisioning of users and groups (Entra ID, Okta)
   - name: webhooks
     description: Outgoing webhooks (generic JSON, Slack, Microsoft Teams) and their deliveries.
   - name: audit
@@ -3094,6 +3096,197 @@ paths:
               schema: { $ref: "#/components/schemas/SettingsTestResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /scim/v2/ServiceProviderConfig:
+    get:
+      tags: [scim]
+      operationId: scimServiceProviderConfig
+      summary: SCIM service provider configuration
+      description: |
+        SCIM 2.0 (RFC 7643/7644) for Microsoft Entra ID, Okta and other
+        provisioners, when Settings → Sign-in → SCIM is on (404 otherwise).
+        Every SCIM call needs a token (Authorization: Bearer) of an account with
+        `system:users:admin`. Bodies and answers are `application/scim+json`.
+      responses:
+        "200": { description: The configuration (patch and filter supported; bulk, sort, etag not) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /scim/v2/ResourceTypes:
+    get:
+      tags: [scim]
+      operationId: scimResourceTypes
+      summary: SCIM resource types (User, Group)
+      responses:
+        "200": { description: ListResponse of ResourceType }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /scim/v2/Schemas:
+    get:
+      tags: [scim]
+      operationId: scimSchemas
+      summary: SCIM schemas of User and Group
+      responses:
+        "200": { description: ListResponse of Schema }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /scim/v2/Users:
+    get:
+      tags: [scim]
+      operationId: scimListUsers
+      summary: List provisioned users
+      description: |
+        Users of the SCIM sign-in source. `filter` takes `userName`, `externalId`
+        or `id` `eq "value"`; `startIndex` (1-based) and `count` (at most 200) page.
+      parameters:
+        - { name: filter, in: query, schema: { type: string } }
+        - { name: startIndex, in: query, schema: { type: integer } }
+        - { name: count, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: ListResponse of User }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [scim]
+      operationId: scimCreateUser
+      summary: Provision a user
+      description: |
+        Creates a user of the SCIM sign-in source (saml, oidc or ldap) with no
+        password; its first sign-in through that source links it by username.
+        `active: false` creates it disabled. A taken userName answers 409.
+      requestBody: { required: true, content: { application/scim+json: { schema: { type: object } } } }
+      responses:
+        "201": { description: The User }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /scim/v2/Users/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [scim]
+      operationId: scimGetUser
+      summary: A provisioned user with its groups
+      responses:
+        "200": { description: The User }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [scim]
+      operationId: scimReplaceUser
+      summary: Replace a user's userName, name, email, externalId and active
+      requestBody: { required: true, content: { application/scim+json: { schema: { type: object } } } }
+      responses:
+        "200": { description: The User }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [scim]
+      operationId: scimPatchUser
+      summary: Change a user (PatchOp)
+      description: |
+        add/replace on `active` (true, "True", "false"...), `userName`,
+        `displayName`, `name.formatted`, `emails`, `externalId`, or without a
+        path with an object of them; other attributes are ignored. Deactivation
+        disables the account and ends its sessions.
+      requestBody: { required: true, content: { application/scim+json: { schema: { type: object } } } }
+      responses:
+        "200": { description: The User }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [scim]
+      operationId: scimDeleteUser
+      summary: Delete a provisioned user
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /scim/v2/Groups:
+    get:
+      tags: [scim]
+      operationId: scimListGroups
+      summary: List provisioned groups
+      description: "`filter` takes `displayName` or `id` `eq \"value\"`; `excludedAttributes=members` leaves members out."
+      parameters:
+        - { name: filter, in: query, schema: { type: string } }
+        - { name: excludedAttributes, in: query, schema: { type: string } }
+        - { name: startIndex, in: query, schema: { type: integer } }
+        - { name: count, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: ListResponse of Group }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [scim]
+      operationId: scimCreateGroup
+      summary: Provision a group
+      description: |
+        Members get the roles the SCIM sign-in source's group mapping (and the
+        database group mappings) grant for the group's displayName, at once and at
+        every sign-in, together with the groups the sign-in carries.
+      requestBody: { required: true, content: { application/scim+json: { schema: { type: object } } } }
+      responses:
+        "201": { description: The Group }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /scim/v2/Groups/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [scim]
+      operationId: scimGetGroup
+      summary: A group with its members
+      responses:
+        "200": { description: The Group }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [scim]
+      operationId: scimReplaceGroup
+      summary: Replace a group's name and members
+      requestBody: { required: true, content: { application/scim+json: { schema: { type: object } } } }
+      responses:
+        "200": { description: The Group }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [scim]
+      operationId: scimPatchGroup
+      summary: Change a group (PatchOp)
+      description: |
+        add/replace/remove `members` (a list of {value}), remove
+        `members[value eq "<id>"]`, replace `displayName` or `externalId`.
+      requestBody: { required: true, content: { application/scim+json: { schema: { type: object } } } }
+      responses:
+        "200": { description: The Group }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [scim]
+      operationId: scimDeleteGroup
+      summary: Delete a group; its members lose the roles it granted
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /identity-providers/scim:
+    get:
+      tags: [settings]
+      operationId: getScimSettings
+      summary: SCIM provisioning settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SCIMProviderSettings" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [settings]
+      operationId: putScimSettings
+      summary: Turn SCIM provisioning on or off and choose the provisioned users' sign-in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SCIMSettings" }
+      responses:
+        "200":
+          description: Saved and applied
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SCIMProviderSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /identity-providers/saml:
     get:
@@ -7107,6 +7300,20 @@ components:
               maxLength: 32
               pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
               description: Provider template the settings page filled the form from (entra-id, okta, keycloak, adfs, other).
+    SCIMSettings:
+      type: object
+      required: [enabled, sign_in]
+      properties:
+        enabled: { type: boolean }
+        sign_in: { type: string, enum: [saml, oidc, ldap], description: The sign-in the provisioned users use }
+    SCIMProviderSettings:
+      allOf:
+        - $ref: "#/components/schemas/SCIMSettings"
+        - $ref: "#/components/schemas/SettingsMeta"
+        - type: object
+          required: [base_url]
+          properties:
+            base_url: { type: string, description: "The SCIM base URL for the identity provider (.../api/v1/scim/v2)" }
     SAMLProviderSettings:
       allOf:
         - $ref: "#/components/schemas/SAMLSettings"

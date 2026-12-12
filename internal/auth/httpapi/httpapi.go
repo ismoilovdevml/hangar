@@ -107,6 +107,7 @@ func Register(r chi.Router, svc *auth.Service, opts Options) {
 	r.Get(saml.StartPath, h.samlStart)
 	r.Post(saml.ACSPath, h.samlACS)
 	r.Get(saml.MetadataPath, h.samlMetadata)
+	h.registerSCIM(r)
 	r.Get("/identity-providers", h.identityProviders)
 
 	r.Get("/tokens", h.listTokens)

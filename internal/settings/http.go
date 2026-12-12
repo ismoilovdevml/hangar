@@ -38,6 +38,18 @@ func (s *Service) RegisterRoutes(r chi.Router) {
 		v, err := s.TestOIDC(r.Context(), in)
 		return v, http.StatusOK, err
 	}))
+	r.Get("/identity-providers/scim", s.handle(func(r *http.Request) (any, int, error) {
+		v, err := s.GetSCIM(r.Context())
+		return v, http.StatusOK, err
+	}))
+	r.Put("/identity-providers/scim", s.handle(func(r *http.Request) (any, int, error) {
+		var in SCIMSettings
+		if err := decode(r, &in, false); err != nil {
+			return nil, 0, err
+		}
+		v, err := s.PutSCIM(r.Context(), in)
+		return v, http.StatusOK, err
+	}))
 	r.Get("/identity-providers/saml", s.handle(func(r *http.Request) (any, int, error) {
 		v, err := s.GetSAML(r.Context())
 		return v, http.StatusOK, err

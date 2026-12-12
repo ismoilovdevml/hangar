@@ -15,6 +15,8 @@ export type OIDCInput = Schemas['OIDCSettingsInput'];
 export type LDAPSettings = Schemas['LDAPProviderSettings'];
 export type SAMLSettings = Schemas['SAMLProviderSettings'];
 export type SAMLInput = Schemas['SAMLSettings'];
+export type SCIMSettings = Schemas['SCIMProviderSettings'];
+export type SCIMInput = Schemas['SCIMSettings'];
 export type LDAPInput = Schemas['LDAPSettingsInput'];
 export type GroupRole = Schemas['GroupRole'];
 export type TestResult = Schemas['SettingsTestResult'];
@@ -28,6 +30,7 @@ export const settingsKeys = {
   oidc: ['settings', 'oidc'] as const,
   ldap: ['settings', 'ldap'] as const,
   saml: ['settings', 'saml'] as const,
+  scim: ['settings', 'scim'] as const,
   providers: ['settings', 'identity-providers'] as const,
   proxies: ['settings', 'proxies'] as const,
 };
@@ -95,6 +98,22 @@ export function useSaveLdap() {
       qc.setQueryData(settingsKeys.ldap, saved);
       invalidate();
     },
+  });
+}
+
+export function useScimSettings(enabled = true) {
+  return useQuery({
+    queryKey: settingsKeys.scim,
+    queryFn: ({ signal }) => apiFetch<SCIMSettings>('/identity-providers/scim', { signal }),
+    enabled,
+  });
+}
+
+export function useSaveScim() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SCIMInput) => apiFetch<SCIMSettings>('/identity-providers/scim', { method: 'PUT', body }),
+    onSuccess: (saved) => qc.setQueryData(settingsKeys.scim, saved),
   });
 }
 

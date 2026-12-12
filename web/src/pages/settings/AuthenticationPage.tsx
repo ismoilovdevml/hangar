@@ -20,6 +20,7 @@ import {
 } from './presets';
 import { LdapEditor, OidcEditor } from './providerEditors';
 import { SamlPanel } from './SamlPanel';
+import { ScimPanel } from './ScimPanel';
 import { useIdentityProviders, useLdapSettings, useOidcSettings, type IdentityProvider, type LDAPSettings, type OIDCSettings } from './settingsApi';
 import './settings.css';
 
@@ -165,6 +166,7 @@ function Authentication({ canEdit }: { canEdit: boolean }) {
       <PresetPicker selected={selected} inUse={inUse(oidc, ldap)} onPick={pick} />
       {editor}
       <SamlPanel canEdit={canEdit} />
+      <ScimPanel canEdit={canEdit} />
     </div>
   );
 }

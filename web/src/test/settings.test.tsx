@@ -580,3 +580,18 @@ describe('SAML sign-in settings', () => {
     expect(sent[0]).toMatchObject({ enabled: true, idp_metadata_url: 'https://login.acme.example/federationmetadata.xml', display_name: 'Entra ID' });
   });
 });
+
+describe('SCIM provisioning settings', () => {
+  it('shows the tenant URL and saves the sign-in the provisioned users use', async () => {
+    const sent = capture('PUT', '/identity-providers/scim');
+    const user = userEvent.setup();
+    renderApp('/settings/authentication');
+    const form = await presetForm('SCIM provisioning');
+    expect(within(form).getByText('https://pkg.acme.io/api/v1/scim/v2')).toBeInTheDocument();
+    await user.click(within(form).getByRole('switch', { name: 'Accept SCIM provisioning' }));
+    await choose(user, within(form).getByLabelText('Provisioned users sign in with'), 'oidc');
+    await user.click(within(form).getByRole('button', { name: 'Save SCIM' }));
+    expect(await within(form).findByText('Saved. SCIM provisioning is on.')).toBeInTheDocument();
+    expect(sent[0]).toEqual({ enabled: true, sign_in: 'oidc' });
+  });
+});

@@ -15,6 +15,8 @@ import type {
   OutboundProxyInput,
   SAMLInput,
   SAMLSettings,
+  SCIMInput,
+  SCIMSettings,
   TestResult,
 } from '../pages/settings/settingsApi';
 import { authProviders } from './data';
@@ -125,7 +127,8 @@ function seed() {
     file_fields: [],
     updated_at: null,
   };
-  return { oidc, ldap, saml, proxies, environmentProxy: '' };
+  const scim: SCIMSettings = { enabled: false, sign_in: 'saml', base_url: 'https://pkg.acme.io/api/v1/scim/v2', source: 'default', file_fields: [], updated_at: null };
+  return { oidc, ldap, saml, scim, proxies, environmentProxy: '' };
 }
 
 let state = seed();
@@ -317,6 +320,15 @@ export function settingsHandlers(guard: (request: Request, mutating?: boolean) =
       );
     }),
 
+    http.get(api('/identity-providers/scim'), ({ request }) => guard(request) ?? (isAdmin() ? HttpResponse.json(state.scim) : forbidden())),
+    http.put(api('/identity-providers/scim'), async ({ request }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      if (!isAdmin()) return forbidden();
+      const b = (await request.json()) as SCIMInput;
+      state.scim = { ...state.scim, ...b, source: 'database', updated_at: iso(), updated_by: 'd.ismoilov' };
+      return HttpResponse.json(state.scim);
+    }),
     http.get(api('/identity-providers/saml'), ({ request }) => guard(request) ?? (isAdmin() ? HttpResponse.json(state.saml) : forbidden())),
     http.put(api('/identity-providers/saml'), async ({ request }) => {
       const denied = guard(request, true);

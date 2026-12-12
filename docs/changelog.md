@@ -4,6 +4,13 @@
 
 ### Features
 
+- **SCIM 2.0 provisioning.** Microsoft Entra ID, Okta and other
+  provisioners create, update, deactivate and delete Hangar accounts and
+  keep groups (`/api/v1/scim/v2`, with a token of a users administrator).
+  Provisioned users belong to the chosen sign-in (SAML, OIDC or LDAP) and are
+  linked at their first sign-in; group members get the roles of the sign-in's
+  group mapping at once and at every sign-in. Settings → Sign-in → SCIM
+  provisioning; migration 00500 adds the groups.
 - **Plans from Artifactory and Harbor.** `hangar plan-migration --from
   artifactory` turns local, remote and virtual repositories into hosted,
   proxy and group repositories (20 package types, Ivy and sbt as permissive

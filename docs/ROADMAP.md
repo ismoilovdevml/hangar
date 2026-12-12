@@ -76,6 +76,7 @@ describes what actually ships.
 | Licence policy | Done (0.4.0) | [License policies](guides/license-policy.md). |
 | OIDC and LDAP / Active Directory | Done | [SSO guide](guides/sso.md). |
 | SAML 2.0 sign-in | Done | SP-initiated, group mapping ([SSO guide](guides/sso.md#saml-20)). |
+| SCIM 2.0 provisioning | Done | Users and groups from Entra ID or Okta ([SSO guide](guides/sso.md#scim-20-provisioning)). |
 | Component SBOM download | Done (0.4.0) | CycloneDX or SPDX; images from the scanner. |
 | Component dependents | Done (0.4.0) | Images whose SBOM or findings contain a version, and who downloaded it. |
 | Moving repositories between blob stores | Done (0.8.0) | Online: copy, then switch each repository in one transaction ([guide](guides/move-blob-store.md)). |

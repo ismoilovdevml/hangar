@@ -133,17 +133,6 @@ func (s *Service) SignInExternal(ctx context.Context, id ExternalIdentity, metho
 		return fail(&ExternalError{Code: CodeInvalidProfile,
 			Message: fmt.Sprintf("the %s account has no usable username (%q): %v", id.Source, id.Username, err)})
 	}
-	if !m.Allows(id.Groups) {
-		return fail(&ExternalError{Code: CodeGroupDenied, Message: "your groups are not allowed to sign in to Hangar"})
-	}
-	want := m.Roles(id.Groups)
-	if len(id.Groups) > 0 {
-		dbRoles, err := s.RolesForGroups(ctx, id.Source, GroupVariants(id.Groups))
-		if err != nil {
-			return fail(err)
-		}
-		want = slices.Compact(slices.Sorted(slices.Values(append(want, dbRoles...))))
-	}
 	var (
 		uid            string
 		created        bool
@@ -153,6 +142,24 @@ func (s *Service) SignInExternal(ctx context.Context, id ExternalIdentity, metho
 		var err error
 		if uid, created, err = s.linkExternal(ctx, tx, &id, m.AutoCreate); err != nil {
 			return err
+		}
+		// Groups a SCIM provisioner keeps count with those of the sign-in.
+		groups := id.Groups
+		if sg, err := scimGroupsOf(ctx, tx, uid); err != nil {
+			return err
+		} else if len(sg) > 0 {
+			groups = slices.Concat(groups, sg)
+		}
+		if !m.Allows(groups) {
+			return &ExternalError{Code: CodeGroupDenied, Message: "your groups are not allowed to sign in to Hangar"}
+		}
+		want := m.Roles(groups)
+		if len(groups) > 0 {
+			dbRoles, err := s.RolesForGroups(ctx, id.Source, GroupVariants(groups))
+			if err != nil {
+				return err
+			}
+			want = slices.Compact(slices.Sorted(slices.Values(append(want, dbRoles...))))
 		}
 		added, removed, err = s.syncMappedRoles(ctx, tx, uid, id.Source, want)
 		return err
@@ -496,6 +503,7 @@ type external struct {
 	ldap LDAPConfig
 	dir  Directory // nil when LDAP is off
 	saml SAMLConfig
+	scim SCIMConfig
 }
 
 // prepareExternal checks that every role named by an enabled provider's
@@ -584,7 +592,7 @@ func (s *Service) SetExternal(ctx context.Context, oidcCfg OIDCConfig, ldapCfg L
 	defer s.extMu.Unlock()
 	ext := &external{oidc: oidcCfg, ldap: ldapCfg, dir: dir}
 	if cur := s.ext.Load(); cur != nil {
-		ext.saml = cur.saml
+		ext.saml, ext.scim = cur.saml, cur.scim
 	}
 	if err := s.prepareExternal(ctx, ext, false); err != nil {
 		return err

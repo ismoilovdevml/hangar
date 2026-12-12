@@ -121,7 +121,7 @@ func (s *Service) SetSAML(ctx context.Context, c SAMLConfig) error {
 	s.extMu.Lock()
 	defer s.extMu.Unlock()
 	cur := s.ext.Load()
-	next := &external{oidc: cur.oidc, ldap: cur.ldap, dir: cur.dir, saml: c}
+	next := &external{oidc: cur.oidc, ldap: cur.ldap, dir: cur.dir, saml: c, scim: cur.scim}
 	if err := s.prepareExternal(ctx, next, false); err != nil {
 		return err
 	}

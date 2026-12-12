@@ -621,7 +621,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	settingsSvc, err = settings.New(pool, settings.Options{
 		File:    settings.FileConfig{OIDC: cfg.Auth.OIDC, LDAP: cfg.Auth.LDAP, HTTP: httpOpts},
 		BaseURL: cfg.Server.BaseURL, Keyring: keyring, AuthZ: authz, Audit: auditLog, Roles: authSvc, Events: bus,
-		ApplyAuth: signIn.Apply, ApplySAML: signIn.ApplySAML, ApplyOutbound: clients.SetOutbound, EnvironmentProxy: clients.EnvironmentProxy,
+		ApplyAuth: signIn.Apply, ApplySAML: signIn.ApplySAML, ApplySCIM: authSvc.SetSCIM, ApplyOutbound: clients.SetOutbound, EnvironmentProxy: clients.EnvironmentProxy,
 		UserAgent: userAgent, DialGuard: guard.CheckAddr, DialAllowHost: guard.AllowsHost, ServiceDialGuard: guard.CheckServiceAddr, Logger: log,
 	})
 	if err != nil {
