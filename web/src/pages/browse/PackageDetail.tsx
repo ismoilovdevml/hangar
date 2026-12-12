@@ -47,6 +47,7 @@ import { toast, toastError } from '../../lib/toast';
 import { imageWhere, packageAt, scannable } from '../../lib/vulnerabilities';
 import { Fact } from './AssetDetail';
 import { ModelCard } from './ModelCard';
+import { ModelLineagePanel } from './ModelLineage';
 import { isGGUF, modelOf } from '../../lib/models';
 import { dateTime, deleteMessage, shortDigest } from './detailUtil';
 import { Time } from '../../components/Time';
@@ -299,6 +300,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
       <div className="pkg-layout__side">
         <VersionCard c={c} newest={newest} cached={cached} totalDownloads={totalDownloads} info={info.data} infoPending={info.isPending && !info.isError} findings={findings.data?.items} now={now} />
         {model && <ModelCard model={model} />}
+        {c.format === 'huggingface' && <ModelLineagePanel componentId={c.id} />}
         <Panel title="Set me up" titleId="setup-title" className="pkg-setup">
           {repo.data ? (
             <ClientSetup

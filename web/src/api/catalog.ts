@@ -14,7 +14,7 @@ import {
 import { apiFetch, ApiRequestError } from './client';
 import { queryKeys } from './hooks';
 import type { TaskRun } from './opsTypes';
-import type { AssetPage, BlobStore, BlobStoreInput, CacheInvalidation, ComponentDependents, ComponentDetail, ComponentFindings, ConnectionTestResult, FindingPage, PendingPromotion, PromotionRequest, PromotionResult, PublishedComponentPage, Repository, RepositoryInput, RepositoryList, RoutingRules, RoutingSuggestions, RoutingTest, SearchResult, SearchSort, SigningKey } from './types';
+import type { AssetPage, BlobStore, BlobStoreInput, CacheInvalidation, ComponentDependents, ComponentDetail, ComponentFindings, ConnectionTestResult, FindingPage, ModelLineage, PendingPromotion, PromotionRequest, PromotionResult, PublishedComponentPage, Repository, RepositoryInput, RepositoryList, RoutingRules, RoutingSuggestions, RoutingTest, SearchResult, SearchSort, SigningKey } from './types';
 
 export const catalogKeys = {
   components: ['components'] as const,
@@ -24,6 +24,7 @@ export const catalogKeys = {
   assets: (id: string) => ['components', 'assets', id] as const,
   findings: (id: string) => ['components', 'findings', id] as const,
   dependents: (id: string) => ['components', 'dependents', id] as const,
+  lineage: (id: string) => ['components', 'lineage', id] as const,
   search: ['search'] as const,
   searchQuery: (q: string, sort: SearchSort) => ['search', 'query', q, sort] as const,
   repository: (name: string) => ['repositories', 'detail', name] as const,
@@ -41,14 +42,14 @@ const isUnsupported = (err: unknown) => err instanceof ApiRequestError && err.st
  * for the page's lifetime so every package view does not ask again; a server
  * upgrade is picked up on the next load.
  */
-const unsupported = new Set<'findings' | 'dependents'>();
+const unsupported = new Set<'findings' | 'dependents' | 'lineage'>();
 
 /** Forgets what the server did not support (tests). */
 export function resetUnsupported(): void {
   unsupported.clear();
 }
 
-async function optional<T>(kind: 'findings' | 'dependents', load: () => Promise<T>): Promise<T | null> {
+async function optional<T>(kind: 'findings' | 'dependents' | 'lineage', load: () => Promise<T>): Promise<T | null> {
   if (unsupported.has(kind)) return null;
   try {
     return await load();
@@ -139,6 +140,16 @@ export function useComponentDependents(id: string | undefined, enabled: boolean)
     retry: false,
     queryFn: ({ signal }) =>
       optional('dependents', () => apiFetch<ComponentDependents>(`/components/${encodeURIComponent(id!)}/dependents`, { query: { window: '7d' }, signal })),
+  });
+}
+
+/** The models a Hugging Face model derives from and those derived from it; null when the server has no lineage. */
+export function useComponentLineage(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: catalogKeys.lineage(id ?? ''),
+    enabled: !!id && enabled,
+    retry: false,
+    queryFn: ({ signal }) => optional('lineage', () => apiFetch<ModelLineage>(`/components/${encodeURIComponent(id!)}/lineage`, { signal })),
   });
 }
 

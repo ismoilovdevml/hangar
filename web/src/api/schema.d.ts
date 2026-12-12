@@ -1232,6 +1232,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/components/{id}/lineage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** @description Lineage of a Hugging Face model version, from model cards: the models it derives from (base_model, with base_model_relation: finetune, quantized, adapter or merge) and the copies of them Hangar holds, and the models in repositories the caller may read whose card names this one as their base, at most 200. Proxies take the card from the Hub; hosted repositories read the README.md of each commit. */
+        get: operations["getComponentLineage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/components/{id}/sbom": {
         parameters: {
             query?: never;
@@ -4996,6 +5015,31 @@ export interface components {
          * @enum {string}
          */
         TaskType: "cleanup" | "blob_compaction" | "docker_gc" | "docker_upload_cleanup" | "auth_purge" | "audit_partitions" | "rescan" | "reindex" | "directory_sync" | "db_backup" | "replication" | "proxy_metadata_refresh" | "blob_store_move" | "repository_import" | "proxy_prewarm" | "proxy_copy";
+        LineageModel: {
+            component_id: string;
+            repository: string;
+            namespace?: string;
+            name: string;
+            /** @description The newest version (commit) in the repository */
+            version: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Derivatives only: finetune, quantized, adapter or merge */
+            relation?: string;
+        };
+        ModelLineage: {
+            bases: {
+                /** @description The base model's id (org/name) */
+                name: string;
+                /** @description finetune */
+                relation?: string;
+                /** @description Copies of the base model in repositories the caller may read */
+                models: components["schemas"]["LineageModel"][];
+            }[];
+            derivatives: components["schemas"]["LineageModel"][];
+            /** @description More derivatives than listed */
+            more?: boolean;
+        };
         /** @description Config of a proxy_copy task. Each run promotes every version of source that target does not hold yet (zero-copy within one blob store), so a scheduled run moves what clients pull through a proxy of an old registry into a hosted repository: a lazy migration. Quarantined versions and versions a gate or the target's license policy refuses are skipped; into a target with promotion_approval each version becomes a request. Creating, changing and running it needs `repo:<source>:read` and `repo:<target>:write`. */
         ProxyCopyConfig: {
             /** @description A proxy or hosted repository */
@@ -8179,6 +8223,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComponentDependents"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            501: components["responses"]["NotImplemented"];
+        };
+    };
+    getComponentLineage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bases and derivatives */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelLineage"];
                 };
             };
             400: components["responses"]["BadRequest"];

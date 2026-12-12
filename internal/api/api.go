@@ -164,6 +164,8 @@ type API struct {
 	ImageSBOMs ImageSBOMs
 	// BlastRadius serves GET /components/{id}/dependents; nil answers 501.
 	BlastRadius BlastRadius
+	// Lineage serves GET /components/{id}/lineage; nil answers 501.
+	Lineage Lineage
 	// Bundles serves the offline bundle export and import; nil answers 501.
 	Bundles Bundles
 	// AuthMiddleware authenticates every /api/v1 request (session cookie,
@@ -282,6 +284,7 @@ func (a *API) Mount(r chi.Router) {
 		r.Get("/components/{id}/info", a.getComponentInfo)
 		r.Get("/components/{id}/sbom", a.getComponentSBOM)
 		r.Get("/components/{id}/dependents", a.listComponentDependents)
+		r.Get("/components/{id}/lineage", a.getComponentLineage)
 		r.Get("/components/{id}/readme-images/{sig}", a.getReadmeImage)
 		r.Get("/assets/{id}", a.getAsset)
 		r.Delete("/assets/{id}", a.deleteAsset)

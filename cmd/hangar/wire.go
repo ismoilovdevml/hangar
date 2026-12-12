@@ -55,6 +55,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/service/cleanup"
 	"github.com/ismoilovdevml/hangar/internal/service/component"
 	"github.com/ismoilovdevml/hangar/internal/service/licensepolicy"
+	"github.com/ismoilovdevml/hangar/internal/service/lineage"
 	"github.com/ismoilovdevml/hangar/internal/service/lock"
 	"github.com/ismoilovdevml/hangar/internal/service/promote"
 	"github.com/ismoilovdevml/hangar/internal/service/repository"
@@ -802,6 +803,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	restAPI.Scanning = scanner
 	restAPI.ImageSBOMs = scanner
 	restAPI.BlastRadius = scanner
+	restAPI.Lineage = lineage.New(pool)
 	// License policies: versions a repository's policy refuses are
 	// quarantined by a job queued when they arrive or the policy changes.
 	licenses := licensepolicy.New(licensepolicy.Options{Pool: pool, Repos: repos, Components: deps.Components,

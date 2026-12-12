@@ -4,6 +4,12 @@
 
 ### Features
 
+- **Model lineage.** A Hugging Face model's page lists its base models (a
+  fine-tune, quantization, adapter or merge of what) and the models in
+  Hangar derived from it (`GET /components/{id}/lineage`). Hosted Hugging
+  Face repositories now read each commit's `README.md` card: license (for
+  license policies), task, library, base models and datasets, as proxies do
+  from the Hub.
 - **Lazy migration: proxy copy task.** A scheduled `proxy_copy` task
   promotes every version a repository (a proxy of the registry being
   retired) has cached into a hosted repository that lacks it, zero-copy

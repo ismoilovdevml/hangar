@@ -706,6 +706,16 @@ export function catalogHandlers(guard: Guard, readableRepos: () => string[], rep
       }),
     ),
 
+    // GET /components/{id}/lineage: no model in the mock catalog has a card naming a base.
+    http.get(
+      api('/components/:id/lineage'),
+      withGuard(({ params }) => {
+        const c = find(String(params.id));
+        if (!c) return error(404, { code: 'not_found', message: 'component not found' });
+        return HttpResponse.json({ bases: [], derivatives: [] });
+      }),
+    ),
+
     // GET /components/{id}/dependents: the docker images whose SBOM lists the package, and who pulled it.
     http.get(
       api('/components/:id/dependents'),

@@ -1759,6 +1759,28 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
         "501": { $ref: "#/components/responses/NotImplemented" }
+  /components/{id}/lineage:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [components]
+      operationId: getComponentLineage
+      description: >-
+        Lineage of a Hugging Face model version, from model cards: the models
+        it derives from (base_model, with base_model_relation: finetune,
+        quantized, adapter or merge) and the copies of them Hangar holds, and
+        the models in repositories the caller may read whose card names this
+        one as their base, at most 200. Proxies take the card from the Hub;
+        hosted repositories read the README.md of each commit.
+      responses:
+        "200":
+          description: Bases and derivatives
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModelLineage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "501": { $ref: "#/components/responses/NotImplemented" }
   /components/{id}/sbom:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -6776,6 +6798,37 @@ components:
       enum: [cleanup, blob_compaction, docker_gc, docker_upload_cleanup, auth_purge, audit_partitions, rescan, reindex,
         directory_sync, db_backup, replication, proxy_metadata_refresh, blob_store_move, repository_import, proxy_prewarm,
         proxy_copy]
+    LineageModel:
+      type: object
+      required: [component_id, repository, name, version, created_at]
+      properties:
+        component_id: { type: string }
+        repository: { type: string }
+        namespace: { type: string }
+        name: { type: string }
+        version: { type: string, description: The newest version (commit) in the repository }
+        created_at: { type: string, format: date-time }
+        relation: { type: string, description: "Derivatives only: finetune, quantized, adapter or merge" }
+    ModelLineage:
+      type: object
+      required: [bases, derivatives]
+      properties:
+        bases:
+          type: array
+          items:
+            type: object
+            required: [name, models]
+            properties:
+              name: { type: string, description: The base model's id (org/name) }
+              relation: { type: string, description: finetune, quantized, adapter or merge }
+              models:
+                type: array
+                description: Copies of the base model in repositories the caller may read
+                items: { $ref: "#/components/schemas/LineageModel" }
+        derivatives:
+          type: array
+          items: { $ref: "#/components/schemas/LineageModel" }
+        more: { type: boolean, description: More derivatives than listed }
     ProxyCopyConfig:
       type: object
       description: >-

@@ -564,7 +564,11 @@ func (h *handler) commitRequest(w http.ResponseWriter, r *http.Request, ctx cont
 func (h *handler) commit(ctx context.Context, repo *core.Repository, t target, head *revisionInfo, hdr commitHeader, ops []commitOp) (string, error) {
 	files := map[string]sibling{}
 	parent := ""
+	// card is what the model card says (task, license, base models), kept
+	// from the parent until a commit changes README.md.
+	var card revisionInfo
 	if head != nil {
+		card.PipelineTag, card.LibraryName, card.CardData, card.Tags = head.PipelineTag, head.LibraryName, head.CardData, head.Tags
 		parent = head.Sha
 		for _, s := range head.Siblings {
 			files[s.RFilename] = s
@@ -597,6 +601,9 @@ func (h *handler) commit(ctx context.Context, repo *core.Repository, t target, h
 			if err := h.checkPickle(ctx, repo, p, d, n); err != nil {
 				return "", err
 			}
+			if strings.EqualFold(p, "README.md") {
+				card = cardOf(op.content)
+			}
 			files[p] = lfsSibling(p, d.Hex(), n)
 		case "lfsFile":
 			if !oidRE.MatchString(op.oid) {
@@ -617,8 +624,21 @@ func (h *handler) commit(ctx context.Context, repo *core.Repository, t target, h
 			}
 			files[p] = lfsSibling(p, op.oid, size)
 			known[op.oid] = size
+			if strings.EqualFold(p, "README.md") {
+				card = revisionInfo{}
+				if size <= maxCardFile {
+					if rc, err := bs.Get(ctx, core.Digest("sha256:"+op.oid)); err == nil {
+						b, _ := io.ReadAll(io.LimitReader(rc, maxCardFile))
+						_ = rc.Close()
+						card = cardOf(b)
+					}
+				}
+			}
 		case "deletedFile":
 			delete(files, p)
+			if strings.EqualFold(p, "README.md") {
+				card = revisionInfo{}
+			}
 		case "deletedFolder":
 			prefix := strings.TrimSuffix(p, "/") + "/"
 			for f := range files {
@@ -647,7 +667,9 @@ func (h *handler) commit(ctx context.Context, repo *core.Repository, t target, h
 			BlobDigest: core.Digest("sha256:" + s.LFS.SHA256), Size: s.Size, ContentType: "application/octet-stream",
 			Checksums: map[string]string{"sha256": s.LFS.SHA256}, Attributes: map[string]any{"kind": t.kind, "file": f, "blob_id": s.BlobID}})
 	}
-	attrs := map[string]any{"kind": strings.TrimSuffix(t.kind, "s"), "summary": hdr.Summary}
+	card.Siblings = siblings
+	attrs := card.attributes(t.kind)
+	attrs["summary"] = hdr.Summary
 	if parent != "" {
 		attrs["parent"] = parent
 	}
@@ -660,7 +682,8 @@ func (h *handler) commit(ctx context.Context, repo *core.Repository, t target, h
 	doc, err := json.Marshal(map[string]any{
 		"_id": sha, "id": t.id(), "modelId": t.id(), "author": t.org, "sha": sha,
 		"lastModified": h.now().UTC().Format(time.RFC3339), "createdAt": h.now().UTC().Format(time.RFC3339),
-		"private": false, "disabled": false, "gated": false, "downloads": 0, "likes": 0, "tags": []string{},
+		"private": false, "disabled": false, "gated": false, "downloads": 0, "likes": 0, "tags": append([]string{}, card.Tags...),
+		"pipeline_tag": card.PipelineTag, "library_name": card.LibraryName, "cardData": card.CardData,
 		"siblings": siblings,
 	})
 	if err != nil {

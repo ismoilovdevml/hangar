@@ -305,4 +305,12 @@ The features that govern packages govern models too:
 - The **SBOM** of a Hugging Face model is an ML-BOM (CycloneDX 1.6): task,
   training datasets, base model and weight files with their SHA-256
   ([SBOMs](vulnerabilities.md#sboms)).
+- **Lineage.** A Hugging Face model's page shows the models it derives
+  from, as its card records them (`base_model`, with `base_model_relation`:
+  fine-tune, quantization, adapter, merge) and the copies Hangar holds, and
+  the models in Hangar whose card names it as their base: which fine-tunes
+  and quantizations of a base model are in use
+  (`GET /api/v1/components/{id}/lineage`). A hosted repository reads the
+  card from the `README.md` of each commit, as it does the license, task
+  and library; a proxy takes them from the Hub.
 - Access control, routing rules and audit work as for any repository.

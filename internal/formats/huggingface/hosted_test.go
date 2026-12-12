@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -231,4 +232,62 @@ func TestHostedUploads(t *testing.T) {
 	proxy := &hubClient{t: t, h: h, repo: "hub", user: "alice"}
 	proxy.json(http.MethodPost, "api/repos/create", map[string]any{"name": "x", "organization": "acme"}, http.StatusBadRequest)
 	_ = io.Discard
+}
+
+// A hosted model's README.md card gives its version what the Hub derives
+// from it: task, library, license and tags naming its base models and
+// datasets, kept by later commits that leave the card alone.
+func TestHostedModelCard(t *testing.T) {
+	env := coretest.NewEnv(t)
+	repo := env.AddRepo(t, &core.Repository{Name: "models", Format: huggingface.Name, Type: core.RepoHosted})
+	env.Auth.AddUser("alice", "secret")
+	env.AuthZ.Grant("alice", "repo:models:write", "repo:models:read")
+	h := formats.NewHandler(env.Deps(), huggingface.New())
+	alice := &hubClient{t: t, h: h, repo: "models", user: "alice"}
+	alice.json(http.MethodPost, "api/repos/create", map[string]any{"name": "llama-ft", "organization": "acme"}, http.StatusOK)
+	readme := "---\r\nlicense: llama3.1\nlibrary_name: peft\npipeline_tag: text-generation\nbase_model: meta-llama/Llama-3.1-8B\n" +
+		"base_model_relation: adapter\ndatasets:\n  - acme/support-chats\ntags: [chat]\n---\n# Llama fine-tune\n"
+	code, first := alice.upload("acme/llama-ft", map[string]string{"README.md": readme, "adapter.safetensors": "ADAPTER"}, nil, "")
+	if code != http.StatusOK {
+		t.Fatalf("commit = %d %v", code, first)
+	}
+	sha1 := first["commitOid"].(string)
+	c, err := env.Components.GetComponent(t.Context(), repo.ID, "acme", "llama-ft", sha1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"license": "llama3.1", "library_name": "peft", "pipeline_tag": "text-generation", "weights_bytes": float64(7)}
+	for k, v := range want {
+		if got := c.Attributes[k]; fmt.Sprint(got) != fmt.Sprint(v) {
+			t.Errorf("%s = %v, want %v", k, got, v)
+		}
+	}
+	bases := core.ModelBases(c.Attributes)
+	if len(bases) != 1 || bases[0].Name != "meta-llama/Llama-3.1-8B" || bases[0].Relation != "adapter" {
+		t.Errorf("bases = %+v (tags %v)", bases, c.Attributes["tags"])
+	}
+	if tags := fmt.Sprint(c.Attributes["tags"]); !strings.Contains(tags, "dataset:acme/support-chats") || !strings.Contains(tags, "chat") {
+		t.Errorf("tags = %s", tags)
+	}
+	info := alice.json(http.MethodGet, "api/models/acme/llama-ft/revision/main", nil, http.StatusOK)
+	if info["pipeline_tag"] != "text-generation" || fmt.Sprint(info["cardData"]) != "map[license:llama3.1]" {
+		t.Errorf("revision = %v", info)
+	}
+
+	// A commit that leaves README.md alone keeps the card; deleting it drops it.
+	code, second := alice.upload("acme/llama-ft", map[string]string{"adapter.safetensors": "ADAPTER-2"}, nil, sha1)
+	if code != http.StatusOK {
+		t.Fatalf("second commit = %d %v", code, second)
+	}
+	sha2 := second["commitOid"].(string)
+	if c, _ := env.Components.GetComponent(t.Context(), repo.ID, "acme", "llama-ft", sha2); c == nil || c.Attributes["license"] != "llama3.1" || len(core.ModelBases(c.Attributes)) != 1 {
+		t.Errorf("second commit = %+v", c)
+	}
+	code, third := alice.upload("acme/llama-ft", nil, []string{"README.md"}, sha2)
+	if code != http.StatusOK {
+		t.Fatalf("third commit = %d %v", code, third)
+	}
+	if c, _ := env.Components.GetComponent(t.Context(), repo.ID, "acme", "llama-ft", third["commitOid"].(string)); c == nil || c.Attributes["license"] != nil || c.Attributes["tags"] != nil {
+		t.Errorf("without a card = %+v", c)
+	}
 }

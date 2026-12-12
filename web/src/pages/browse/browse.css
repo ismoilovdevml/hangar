@@ -144,3 +144,6 @@
 /* Used by: images that contain a package, and who downloaded it. */
 .dependents { display: flex; flex-direction: column; gap: 12px; }
 .dependents__title { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--ink-strong); }
+
+.model-lineage__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.model-lineage__title { margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-strong); }
