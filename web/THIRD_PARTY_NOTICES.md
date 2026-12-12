@@ -3,7 +3,7 @@
 ## Format marks (`src/components/FormatIcon.tsx`)
 
 The Docker, npm, Apache Maven, NuGet, Python (shown for PyPI), Helm, Go, Rust
-(shown for Cargo), Composer, RubyGems, Ansible, Terraform, Hugging Face, Model Context Protocol (shown for MCP), Debian (shown for APT) and Red Hat (shown for RPM) marks are SVG path data
+(shown for Cargo), PHP (shown for Composer), RubyGems, Ansible, Terraform, Hugging Face, Model Context Protocol (shown for MCP), Debian (shown for APT) and Red Hat (shown for RPM) marks are SVG path data
 copied from [Simple Icons](https://simpleicons.org) 13.21.0
 (https://github.com/simple-icons/simple-icons).
 
@@ -14,6 +14,9 @@ copied from [Simple Icons](https://simpleicons.org) 13.21.0
 - The Rust logo is by the Rust Foundation, distributed by Simple Icons under
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); see the
   [Rust media guide](https://www.rust-lang.org/policies/media-guide).
+- The PHP logo is by Colin Viebrock, distributed by Simple Icons under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+  ([php.net/download-logos.php](https://www.php.net/download-logos.php)).
 - The Debian Open Use Logo is copyright Software in the Public Interest, Inc.,
   released under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
   ([debian.org/logos](https://www.debian.org/logos/)).
