@@ -100,7 +100,8 @@ func TestCatalogIntegration(t *testing.T) {
 	}
 	downloaded := now.Add(-10 * time.Minute)
 	apitest.Exec(t, pool, `UPDATE assets SET created_at = $2, updated_at = $2 WHERE repo_id = $1`, npm, old)
-	apitest.Exec(t, pool, `UPDATE assets SET last_downloaded_at = $2 WHERE repo_id = $1 AND path LIKE '%1.1.0.tgz'`, npm, downloaded)
+	apitest.Exec(t, pool, `INSERT INTO asset_downloads (asset_id, repo_id, download_count, last_downloaded_at)
+		SELECT id, repo_id, 1, $2 FROM assets WHERE repo_id = $1 AND path LIKE '%1.1.0.tgz'`, npm, downloaded)
 	apitest.Exec(t, pool, `INSERT INTO group_members (group_id, member_id, position) VALUES ($1, $2, 0)`, group, npm)
 	if stats, err = c.RepositoryStats(ctx); err != nil {
 		t.Fatal(err)

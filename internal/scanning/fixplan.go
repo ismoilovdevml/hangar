@@ -194,7 +194,7 @@ func (s *store) planFindings(ctx context.Context, q FixPlanQuery) ([]*PlanFindin
 	}
 	rows, err := s.pool.Query(ctx, `SELECT f.id::text, f.advisory_id, f.aliases, f.title, f.severity, f.cvss::float8, f.status,
 		f.package, f.installed, f.fixed_in, f.fixed_versions, f.affected, f.assignee, f.waiver_until,
-		c.id::text, c.last_downloaded_at, r.name, r.format, c.name, `+planKeyExpr("f", "c", "r")+`, c.version, f.location, f.image`+
+		c.id::text, (SELECT cd.last_downloaded_at FROM component_downloads cd WHERE cd.component_id = c.id), r.name, r.format, c.name, `+planKeyExpr("f", "c", "r")+`, c.version, f.location, f.image`+
 		findingFrom+` WHERE `+strings.Join(where, " AND ")+` ORDER BY f.package, f.id`, b.args...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("fix plan: %w", err)

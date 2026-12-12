@@ -27,7 +27,7 @@ func lockComponent(t *testing.T, pool *pgxpool.Pool, id string) (pgx.Tx, int32) 
 	if err := tx.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM components WHERE id = $1 FOR UPDATE`, id); err != nil {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM component_downloads WHERE component_id = $1 FOR UPDATE`, id); err != nil {
 		t.Fatal(err)
 	}
 	return tx, pid
@@ -53,9 +53,9 @@ func waitBlockedBy(t *testing.T, pool *pgxpool.Pool, pid int32) {
 	}
 }
 
-// A flush running while a delete holds the component and then locks its
-// asset must wait for the delete, not deadlock with it: both lock the
-// component first.
+// A flush running while a delete holds an asset's counters and then
+// reaches its component's must wait for the delete, not deadlock with it:
+// both take asset counters before component counters.
 func TestFlushDownloadsLockOrder(t *testing.T) {
 	f := newFixture(t)
 	r := f.repo(t, "raw-h", core.RepoHosted, core.WriteAllow)
@@ -65,8 +65,24 @@ func TestFlushDownloadsLockOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.svc.RecordDownload(f.ctx, as[0])
+	if err := f.svc.FlushDownloads(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	f.svc.RecordDownload(f.ctx, as[0])
 
-	tx, pid := lockComponent(t, f.pool, c.ID)
+	ctx := context.Background()
+	tx, err := f.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
+	var pid int32
+	if err := tx.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM asset_downloads WHERE asset_id = $1 FOR UPDATE`, as[0].ID); err != nil {
+		t.Fatal(err)
+	}
 	flushed := make(chan error, 1)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -75,9 +91,8 @@ func TestFlushDownloadsLockOrder(t *testing.T) {
 	}()
 	waitBlockedBy(t, f.pool, pid)
 
-	ctx := context.Background()
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM assets WHERE id = $1 FOR UPDATE`, as[0].ID); err != nil {
-		t.Fatalf("delete locking the asset after its component: %v", err)
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM component_downloads WHERE component_id = $1 FOR UPDATE`, c.ID); err != nil {
+		t.Fatalf("delete reaching the component's counters after the asset's: %v", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		t.Fatal(err)
@@ -87,8 +102,8 @@ func TestFlushDownloadsLockOrder(t *testing.T) {
 	}
 	a, _ := f.svc.GetAsset(f.ctx, r.ID, "lib/1/a")
 	got, _ := f.svc.GetComponentByID(f.ctx, c.ID)
-	if a.DownloadCount != 1 || got.DownloadCount != 1 {
-		t.Fatalf("counts: asset=%d component=%d, want 1 and 1", a.DownloadCount, got.DownloadCount)
+	if a.DownloadCount != 2 || got.DownloadCount != 2 {
+		t.Fatalf("counts: asset=%d component=%d, want 2 and 2", a.DownloadCount, got.DownloadCount)
 	}
 }
 

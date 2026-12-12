@@ -95,7 +95,9 @@ WITH RECURSIVE walk(n, path) AS (
 SELECT path FROM walk WHERE path IS NOT NULL ORDER BY n`
 
 const browseAssetCols = `a.id::text, a.path, a.kind, a.blob_digest, a.content_type, a.size, a.checksums,
-	a.created_at, a.updated_at, a.last_downloaded_at, a.download_count,
+	a.created_at, a.updated_at,
+	(SELECT ad.last_downloaded_at FROM asset_downloads ad WHERE ad.asset_id = a.id),
+	COALESCE((SELECT ad.download_count FROM asset_downloads ad WHERE ad.asset_id = a.id), 0),
 	COALESCE(c.id::text, ''), COALESCE(c.namespace, ''), COALESCE(c.name, ''), COALESCE(c.version, '')`
 
 func scanBrowseAsset(row pgx.Row, extra ...any) (*BrowseAsset, error) {

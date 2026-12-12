@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Performance
+
+- **Downloads no longer rewrite components and assets.** Download counters
+  moved to `component_downloads` and `asset_downloads` (migration 00470).
+  A flush updated `download_count` and `last_downloaded_at` in place, and
+  as indexes cover them no update was HOT: every one wrote a new row
+  version into each index of the row, the three GIN search indexes
+  included. The counters' tables have two or three small indexes; lists
+  sorted by downloads and a repository's last activity read them.
+
 ## v0.6.0 (2026-12-12)
 
 An MCP registry (the seventeenth format) and AI model security: Keras,

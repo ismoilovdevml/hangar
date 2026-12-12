@@ -567,8 +567,12 @@ func lockRepo(ctx context.Context, tx pgx.Tx, repo *core.Repository) (string, er
 	return *storeID, nil
 }
 
+// componentCols read a component c with its download counters (kept in
+// component_downloads, so a download does not rewrite the component row).
 const componentCols = `c.id::text, c.repo_id::text, c.namespace, c.name, c.version, c.created_at, c.published_by,
-       c.last_downloaded_at, c.download_count, c.quarantined, c.attributes`
+       (SELECT cd.last_downloaded_at FROM component_downloads cd WHERE cd.component_id = c.id),
+       COALESCE((SELECT cd.download_count FROM component_downloads cd WHERE cd.component_id = c.id), 0),
+       c.quarantined, c.attributes`
 
 func scanComponent(row pgx.Row, extra ...any) (*core.Component, error) {
 	var c core.Component
@@ -626,8 +630,12 @@ func checkComponent(ctx context.Context, tx pgx.Tx, repoID, id string) error {
 	return nil
 }
 
+// assetCols read an asset with its download counters (asset_downloads, a
+// row once the asset was downloaded).
 const assetCols = `id::text, repo_id::text, coalesce(component_id::text, ''), path, kind, blob_digest, content_type, size,
-       checksums, attributes, created_at, updated_at, last_downloaded_at, download_count`
+       checksums, attributes, created_at, updated_at,
+       (SELECT ad.last_downloaded_at FROM asset_downloads ad WHERE ad.asset_id = assets.id),
+       COALESCE((SELECT ad.download_count FROM asset_downloads ad WHERE ad.asset_id = assets.id), 0)`
 
 func scanAsset(row pgx.Row) (*core.Asset, error) {
 	var (
@@ -1235,33 +1243,37 @@ func (s *Service) FlushDownloads(ctx context.Context) error {
 		compCounts = append(compCounts, comps[id].n)
 		compLasts = append(compLasts, comps[id].last)
 	}
+	// The counters live in component_downloads and asset_downloads: a
+	// download does not rewrite the component and asset rows (and every
+	// index on them). Asset counters come first, then component counters,
+	// the order a delete reaches them (assets, then their component, each
+	// cascading to its counters), and rows in id order within each, so
+	// flushes and deletes on any node wait for each other, not deadlock.
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		// A multi-row UPDATE locks rows in plan order, not id order: lock
-		// them explicitly first. FOR NO KEY UPDATE is the lock the UPDATE
-		// takes anyway; it does not block asset inserts referencing the
-		// component.
-		if len(compIDs) > 0 {
-			if _, err := tx.Exec(ctx, `
-SELECT 1 FROM components WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE`, compIDs); err != nil {
-				return err
-			}
-			if _, err := tx.Exec(ctx, `
-UPDATE components c SET download_count = c.download_count + d.n,
-       last_downloaded_at = greatest(c.last_downloaded_at, d.at)
+		// An asset's row is made by its first download; assets deleted
+		// meanwhile are skipped (the join finds no asset).
+		if _, err := tx.Exec(ctx, `
+INSERT INTO asset_downloads AS ad (asset_id, repo_id, download_count, last_downloaded_at)
+SELECT a.id, a.repo_id, d.n, d.at
   FROM unnest($1::uuid[], $2::bigint[], $3::timestamptz[]) AS d(id, n, at)
- WHERE c.id = d.id`, compIDs, compCounts, compLasts); err != nil {
-				return err
-			}
+  JOIN assets a ON a.id = d.id
+ ORDER BY a.id
+ON CONFLICT (asset_id) DO UPDATE SET download_count = ad.download_count + EXCLUDED.download_count,
+       last_downloaded_at = greatest(ad.last_downloaded_at, EXCLUDED.last_downloaded_at)`, assetIDs, counts, lasts); err != nil {
+			return err
+		}
+		if len(compIDs) == 0 {
+			return nil
 		}
 		if _, err := tx.Exec(ctx, `
-SELECT 1 FROM assets WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE`, assetIDs); err != nil {
+SELECT 1 FROM component_downloads WHERE component_id = ANY($1::uuid[]) ORDER BY component_id FOR UPDATE`, compIDs); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `
-UPDATE assets a SET download_count = a.download_count + d.n,
-       last_downloaded_at = greatest(a.last_downloaded_at, d.at)
+UPDATE component_downloads c SET download_count = c.download_count + d.n,
+       last_downloaded_at = greatest(c.last_downloaded_at, d.at)
   FROM unnest($1::uuid[], $2::bigint[], $3::timestamptz[]) AS d(id, n, at)
- WHERE a.id = d.id`, assetIDs, counts, lasts)
+ WHERE c.component_id = d.id`, compIDs, compCounts, compLasts)
 		return err
 	})
 	if err != nil {

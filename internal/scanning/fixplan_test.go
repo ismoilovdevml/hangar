@@ -34,8 +34,8 @@ func TestFixPlanFromScansAndPulls(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	e.exec(`UPDATE components SET last_downloaded_at = now() - interval '1 hour' WHERE id = $1`, e.newtonsoft)
-	e.exec(`UPDATE components SET last_downloaded_at = now() - interval '45 days' WHERE id = $1`, old)
+	e.exec(`UPDATE component_downloads SET last_downloaded_at = now() - interval '1 hour' WHERE component_id = $1`, e.newtonsoft)
+	e.exec(`UPDATE component_downloads SET last_downloaded_at = now() - interval '45 days' WHERE component_id = $1`, old)
 
 	// Pulls: two clients of 12.0.1 today, one of them on another node too.
 	rec := pulls.New(e.pool, pulls.Options{})

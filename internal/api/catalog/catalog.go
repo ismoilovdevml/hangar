@@ -150,11 +150,12 @@ func decodeCursor(s string) (cursor, error) {
 
 const componentSelect = `
 	SELECT c.id::text, c.repo_id::text, r.name, r.format, c.namespace, c.name, c.version, c.created_at,
-		c.published_by, c.last_downloaded_at, c.download_count, c.quarantined, c.attributes,
+		c.published_by, cd.last_downloaded_at, cd.download_count, c.quarantined, c.attributes,
 		COALESCE(u.kind, 'user'), f.critical, f.high, f.medium, f.low, (` + "%s" + `), cs.scanned_at,
 		CASE WHEN cs.status IN ('failed', 'unsupported') THEN cs.error ELSE '' END
 	FROM components c
 	JOIN repositories r ON r.id = c.repo_id
+	JOIN component_downloads cd ON cd.component_id = c.id
 	LEFT JOIN users u ON u.username = c.published_by AND c.published_by <> ''
 	LEFT JOIN component_scans cs ON cs.component_id = c.id
 	CROSS JOIN LATERAL (
@@ -241,9 +242,9 @@ func (c *Catalog) ListComponents(ctx context.Context, f ComponentFilter) (core.P
 			where = append(where, "(c.created_at, c.id) > ("+b.arg(cur.T)+", "+b.arg(cur.ID)+"::uuid)")
 		}
 	case SortDownloadsDesc:
-		order = "c.download_count DESC, c.id DESC"
+		order = "cd.download_count DESC, cd.component_id DESC"
 		if cur != nil {
-			where = append(where, "(c.download_count, c.id) < ("+b.arg(cur.N)+", "+b.arg(cur.ID)+"::uuid)")
+			where = append(where, "(cd.download_count, cd.component_id) < ("+b.arg(cur.N)+", "+b.arg(cur.ID)+"::uuid)")
 		}
 	case SortName:
 		order = "lower(c.name), c.namespace, c.version, c.id"
@@ -348,7 +349,7 @@ func (c *Catalog) Component(ctx context.Context, id string) (*ComponentDetail, e
 func (c *Catalog) FormatDownloads(ctx context.Context) (map[string]int64, error) {
 	rows, err := c.pool.Query(ctx, `
 		SELECT r.format, COALESCE(sum(co.download_count), 0)::bigint
-		FROM repositories r LEFT JOIN components co ON co.repo_id = r.id GROUP BY r.format`)
+		FROM repositories r LEFT JOIN component_downloads co ON co.repo_id = r.id GROUP BY r.format`)
 	if err != nil {
 		return nil, fmt.Errorf("format downloads: %w", err)
 	}

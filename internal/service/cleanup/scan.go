@@ -133,10 +133,11 @@ GROUP BY namespace, name ORDER BY namespace, name LIMIT $5`, repoID, after.Start
 func (s *Service) evaluate(ctx context.Context, r *rules, repo *core.Repository, pkgs [][2]string, now time.Time, h scanHooks) error {
 	first, last := pkgs[0], pkgs[len(pkgs)-1]
 	rows, err := s.pool.Query(ctx, `
-SELECT c.id::text, c.namespace, c.name, c.version, c.created_at, c.last_downloaded_at, c.download_count, c.quarantined,
+SELECT c.id::text, c.namespace, c.name, c.version, c.created_at, cd.last_downloaded_at, cd.download_count, c.quarantined,
 	coalesce(c.attributes->'legal_hold' = 'true'::jsonb, false),
 	coalesce((SELECT sum(a.size) FROM assets a WHERE a.component_id = c.id), 0)::bigint
 FROM components c
+JOIN component_downloads cd ON cd.component_id = c.id
 WHERE c.repo_id = $1 AND (c.namespace, c.name) >= ($2, $3) AND (c.namespace, c.name) <= ($4, $5)
 ORDER BY c.namespace, c.name, c.created_at DESC, c.id DESC`, repo.ID, first[0], first[1], last[0], last[1])
 	if err != nil {

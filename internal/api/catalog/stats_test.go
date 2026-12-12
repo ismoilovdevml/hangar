@@ -42,7 +42,7 @@ group_components AS (
 	GROUP BY l.group_id
 ),
 own_last AS (
-	SELECT a.repo_id, max(GREATEST(a.updated_at, a.last_downloaded_at)) AS last
+	SELECT a.repo_id, GREATEST(max(a.updated_at), (SELECT max(ad.last_downloaded_at) FROM asset_downloads ad WHERE ad.repo_id = a.repo_id)) AS last
 	FROM assets a GROUP BY a.repo_id
 ),
 group_last AS (
@@ -194,11 +194,13 @@ func (w *statsWorld) step() {
 		w.exec(`UPDATE assets SET blob_digest = $1, size = $2, updated_at = now()
 			WHERE id = (SELECT id FROM assets ORDER BY random() LIMIT 1)`, apitest.Digest("blob"+strconv.Itoa(blob)), 100+blob)
 	case op < 70: // the download counter flush
-		w.exec(`UPDATE assets a SET download_count = a.download_count + 1, last_downloaded_at = now() + make_interval(secs => $1)
-			WHERE id IN (SELECT id FROM assets ORDER BY random() LIMIT 3)`, w.rng.IntN(1000))
+		w.exec(`INSERT INTO asset_downloads AS ad (asset_id, repo_id, download_count, last_downloaded_at)
+			SELECT id, repo_id, 1, now() + make_interval(secs => $1) FROM assets ORDER BY random() LIMIT 3
+			ON CONFLICT (asset_id) DO UPDATE SET download_count = ad.download_count + 1, last_downloaded_at = EXCLUDED.last_downloaded_at`, w.rng.IntN(1000))
 	case op < 73: // backdate (seeders, imports)
-		w.exec(`UPDATE assets SET updated_at = updated_at - interval '30 days', last_downloaded_at = NULL
-			WHERE id = (SELECT id FROM assets ORDER BY random() LIMIT 1)`)
+		w.exec(`WITH a AS (UPDATE assets SET updated_at = updated_at - interval '30 days'
+			WHERE id = (SELECT id FROM assets ORDER BY random() LIMIT 1) RETURNING id)
+			UPDATE asset_downloads SET last_downloaded_at = NULL WHERE asset_id IN (SELECT id FROM a)`)
 	case op < 78:
 		w.addMember()
 	case op < 81:
@@ -471,16 +473,19 @@ func seedStatsBench(b testing.TB, pool *pgxpool.Pool, leaves, groups, assets int
 		`INSERT INTO components (repo_id, name, version, created_at)
 		SELECT r.id, 'pkg-' || (i % 2000), '1.' || i || '.0', now() - make_interval(secs => i)
 		FROM repositories r, generate_series(1, $3 / 3 / $1) i WHERE r.type <> 'group'`,
-		`INSERT INTO assets (repo_id, component_id, path, blob_digest, size, updated_at, last_downloaded_at)
+		`INSERT INTO assets (repo_id, component_id, path, blob_digest, size, updated_at)
 		SELECT c.repo_id, c.id, c.name || '/-/' || c.version || '-' || k || '.tgz',
 			CASE WHEN hashtext(c.id::text || k) % 10 < 3
 				THEN 'sha256:' || encode(sha256(convert_to('shared:' || (abs(hashtext(c.name || k)) % 5000), 'UTF8')), 'hex')
 				ELSE 'sha256:' || encode(sha256(convert_to(c.id::text || k, 'UTF8')), 'hex') END,
 			CASE WHEN hashtext(c.id::text || k) % 10 < 3 THEN 1000 + abs(hashtext(c.name || k)) % 5000
 				ELSE 1000 + abs(hashtext(c.id::text)) % 100000 END,
-			now() - make_interval(secs => abs(hashtext(c.id::text)) % 1000000),
-			CASE WHEN k = 0 AND hashtext(c.id::text) % 4 = 0 THEN now() - make_interval(secs => abs(hashtext(c.id::text || 'd')) % 100000) END
+			now() - make_interval(secs => abs(hashtext(c.id::text)) % 1000000)
 		FROM components c, generate_series(0, 1) k`,
+		`INSERT INTO asset_downloads (asset_id, repo_id, download_count, last_downloaded_at)
+		SELECT a.id, a.repo_id, 1, now() - make_interval(secs => abs(hashtext(c.id::text || 'd')) % 100000)
+		FROM assets a JOIN components c ON c.id = a.component_id
+		WHERE a.path LIKE '%-0.tgz' AND hashtext(c.id::text) % 4 = 0`,
 		`INSERT INTO assets (repo_id, path, kind, blob_digest, size)
 		SELECT c.repo_id, c.name || '/meta-' || c.version || '.json', 'metadata',
 			'sha256:' || encode(sha256(convert_to('m' || c.id::text, 'UTF8')), 'hex'), 300

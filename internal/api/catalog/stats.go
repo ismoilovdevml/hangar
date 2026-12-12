@@ -55,12 +55,14 @@ leaves AS (
 )`
 
 // readStatsSQL reads the stored totals. Last activity is not stored: it is
-// the newest asset upload, cache fill or download, read with one index probe
-// per repository (assets_repo_activity_idx); a group takes the latest of all
-// its (nested) members.
+// the newest asset upload or cache fill and the newest download, one index
+// probe each per repository (assets_repo_updated_idx,
+// asset_downloads_repo_last_idx); a group takes the latest of all its
+// (nested) members.
 const readStatsSQL = statsClosure + `,
 own_last AS (
-	SELECT r.id, (SELECT max(GREATEST(a.updated_at, a.last_downloaded_at)) FROM assets a WHERE a.repo_id = r.id) AS last
+	SELECT r.id, GREATEST((SELECT max(a.updated_at) FROM assets a WHERE a.repo_id = r.id),
+		(SELECT max(ad.last_downloaded_at) FROM asset_downloads ad WHERE ad.repo_id = r.id)) AS last
 	FROM repositories r WHERE r.type <> 'group'
 )
 SELECT r.id::text, COALESCE(s.size_bytes, 0), COALESCE(s.component_count, 0),

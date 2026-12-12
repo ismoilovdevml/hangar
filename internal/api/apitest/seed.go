@@ -46,8 +46,12 @@ func (s Seeder) Repo(name, format, typ, storeID string) string {
 // Component inserts a component and returns its id.
 func (s Seeder) Component(repoID, ns, name, version string, at time.Time, downloads int64, publishedBy string) string {
 	s.T.Helper()
-	return s.id(`INSERT INTO components (repo_id, namespace, name, version, created_at, download_count, published_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id::text`, repoID, ns, name, version, at, downloads, publishedBy)
+	id := s.id(`INSERT INTO components (repo_id, namespace, name, version, created_at, published_by)
+		VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text`, repoID, ns, name, version, at, publishedBy)
+	if downloads != 0 {
+		Exec(s.T, s.Pool, `UPDATE component_downloads SET download_count = $2 WHERE component_id = $1`, id, downloads)
+	}
+	return id
 }
 
 // Digest returns a deterministic sha256 digest string for seed.

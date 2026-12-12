@@ -247,7 +247,7 @@ func (s *Service) matchSQL(b *builder, p Parsed, q Query) (string, filters) {
 		where = append(where, "c.attributes->>'license' ILIKE ANY("+b.arg(pats)+"::text[])")
 	}
 	if p.UnusedFor > 0 {
-		where = append(where, "COALESCE(c.last_downloaded_at, c.created_at) < "+b.arg(s.now().Add(-p.UnusedFor).UTC()))
+		where = append(where, "COALESCE(cd.last_downloaded_at, c.created_at) < "+b.arg(s.now().Add(-p.UnusedFor).UTC()))
 	}
 	if !p.PublishedGE.IsZero() {
 		where = append(where, "c.created_at >= "+b.arg(p.PublishedGE))
@@ -263,8 +263,9 @@ func (s *Service) matchSQL(b *builder, p Parsed, q Query) (string, filters) {
 	// component_scans is joined rather than looked up per row and branch.
 	return `WITH m AS (
 	SELECT c.id, c.repo_id, r.name AS repo, r.format, c.namespace, c.name, c.version, c.created_at,
-		c.download_count, (` + scanState("c", "r.scannable", "cs.status") + `) AS security, ` + score + ` AS score
+		cd.download_count, (` + scanState("c", "r.scannable", "cs.status") + `) AS security, ` + score + ` AS score
 	FROM components c
+	JOIN component_downloads cd ON cd.component_id = c.id
 	JOIN (SELECT r.id, r.name, r.format, ` + scanning.ScannableSQL("r") + ` AS scannable FROM repositories r) r ON r.id = c.repo_id
 	LEFT JOIN component_scans cs ON cs.component_id = c.id` + w + `
 ), g AS (

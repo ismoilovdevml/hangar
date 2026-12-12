@@ -682,7 +682,7 @@ func (s *store) listFindings(ctx context.Context, q FindingQuery) (*FindingList,
 		}
 	}
 	if q.InProductionDays > 0 {
-		where = append(where, "c.last_downloaded_at >= now() - "+b.arg(pgInterval(time.Duration(q.InProductionDays)*24*time.Hour))+"::interval")
+		where = append(where, "(SELECT cd.last_downloaded_at FROM component_downloads cd WHERE cd.component_id = c.id) >= now() - "+b.arg(pgInterval(time.Duration(q.InProductionDays)*24*time.Hour))+"::interval")
 	}
 	if t := strings.TrimSpace(q.Q); t != "" {
 		like := b.arg("%" + likeEscape(strings.ToLower(t)) + "%")

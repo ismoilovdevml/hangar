@@ -119,10 +119,13 @@ func (f *fixture) seed(repo *core.Repository, vs ...ver) map[string]string {
 		f.seq++
 		var id string
 		err := f.pool.QueryRow(context.Background(), `INSERT INTO components
-(repo_id, namespace, name, version, created_at, last_downloaded_at, quarantined, attributes)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id::text`,
-			repo.ID, ns, name, v.version, daysAgo(v.age).Add(time.Duration(f.seq)*time.Second), last, v.quarantined, attrs).Scan(&id)
+(repo_id, namespace, name, version, created_at, quarantined, attributes)
+VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id::text`,
+			repo.ID, ns, name, v.version, daysAgo(v.age).Add(time.Duration(f.seq)*time.Second), v.quarantined, attrs).Scan(&id)
 		if err != nil {
+			f.t.Fatal(err)
+		}
+		if _, err := f.pool.Exec(context.Background(), `UPDATE component_downloads SET last_downloaded_at = $2 WHERE component_id = $1`, id, last); err != nil {
 			f.t.Fatal(err)
 		}
 		d := s.Blob(f.storeID, fmt.Sprintf("%s/%s@%s", repo.Name, v.pkg, v.version), v.size, daysAgo(v.age))
