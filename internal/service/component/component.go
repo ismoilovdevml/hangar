@@ -245,6 +245,10 @@ func (s *Service) publish(ctx context.Context, repo *core.Repository, req core.P
 				return err
 			}
 		}
+		caps, err := lockedProjectCaps(ctx, tx, repo.Name)
+		if err != nil {
+			return err
+		}
 		if pin != nil && pin.storeID != storeID {
 			return fmt.Errorf("repository %q changed blob store during the publish: %w", repo.Name, core.ErrInvalid)
 		}
@@ -278,6 +282,9 @@ func (s *Service) publish(ctx context.Context, repo *core.Repository, req core.P
 				return fmt.Errorf("repository %q: %s of %s used, this upload needs %s more: %w", repo.Name,
 					humanBytes(before), humanBytes(quota), humanBytes(after-before), core.ErrQuotaExceeded)
 			}
+		}
+		if err := checkProjectCaps(ctx, tx, repo.Name, caps); err != nil {
+			return err
 		}
 		revived, err := refs.apply(ctx, tx, storeID)
 		if err != nil {
@@ -510,15 +517,22 @@ func lockedUsage(ctx context.Context, tx pgx.Tx, repoID string) (int64, error) {
 
 // QuotaRoom implements core.QuotaRoomer: the bytes repo may still take.
 func (s *Service) QuotaRoom(ctx context.Context, repo *core.Repository) (int64, error) {
+	room, err := projectRoom(ctx, s.pool, repo.Name)
+	if err != nil {
+		return 0, err
+	}
 	quota := repo.QuotaBytes()
 	if quota <= 0 {
-		return -1, nil
+		return room, nil
 	}
 	used, err := usage(ctx, s.pool, repo.ID)
 	if err != nil {
 		return 0, err
 	}
-	return max(quota-used, 0), nil
+	if r := max(quota-used, 0); room < 0 || r < room {
+		room = r
+	}
+	return room, nil
 }
 
 // usage is a repository's stored size: its folded total plus the asset

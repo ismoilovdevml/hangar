@@ -4,6 +4,12 @@
 
 ### Features
 
+- **Projects.** A project gives a team its repositories (by name pattern,
+  such as `payments-*`), members with viewer, developer or admin rights on
+  them, and a storage quota for all of them together. Its admins add and
+  remove members and create the team's repositories without a users or
+  repositories administrator; its roles map to identity provider groups
+  like any role. Projects in the sidebar; `/api/v1/projects`.
 - **Model lineage.** A Hugging Face model's page lists its base models (a
   fine-tune, quantization, adapter or merge of what) and the models in
   Hangar derived from it (`GET /components/{id}/lineage`). Hosted Hugging

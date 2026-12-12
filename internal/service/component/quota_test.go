@@ -63,3 +63,45 @@ func TestPublishQuota(t *testing.T) {
 		t.Fatalf("negative quota: %v", err)
 	}
 }
+
+// A project's quota caps what its repositories store together.
+func TestPublishProjectQuota(t *testing.T) {
+	f := newFixture(t)
+	a := f.repo(t, "team-a", core.RepoHosted, core.WriteAllow)
+	b := f.repo(t, "team-b", core.RepoHosted, core.WriteAllow)
+	other := f.repo(t, "other", core.RepoHosted, core.WriteAllow)
+	if _, err := f.pool.Exec(context.Background(), `INSERT INTO projects (name, repositories, quota_bytes) VALUES ('team', '{team-*}', 100)`); err != nil {
+		t.Fatal(err)
+	}
+	put := func(r *core.Repository, path string, size int) error {
+		d := f.blob(t, strings.Repeat(path[:1], size))
+		_, _, err := f.svc.Publish(f.ctx, r, core.PublishRequest{
+			Assets: []*core.Asset{{Path: path, BlobDigest: d, Size: int64(size), Kind: core.AssetContent}}})
+		return err
+	}
+	if err := put(a, "a.bin", 60); err != nil {
+		t.Fatal(err)
+	}
+	if room, err := core.QuotaRoom(f.ctx, f.svc, b); err != nil || room != 40 {
+		t.Fatalf("room in team-b = %d, %v", room, err)
+	}
+	err := put(b, "b.bin", 50)
+	if !errors.Is(err, core.ErrQuotaExceeded) || !strings.Contains(err.Error(), "project team has 60 B of 100 B used") {
+		t.Fatalf("over the project quota = %v", err)
+	}
+	if err := put(b, "c.bin", 40); err != nil {
+		t.Fatalf("up to the project quota: %v", err)
+	}
+	// Repositories outside the project are not counted or limited.
+	if err := put(other, "o.bin", 500); err != nil {
+		t.Fatal(err)
+	}
+	// The repository's own quota still applies, whichever is smaller.
+	if _, err := f.pool.Exec(context.Background(), `UPDATE projects SET quota_bytes = 1000`); err != nil {
+		t.Fatal(err)
+	}
+	a.Config.Hosted.QuotaBytes = 70
+	if room, err := core.QuotaRoom(f.ctx, f.svc, a); err != nil || room != 10 {
+		t.Fatalf("room under both quotas = %d, %v", room, err)
+	}
+}

@@ -6,7 +6,7 @@ describe('sidebar', () => {
     expect(NAV.map((s) => [s.title, s.items.map((i) => i.label)])).toEqual([
       ['Registry', ['Overview', 'Packages', 'Search', 'Repositories', 'Promotions']],
       ['Storage', ['Blob stores', 'Cleanup policies']],
-      ['Security', ['Vulnerabilities', 'Access', 'Audit log']],
+      ['Security', ['Vulnerabilities', 'Access', 'Projects', 'Audit log']],
       ['Operations', ['Scheduled tasks', 'System']],
       ['Settings', ['Authentication', 'Proxies', 'Webhooks', 'CI trust']],
     ]);
@@ -19,7 +19,7 @@ describe('sidebar', () => {
   it('shows a plain user System, but no Settings section', () => {
     expect(visibleNav(['repo:*:read']).map((s) => [s.title, s.items.map((i) => i.label)])).toEqual([
       ['Registry', ['Overview', 'Packages', 'Search', 'Repositories', 'Promotions']],
-      ['Security', ['Vulnerabilities']],
+      ['Security', ['Vulnerabilities', 'Projects']],
       ['Operations', ['System']],
     ]);
   });

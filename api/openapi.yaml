@@ -2912,6 +2912,161 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /projects:
+    get:
+      tags: [access]
+      operationId: listProjects
+      description: >-
+        Projects: a team's repositories (by name pattern), members and
+        storage quota. Users administrators (system:users:read) see every
+        project, others the projects they are a member of.
+      responses:
+        "200":
+          description: Projects
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [access]
+      operationId: createProject
+      description: >-
+        Creates a project and its three roles, project-<name>-viewer (read),
+        -developer (read, write, delete) and -admin (repository admin, which
+        also creates and deletes repositories whose names the patterns
+        match, and manages the members). Needs system:users:write and the
+        privileges the admin role grants. The roles can be given to groups
+        of an identity provider like any role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /projects/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [access]
+      operationId: getProject
+      description: A project, to its members and users administrators.
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [access]
+      operationId: updateProject
+      description: >-
+        Replaces the description, patterns and quota (system:users:write);
+        the roles' privileges follow at once. The name does not change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectInput" }
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [access]
+      operationId: deleteProject
+      description: Deletes the project and its roles (system:users:delete); the repositories stay.
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{name}/members:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [access]
+      operationId: listProjectMembers
+      description: The users with a role in the project, to its members and users administrators.
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/ProjectMember" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{name}/members/{username}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string }
+      - name: username
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [access]
+      operationId: setProjectMember
+      description: >-
+        Gives the user this role in the project, in place of any other
+        (an admin of the project, or system:users:write).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { type: string, enum: [viewer, developer, admin] }
+      responses:
+        "200":
+          description: Member
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectMember" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [access]
+      operationId: removeProjectMember
+      description: Takes the user's roles in the project away (an admin of the project, or system:users:write).
+      responses:
+        "204": { description: Removed }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /roles:
     get:
       tags: [access]
@@ -7230,6 +7385,43 @@ components:
           type: array
           description: External (OIDC/LDAP/SAML) groups granted this role
           items: { $ref: "#/components/schemas/GroupMapping" }
+    ProjectInput:
+      type: object
+      required: [name, repositories]
+      properties:
+        name: { type: string, pattern: "^[a-z0-9][a-z0-9-]{1,39}$" }
+        description: { type: string, maxLength: 1000 }
+        repositories:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: Repository names or glob patterns (payments-*), not * alone
+          items: { type: string }
+        quota_bytes: { type: integer, format: int64, minimum: 0, description: What the repositories store together; 0 is no cap }
+    Project:
+      type: object
+      required: [id, name, description, repositories, quota_bytes, matched_repositories, used_bytes, members, created_at, updated_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        repositories: { type: array, items: { type: string } }
+        quota_bytes: { type: integer, format: int64 }
+        matched_repositories: { type: array, items: { type: string }, description: The repositories the patterns match now }
+        used_bytes: { type: integer, format: int64 }
+        members: { type: integer }
+        role: { type: string, enum: [viewer, developer, admin], description: The caller's role; absent for a users administrator who is not a member }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ProjectMember:
+      type: object
+      required: [user_id, username, kind, role]
+      properties:
+        user_id: { type: string }
+        username: { type: string }
+        display_name: { type: string }
+        kind: { type: string }
+        role: { type: string, enum: [viewer, developer, admin] }
     Role:
       allOf:
         - $ref: "#/components/schemas/RoleInput"

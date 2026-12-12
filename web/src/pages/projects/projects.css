@@ -1,0 +1,12 @@
+.project-name,
+.project-repos { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.project-name strong { display: inline-flex; gap: 8px; align-items: center; }
+.project-repos > span:first-child { display: flex; flex-wrap: wrap; gap: 4px; }
+.project-usage { display: flex; flex-direction: column; gap: 6px; min-width: 140px; }
+.project-usage__bar { display: block; height: 6px; border-radius: 3px; background: var(--hairline-strong); overflow: hidden; }
+.project-usage__fill { display: block; height: 100%; background: var(--lake); }
+.project-usage__fill--full { background: var(--bad); }
+.project-members { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 4px; }
+.project-members__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--hairline-strong); }
+.project-members__who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.project-add { display: grid; grid-template-columns: minmax(0, 1fr) 160px auto; gap: 8px; align-items: center; }

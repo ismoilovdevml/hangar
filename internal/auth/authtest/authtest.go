@@ -60,7 +60,7 @@ func Migrations(t testing.TB) fs.FS {
 
 func authMigration(n int) bool {
 	return n <= 6 || (n >= 20 && n <= 29) || (n >= 40 && n <= 49) || (n >= 80 && n <= 99) || (n >= 200 && n <= 219) || n == 266 ||
-		(n >= 290 && n <= 294) || (n >= 330 && n <= 339) || (n >= 350 && n <= 359) || n == 370 || n == 490 || n == 500
+		(n >= 290 && n <= 294) || (n >= 330 && n <= 339) || (n >= 350 && n <= 359) || n == 370 || n == 490 || n == 500 || n == 275 || n == 510
 }
 
 // Pool connects to a fresh schema (dropped at cleanup). If migrate is true

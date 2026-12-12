@@ -17,4 +17,5 @@ import './pages/blobstores/blobstores.css';
 import './pages/promotions/promotions.css';
 import './pages/vulnerabilities/vulnerabilities.css';
 import './pages/settings/settings.css';
+import './pages/projects/projects.css';
 import './pages/system/system.css';

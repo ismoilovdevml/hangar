@@ -180,12 +180,15 @@ func (s *Service) UpdateRole(ctx context.Context, name string, in RoleInput) (*R
 	var out *Role
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		var id string
-		var builtin bool
-		if err := tx.QueryRow(ctx, `SELECT id::text, builtin FROM roles WHERE name = $1 FOR UPDATE`, name).Scan(&id, &builtin); err != nil {
+		var builtin, project bool
+		if err := tx.QueryRow(ctx, `SELECT id::text, builtin, project_id IS NOT NULL FROM roles WHERE name = $1 FOR UPDATE`, name).Scan(&id, &builtin, &project); err != nil {
 			return dbErr(err, fmt.Sprintf("role %q", name))
 		}
 		if builtin {
 			return ErrBuiltinRole
+		}
+		if project {
+			return ErrProjectRole
 		}
 		if _, err := tx.Exec(ctx, `UPDATE roles SET name = $2, description = $3, updated_at = now() WHERE id = $1`,
 			id, in.Name, in.Description); err != nil {
@@ -217,13 +220,16 @@ func (s *Service) DeleteRole(ctx context.Context, name string) error {
 	if err := s.requireCoversRoles(ctx, AuditRoleDelete, "role:"+name, []string{name}); err != nil {
 		return err
 	}
-	var builtin bool
-	err := s.pool.QueryRow(ctx, `SELECT builtin FROM roles WHERE name = $1`, name).Scan(&builtin)
+	var builtin, project bool
+	err := s.pool.QueryRow(ctx, `SELECT builtin, project_id IS NOT NULL FROM roles WHERE name = $1`, name).Scan(&builtin, &project)
 	if err != nil {
 		return dbErr(err, fmt.Sprintf("role %q", name))
 	}
 	if builtin {
 		return ErrBuiltinRole
+	}
+	if project {
+		return ErrProjectRole
 	}
 	tag, err := s.pool.Exec(ctx, `DELETE FROM roles WHERE name = $1 AND NOT builtin`, name)
 	if err != nil {

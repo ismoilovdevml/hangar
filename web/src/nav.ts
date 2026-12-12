@@ -32,6 +32,7 @@ export type AppPath =
   | '/cleanup'
   | '/vulnerabilities'
   | '/access'
+  | '/projects'
   | '/audit'
   | '/account'
   | '/tasks'
@@ -114,6 +115,7 @@ export const NAV: NavSection[] = [
         keywords: 'users members service accounts roles permissions tokens',
         requires: GATES.access,
       },
+      { to: '/projects', label: 'Projects', icon: IconCluster, keywords: 'teams tenants groups members quota multi-tenancy' },
       {
         to: '/audit',
         label: 'Audit log',

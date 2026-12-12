@@ -15,6 +15,7 @@ import { resetSettingsState, settingsHandlers } from './settings';
 import { routingHandlers } from './routing';
 import { resetSigningState, signingHandlers } from './signing';
 import { resetTrustPoliciesState, trustPoliciesHandlers } from './trustPolicies';
+import { projectsHandlers, resetProjectsState } from './projects';
 import { resetWebhooksState, webhooksHandlers } from './webhooks';
 import { openAPIHandlers } from './openapi';
 import { allows } from '../lib/privileges';
@@ -54,6 +55,7 @@ export function resetMockState(): void {
   resetSigningState();
   resetWebhooksState();
   resetTrustPoliciesState();
+  resetProjectsState();
 }
 
 /** Test helpers: inspect or change the mock server's state. */
@@ -193,6 +195,11 @@ export const handlers = [
   ...signingHandlers(guard, () => state.repositories),
   ...webhooksHandlers(guard, () => sessionBody().privileges ?? []),
   ...trustPoliciesHandlers(guard, () => sessionBody().privileges ?? []),
+  ...projectsHandlers(
+    guard,
+    () => sessionBody().privileges ?? [],
+    () => sessionBody().user.username,
+  ),
   ...routingHandlers(guard, () => state.repositories),
   ...findingsHandlers(
     guard,

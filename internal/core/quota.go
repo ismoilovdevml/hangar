@@ -9,15 +9,17 @@ import (
 // QuotaRoomer is a ComponentService that keeps repository quotas and can
 // say, before any bytes are stored, how many more a repository may take.
 type QuotaRoomer interface {
-	// QuotaRoom is the bytes repo may still take (0 or more).
+	// QuotaRoom is the bytes repo may still take (0 or more), or -1 when no
+	// quota applies to it.
 	QuotaRoom(ctx context.Context, repo *Repository) (int64, error)
 }
 
-// QuotaRoom is the bytes repo may still take under its quota, or -1 when it
-// has no quota (or cs keeps none). Publish checks the quota again when the
-// write lands; this lets a writer refuse an upload before storing it.
+// QuotaRoom is the bytes repo may still take under its quota and its
+// projects' quotas, or -1 when none applies (or cs keeps none). Publish
+// checks the quotas again when the write lands; this lets a writer refuse
+// an upload before storing it.
 func QuotaRoom(ctx context.Context, cs any, repo *Repository) (int64, error) {
-	if repo == nil || repo.QuotaBytes() <= 0 {
+	if repo == nil {
 		return -1, nil
 	}
 	q, ok := cs.(QuotaRoomer)
