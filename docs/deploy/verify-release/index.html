@@ -108,7 +108,7 @@ command fails on a release that should be signed, report it as described in
 <h2 id="the-identity-to-trust">The identity to trust<a class="anchor" href="#the-identity-to-trust" aria-label="Link to this section">#</a></h2>
 <p>A signature is only worth the identity you require. Release signatures come
 from this workflow file, run for a version tag:</p>
-<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code>VERSION=0.6.0   <span class="hljs-comment"># the release, without the &quot;v&quot;</span>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code>VERSION=0.7.0   <span class="hljs-comment"># the release, without the &quot;v&quot;</span>
 ISSUER=https://token.actions.githubusercontent.com
 IDENTITY=<span class="hljs-string">&quot;https://github.com/ismoilovdevml/hangar/.github/workflows/release.yml@refs/tags/v<span class="hljs-variable">$VERSION</span>&quot;</span></code></pre></div>
 <p>v0.3.1 was re-run by hand from <code>main</code> after a Sigstore outage, so its files

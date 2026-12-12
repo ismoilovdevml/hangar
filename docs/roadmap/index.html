@@ -59,8 +59,7 @@
       <h1>Roadmap</h1>
 <p class="lead">Each milestone ends with: green <code>make test lint e2e</code>, updated <code>api/openapi.yaml</code>,
 a short <code>docs/changelog.md</code> entry, and a ticked demo checklist.</p>
-<p>Status as of v0.1.9 (2026-11-20) and the work in progress for v0.2.0 (see
-the <a href="../changelog/">changelog</a>): <strong>done</strong> (shipped and covered by tests),
+<p>Status as of v0.7.0 (2026-12-12) (see the <a href="../changelog/">changelog</a>): <strong>done</strong> (shipped and covered by tests),
 <strong>partial</strong> (shipped with the gaps named), <strong>in progress</strong> (being built for
 the next release, not shipped) or <strong>planned</strong> (not implemented; API
 operations for it are marked <code>x-status: planned</code> in <code>api/openapi.yaml</code> and
@@ -159,6 +158,11 @@ answer 501).</p>
 <td>v0.6.0</td>
 <td>2026-12-12</td>
 <td>MCP registry (seventeen formats); AI model security (Keras, ONNX, chat templates, remote code, gated and research-licensed models), ML-BOMs, llama.cpp, vLLM and SGLang through Hangar, downloads straight from S3.</td>
+</tr>
+<tr>
+<td>v0.7.0</td>
+<td>2026-12-12</td>
+<td>Performance and scale: download counters in their own tables, shared APT/RPM index rebuilds, leader-only aggregates, <code>database.lock_conns</code>, a chart schema that validates every setting.</td>
 </tr>
 </tbody>
 </table></div>
@@ -267,7 +271,7 @@ describes what actually ships.</p>
 <td>M7</td>
 <td>Long tail</td>
 <td>e2e green; dark &quot;dusk&quot; theme; Terraform provider.</td>
-<td>Partial: the dark theme is in (account menu → Appearance: System, Light or Dark; System follows <code>prefers-color-scheme</code>); no Terraform provider yet.</td>
+<td>Partial: the dark theme is in (account menu → Appearance: System, Light or Dark; System follows <code>prefers-color-scheme</code>); the Terraform/OpenTofu provider is its own repository, <a href="https://github.com/ismoilovdevml/terraform-provider-hangar">terraform-provider-hangar</a>, not yet on the Terraform Registry.</td>
 </tr>
 </tbody>
 </table></div>
@@ -368,8 +372,8 @@ describes what actually ships.</p>
 </tr>
 <tr>
 <td>Terraform provider</td>
-<td>Planned</td>
-<td></td>
+<td>Partial</td>
+<td><a href="https://github.com/ismoilovdevml/terraform-provider-hangar">terraform-provider-hangar</a> manages repositories and their routing, blob stores, cleanup policies, roles and role bindings, service accounts, outbound proxies, CI trust policies, webhooks, signing keys and the OIDC and LDAP settings; it is not yet published on the Terraform Registry.</td>
 </tr>
 <tr>
 <td>Dark theme</td>

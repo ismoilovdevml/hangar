@@ -501,8 +501,11 @@ and is measured by the <code>blob.gc</code> job metrics. <code>result</code> is 
 </tbody>
 </table></div>
 <p>Store usage is computed every 5 minutes in the background by one aggregate
-query over the <code>blobs</code> table, so scrapes never wait for it. Until the first
-run finishes after start the usage gauges are absent.</p>
+query over the <code>blobs</code> table, so scrapes never wait for it, and only on the
+scheduler leader: in a cluster the other nodes export none of these six
+gauges, so take the <code>max</code> over instances (the shipped dashboards and alerts
+do). Until the first run finishes after a node starts leading the gauges are
+absent.</p>
 <p>With <code>storage.cache</code> (a per-node disk cache in front of S3 stores):</p>
 <div class="tbl-wrap"><table class="tbl">
 <thead>

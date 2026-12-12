@@ -339,10 +339,10 @@ during <code>dotnet restore</code>; only interactive search is affected.</li>
 <li><strong>Packument rendering for proxy and group repositories</strong> is not cached
 (upstream documents are cached as assets). The group merge renders on every
 request.</li>
-<li><strong>Advisory locks add connections</strong>: each node opens up to 16 lock
+<li><strong>Advisory locks add connections</strong>: each node opens up to <code>database.lock_conns</code> (16) lock
 connections beyond <code>database.max_conns</code>, created on demand and closed after
 one idle minute. Size PostgreSQL's <code>max_connections</code> for
-<code>nodes x (max_conns + 17)</code> plus other clients.</li>
+<code>nodes x (max_conns + lock_conns + 1)</code> plus other clients.</li>
 <li><strong>Cache staleness after a lost event</strong>: a repository change can be served
 stale for up to 30 s, and generated Maven metadata for up to 1 minute, if a
 node misses the event. Events are PostgreSQL LISTEN/NOTIFY: a node whose

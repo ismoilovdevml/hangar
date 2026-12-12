@@ -198,14 +198,17 @@ system_nodes(id, hostname, url, version, role, status, heartbeat_at, subsystems 
 Resources: repositories, blob-stores, components, assets, search, findings, waivers,
 cleanup-policies (+ <code>/preview</code>, <code>/{name}/run</code>, <code>/{name}/stop</code>, <code>/{name}/runs</code>), tasks (+ <code>/{id}/run</code>, <code>/{id}/stop</code>, <code>/{id}/runs</code>), users, roles, tokens,
 audit, nodes, system/status, metrics/overview. Operations marked <code>x-status: planned</code>
-(replication targets, SBOM, dependents, moving repositories between blob stores)
-answer 501 until they are implemented.</li>
+(replication targets, moving repositories between blob stores) answer 501
+until they are implemented.</li>
 <li><code>GET /api/v1/events</code> — Server-Sent Events: publishes, quarantines, task progress.</li>
 <li>Config as code: <code>hangar apply -f</code> / <code>hangar diff</code> / <code>hangar export</code> manage
-repositories, blob stores, cleanup policies, roles and outbound proxies from
-YAML over the REST API; ownership for <code>--prune</code> is kept in resource labels
-(<code>/resource-labels</code>). See <a href="../guides/config-as-code/">guides/config-as-code.md</a>.
-A Terraform provider does not exist yet.</li>
+repositories, blob stores, cleanup policies, roles, outbound proxies, CI
+trust policies and webhooks from YAML over the REST API; ownership for
+<code>--prune</code> is kept in resource labels (<code>/resource-labels</code>). See
+<a href="../guides/config-as-code/">guides/config-as-code.md</a>. The Terraform/OpenTofu
+provider, <a href="https://github.com/ismoilovdevml/terraform-provider-hangar">terraform-provider-hangar</a>,
+manages these and also routing, service accounts, role bindings, signing
+keys and the OIDC and LDAP settings over the same API.</li>
 <li>Health: <code>/healthz</code> (liveness), <code>/readyz</code> (DB, blob store, event listener connected), <code>/metrics</code>.</li>
 </ul>
 <h2 id="security">Security<a class="anchor" href="#security" aria-label="Link to this section">#</a></h2>

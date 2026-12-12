@@ -172,9 +172,9 @@ packuments, Maven metadata, repository lookups), plus argon2:
 artifact size. Start with a 2 GiB limit per node and watch
 <code>go_memstats_heap_inuse_bytes</code>.</li>
 <li><strong>Database connections</strong>: each node uses up to <code>database.max_conns</code> (20),
-plus up to 16 connections for advisory locks and one for the event
+plus up to <code>database.lock_conns</code> (16) for advisory locks and one for the event
 listener. Set PostgreSQL <code>max_connections</code> to at least
-<code>nodes x (max_conns + 17)</code> plus room for backups and administration.</li>
+<code>nodes x (max_conns + lock_conns + 1)</code> plus room for backups and administration.</li>
 <li><strong>Database size</strong>: metadata only (no artifact bytes), roughly a few KiB per
 asset plus the audit log, which is partitioned by month.</li>
 <li><strong>Blob storage</strong>: the sum of unique artifact bytes (identical layers and

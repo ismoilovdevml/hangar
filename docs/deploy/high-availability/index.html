@@ -79,7 +79,7 @@ job queue (the <code>jobs</code> table); there is no other stateful service
 <tbody>
 <tr>
 <td>PostgreSQL</td>
-<td>One database for all nodes, made highly available by the platform: a managed service, Patroni, CloudNativePG. Connections: <code>nodes x (database.max_conns + 17)</code> (16 for locks, 1 for the event listener), for example 3 nodes with the default <code>max_conns</code> of 20 need 111, plus your other clients, below <code>max_connections</code>. Session-mode connections: LISTEN and advisory locks do not work through PgBouncer in transaction pooling mode (see <a href="#pgbouncer">PgBouncer</a>).</td>
+<td>One database for all nodes, made highly available by the platform: a managed service, Patroni, CloudNativePG. Connections: <code>nodes x (database.max_conns + database.lock_conns + 1)</code> (the locks, 1 for the event listener), for example 3 nodes with the defaults (<code>max_conns</code> 20, <code>lock_conns</code> 16) need 111, plus your other clients, below <code>max_connections</code>. Session-mode connections: LISTEN and advisory locks do not work through PgBouncer in transaction pooling mode (see <a href="#pgbouncer">PgBouncer</a>).</td>
 </tr>
 <tr>
 <td>Blob store</td>
@@ -209,7 +209,7 @@ works through PgBouncer in transaction pooling mode: the listener never
 receives events, <code>/readyz</code> fails with <code>eventbus</code>, and locks are lost between
 statements. Either connect Hangar straight to PostgreSQL, or give its
 database <code>pool_mode = session</code> with a pool of at least
-<code>nodes x (database.max_conns + 17)</code> server connections.</p>
+<code>nodes x (database.max_conns + database.lock_conns + 1)</code> server connections.</p>
 <h2 id="job-queue">Job queue<a class="anchor" href="#job-queue" aria-label="Link to this section">#</a></h2>
 <p>Jobs are rows of the <code>jobs</code> table, as durable as the database. Inspect them
 with SQL:</p>

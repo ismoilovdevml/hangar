@@ -149,7 +149,7 @@ Alert-specific runbooks are in <a href="../../operations/runbooks/">operations/r
 <tbody>
 <tr>
 <td><code>database</code></td>
-<td>PostgreSQL down, <code>max_connections</code> exhausted (<code>nodes x (max_conns + 17)</code>), credentials changed.</td>
+<td>PostgreSQL down, <code>max_connections</code> exhausted (<code>nodes x (max_conns + lock_conns + 1)</code>), credentials changed.</td>
 </tr>
 <tr>
 <td><code>blobstore</code></td>

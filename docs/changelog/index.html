@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Changelog · Hangar docs</title>
-<meta name="description" content="Changelog: An MCP registry (the seventeenth format) and AI model security: Keras, ONNX and chat template checks, code and gated-model policies, research…">
+<meta name="description" content="Changelog: Performance and scale: download counters in tables of their own, APT and RPM uploads that share index rebuilds, cluster-wide aggregates on the…">
 <link rel="canonical" href="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar — self-hosted package registry">
 <meta property="og:title" content="Changelog">
-<meta property="og:description" content="Changelog: An MCP registry (the seventeenth format) and AI model security: Keras, ONNX and chat template checks, code and gated-model policies, research…">
+<meta property="og:description" content="Changelog: Performance and scale: download counters in tables of their own, APT and RPM uploads that share index rebuilds, cluster-wide aggregates on the…">
 <meta property="og:url" content="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="Hangar, the self-hosted registry for seventeen package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog">
-<meta name="twitter:description" content="Changelog: An MCP registry (the seventeenth format) and AI model security: Keras, ONNX and chat template checks, code and gated-model policies, research…">
+<meta name="twitter:description" content="Changelog: Performance and scale: download counters in tables of their own, APT and RPM uploads that share index rebuilds, cluster-wide aggregates on the…">
 <meta name="twitter:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -57,6 +57,76 @@
     <article class="article" id="article">
       <p class="crumb">Project</p>
       <h1>Changelog</h1>
+<h2 id="v070-2026-12-12">v0.7.0 (2026-12-12)<a class="anchor" href="#v070-2026-12-12" aria-label="Link to this section">#</a></h2>
+<p>Performance and scale: download counters in tables of their own, APT and
+RPM uploads that share index rebuilds, cluster-wide aggregates on the
+leader only, a calmer event bus and web UI, and a chart schema that knows
+every setting.</p>
+<p><strong>Upgrade notes.</strong> Migration 00470 moves the download counters out of
+<code>components</code> and <code>assets</code>: it copies every counter once and builds one
+index on <code>assets</code>, which holds writes to <code>assets</code> while it runs, so on a
+large installation run it in a quiet moment (<code>migrations.mode: job</code>, the
+chart's default, runs it before the new pods start). The chart now
+refuses unknown keys under <code>config</code>: run <code>helm lint</code> with your values
+before upgrading. In a cluster, the blob store usage gauges come from the
+scheduler leader only.</p>
+<h3 id="configuration">Configuration<a class="anchor" href="#configuration" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>The chart validates <code>config</code> completely.</strong> <code>values.schema.json</code> lists
+every setting of the configuration file and refuses unknown keys, as
+the server does: a misspelt key under <code>config</code> now fails <code>helm install</code>
+and <code>helm upgrade</code> instead of being ignored. Before upgrading, run
+<code>helm lint</code> with your values. A test keeps the schema and
+<code>internal/config</code> in step.</li>
+<li><strong><code>database.lock_conns</code></strong> (default 16, as before; env
+<code>HANGAR_DATABASE_LOCK_CONNS</code>, chart <code>config.database.lock_conns</code>): the
+connections a node uses to hold cluster-wide named locks. Size
+PostgreSQL's <code>max_connections</code> for
+<code>nodes x (max_conns + lock_conns + 1)</code>.</li>
+</ul>
+<h3 id="performance">Performance<a class="anchor" href="#performance" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>A cleanup preview stops after 20 seconds</strong> and says so: its counts
+are then a lower bound (<code>partial</code> in the answer; the UI reads &quot;At
+least&quot;). The CSV export still lists every candidate. A preview no
+longer counts each repository's packages first, a whole extra pass
+that only served the progress bar of runs.</li>
+<li><strong>Cluster-wide aggregates run on the scheduler leader only.</strong> The blob
+store usage gauges (<code>hangar_blobstore_used_bytes</code> and the five next to
+it) and the hourly recount of repository totals summed whole tables on
+every node. In a cluster, only the leader exports the usage gauges now;
+take the <code>max</code> over instances, as the shipped dashboards and alerts do.</li>
+<li><strong>Downloads no longer rewrite components and assets.</strong> Download counters
+moved to <code>component_downloads</code> and <code>asset_downloads</code> (migration 00470).
+A flush updated <code>download_count</code> and <code>last_downloaded_at</code> in place, and
+as indexes cover them no update was HOT: every one wrote a new row
+version into each index of the row, the three GIN search indexes
+included. The counters' tables have two or three small indexes; lists
+sorted by downloads and a repository's last activity read them.</li>
+<li><strong>Blob cache.</strong> A miss on an S3 store no longer asks the bucket for the
+blob's size (one HEAD request per miss): the GET's answer has it. A hit
+records its use on disk at most once a minute instead of on every read.</li>
+<li><strong>APT and RPM uploads in parallel share index rebuilds.</strong> Uploads that
+arrive while a repository's index is being rebuilt wait for one next
+rebuild instead of each rebuilding it in turn; each still answers only
+once its package is in the index.</li>
+<li><strong>Event bus.</strong> The listener connection hands notifications to a queue
+and goes on reading: a large event no longer holds up the others and
+the job queue's notifications while it is read from the database.</li>
+<li><strong>Web UI.</strong> Variable fonts, Latin ranges only: 4 font files of 96 KB
+instead of 28 of about 300 KB. The PHP mark for Composer (1 KB instead
+of 39 KB in every page). Live events refetch more calmly: task progress
+no longer refetches the task lists, the Overview counters wait 15-30 s,
+delays are jittered so tabs spread out, and a hidden tab refetches when
+shown.</li>
+</ul>
+<h3 id="fixes">Fixes<a class="anchor" href="#fixes" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>An upstream HTTP client evicted from the client cache closes its idle
+connections instead of holding them for 90 seconds.</li>
+<li>The PyPI, Cargo and Go proxies kept the time each proxied document was
+last revalidated for the life of the process; at most 50,000 now.</li>
+</ul>
 <h2 id="v060-2026-12-12">v0.6.0 (2026-12-12)<a class="anchor" href="#v060-2026-12-12" aria-label="Link to this section">#</a></h2>
 <p>An MCP registry (the seventeenth format) and AI model security: Keras,
 ONNX and chat template checks, code and gated-model policies, research
@@ -2732,7 +2802,7 @@ fallback page is served.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../roadmap/" rel="prev"><small>Previous</small><b>Roadmap</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#v060-2026-12-12">v0.6.0 (2026-12-12)</a></li><li class="l3"><a href="#features">Features</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l2"><a href="#v050-2026-12-12">v0.5.0 (2026-12-12)</a></li><li class="l3"><a href="#features-1">Features</a></li><li class="l3"><a href="#reliability-and-security">Reliability and security</a></li><li class="l2"><a href="#v042-2026-12-12">v0.4.2 (2026-12-12)</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#web">Web</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l2"><a href="#v041-2026-12-11">v0.4.1 (2026-12-11)</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#reliability-1">Reliability</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#operations">Operations</a></li><li class="l3"><a href="#upgrade-notes-2">Upgrade notes</a></li><li class="l2"><a href="#v040-2026-12-11">v0.4.0 (2026-12-11)</a></li><li class="l3"><a href="#features-2">Features</a></li><li class="l3"><a href="#reliability-2">Reliability</a></li><li class="l3"><a href="#upgrade-notes-3">Upgrade notes</a></li><li class="l2"><a href="#v031-2026-12-11">v0.3.1 (2026-12-11)</a></li><li class="l3"><a href="#security-2">Security</a></li><li class="l3"><a href="#reliability-3">Reliability</a></li><li class="l3"><a href="#features-3">Features</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#build-and-release">Build and release</a></li><li class="l3"><a href="#upgrade-notes-4">Upgrade notes</a></li><li class="l2"><a href="#v030-2026-12-09">v0.3.0 (2026-12-09)</a></li><li class="l2"><a href="#v022-2026-12-06">v0.2.2 (2026-12-06)</a></li><li class="l3"><a href="#upgrade-notes-5">Upgrade notes</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes-6">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security-3">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui-2">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-7">Upgrade notes</a></li><li class="l3"><a href="#security-4">Security</a></li><li class="l3"><a href="#reliability-4">Reliability</a></li><li class="l3"><a href="#web-ui-3">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#v070-2026-12-12">v0.7.0 (2026-12-12)</a></li><li class="l3"><a href="#configuration">Configuration</a></li><li class="l3"><a href="#performance">Performance</a></li><li class="l3"><a href="#fixes">Fixes</a></li><li class="l2"><a href="#v060-2026-12-12">v0.6.0 (2026-12-12)</a></li><li class="l3"><a href="#features">Features</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l2"><a href="#v050-2026-12-12">v0.5.0 (2026-12-12)</a></li><li class="l3"><a href="#features-1">Features</a></li><li class="l3"><a href="#reliability-and-security">Reliability and security</a></li><li class="l2"><a href="#v042-2026-12-12">v0.4.2 (2026-12-12)</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#web">Web</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l2"><a href="#v041-2026-12-11">v0.4.1 (2026-12-11)</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#reliability-1">Reliability</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#operations">Operations</a></li><li class="l3"><a href="#upgrade-notes-2">Upgrade notes</a></li><li class="l2"><a href="#v040-2026-12-11">v0.4.0 (2026-12-11)</a></li><li class="l3"><a href="#features-2">Features</a></li><li class="l3"><a href="#reliability-2">Reliability</a></li><li class="l3"><a href="#upgrade-notes-3">Upgrade notes</a></li><li class="l2"><a href="#v031-2026-12-11">v0.3.1 (2026-12-11)</a></li><li class="l3"><a href="#security-2">Security</a></li><li class="l3"><a href="#reliability-3">Reliability</a></li><li class="l3"><a href="#features-3">Features</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#build-and-release">Build and release</a></li><li class="l3"><a href="#upgrade-notes-4">Upgrade notes</a></li><li class="l2"><a href="#v030-2026-12-09">v0.3.0 (2026-12-09)</a></li><li class="l2"><a href="#v022-2026-12-06">v0.2.2 (2026-12-06)</a></li><li class="l3"><a href="#upgrade-notes-5">Upgrade notes</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes-6">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security-3">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui-2">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-7">Upgrade notes</a></li><li class="l3"><a href="#security-4">Security</a></li><li class="l3"><a href="#reliability-4">Reliability</a></li><li class="l3"><a href="#web-ui-3">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

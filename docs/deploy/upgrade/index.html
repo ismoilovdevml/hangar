@@ -94,7 +94,7 @@ version wrote.</p>
 <p><strong>Before the upgrade</strong></p>
 <ul>
 <li>PostgreSQL connections: every node opens one more long-lived session (the
-event listener). Allow <code>nodes x (database.max_conns + 17)</code> connections. A
+event listener). Allow <code>nodes x (database.max_conns + database.lock_conns + 1)</code> connections. A
 PgBouncer in front of Hangar must use session pooling for its database;
 in transaction pooling mode the listener cannot work and the nodes stay
 unready (<a href="../high-availability/#pgbouncer">high-availability.md</a>).</li>
