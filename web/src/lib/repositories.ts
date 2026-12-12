@@ -184,6 +184,8 @@ export interface RepoForm {
   signingKey: SigningKeyChoice;
   /** RPM hosted/group: directory depth that holds repodata/ (0 to 4), as typed. */
   rpmRepodataDepth: string;
+  /** Maven hosted: newest timestamped builds kept of each SNAPSHOT (config.format.snapshot_builds_kept), as typed; 0 = all. */
+  mavenSnapshotBuilds: string;
   /** Go proxy: checksum databases passed through under sumdb/; empty = off. */
   goSumdbs: string[];
   /** Go proxy: where checksum database requests are forwarded. */
@@ -217,6 +219,8 @@ export const APT_DEFAULT_ARCHITECTURES = ['amd64', 'arm64'];
 export const GO_DEFAULT_SUMDBS = ['sum.golang.org'];
 /** internal/formats/rpm MaxRepodataDepth. */
 export const RPM_MAX_REPODATA_DEPTH = 4;
+/** Upper bound of a Maven repository's snapshot_builds_kept, as the server checks it. */
+export const MAVEN_MAX_SNAPSHOT_BUILDS = 1000;
 /** Formats whose hosted and group repositories sign their metadata. */
 export const SIGNED_FORMATS: Format[] = ['apt', 'rpm'];
 
@@ -227,6 +231,7 @@ export const SIGNED_FORMATS: Format[] = ['apt', 'rpm'];
 export function formatSettingKeys(format: Format | undefined, type: RepositoryType | undefined): string[] {
   if (format === 'apt' && (type === 'hosted' || type === 'group')) return ['architectures', 'signing_key'];
   if (format === 'rpm' && (type === 'hosted' || type === 'group')) return ['repodata_depth', 'signing_key'];
+  if (format === 'maven' && type === 'hosted') return ['snapshot_builds_kept'];
   if ((format === 'apt' || format === 'rpm') && type === 'proxy') return ['remote_keys'];
   if (format === 'go' && type === 'proxy') return ['sumdbs', 'sumdb_via'];
   if (format === 'cargo' && type === 'proxy') return ['download_url'];
@@ -317,6 +322,7 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     aptArchitectures: [],
     signingKey: 'repository',
     rpmRepodataDepth: '0',
+    mavenSnapshotBuilds: '0',
     goSumdbs: [...GO_DEFAULT_SUMDBS],
     goSumdbVia: 'database',
     hfPickle: 'allow',
@@ -359,6 +365,7 @@ export type RepoFormField =
   | 'licenseAllow'
   | 'aptArchitectures'
   | 'rpmRepodataDepth'
+  | 'mavenSnapshotBuilds'
   | 'goSumdbs'
   | 'cargoDownloadUrl'
   | 'remoteKeys'
@@ -515,6 +522,10 @@ export function validateRepoForm(
     const d = f.rpmRepodataDepth.trim();
     if (!/^\d+$/.test(d) || Number(d) > RPM_MAX_REPODATA_DEPTH) e.rpmRepodataDepth = `Enter a whole number from 0 to ${RPM_MAX_REPODATA_DEPTH}.`;
   }
+  if (keys.includes('snapshot_builds_kept')) {
+    const n = f.mavenSnapshotBuilds.trim();
+    if (!/^\d+$/.test(n) || Number(n) > MAVEN_MAX_SNAPSHOT_BUILDS) e.mavenSnapshotBuilds = `Enter a whole number from 0 (keep all) to ${MAVEN_MAX_SNAPSHOT_BUILDS}.`;
+  }
   if (keys.includes('sumdbs') && f.goSumdbs.some((d) => !validSumdbName(d))) {
     e.goSumdbs = 'Use host names in lowercase, such as sum.golang.org.';
   }
@@ -562,6 +573,10 @@ export function formatSettings(f: RepoForm): Record<string, unknown> {
   if (keys.includes('repodata_depth')) {
     const d = Number(f.rpmRepodataDepth.trim());
     if (Number.isInteger(d) && d > 0) out.repodata_depth = d;
+  }
+  if (keys.includes('snapshot_builds_kept')) {
+    const n = Number(f.mavenSnapshotBuilds.trim());
+    if (Number.isInteger(n) && n > 0) out.snapshot_builds_kept = n;
   }
   if (keys.includes('sumdbs') && JSON.stringify(f.goSumdbs) !== JSON.stringify(GO_DEFAULT_SUMDBS)) out.sumdbs = [...f.goSumdbs];
   if (keys.includes('sumdb_via') && f.goSumdbVia === 'remote') out.sumdb_via = 'remote';

@@ -10,6 +10,7 @@ import {
   formatSettingKeys,
   hasDistroSetting,
   RELATED_HOSTS_FORMATS,
+  MAVEN_MAX_SNAPSHOT_BUILDS,
   RPM_MAX_REPODATA_DEPTH,
   type RepoForm,
   type RepoFormErrors,
@@ -98,6 +99,33 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
             </span>
           )}
           <FieldError field="aptArchitectures" errors={errors} />
+        </div>
+      )}
+
+      {keys.includes('snapshot_builds_kept') && (
+        <div className="field">
+          <label htmlFor={fieldId('mavenSnapshotBuilds')} className="field__label">
+            Snapshot builds kept
+          </label>
+          <input
+            className="input input--mono"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={MAVEN_MAX_SNAPSHOT_BUILDS}
+            step={1}
+            value={form.mavenSnapshotBuilds}
+            onChange={(e) => set('mavenSnapshotBuilds', e.target.value)}
+            onBlur={blur('mavenSnapshotBuilds')}
+            {...invalidProps('mavenSnapshotBuilds', errors, 'repo-mavenSnapshotBuilds-hint')}
+          />
+          {!errors.mavenSnapshotBuilds && (
+            <span id="repo-mavenSnapshotBuilds-hint" className="field__hint">
+              Newest timestamped builds kept of each <code className="inline-code">-SNAPSHOT</code> version; deploying a newer build deletes older
+              ones. 0 keeps every build
+            </span>
+          )}
+          <FieldError field="mavenSnapshotBuilds" errors={errors} />
         </div>
       )}
 

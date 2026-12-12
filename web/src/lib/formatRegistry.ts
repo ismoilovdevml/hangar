@@ -27,15 +27,41 @@ export interface FormatInfo {
   groupWrite?: boolean;
   /** Its proxies take related hosts (the files live on other hosts). */
   relatedHosts?: boolean;
+  /** Well-known upstreams offered under a new proxy's remote URL. */
+  presets?: { label: string; url: string }[];
 }
 
+/** Upstreams the data and JVM ecosystems proxy most (Kafka, Spark, Flink, Airflow...). */
+const MAVEN_PRESETS = [
+  { label: 'Maven Central', url: 'https://repo1.maven.org/maven2/' },
+  { label: 'Confluent', url: 'https://packages.confluent.io/maven/' },
+  { label: 'Apache releases', url: 'https://repository.apache.org/content/repositories/releases/' },
+  { label: 'Apache snapshots', url: 'https://repository.apache.org/content/repositories/snapshots/' },
+  { label: 'Spark Packages', url: 'https://repos.spark-packages.org/' },
+  { label: 'Cloudera', url: 'https://repository.cloudera.com/artifactory/cloudera-repos/' },
+  { label: 'Gradle plugins', url: 'https://plugins.gradle.org/m2/' },
+  { label: 'JitPack', url: 'https://jitpack.io/' },
+];
+const HELM_PRESETS = [
+  { label: 'Apache Airflow', url: 'https://airflow.apache.org/' },
+  { label: 'Strimzi (Kafka)', url: 'https://strimzi.io/charts/' },
+  { label: 'Spark operator', url: 'https://kubeflow.github.io/spark-operator/' },
+  { label: 'Trino', url: 'https://trinodb.github.io/charts/' },
+];
+const DOCKER_PRESETS = [
+  { label: 'Docker Hub', url: 'https://registry-1.docker.io' },
+  { label: 'GitHub', url: 'https://ghcr.io' },
+  { label: 'Quay', url: 'https://quay.io' },
+  { label: 'Kubernetes', url: 'https://registry.k8s.io' },
+];
+
 export const FORMATS: Record<Format, FormatInfo> = {
-  docker: { label: 'Docker', code: 'OCI', tone: 'info', bar: 'var(--fmt-docker)', hint: 'OCI images', remote: 'https://registry-1.docker.io', routingExample: 'team/*', groupWrite: true },
+  docker: { label: 'Docker', code: 'OCI', tone: 'info', bar: 'var(--fmt-docker)', hint: 'OCI images', remote: 'https://registry-1.docker.io', routingExample: 'team/*', groupWrite: true, presets: DOCKER_PRESETS },
   npm: { label: 'npm', code: 'NPM', tone: 'peach', bar: 'var(--fmt-npm)', hint: 'JavaScript', remote: 'https://registry.npmjs.org', routingExample: '@trk/*', groupWrite: true },
-  maven: { label: 'Maven', code: 'MVN', tone: 'violet', bar: 'var(--fmt-maven)', hint: 'Java, Kotlin', remote: 'https://repo1.maven.org/maven2/', routingExample: 'com.edcom' },
+  maven: { label: 'Maven', code: 'MVN', tone: 'violet', bar: 'var(--fmt-maven)', hint: 'Java, Scala, Kotlin', remote: 'https://repo1.maven.org/maven2/', routingExample: 'com.edcom', groupWrite: true, presets: MAVEN_PRESETS },
   pypi: { label: 'PyPI', code: 'PY', tone: 'sage', bar: 'var(--fmt-pypi)', hint: 'Python', remote: 'https://pypi.org', routingExample: 'edcom-*' },
   go: { label: 'Go', code: 'GO', tone: 'info', bar: 'var(--fmt-go)', hint: 'Go modules', remote: 'https://proxy.golang.org', routingExample: 'git.example.com/corp' },
-  helm: { label: 'Helm', code: 'HELM', tone: 'info', bar: 'var(--fmt-helm)', hint: 'Charts', remote: '', routingExample: 'edcom-*', relatedHosts: true },
+  helm: { label: 'Helm', code: 'HELM', tone: 'info', bar: 'var(--fmt-helm)', hint: 'Charts', remote: '', routingExample: 'edcom-*', relatedHosts: true, presets: HELM_PRESETS },
   nuget: { label: 'NuGet', code: 'NUGET', tone: 'violet', bar: 'var(--fmt-nuget)', hint: '.NET', remote: 'https://api.nuget.org', routingExample: 'Edcom.*' },
   cargo: { label: 'Cargo', code: 'CRATE', tone: 'peach', bar: 'var(--fmt-cargo)', hint: 'Rust', remote: 'https://index.crates.io', routingExample: 'edcom-*', groupWrite: true },
   composer: { label: 'Composer', code: 'PHP', tone: 'peach', bar: 'var(--fmt-composer)', hint: 'PHP', remote: 'https://repo.packagist.org', routingExample: 'edcom/*', groupWrite: true, relatedHosts: true },

@@ -68,6 +68,7 @@ function formatFields(fmt: Record<string, unknown>): Partial<RepoForm> {
     aptArchitectures: strings(fmt.architectures) ?? [],
     signingKey: fmt.signing_key === 'shared' ? 'shared' : 'repository',
     rpmRepodataDepth: typeof depth === 'number' ? String(depth) : '0',
+    mavenSnapshotBuilds: typeof fmt.snapshot_builds_kept === 'number' ? String(fmt.snapshot_builds_kept) : '0',
     // Absent means the default database; an empty list means off.
     goSumdbs: strings(fmt.sumdbs) ?? [...GO_DEFAULT_SUMDBS],
     goSumdbVia: fmt.sumdb_via === 'remote' ? 'remote' : 'database',

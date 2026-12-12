@@ -384,6 +384,50 @@ export function clientLines(t: ClientTarget): CodeLine[] {
 }
 
 /** One package version to install. */
+/** A Scala artifact's cross-version suffix: etl_2.13 is etl built for Scala 2.13. */
+const SCALA_SUFFIX = /_(2\.1[0-3]|3)$/;
+
+/**
+ * sbt, Coursier and Spark commands for a Maven artifact. A Scala artifact
+ * (name_2.13) is written with %% in sbt, which adds the suffix for the
+ * project's Scala version. sbt sends credentials for the realm "Hangar".
+ */
+function scalaCommands(url: string, user: string, group: string, name: string, v: string): InstallCommand[] {
+  const host = dockerHost(url).replace(/:\d+$/, '');
+  const scala = SCALA_SUFFIX.exec(name);
+  const dep = scala ? `"${group}" %% "${name.slice(0, scala.index)}" % "${v}"` : `"${group}" % "${name}" % "${v}"`;
+  const coords = `${group}:${name}:${v}`;
+  return [
+    {
+      id: 'sbt',
+      label: 'sbt',
+      lines: [
+        c('// build.sbt; HANGAR_TOKEN holds your token'),
+        plainHttp(url) ? l(`resolvers += ("hangar" at "${url}").withAllowInsecureProtocol(true)`) : l(`resolvers += "hangar" at "${url}"`),
+        l(`credentials += Credentials("Hangar", "${host}", "${user}", sys.env("HANGAR_TOKEN"))`),
+        l(`libraryDependencies += ${dep}`),
+      ],
+    },
+    {
+      id: 'coursier',
+      label: 'Coursier',
+      lines: [
+        c('# COURSIER_CREDENTIALS takes host user:password'),
+        l(`export COURSIER_CREDENTIALS="${host} ${user}:$HANGAR_TOKEN"`),
+        l(`cs fetch ${coords} -r ${url}`),
+      ],
+    },
+    {
+      id: 'spark',
+      label: 'Spark',
+      lines: [
+        c('# spark-submit resolves --packages through Ivy from this repository'),
+        l(`spark-submit --repositories ${withCredentials(url, user, '$HANGAR_TOKEN')} --packages ${coords} job.jar`),
+      ],
+    },
+  ];
+}
+
 export interface PackageVersion {
   /** Scope, groupId or image path prefix; empty when the format has none. */
   namespace?: string;
@@ -471,6 +515,7 @@ export function installCommands(
             l('}'),
           ],
         },
+        ...scalaCommands(url, user, p.namespace ?? '', p.name, v),
       ];
     case 'pypi': {
       // --index-url replaces the configured index, credentials included: carry the token.

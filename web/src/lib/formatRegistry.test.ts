@@ -17,7 +17,7 @@ describe('format registry', () => {
   });
 
   it('keeps the format capabilities the forms depend on', () => {
-    expect([...GROUP_WRITE_FORMATS].sort()).toEqual(['ansible', 'cargo', 'composer', 'docker', 'mcp', 'npm', 'rubygems']);
+    expect([...GROUP_WRITE_FORMATS].sort()).toEqual(['ansible', 'cargo', 'composer', 'docker', 'maven', 'mcp', 'npm', 'rubygems']);
     expect([...RELATED_HOSTS_FORMATS].sort()).toEqual(['composer', 'helm', 'rubygems']);
     expect(typesFor('huggingface')).toEqual(['hosted', 'proxy']);
     expect(typesFor('npm')).toEqual(['hosted', 'proxy', 'group']);

@@ -200,3 +200,26 @@ describe('client snippets follow the repository type', () => {
     expect(text(gem!.lines)).toEqual(['gem install nokogiri -v 1.16.0 --platform x86_64-linux --source https://h/repository/gems/']);
   });
 });
+
+describe('Scala and Spark commands for a Maven artifact', () => {
+  const url = 'https://hangar.example.com/repository/maven-all/';
+  const byId = (name: string) =>
+    Object.fromEntries(installCommands({ format: 'maven', url }, { namespace: 'com.acme', name, version: '1.4.0' }).map((c) => [c.id, c.lines.map((x) => x.text).join('\n')]));
+
+  it('writes a cross-built Scala artifact with %% and plain ones with %', () => {
+    const scala = byId('etl_2.13');
+    expect(scala.sbt).toContain('libraryDependencies += "com.acme" %% "etl" % "1.4.0"');
+    expect(scala.sbt).toContain('credentials += Credentials("Hangar", "hangar.example.com", ');
+    expect(scala.sbt).toContain(`resolvers += "hangar" at "${url}"`);
+    expect(byId('etl')['sbt']).toContain('"com.acme" % "etl" % "1.4.0"');
+    expect(byId('spark-sql_3')['sbt']).toContain('%% "spark-sql"');
+  });
+
+  it('gives Coursier and spark-submit the repository and coordinates', () => {
+    const c = byId('etl_2.12');
+    expect(c.coursier).toContain(`cs fetch com.acme:etl_2.12:1.4.0 -r ${url}`);
+    expect(c.coursier).toContain('COURSIER_CREDENTIALS="hangar.example.com ');
+    expect(c.spark).toContain('--packages com.acme:etl_2.12:1.4.0');
+    expect(c.spark).toContain('--repositories https://');
+  });
+});

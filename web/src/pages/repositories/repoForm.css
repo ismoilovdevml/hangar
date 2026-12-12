@@ -12,3 +12,12 @@
 .license-policy { border: 0; border-top: 1px solid var(--hairline); margin: 0; padding: 14px 0 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .license-policy > legend { float: left; width: 100%; padding: 0; margin-bottom: 0; }
 .license-policy > .field__hint { margin: 0; }
+
+/* Well-known upstreams under a proxy's remote URL. */
+.remote-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.remote-preset {
+  min-height: 30px; padding: 0 10px; border: 1px solid var(--hairline-strong); border-radius: var(--r-pill);
+  background: var(--glass-bg-strong); color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.remote-preset:hover { color: var(--ink); border-color: var(--lake); }
+.remote-preset.is-on { background: var(--lake-soft); color: var(--lake-ink); border-color: var(--lake); }

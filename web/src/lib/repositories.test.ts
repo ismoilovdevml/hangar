@@ -33,8 +33,10 @@ describe('repository form rules', () => {
   });
 
   it('only sends a write member for formats that publish through groups', () => {
-    const f = form({ format: 'maven', type: 'group', name: 'maven-all', members: ['a'], writeMember: 'a' });
+    const f = form({ format: 'pypi', type: 'group', name: 'pypi-all', members: ['a'], writeMember: 'a' });
     expect(toRepositoryInput(f).config.group).toEqual({ members: ['a'] });
+    const maven = form({ format: 'maven', type: 'group', name: 'maven-all', members: ['a'], writeMember: 'a' });
+    expect(toRepositoryInput(maven).config.group).toEqual({ members: ['a'], write_member: 'a' });
   });
 });
 

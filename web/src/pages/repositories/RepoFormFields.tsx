@@ -2,6 +2,7 @@
  * Settings fields shared by "New repository" and repository settings, so both
  * screens edit a repository with exactly the same form.
  */
+import { FORMATS } from '../../lib/formatRegistry';
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useCleanupPolicies, useRepositoriesByFormat } from '../../api/hooks';
 import { isMissingEndpoint } from '../../api/ops';
@@ -344,6 +345,22 @@ function ProxySettings({
           onBlur={blur('remoteUrl')}
           {...invalidProps('remoteUrl', errors)}
         />
+        {form.format && FORMATS[form.format].presets && (
+          <div className="remote-presets" role="group" aria-label="Common upstreams">
+            {FORMATS[form.format].presets!.map((p) => (
+              <button
+                key={p.url}
+                type="button"
+                className={form.remoteUrl === p.url ? 'remote-preset is-on' : 'remote-preset'}
+                aria-pressed={form.remoteUrl === p.url}
+                title={p.url}
+                onClick={() => set('remoteUrl', p.url)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        )}
         <FieldError field="remoteUrl" errors={errors} />
       </div>
       <div className="form-grid form-grid--3 field--wide">
