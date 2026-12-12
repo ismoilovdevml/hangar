@@ -99,9 +99,50 @@ curl -X POST https://hangar.example.com/api/v1/repositories \
       }'
 ```
 
-Maven groups are read-only: `write_member` is rejected. Deploy to the hosted
-repositories directly; resolve through the group (`maven-metadata.xml` is merged
-across members).
+Resolve through the group: `maven-metadata.xml` is merged across members. A
+group with a `write_member` (a hosted Maven repository among its members) also
+takes deploys for it, so one URL serves reads and deploys, like an Artifactory
+virtual repository; the deployer needs write on the group and on the member:
+
+```json
+"config": { "group": { "members": ["maven-releases", "maven-central"], "write_member": "maven-releases" } }
+```
+
+### Snapshot retention
+
+CI jobs that deploy a SNAPSHOT many times a day (a Spark or Flink assembly of a
+gigabyte, every build) keep every timestamped build. `snapshot_builds_kept`
+keeps the newest builds of each SNAPSHOT version of a hosted repository:
+deploying a newer build deletes the files of older builds beyond the limit, and
+the version's `maven-metadata.xml` lists only those kept. In the UI: the
+repository's settings, **Snapshot builds kept**.
+
+```json
+"config": { "format": { "version_policy": "snapshot", "snapshot_builds_kept": 5 } }
+```
+
+### Upstreams for data platforms
+
+The New repository form offers common upstreams for a Maven proxy: Maven
+Central, Confluent (Kafka, Schema Registry, Avro serdes), Apache releases and
+snapshots, Spark Packages, Cloudera, Gradle plugins and JitPack. Put the
+proxies and your hosted repositories in one group.
+
+### Fat jars
+
+When a jar, war or ear is deployed, Hangar reads the
+`META-INF/maven/*/*/pom.properties` files that Maven, the shade plugin and
+sbt-assembly keep for every library packed into it, and records them on the
+version (the `embedded` attribute). Vulnerability scanning checks each of them:
+a vulnerable library shaded into a Spark assembly is a finding of the assembly,
+located "embedded in the jar".
+
+### Large downloads from S3
+
+With an S3 blob store that has `redirect_downloads`, jars are sent straight from
+the bucket (a short-lived signed URL) instead of through Hangar, so a few
+hundred executors fetching one assembly at once do not load the Hangar nodes.
+POMs, checksums and `maven-metadata.xml` are still served by Hangar.
 
 ## Maven
 
@@ -294,6 +335,32 @@ file.
 
 A proxy answers a `.sha1` or `.md5` request from the cached file when it has
 one, otherwise from the remote's side file, without downloading the artifact.
+
+## sbt, Coursier and Spark
+
+sbt and Coursier read Maven repositories. A package's page in the UI shows the
+lines for the version shown, with `%%` for Scala artifacts built per Scala
+version (`etl_2.13`).
+
+```scala
+// build.sbt; HANGAR_TOKEN holds your token
+resolvers += "hangar" at "https://hangar.example.com/repository/maven-public/"
+credentials += Credentials("Hangar", "hangar.example.com", "<user>", sys.env("HANGAR_TOKEN"))
+libraryDependencies += "com.acme" %% "etl" % "1.4.0"
+
+// publishing (sbt publish) to the group's write member or a hosted repository
+publishTo := Some("hangar" at "https://hangar.example.com/repository/maven-public/")
+```
+
+The realm must be `Hangar`, the name Hangar's `401` challenge gives.
+
+```bash
+export COURSIER_CREDENTIALS="hangar.example.com <user>:$HANGAR_TOKEN"
+cs fetch com.acme:etl_2.13:1.4.0 -r https://hangar.example.com/repository/maven-public/
+
+spark-submit --repositories "https://<user>:$HANGAR_TOKEN@hangar.example.com/repository/maven-public/" \
+  --packages com.acme:etl_2.13:1.4.0 job.jar
+```
 
 ## Browsing and deleting
 

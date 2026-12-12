@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+For teams building on the JVM data stack (Scala, Spark, Flink, Kafka):
+
+- **Maven groups take deploys** for their `write_member`: one URL for
+  `mvn deploy`, `sbt publish` and resolution, as an Artifactory virtual
+  repository.
+- **Snapshot retention**: `snapshot_builds_kept` keeps the newest builds of
+  each SNAPSHOT version of a hosted Maven repository; deploying a newer
+  build deletes older ones (repository settings, **Snapshot builds kept**).
+- **Fat jars are scanned inside.** The libraries a jar, war or ear carries
+  (its `META-INF/maven/*/*/pom.properties`) are recorded on upload and
+  checked for vulnerabilities; their findings belong to the jar.
+- **sbt, Coursier and Spark** commands on a Maven package's page, with
+  `%%` for Scala artifacts built per Scala version.
+- **Upstreams for data platforms** offered when creating a proxy: Confluent,
+  Apache releases and snapshots, Spark Packages, Cloudera, Gradle plugins
+  and JitPack for Maven; Airflow, Strimzi, the Spark operator and Trino for
+  Helm; Docker Hub, GitHub, Quay and registry.k8s.io for Docker.
+
+### Performance
+
+- **Downloads straight from S3** (`redirect_downloads`) now cover Maven jars
+  and the packages of APT, RPM, RubyGems and Composer repositories, so an
+  executor fleet fetching one assembly does not load the Hangar nodes.
+
 ## v0.8.0 (2026-12-12)
 
 Repositories move between blob stores while they stay in use, a
