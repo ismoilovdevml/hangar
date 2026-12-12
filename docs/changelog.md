@@ -38,6 +38,26 @@
 - **Blob cache.** A miss on an S3 store no longer asks the bucket for the
   blob's size (one HEAD request per miss): the GET's answer has it. A hit
   records its use on disk at most once a minute instead of on every read.
+- **APT and RPM uploads in parallel share index rebuilds.** Uploads that
+  arrive while a repository's index is being rebuilt wait for one next
+  rebuild instead of each rebuilding it in turn; each still answers only
+  once its package is in the index.
+- **Event bus.** The listener connection hands notifications to a queue
+  and goes on reading: a large event no longer holds up the others and
+  the job queue's notifications while it is read from the database.
+- **Web UI.** Variable fonts, Latin ranges only: 4 font files of 96 KB
+  instead of 28 of about 300 KB. The PHP mark for Composer (1 KB instead
+  of 39 KB in every page). Live events refetch more calmly: task progress
+  no longer refetches the task lists, the Overview counters wait 15-30 s,
+  delays are jittered so tabs spread out, and a hidden tab refetches when
+  shown.
+
+### Fixes
+
+- An upstream HTTP client evicted from the client cache closes its idle
+  connections instead of holding them for 90 seconds.
+- The PyPI, Cargo and Go proxies kept the time each proxied document was
+  last revalidated for the life of the process; at most 50,000 now.
 
 ## v0.6.0 (2026-12-12)
 
