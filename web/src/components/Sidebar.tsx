@@ -179,22 +179,20 @@ export function Sidebar() {
         </button>
         </div>
 
-        {/* The Overview's top bar shows the same state (TopBar's StatusPill): one place at a time. */}
-        {pathname !== '/' && (
-          <Link to="/system" className={`system-card system-card--${health.tone}`}>
-            <span className="system-card__body" role="status" aria-live="polite">
-              <span className="system-card__state">
-                <span className={`status__dot dot-${health.tone}${health.tone === 'neutral' ? '' : ' status__dot--halo'}`} aria-hidden="true" />
-                {health.text}
-              </span>
-              {sys && !health.error && (
-                <span className="system-card__meta">
-                  {sys.nodes_up} of {sys.nodes_total} {sys.nodes_total === 1 ? 'node' : 'nodes'} · {versionText(sys.version)}
-                </span>
-              )}
+        {/* On every page, the Overview included: the state and the version at a glance. */}
+        <Link to="/system" className={`system-card system-card--${health.tone}`} aria-busy={health.loading || undefined}>
+          <span className="system-card__body" role="status" aria-live="polite">
+            <span className="system-card__state">
+              <span className={`status__dot dot-${health.tone}${health.tone === 'neutral' ? '' : ' status__dot--halo'}`} aria-hidden="true" />
+              {health.text}
             </span>
-          </Link>
-        )}
+            {sys && !health.error && (
+              <span className="system-card__meta">
+                {sys.nodes_up} of {sys.nodes_total} {sys.nodes_total === 1 ? 'node' : 'nodes'} · {versionText(sys.version)}
+              </span>
+            )}
+          </span>
+        </Link>
       </div>
     </nav>
   );

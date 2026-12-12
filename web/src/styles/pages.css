@@ -119,16 +119,6 @@
 .topbar--bare { padding: 2px 4px 0; gap: 10px; }
 .topbar--bare .breadcrumb { color: var(--ink-2); }
 .topbar--bare .breadcrumb__current { color: var(--ink-strong); font-weight: 700; }
-.status-pill {
-  position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px;
-  border-radius: var(--r-pill); font-size: 13px; font-weight: 600; white-space: nowrap;
-}
-.status-pill::after { content: ''; position: absolute; inset: -6px 0; }
-.status-pill:hover { background: var(--surface-solid); }
-.status-pill--ok, .status-pill--ok:hover { color: var(--ok-ink); }
-.status-pill--warn, .status-pill--warn:hover { color: var(--warn-ink); }
-.status-pill--bad, .status-pill--bad:hover { color: var(--bad-ink); }
-.status-pill--neutral, .status-pill--neutral:hover { color: var(--ink-2); }
 
 .notify { position: relative; }
 .notify__dot {
@@ -542,7 +532,6 @@
   .search-trigger { flex: 1 1 0; }
   .search-trigger .kbd { display: none; }
   .topbar--bare { padding: 0 2px; }
-  .topbar--bare .status-pill { margin-right: auto; }
   /* Without the search trigger the trail shares its row with the bell and the account. */
   .topbar--no-search .breadcrumb { flex: 1 1 0; }
   .page-header__title { font-size: 28px; }
@@ -554,7 +543,6 @@
 @media (max-width: 640px) {
   /* Overview header: the trail, the bell and the account on one row, the system state under them. */
   .topbar--bare .breadcrumb { flex: 1 1 0; }
-  .topbar--bare .status-pill { order: 3; flex-basis: 100%; margin-right: 0; padding-left: 2px; }
   /* Repositories: the counts as one compact strip and the type tabs on one scrolling row, so the list starts on the first screen. */
   .count-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .count-card { min-height: 0; padding: 10px 12px; }

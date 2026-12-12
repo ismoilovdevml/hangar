@@ -1,5 +1,4 @@
 import { Link, useMatches, useRouterState } from '@tanstack/react-router';
-import { useSystemHealth } from '../api/health';
 import { useSession } from '../api/hooks';
 import { instanceName, isRange } from '../lib/format';
 import { TodoAnchor } from '../pages/overview/TodoCard';
@@ -14,21 +13,6 @@ import { IconBell, IconSearch } from './icons';
 function useRange() {
   const range = useRouterState({ select: (s) => (s.location.search as { range?: unknown }).range });
   return isRange(range) ? range : 'today';
-}
-
-/**
- * The installation's state in a few words, linking to the status page. It
- * reads the same health as the sidebar card and System status, and is grey
- * while that loads or cannot be read.
- */
-function StatusPill() {
-  const health = useSystemHealth();
-  return (
-    <Link to="/system" className={`status-pill glass status-pill--${health.tone}`} aria-busy={health.loading || undefined}>
-      <span className={`status__dot dot-${health.tone}`} aria-hidden="true" />
-      <span className="status-pill__text">{health.text}</span>
-    </Link>
-  );
 }
 
 /** The bell: the To do list, everywhere. */
@@ -90,7 +74,7 @@ export function TopBar({ onSignOut }: { onSignOut: () => void }) {
   const areas = titled.slice(0, -1);
   const org = session.data?.organization;
   const shortcut = isMac() ? '⌘K' : 'Ctrl K';
-  // The Overview carries its own search box, so its header is bare and shows the system state instead.
+  // The Overview carries its own search box, so its header is bare (the system state is in the sidebar).
   const bare = pathname === '/';
   // The Search page is one big search box: a second one in the bar would compete with it (⌘K still opens the palette).
   const ownSearch = pathname === '/search';
@@ -122,9 +106,7 @@ export function TopBar({ onSignOut }: { onSignOut: () => void }) {
         </ol>
       </nav>
 
-      {bare ? (
-        <StatusPill />
-      ) : ownSearch ? null : (
+      {bare || ownSearch ? null : (
         <button type="button" className="search-trigger" onClick={palette.open} aria-keyshortcuts="Meta+K Control+K">
           <IconSearch size={16} />
           <span className="search-trigger__text">Search packages, digests, CVEs</span>

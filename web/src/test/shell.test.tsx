@@ -16,14 +16,14 @@ describe('app shell', () => {
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(await within(crumbs).findByText('acme-platform')).toBeInTheDocument();
     expect(within(crumbs).getByText('Overview')).toHaveAttribute('aria-current', 'page');
-    // The mock cluster has a degraded and a silent node: the Overview's header
-    // says what System status says, instead of the search button and once:
-    // the sidebar leaves its status card out here.
-    const pill = await screen.findByRole('link', { name: '1 check needs attention' });
-    expect(pill).toHaveAttribute('href', '/system');
-    expect(pill).toHaveClass('status-pill--warn');
+    // The mock cluster has a degraded and a silent node: the sidebar card says
+    // what System status says, with the version, on the Overview too (once:
+    // the Overview's header has neither a status nor a search button).
+    const card = (await within(nav).findByText('1 check needs attention')).closest('a')!;
+    expect(card).toHaveAttribute('href', '/system');
+    expect(card).toHaveClass('system-card--warn');
+    expect(within(card).getByText(/· v1\.0\.0$/)).toBeInTheDocument();
     expect(screen.getAllByText('1 check needs attention')).toHaveLength(1);
-    expect(nav.querySelector('.system-card')).toBeNull();
     expect(screen.queryByText('All systems normal')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Search packages, digests, CVEs/ })).not.toBeInTheDocument();
   });
@@ -43,8 +43,8 @@ describe('app shell', () => {
   it('is grey, not green, while the status loads', async () => {
     server.use(http.get('*/api/v1/system/status', () => new Promise<never>(() => {})));
     renderApp('/');
-    const header = await screen.findByRole('banner');
-    expect(await within(header).findByRole('link', { name: 'Checking status…' })).toHaveClass('status-pill--neutral');
+    const nav = await screen.findByRole('navigation', { name: 'Primary' });
+    expect((await within(nav).findByText('Checking status…')).closest('a')).toHaveClass('system-card--neutral');
   });
 
   it('keeps the search button and status card on other pages, and shows a degraded system', async () => {
@@ -65,8 +65,8 @@ describe('app shell', () => {
   it('says when the system status cannot be read', async () => {
     server.use(http.get('*/api/v1/system/status', () => HttpResponse.json({ code: 'internal', message: 'boom' }, { status: 500 })));
     renderApp('/');
-    const header = await screen.findByRole('banner');
-    expect(await within(header).findByRole('link', { name: 'Status unavailable' }, { timeout: 4000 })).toHaveAttribute('href', '/system');
+    const nav = await screen.findByRole('navigation', { name: 'Primary' });
+    expect((await within(nav).findByText('Status unavailable', {}, { timeout: 4000 })).closest('a')).toHaveAttribute('href', '/system');
   });
 
   it('keeps the sidebar free of an instance badge; the breadcrumb names the instance', async () => {
