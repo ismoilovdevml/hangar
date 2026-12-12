@@ -70,7 +70,7 @@ func Open(ctx context.Context, pool *pgxpool.Pool, opts Options, log *slog.Logge
 	cc.RuntimeParams["application_name"] = ListenerApplicationName
 	l := newListener(cc, log)
 	rt := &Runtime{Listener: l, Bus: newBus(pool, events, log), Queue: newQueue(pool, jobs, opts.Queue, log)}
-	l.handle(events, rt.Bus.receive)
+	l.handle(events, rt.Bus.enqueue)
 	l.handle(jobs, rt.Queue.notified)
 	l.whenReconnected(rt.Bus.resync)
 	l.whenReconnected(rt.Queue.wakeAll)

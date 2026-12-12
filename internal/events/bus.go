@@ -32,6 +32,10 @@ const (
 	// subBuffer is the queue of one subscription. A subscriber that falls
 	// this far behind loses events and receives core.EventResync instead.
 	subBuffer = 1024
+	// inboxBuffer is the queue of notifications between the listener and
+	// the goroutine that decodes and dispatches them. Beyond it the bus
+	// drops notifications and tells every subscription to resync.
+	inboxBuffer = 4096
 )
 
 // Bus is a core.EventBus on PostgreSQL LISTEN/NOTIFY. Events reach the
@@ -54,12 +58,24 @@ type Bus struct {
 	wg     sync.WaitGroup // one per subscription goroutine
 
 	lastDropWarn atomic.Int64 // unix nanoseconds; rate-limits the overflow warning
+
+	// inbox carries notifications from the listener to dispatchLoop, so a
+	// large event's database read does not hold up the listener (and the
+	// job queue's notifications on the same connection) for up to
+	// fetchTimeout.
+	inbox     chan string
+	stopInbox chan struct{}
+	inboxDone chan struct{}
+	dropped   atomic.Bool // the inbox overflowed: resync before the next event
 }
 
 var _ core.EventBus = (*Bus)(nil)
 
 func newBus(pool *pgxpool.Pool, channel string, log *slog.Logger) *Bus {
-	return &Bus{pool: pool, channel: channel, origin: newID(), log: log, subs: map[*subscription]struct{}{}}
+	b := &Bus{pool: pool, channel: channel, origin: newID(), log: log, subs: map[*subscription]struct{}{},
+		inbox: make(chan string, inboxBuffer), stopInbox: make(chan struct{}), inboxDone: make(chan struct{})}
+	go b.dispatchLoop()
+	return b
 }
 
 // wire is a notification: the event inline (E) or the id of its
@@ -115,6 +131,35 @@ func (b *Bus) Publish(ctx context.Context, e core.Event) error {
 		return fmt.Errorf("publish %s: %w", e.Type, err)
 	}
 	return nil
+}
+
+// enqueue hands a notification from the listener to dispatchLoop without
+// waiting. When the inbox is full the notification is lost: the
+// subscriptions are told to resync, as after a reconnect.
+func (b *Bus) enqueue(payload string) {
+	select {
+	case b.inbox <- payload:
+	default:
+		if !b.dropped.Swap(true) {
+			b.log.Warn("event bus: notifications arrive faster than they are dispatched; subscribers are told to resync")
+		}
+	}
+}
+
+// dispatchLoop receives the queued notifications in order.
+func (b *Bus) dispatchLoop() {
+	defer close(b.inboxDone)
+	for {
+		select {
+		case <-b.stopInbox:
+			return
+		case p := <-b.inbox:
+			if b.dropped.Swap(false) {
+				b.resync()
+			}
+			b.receive(p)
+		}
+	}
 }
 
 // receive handles a notification from the listener.
@@ -189,6 +234,12 @@ func (b *Bus) Subscribe(ctx context.Context, pattern string, h func(context.Cont
 
 // close ends every subscription and waits for their goroutines.
 func (b *Bus) close() {
+	select {
+	case <-b.stopInbox:
+	default:
+		close(b.stopInbox)
+	}
+	<-b.inboxDone
 	b.mu.Lock()
 	b.closed = true
 	for s := range b.subs {
