@@ -4558,6 +4558,8 @@ export interface components {
             /** @description The first candidates by repository and package; the CSV export lists all */
             sample: components["schemas"]["CleanupCandidate"][];
             truncated: boolean;
+            /** @description The scan stopped after its time budget (20 s); the counts are what it found so far, a lower bound. The CSV export scans everything. */
+            partial?: boolean;
             evaluated_at: components["schemas"]["Timestamp"];
             preview_token: string;
             expires_at: components["schemas"]["Timestamp"];

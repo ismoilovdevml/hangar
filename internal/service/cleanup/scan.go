@@ -3,6 +3,7 @@ package cleanup
 import (
 	"context"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -56,7 +57,13 @@ type scanHooks struct {
 	// batch is called after every batch of packages with the resume position
 	// and the fraction of all repositories done.
 	batch func(pos position, fraction float64) error
+	// deadline, when set, ends the scan with errScanBudget after the first
+	// batch of packages that finishes past it.
+	deadline time.Time
 }
+
+// errScanBudget ends a scan that ran past scanHooks.deadline.
+var errScanBudget = errors.New("cleanup scan: time budget spent")
 
 // scan evaluates the policy over repos (sorted by name) from pos.
 func (s *Service) scan(ctx context.Context, r *rules, repos []*core.Repository, now time.Time, pos position, h scanHooks) error {
@@ -68,13 +75,16 @@ func (s *Service) scan(ctx context.Context, r *rules, repos []*core.Repository, 
 		if repo.Name == pos.Repo {
 			after = pos
 		}
+		// The package counts only serve the progress fraction.
 		var total int64
-		if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM (SELECT DISTINCT namespace, name FROM components WHERE repo_id = $1) x`,
-			repo.ID).Scan(&total); err != nil {
-			return fmt.Errorf("count packages of %s: %w", repo.Name, err)
+		if h.batch != nil {
+			if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM (SELECT DISTINCT namespace, name FROM components WHERE repo_id = $1) x`,
+				repo.ID).Scan(&total); err != nil {
+				return fmt.Errorf("count packages of %s: %w", repo.Name, err)
+			}
 		}
 		var done int64
-		if after.Started {
+		if after.Started && h.batch != nil {
 			if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM (SELECT DISTINCT namespace, name FROM components
 WHERE repo_id = $1 AND (namespace, name) <= ($2, $3)) x`, repo.ID, after.Namespace, after.Name).Scan(&done); err != nil {
 				return fmt.Errorf("count packages of %s: %w", repo.Name, err)
@@ -108,6 +118,9 @@ WHERE repo_id = $1 AND (namespace, name) <= ($2, $3)) x`, repo.ID, after.Namespa
 			}
 			if len(pkgs) < packageBatch {
 				break
+			}
+			if !h.deadline.IsZero() && s.opts.Now().After(h.deadline) {
+				return errScanBudget
 			}
 		}
 	}
@@ -196,6 +209,9 @@ type Preview struct {
 	Bytes          int64         `json:"bytes"`
 	HeldCount      int64         `json:"held_count"`
 	Repositories   []RepoSummary `json:"repositories"`
+	// Partial is set when the scan stopped at PreviewBudget: the counts are
+	// then what it found so far, a lower bound.
+	Partial bool `json:"partial"`
 	// Sample lists the first candidates (by repository and package); Truncated
 	// is set when there are more. The CSV export lists every one.
 	Sample       []Candidate `json:"sample"`
@@ -204,6 +220,10 @@ type Preview struct {
 	PreviewToken string      `json:"preview_token"`
 	ExpiresAt    time.Time   `json:"expires_at"`
 }
+
+// PreviewBudget bounds the time a preview scans: a request must answer,
+// and a policy over millions of versions shows its shape long before.
+const PreviewBudget = 20 * time.Second
 
 // Default and maximum number of candidates in Preview.Sample.
 const (
@@ -261,9 +281,13 @@ func (s *Service) Preview(ctx context.Context, in Input, sample int) (*Preview, 
 			}
 			return nil
 		},
-		held: func(*core.Repository) { p.HeldCount++ },
+		held:     func(*core.Repository) { p.HeldCount++ },
+		deadline: now.Add(PreviewBudget),
 	})
-	if err != nil {
+	switch {
+	case errors.Is(err, errScanBudget):
+		p.Partial = true
+	case err != nil:
 		return nil, err
 	}
 	token := newToken()

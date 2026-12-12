@@ -479,7 +479,7 @@ export function PolicyEditor({ policy, canWrite, canDelete, onSaved, onDeleted }
           <div>
             <p className="preview-panel__eyebrow">{stale ? 'Preview · out of date, conditions changed' : 'Preview · nothing is deleted yet'}</p>
             <h2 className="preview-panel__title" id="preview-title" aria-live="polite">
-              {preview ? previewHeadline(preview.data.component_count, preview.data.bytes) : 'What would be deleted'}
+              {preview ? previewHeadline(preview.data.component_count, preview.data.bytes, preview.data.partial) : 'What would be deleted'}
             </h2>
           </div>
           <div className="preview-panel__actions">
@@ -519,10 +519,16 @@ export function PolicyEditor({ policy, canWrite, canDelete, onSaved, onDeleted }
               minWidth={720}
               empty="No version matches these conditions."
             />
-            {preview.data.component_count > preview.data.sample.length && (
+            {preview.data.partial ? (
               <p className="meta preview-panel__foot">
-                Showing {preview.data.sample.length} of {formatCount(preview.data.component_count)}. Export CSV for the full list.
+                The preview stopped after 20 seconds, so these are the versions found so far. Export CSV for the full list.
               </p>
+            ) : (
+              preview.data.component_count > preview.data.sample.length && (
+                <p className="meta preview-panel__foot">
+                  Showing {preview.data.sample.length} of {formatCount(preview.data.component_count)}. Export CSV for the full list.
+                </p>
+              )
             )}
           </>
         )}
@@ -546,7 +552,7 @@ export function PolicyEditor({ policy, canWrite, canDelete, onSaved, onDeleted }
           </p>
           {fresh && preview ? (
             <p>
-              Last preview: <strong>{previewHeadline(preview.data.component_count, preview.data.bytes)}</strong>.
+              Last preview: <strong>{previewHeadline(preview.data.component_count, preview.data.bytes, preview.data.partial)}</strong>.
             </p>
           ) : (
             <p>Preview first if you are not sure what it selects.</p>

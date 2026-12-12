@@ -179,10 +179,12 @@ export function summarizeCriteria(c: CleanupCriteria | undefined): string {
   return parts.length ? parts.join(' · ') : 'No conditions';
 }
 
-export function previewHeadline(count: number, bytes: number): string {
+/** `partial`: the server stopped the scan at its time budget, so the numbers are a lower bound. */
+export function previewHeadline(count: number, bytes: number, partial = false): string {
   const n = formatCount(count);
-  if (count === 0) return 'Nothing would be deleted';
-  return `${n} ${count === 1 ? 'version' : 'versions'} · ${formatBytes(bytes)} would be freed`;
+  if (count === 0) return partial ? 'Nothing found yet' : 'Nothing would be deleted';
+  const line = `${n} ${count === 1 ? 'version' : 'versions'} · ${formatBytes(bytes)} would be freed`;
+  return partial ? `At least ${line}` : line;
 }
 
 export function policyFilename(name: string, now: Date): string {

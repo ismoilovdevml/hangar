@@ -6253,6 +6253,9 @@ components:
           description: The first candidates by repository and package; the CSV export lists all
           items: { $ref: "#/components/schemas/CleanupCandidate" }
         truncated: { type: boolean }
+        partial:
+          type: boolean
+          description: The scan stopped after its time budget (20 s); the counts are what it found so far, a lower bound. The CSV export scans everything.
         evaluated_at: { $ref: "#/components/schemas/Timestamp" }
         preview_token: { type: string }
         expires_at: { $ref: "#/components/schemas/Timestamp" }

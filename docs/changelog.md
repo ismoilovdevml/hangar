@@ -12,6 +12,11 @@
 
 ### Performance
 
+- **A cleanup preview stops after 20 seconds** and says so: its counts
+  are then a lower bound (`partial` in the answer; the UI reads "At
+  least"). The CSV export still lists every candidate. A preview no
+  longer counts each repository's packages first, a whole extra pass
+  that only served the progress bar of runs.
 - **Cluster-wide aggregates run on the scheduler leader only.** The blob
   store usage gauges (`hangar_blobstore_used_bytes` and the five next to
   it) and the hourly recount of repository totals summed whole tables on

@@ -620,3 +620,35 @@ func TestStopCleanupRun(t *testing.T) {
 		t.Fatalf("%d components left after stop", left)
 	}
 }
+
+// A preview stops after PreviewBudget and reports what it found as partial.
+func TestPreviewStopsAtItsBudget(t *testing.T) {
+	f := newFixture(t)
+	a := f.repo("raw-a", "raw", core.RepoHosted)
+	var vs []ver
+	for i := range 450 { // three batches of packages
+		vs = append(vs, ver{pkg: fmt.Sprintf("pkg-%03d", i), version: "1", age: 40, size: 10})
+	}
+	f.seed(a, vs...)
+	// Every reading of the clock is two budgets later than the one before.
+	calls := 0
+	slow := cleanup.New(f.pool, cleanup.Options{Repos: f.repos, Components: f.comps, Tasks: f.tasks, Audit: f.audit,
+		Now: func() time.Time {
+			calls++
+			return now.Add(time.Duration(calls) * 2 * cleanup.PreviewBudget)
+		}})
+	in := cleanup.Input{Name: "nightly", Format: ptr("raw"), Criteria: cleanup.Criteria{OlderThanDays: ptr(30)},
+		Repositories: []string{"raw-a"}, Schedule: ptr("0 2 * * *")}
+	prev, err := slow.Preview(f.ctx, in, cleanup.MaxSample)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !prev.Partial || prev.ComponentCount == 0 || prev.ComponentCount >= 450 || prev.PreviewToken == "" {
+		t.Fatalf("preview past its budget: partial %v, count %d, token %q", prev.Partial, prev.ComponentCount, prev.PreviewToken)
+	}
+
+	full, err := f.svc.Preview(f.ctx, in, cleanup.MaxSample)
+	if err != nil || full.Partial || full.ComponentCount != 450 {
+		t.Fatalf("preview within its budget: partial %v, count %d, %v", full.Partial, full.ComponentCount, err)
+	}
+}

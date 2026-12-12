@@ -124,6 +124,8 @@ describe('cleanup draft', () => {
     expect(previewHeadline(18240, 212e9)).toBe('18,240 versions · 197 GiB would be freed');
     expect(previewHeadline(1, 4 * 1024 ** 2)).toBe('1 version · 4 MiB would be freed');
     expect(previewHeadline(0, 0)).toBe('Nothing would be deleted');
+    expect(previewHeadline(1, 4 * 1024 ** 2, true)).toBe('At least 1 version · 4 MiB would be freed');
+    expect(previewHeadline(0, 0, true)).toBe('Nothing found yet');
   });
 });
 
