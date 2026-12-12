@@ -1,0 +1,61 @@
+import type { Format, RepositoryType } from '../api/types';
+import type { Tone } from './format';
+
+/**
+ * What the web UI knows about each package format, in one place: adding a
+ * format means one entry here (plus its mark in FormatIcon and its client
+ * commands in clientSnippets). The per-field tables the screens import
+ * (FORMAT_META, FORMAT_HINT, DEFAULT_REMOTE, ...) are derived from it.
+ */
+export interface FormatInfo {
+  /** Display name. */
+  label: string;
+  /** Short code for pills and charts. */
+  code: string;
+  tone: Tone;
+  /** Colour of the format in charts (a --fmt-* token). */
+  bar: string;
+  /** One-line hint under the format in the repository picker. */
+  hint: string;
+  /** Public upstream a new proxy starts from ('' = none suggested). */
+  remote: string;
+  /** Example routing pattern, the routing editor's placeholder. */
+  routingExample: string;
+  /** Repository types the format offers (default: hosted, proxy, group). */
+  types?: RepositoryType[];
+  /** Its clients can publish through a group (forwarded to one hosted member). */
+  groupWrite?: boolean;
+  /** Its proxies take related hosts (the files live on other hosts). */
+  relatedHosts?: boolean;
+}
+
+export const FORMATS: Record<Format, FormatInfo> = {
+  docker: { label: 'Docker', code: 'OCI', tone: 'info', bar: 'var(--fmt-docker)', hint: 'OCI images', remote: 'https://registry-1.docker.io', routingExample: 'team/*', groupWrite: true },
+  npm: { label: 'npm', code: 'NPM', tone: 'peach', bar: 'var(--fmt-npm)', hint: 'JavaScript', remote: 'https://registry.npmjs.org', routingExample: '@trk/*', groupWrite: true },
+  maven: { label: 'Maven', code: 'MVN', tone: 'violet', bar: 'var(--fmt-maven)', hint: 'Java, Kotlin', remote: 'https://repo1.maven.org/maven2/', routingExample: 'com.edcom' },
+  pypi: { label: 'PyPI', code: 'PY', tone: 'sage', bar: 'var(--fmt-pypi)', hint: 'Python', remote: 'https://pypi.org', routingExample: 'edcom-*' },
+  go: { label: 'Go', code: 'GO', tone: 'info', bar: 'var(--fmt-go)', hint: 'Go modules', remote: 'https://proxy.golang.org', routingExample: 'git.example.com/corp' },
+  helm: { label: 'Helm', code: 'HELM', tone: 'info', bar: 'var(--fmt-helm)', hint: 'Charts', remote: '', routingExample: 'edcom-*', relatedHosts: true },
+  nuget: { label: 'NuGet', code: 'NUGET', tone: 'violet', bar: 'var(--fmt-nuget)', hint: '.NET', remote: 'https://api.nuget.org', routingExample: 'Edcom.*' },
+  cargo: { label: 'Cargo', code: 'CRATE', tone: 'peach', bar: 'var(--fmt-cargo)', hint: 'Rust', remote: 'https://index.crates.io', routingExample: 'edcom-*', groupWrite: true },
+  composer: { label: 'Composer', code: 'PHP', tone: 'peach', bar: 'var(--fmt-composer)', hint: 'PHP', remote: 'https://repo.packagist.org', routingExample: 'edcom/*', groupWrite: true, relatedHosts: true },
+  rubygems: { label: 'RubyGems', code: 'GEM', tone: 'peach', bar: 'var(--fmt-rubygems)', hint: 'Ruby', remote: 'https://rubygems.org', routingExample: 'edcom-*', groupWrite: true, relatedHosts: true },
+  ansible: { label: 'Ansible', code: 'ANSIBLE', tone: 'neutral', bar: 'var(--fmt-ansible)', hint: 'Collections', remote: 'https://galaxy.ansible.com/api/', routingExample: 'edcom.*', groupWrite: true },
+  terraform: { label: 'Terraform', code: 'TF', tone: 'violet', bar: 'var(--fmt-terraform)', hint: 'Providers, modules', remote: 'https://registry.terraform.io', routingExample: 'registry.acme.io/*' },
+  huggingface: { label: 'Hugging Face', code: 'HF', tone: 'peach', bar: 'var(--fmt-huggingface)', hint: 'Models, datasets', remote: 'https://huggingface.co', routingExample: 'edcom/*', types: ['hosted', 'proxy'] },
+  mcp: { label: 'MCP', code: 'MCP', tone: 'neutral', bar: 'var(--fmt-mcp)', hint: 'MCP servers', remote: 'https://registry.modelcontextprotocol.io', routingExample: 'io.github.modelcontextprotocol/*', groupWrite: true },
+  apt: { label: 'APT', code: 'APT', tone: 'neutral', bar: 'var(--fmt-apt)', hint: 'Debian, Ubuntu', remote: 'http://deb.debian.org/debian', routingExample: 'edcom-*' },
+  rpm: { label: 'RPM', code: 'RPM', tone: 'neutral', bar: 'var(--fmt-rpm)', hint: 'RHEL, Rocky, Fedora', remote: 'https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/', routingExample: 'edcom-*' },
+  raw: { label: 'Raw', code: 'RAW', tone: 'neutral', bar: 'var(--fmt-raw)', hint: 'Any file', remote: '', routingExample: 'internal/*' },
+};
+
+/** Every format, in the order the pickers list them. */
+export const ALL_FORMATS = Object.keys(FORMATS) as Format[];
+
+/** One field of every format, as a table by format. */
+export function formatTable<K extends keyof FormatInfo>(key: K): Record<Format, FormatInfo[K]> {
+  return Object.fromEntries(ALL_FORMATS.map((f) => [f, FORMATS[f][key]])) as Record<Format, FormatInfo[K]>;
+}
+
+/** The formats for which flag is set. */
+export const formatsWith = (flag: 'groupWrite' | 'relatedHosts'): Format[] => ALL_FORMATS.filter((f) => FORMATS[f][flag]);

@@ -1,26 +1,9 @@
 /** Routing rules editing helpers for the repository settings panel. */
 import type { MemberRouting, Repository, RoutingBlock, RoutingRules } from '../api/types';
+import { formatTable } from './formatRegistry';
 
 /** An example pattern per format, shown as the placeholder. */
-export const EXAMPLES: Record<string, string> = {
-  nuget: 'Edcom.*',
-  npm: '@trk/*',
-  maven: 'com.edcom',
-  pypi: 'edcom-*',
-  go: 'git.example.com/corp',
-  cargo: 'edcom-*',
-  composer: 'edcom/*',
-  rubygems: 'edcom-*',
-  mcp: 'io.github.modelcontextprotocol/*',
-  ansible: 'edcom.*',
-  terraform: 'registry.acme.io/*',
-  huggingface: 'edcom/*',
-  docker: 'team/*',
-  helm: 'edcom-*',
-  apt: 'edcom-*',
-  rpm: 'edcom-*',
-  raw: 'internal/*',
-};
+export const EXAMPLES: Record<string, string> = formatTable('routingExample');
 
 /** Patterns typed as a comma or space separated list. */
 export const parsePatterns = (s: string) => [...new Set(s.split(/[\s,]+/).filter(Boolean))];

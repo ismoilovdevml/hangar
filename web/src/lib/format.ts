@@ -1,4 +1,5 @@
 import type { Format, OverviewRange } from '../api/types';
+import { FORMATS } from './formatRegistry';
 
 const UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] as const;
 
@@ -245,22 +246,6 @@ export function isRange(v: unknown): v is OverviewRange {
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'peach' | 'violet' | 'sage' | 'neutral';
 
-export const FORMAT_META: Record<Format, { label: string; code: string; tone: Tone; bar: string }> = {
-  docker: { label: 'Docker', code: 'OCI', tone: 'info', bar: 'var(--fmt-docker)' },
-  npm: { label: 'npm', code: 'NPM', tone: 'peach', bar: 'var(--fmt-npm)' },
-  maven: { label: 'Maven', code: 'MVN', tone: 'violet', bar: 'var(--fmt-maven)' },
-  pypi: { label: 'PyPI', code: 'PY', tone: 'sage', bar: 'var(--fmt-pypi)' },
-  go: { label: 'Go', code: 'GO', tone: 'info', bar: 'var(--fmt-go)' },
-  helm: { label: 'Helm', code: 'HELM', tone: 'info', bar: 'var(--fmt-helm)' },
-  nuget: { label: 'NuGet', code: 'NUGET', tone: 'violet', bar: 'var(--fmt-nuget)' },
-  cargo: { label: 'Cargo', code: 'CRATE', tone: 'peach', bar: 'var(--fmt-cargo)' },
-  composer: { label: 'Composer', code: 'PHP', tone: 'peach', bar: 'var(--fmt-composer)' },
-  rubygems: { label: 'RubyGems', code: 'GEM', tone: 'peach', bar: 'var(--fmt-rubygems)' },
-  ansible: { label: 'Ansible', code: 'ANSIBLE', tone: 'neutral', bar: 'var(--fmt-ansible)' },
-  terraform: { label: 'Terraform', code: 'TF', tone: 'violet', bar: 'var(--fmt-terraform)' },
-  huggingface: { label: 'Hugging Face', code: 'HF', tone: 'peach', bar: 'var(--fmt-huggingface)' },
-  mcp: { label: 'MCP', code: 'MCP', tone: 'neutral', bar: 'var(--fmt-mcp)' },
-  apt: { label: 'APT', code: 'APT', tone: 'neutral', bar: 'var(--fmt-apt)' },
-  rpm: { label: 'RPM', code: 'RPM', tone: 'neutral', bar: 'var(--fmt-rpm)' },
-  raw: { label: 'Raw', code: 'RAW', tone: 'neutral', bar: 'var(--fmt-raw)' },
-};
+export const FORMAT_META: Record<Format, { label: string; code: string; tone: Tone; bar: string }> = Object.fromEntries(
+  Object.entries(FORMATS).map(([f, { label, code, tone, bar }]) => [f, { label, code, tone, bar }]),
+) as Record<Format, { label: string; code: string; tone: Tone; bar: string }>;

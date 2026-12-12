@@ -11,12 +11,13 @@ import type {
   WritePolicy,
 } from '../api/types';
 import { formatBytes, type Tone } from './format';
+import { ALL_FORMATS, FORMATS, formatsWith, formatTable } from './formatRegistry';
 import { toYaml, YamlComment, type YamlValue } from './yaml';
 
-export const ALL_FORMATS: Format[] = ['docker', 'npm', 'maven', 'pypi', 'go', 'helm', 'nuget', 'cargo', 'composer', 'rubygems', 'ansible', 'terraform', 'huggingface', 'mcp', 'apt', 'rpm', 'raw'];
+export { ALL_FORMATS };
 
 /** The repository types a format offers: Hugging Face repositories are Hub proxies only. */
-export const typesFor = (format: Format | undefined): RepositoryType[] => (format === 'huggingface' ? ['hosted', 'proxy'] : REPO_TYPES);
+export const typesFor = (format: Format | undefined): RepositoryType[] => (format && FORMATS[format].types) || REPO_TYPES;
 export const REPO_TYPES: RepositoryType[] = ['hosted', 'proxy', 'group'];
 
 export const isFormat = (v: unknown): v is Format => ALL_FORMATS.includes(v as Format);
@@ -28,49 +29,13 @@ const REPO_SORTS: RepoSort[] = ['name', '-name', 'type', '-type', 'format', '-fo
 export const isRepoSort = (v: unknown): v is RepoSort => REPO_SORTS.includes(v as RepoSort);
 
 /** One-line hint under each format in the picker. */
-export const FORMAT_HINT: Record<Format, string> = {
-  docker: 'OCI images',
-  npm: 'JavaScript',
-  maven: 'Java, Kotlin',
-  pypi: 'Python',
-  go: 'Go modules',
-  helm: 'Charts',
-  nuget: '.NET',
-  cargo: 'Rust',
-  composer: 'PHP',
-  rubygems: 'Ruby',
-  ansible: 'Collections',
-  terraform: 'Providers, modules',
-  huggingface: 'Models, datasets',
-  mcp: 'MCP servers',
-  apt: 'Debian, Ubuntu',
-  rpm: 'RHEL, Rocky, Fedora',
-  raw: 'Any file',
-};
+export const FORMAT_HINT: Record<Format, string> = formatTable('hint');
 
 /** Public upstream each proxy starts from; the user can change it. */
-export const DEFAULT_REMOTE: Record<Format, string> = {
-  docker: 'https://registry-1.docker.io',
-  npm: 'https://registry.npmjs.org',
-  maven: 'https://repo1.maven.org/maven2/',
-  pypi: 'https://pypi.org',
-  go: 'https://proxy.golang.org',
-  helm: '',
-  nuget: 'https://api.nuget.org',
-  cargo: 'https://index.crates.io',
-  composer: 'https://repo.packagist.org',
-  rubygems: 'https://rubygems.org',
-  ansible: 'https://galaxy.ansible.com/api/',
-  terraform: 'https://registry.terraform.io',
-  huggingface: 'https://huggingface.co',
-  mcp: 'https://registry.modelcontextprotocol.io',
-  apt: 'http://deb.debian.org/debian',
-  rpm: 'https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/',
-  raw: '',
-};
+export const DEFAULT_REMOTE: Record<Format, string> = formatTable('remote');
 
 /** Formats whose clients can publish through a group (it forwards writes to one hosted member). */
-export const GROUP_WRITE_FORMATS: Format[] = ['docker', 'npm', 'cargo', 'ansible', 'composer', 'rubygems', 'mcp'];
+export const GROUP_WRITE_FORMATS: Format[] = formatsWith('groupWrite');
 
 export const TYPE_META: Record<RepositoryType, { label: string; tone: Tone; explain: string; card: string }> = {
   hosted: {
@@ -314,7 +279,7 @@ export function distroError(format: Format | undefined, d: string): string | nul
 }
 
 /** Formats whose proxies get the related hosts field (the others keep what is stored). */
-export const RELATED_HOSTS_FORMATS: Format[] = ['helm', 'composer', 'rubygems'];
+export const RELATED_HOSTS_FORMATS: Format[] = formatsWith('relatedHosts');
 
 export function initialRepoForm(format?: Format, type?: RepositoryType): RepoForm {
   return {
