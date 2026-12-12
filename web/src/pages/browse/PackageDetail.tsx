@@ -1,4 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { ScalaBuilds } from './ScalaBuilds';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useComponentInfo, useInvalidateBrowse, usePackageHolders } from '../../api/browse';
 import { ApiRequestError } from '../../api/client';
@@ -223,6 +224,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
                 {relativeTime(c.published_at, now).toLowerCase()}
               </time>
             </p>
+            {c.format === 'maven' && <ScalaBuilds repo={c.repository} namespace={c.namespace} name={c.name} />}
             {c.quarantined && c.quarantine_reason && <p className="form-error">Quarantined: {c.quarantine_reason}</p>}
             {scan.isError && (
               <p className="form-error" role="alert">
