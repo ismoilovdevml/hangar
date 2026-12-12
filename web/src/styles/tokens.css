@@ -138,7 +138,7 @@
 :root[data-theme='dusk'] {
   color-scheme: dark;
   --wall-color: #1A2430;
-  --wall-image: none;
+  --wall-image: url(/lake-dusk.jpg);
   --glass-bg: rgba(30, 42, 56, 0.66);
   --glass-bg-strong: rgba(36, 50, 66, 0.88);
   --glass-border: rgba(255, 255, 255, 0.08);

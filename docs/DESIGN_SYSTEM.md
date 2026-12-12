@@ -2,7 +2,9 @@
 
 Calm, easy on the eyes: a misty lake-at-dawn wallpaper behind frosted-glass panels
 with soft shadows.
-Wallpaper file: `web/public/lake-dawn.jpg` (2400×1500).
+Wallpaper file: `web/public/lake-dawn.jpg` (2400×1500). Dusk, the dark theme,
+has its own: `web/public/lake-dusk.jpg` (2400×1500), the same lake at night
+under the moon, drawn by `web/scripts/lake-dusk.py`.
 
 ## Tokens (put in `web/src/styles/tokens.css` as CSS variables)
 
