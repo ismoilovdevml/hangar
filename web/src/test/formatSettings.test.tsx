@@ -74,7 +74,7 @@ describe('format settings in the repository form', () => {
     const posts = capture('POST', /^\/api\/v1\/repositories$/);
     const user = userEvent.setup();
     renderApp('/repositories/new?format=docker&type=hosted');
-    await user.click(await screen.findByLabelText('Serve only images signed with these keys'));
+    await user.click(await screen.findByLabelText('Serve only images signed by these keys or signers'));
     await user.click(screen.getByRole('button', { name: 'Create repository' }));
     expect(screen.getByLabelText(/^Cosign public keys/)).toHaveAccessibleDescription(/Add the public key that signs your images/);
     const keys = screen.getByLabelText(/^Cosign public keys/);
@@ -89,6 +89,32 @@ describe('format settings in the repository form', () => {
     await waitFor(() => expect(posts).toHaveLength(1));
     expect((posts[0] as RepositoryInput).config.format).toEqual({
       signature_policy: { enforce: true, keys: ['-----BEGIN PUBLIC KEY-----\nMFkw\n-----END PUBLIC KEY-----\n'] },
+    });
+  });
+
+  it('creates a docker repository that trusts a keyless signer', async () => {
+    const posts = capture('POST', /^\/api\/v1\/repositories$/);
+    const user = userEvent.setup();
+    renderApp('/repositories/new?format=docker&type=hosted');
+    await user.click(await screen.findByLabelText('Serve only images signed by these keys or signers'));
+    const signers = screen.getByLabelText(/^Keyless signers/);
+    await user.click(signers);
+    await user.paste('https://token.actions.githubusercontent.com');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    expect(signers).toHaveAccessibleDescription(/Write each signer as the issuer/);
+    await user.clear(signers);
+    await user.click(signers);
+    await user.paste('https://token.actions.githubusercontent.com ~^https://github.com/acme/[a-z-]+/\n# release builds\n~^https://accounts\\.google\\.com$ ci@acme.example');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect((posts[0] as RepositoryInput).config.format).toEqual({
+      signature_policy: {
+        enforce: true,
+        identities: [
+          { issuer: 'https://token.actions.githubusercontent.com', subject_regexp: '^https://github.com/acme/[a-z-]+/' },
+          { issuer_regexp: '^https://accounts\\.google\\.com$', subject: 'ci@acme.example' },
+        ],
+      },
     });
   });
 

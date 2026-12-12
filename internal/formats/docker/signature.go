@@ -62,6 +62,12 @@ type SignaturePolicy struct {
 	// Keys are PEM-encoded public keys (cosign generate-key-pair's
 	// cosign.pub): ECDSA, RSA or Ed25519.
 	Keys []string `json:"keys,omitempty"`
+	// Identities are keyless signers (keyless.go): images signed with a
+	// Fulcio certificate of one of them, logged in Rekor, count too.
+	Identities []Identity `json:"identities,omitempty"`
+	// TrustedRoot is a Sigstore trusted_root.json for keyless signatures;
+	// empty means the public-good Sigstore's, read through TUF.
+	TrustedRoot string `json:"trusted_root,omitempty"`
 }
 
 // Config is config.format of docker repositories.
@@ -132,8 +138,11 @@ func validateSignaturePolicy(repo *core.Repository) error {
 	if err != nil {
 		return fmt.Errorf("repository %q: signature_policy: %w", repo.Name, err)
 	}
-	if p.Enforce && len(keys) == 0 {
-		return fmt.Errorf("repository %q: signature_policy: enforce needs at least one public key: %w", repo.Name, core.ErrInvalid)
+	if err := validateIdentities(p); err != nil {
+		return fmt.Errorf("repository %q: signature_policy: %w", repo.Name, err)
+	}
+	if p.Enforce && len(keys) == 0 && len(p.Identities) == 0 {
+		return fmt.Errorf("repository %q: signature_policy: enforce needs at least one public key or identity: %w", repo.Name, core.ErrInvalid)
 	}
 	return nil
 }
@@ -188,13 +197,17 @@ func verifySignature(key crypto.PublicKey, payload, sig []byte) bool {
 	return false
 }
 
-// keysID identifies a set of keys in cache keys.
-func keysID(keys []string) string {
+// policyID identifies a policy's keys, identities and root in cache keys.
+func policyID(p *SignaturePolicy) string {
 	h := sha256.New()
-	for _, k := range keys {
+	for _, k := range p.Keys {
 		h.Write([]byte(k))
 		h.Write([]byte{0})
 	}
+	for _, id := range p.Identities {
+		h.Write([]byte(id.Issuer + "\x00" + id.IssuerRegexp + "\x00" + id.Subject + "\x00" + id.SubjectRegexp + "\x01"))
+	}
+	h.Write([]byte(p.TrustedRoot))
 	return hex.EncodeToString(h.Sum(nil)[:8])
 }
 
@@ -336,14 +349,14 @@ func (h *handler) allowSigned(w http.ResponseWriter, r *http.Request, rq *reques
 	if h.deps.AuthZ.Authorize(r.Context(), who, core.ActionWrite, core.RepoResource(hit.repo.Name)) == nil {
 		return true // a publisher, who must read an image to sign it
 	}
-	ok, err := h.signed(r.Context(), hit.repo, rq.image, hit.digest, keys, keysID(p.Keys))
+	ok, err := h.signed(r.Context(), hit.repo, rq.image, hit.digest, p, keys)
 	if err != nil {
 		h.internal(w, r, "signature check", err)
 		return false
 	}
 	if !ok {
 		writeError(w, http.StatusForbidden, codeDenied,
-			fmt.Sprintf("%s:%s (%s) has no signature from a trusted key: repository %s requires signed images", rq.name, rq.ref, hit.digest, hit.repo.Name))
+			fmt.Sprintf("%s:%s (%s) has no signature from a trusted key or identity: repository %s requires signed images", rq.name, rq.ref, hit.digest, hit.repo.Name))
 		return false
 	}
 	return true
@@ -351,12 +364,22 @@ func (h *handler) allowSigned(w http.ResponseWriter, r *http.Request, rq *reques
 
 // signed reports whether image manifest d in repo, or an index of the
 // image listing it, is signed by one of keys.
-func (h *handler) signed(ctx context.Context, repo *core.Repository, image string, d core.Digest, keys []crypto.PublicKey, kid string) (bool, error) {
-	key := repo.Name + "\x00" + image + "\x00" + string(d) + "\x00" + kid
+func (h *handler) signed(ctx context.Context, repo *core.Repository, image string, d core.Digest, p *SignaturePolicy, keys []crypto.PublicKey) (bool, error) {
+	key := repo.Name + "\x00" + image + "\x00" + string(d) + "\x00" + policyID(p)
 	if ok, found := h.signatures.get(key, h.now()); found {
 		return ok, nil
 	}
-	ok, err := h.verifyDigest(ctx, repo, image, d, keys)
+	var kv *keylessVerifier
+	if len(p.Identities) > 0 {
+		m, err := h.trust.material(p)
+		if err != nil {
+			// Keyless signatures cannot be checked: only keys count.
+			h.log.WarnContext(ctx, "keyless signatures cannot be verified", "repository", repo.Name, "error", err)
+		} else if kv, err = newKeylessVerifier(m, p); err != nil {
+			return false, err
+		}
+	}
+	ok, err := h.verifyDigest(ctx, repo, image, d, keys, kv)
 	if err != nil {
 		return false, err
 	}
@@ -366,7 +389,7 @@ func (h *handler) signed(ctx context.Context, repo *core.Repository, image strin
 			return false, err
 		}
 		for _, p := range parents {
-			if ok, err = h.verifyDigest(ctx, repo, image, p, keys); err != nil || ok {
+			if ok, err = h.verifyDigest(ctx, repo, image, p, keys, kv); err != nil || ok {
 				break
 			}
 		}
@@ -398,8 +421,18 @@ func (h *handler) parentIndexes(ctx context.Context, repo *core.Repository, imag
 }
 
 // verifyDigest reads the cosign signature tag of d and checks whether one
-// of its signatures verifies with one of keys and names d.
-func (h *handler) verifyDigest(ctx context.Context, repo *core.Repository, image string, d core.Digest, keys []crypto.PublicKey) (bool, error) {
+// of its signatures verifies with one of keys, or (kv, keyless) is by one
+// of the trusted identities, and names d; then the cosign 3 bundles
+// attached to d as referrers.
+func (h *handler) verifyDigest(ctx context.Context, repo *core.Repository, image string, d core.Digest, keys []crypto.PublicKey, kv *keylessVerifier) (bool, error) {
+	ok, err := h.verifySigTag(ctx, repo, image, d, keys, kv)
+	if err != nil || ok || kv == nil {
+		return ok, err
+	}
+	return h.keylessReferrerSigned(ctx, repo, image, d, kv)
+}
+
+func (h *handler) verifySigTag(ctx context.Context, repo *core.Repository, image string, d core.Digest, keys []crypto.PublicKey, kv *keylessVerifier) (bool, error) {
 	tag := strings.Replace(string(d), ":", "-", 1) + ".sig"
 	hit, err := h.findManifest(ctx, http.Header{}, repo, image, tag)
 	if errors.Is(err, core.ErrNotFound) || errors.Is(err, core.ErrUpstream) {
@@ -444,6 +477,11 @@ func (h *handler) verifyDigest(ctx context.Context, repo *core.Repository, image
 				return true, nil
 			}
 		}
+		if kv != nil {
+			if e, ok := newLegacyEntity(l.Annotations, sig, payload); ok && kv.verifyPayload(e, payload, d) {
+				return true, nil
+			}
+		}
 	}
 	return false, nil
 }
@@ -463,9 +501,14 @@ func payloadNames(payload []byte, d core.Digest) bool {
 // blobContent reads a small blob of image: stored in repo, or for a proxy
 // from its remote (checked against d, not cached).
 func (h *handler) blobContent(ctx context.Context, repo *core.Repository, image string, d core.Digest) ([]byte, error) {
+	return h.blobContentLimit(ctx, repo, image, d, maxSignaturePayload)
+}
+
+// blobContentLimit is blobContent for blobs of at most limit bytes.
+func (h *handler) blobContentLimit(ctx context.Context, repo *core.Repository, image string, d core.Digest, limit int64) ([]byte, error) {
 	a, err := h.localBlob(ctx, repo, image, d)
 	if err == nil {
-		return h.readContent(ctx, repo, a.BlobDigest, d, maxSignaturePayload)
+		return h.readContent(ctx, repo, a.BlobDigest, d, limit)
 	}
 	if !errors.Is(err, core.ErrNotFound) || repo.Type != core.RepoProxy {
 		return nil, err
@@ -479,11 +522,11 @@ func (h *handler) blobContent(ctx context.Context, repo *core.Repository, image 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("blob %s: remote answered %d: %w", d, resp.StatusCode, core.ErrNotFound)
 	}
-	b, err := io.ReadAll(io.LimitReader(resp.Body, maxSignaturePayload+1))
+	b, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return nil, fmt.Errorf("blob %s: %w", d, core.ErrUpstream)
 	}
-	if len(b) > maxSignaturePayload || !matches(b, d) {
+	if int64(len(b)) > limit || !matches(b, d) {
 		return nil, fmt.Errorf("blob %s: content does not match its digest: %w", d, core.ErrNotFound)
 	}
 	return b, nil

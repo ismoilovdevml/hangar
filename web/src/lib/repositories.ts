@@ -214,6 +214,10 @@ export interface RepoForm {
   dockerEnforceSignatures: boolean;
   /** Docker hosted/proxy: the cosign public keys (PEM) signatures must verify with. */
   dockerSignatureKeys: string;
+  /** Docker hosted/proxy: keyless signers, one per line: the OIDC issuer, a space, the certificate identity; ~ marks a regular expression (signature_policy.identities). */
+  dockerSignatureIdentities: string;
+  /** Docker hosted/proxy: a custom Sigstore trusted_root.json, kept as stored (the form does not edit it). */
+  dockerTrustedRoot: string;
   /** Docker proxy: registries asked when the remote is rate limited or down (config.format.mirrors). */
   dockerMirrors: string[];
   /** APT and RPM hosted/proxy: the distribution release advisories are checked in (config.scanning.distro); empty = unknown or detected. */
@@ -349,6 +353,8 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     remoteKeys: '',
     dockerEnforceSignatures: false,
     dockerSignatureKeys: '',
+    dockerSignatureIdentities: '',
+    dockerTrustedRoot: '',
     dockerMirrors: [],
     distro: '',
   };
@@ -389,6 +395,7 @@ export type RepoFormField =
   | 'cargoDownloadUrl'
   | 'remoteKeys'
   | 'dockerSignatureKeys'
+  | 'dockerSignatureIdentities'
   | 'dockerMirrors'
   | 'distro';
 
@@ -556,8 +563,10 @@ export function validateRepoForm(
     e.cargoDownloadUrl = 'Use an absolute http:// or https:// address.';
   }
   if (keys.includes('signature_policy')) {
-    const msg = signatureKeysError(f.dockerSignatureKeys, f.dockerEnforceSignatures);
+    const ids = signatureIdentities(f.dockerSignatureIdentities);
+    const msg = signatureKeysError(f.dockerSignatureKeys, f.dockerEnforceSignatures && !(ids.identities.length > 0));
     if (msg) e.dockerSignatureKeys = msg;
+    if (ids.error) e.dockerSignatureIdentities = ids.error;
   }
   if (keys.includes('mirrors') && f.dockerMirrors.some((m) => !/^https?:\/\/[^/@\s?#]+(\/[^\s?#@]*)?$/.test(m))) {
     e.dockerMirrors = 'Use registry URLs such as https://mirror.gcr.io (no credentials).';
@@ -621,7 +630,16 @@ export function formatSettings(f: RepoForm): Record<string, unknown> {
   if (keys.includes('mirrors') && f.dockerMirrors.length) out.mirrors = [...f.dockerMirrors];
   if (keys.includes('signature_policy')) {
     const pems = pemPublicKeys(f.dockerSignatureKeys).blocks;
-    if (f.dockerEnforceSignatures || pems.length) out.signature_policy = { enforce: f.dockerEnforceSignatures, ...(pems.length ? { keys: pems } : {}) };
+    const { identities } = signatureIdentities(f.dockerSignatureIdentities);
+    const root = f.dockerTrustedRoot.trim();
+    if (f.dockerEnforceSignatures || pems.length || identities.length) {
+      out.signature_policy = {
+        enforce: f.dockerEnforceSignatures,
+        ...(pems.length ? { keys: pems } : {}),
+        ...(identities.length ? { identities } : {}),
+        ...(root && identities.length ? { trusted_root: root } : {}),
+      };
+    }
   }
   return out;
 }
@@ -640,8 +658,61 @@ export function signatureKeysError(text: string, enforce: boolean): string | nul
   if (/PRIVATE KEY-----/.test(text)) return 'This is a private key. Paste the public key (cosign.pub) only.';
   const { blocks, stray } = pemPublicKeys(text);
   if (stray) return 'Paste PEM public keys (-----BEGIN PUBLIC KEY----- … -----END PUBLIC KEY-----), as in cosign.pub.';
-  if (enforce && blocks.length === 0) return 'Add the public key that signs your images (cosign.pub).';
+  if (enforce && blocks.length === 0) return 'Add the public key that signs your images (cosign.pub), or a keyless signer.';
   return null;
+}
+
+/** A keyless signer of a docker signature policy (config.format.signature_policy.identities). */
+export interface SignatureIdentity {
+  issuer?: string;
+  issuer_regexp?: string;
+  subject?: string;
+  subject_regexp?: string;
+}
+
+/**
+ * The keyless signers in the identities text: one per line, the OIDC issuer,
+ * blank space, then the certificate identity (a workflow URL or an email);
+ * either starting with ~ is a regular expression. Blank lines and lines
+ * starting with # are skipped.
+ */
+export function signatureIdentities(text: string): { identities: SignatureIdentity[]; error: string | null } {
+  const identities: SignatureIdentity[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(/\s+/);
+    if (parts.length !== 2) {
+      return { identities, error: 'Write each signer as the issuer, a space, then the identity, such as https://token.actions.githubusercontent.com ~^https://github.com/acme/' };
+    }
+    const id: SignatureIdentity = {};
+    for (const [i, v] of parts.entries()) {
+      const regexp = v.startsWith('~');
+      const value = regexp ? v.slice(1) : v;
+      if (!value) return { identities, error: 'A ~ needs a regular expression after it.' };
+      if (regexp) {
+        try {
+          new RegExp(value);
+        } catch {
+          return { identities, error: `"${value}" is not a valid regular expression.` };
+        }
+      }
+      if (i === 0) id[regexp ? 'issuer_regexp' : 'issuer'] = value;
+      else id[regexp ? 'subject_regexp' : 'subject'] = value;
+    }
+    identities.push(id);
+  }
+  if (identities.length > 50) return { identities, error: 'Up to 50 signers.' };
+  return { identities, error: null };
+}
+
+/** The identities text for stored signature_policy.identities. */
+export function signatureIdentitiesText(v: unknown): string {
+  if (!Array.isArray(v)) return '';
+  return v
+    .filter((x): x is SignatureIdentity => !!x && typeof x === 'object')
+    .map((x) => `${x.issuer_regexp ? `~${x.issuer_regexp}` : (x.issuer ?? '')} ${x.subject_regexp ? `~${x.subject_regexp}` : (x.subject ?? '')}`.trim())
+    .join('\n');
 }
 
 const ARMORED_PUBLIC_KEY = /-----BEGIN PGP PUBLIC KEY BLOCK-----[\s\S]*?-----END PGP PUBLIC KEY BLOCK-----/g;

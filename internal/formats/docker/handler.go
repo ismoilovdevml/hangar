@@ -30,6 +30,8 @@ type handler struct {
 	quarantine quarantineCache
 	// signatures caches signature policy verdicts (signature.go).
 	signatures signatureCache
+	// trust holds the Sigstore trusted roots of keyless policies (keyless.go).
+	trust trustRoots
 	// conns routes connector hosts and ports (connectors.go).
 	conns *connectors
 	// reload is Options.Reload.

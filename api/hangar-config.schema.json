@@ -425,10 +425,65 @@
           "type": "array"
         },
         "signature_policy": {
-          "description": "Hosted and proxy only. With `enforce`, an image manifest is served only when the image (or an index listing it) carries a cosign signature (`sha256-<digest>.sig`) that one of `keys` verifies. Accounts that may write to the repository, HEAD requests, signatures, attestations and referrers are exempt: the policy holds read-only credentials to signed images.",
+          "description": "Hosted and proxy only. With `enforce`, an image manifest is served only when the image (or an index listing it) carries a cosign signature that one of `keys` verifies, or a keyless one (a Fulcio certificate logged in Rekor) from one of `identities`: the `sha256-<digest>.sig` tag of cosign 2 or a Sigstore bundle referrer of cosign 3. Accounts that may write to the repository, HEAD requests, signatures, attestations and referrers are exempt: the policy holds read-only credentials to signed images.",
           "properties": {
             "enforce": {
               "type": "boolean"
+            },
+            "identities": {
+              "description": "Keyless signers. Each needs an issuer (or issuer_regexp) and a subject (or subject_regexp): the certificate's OIDC issuer and identity, such as a GitHub Actions workflow URL or an email.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "issuer": {
+                    "anyOf": [
+                      {
+                        "maxLength": 1024,
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/ValueFrom"
+                      }
+                    ]
+                  },
+                  "issuer_regexp": {
+                    "anyOf": [
+                      {
+                        "maxLength": 1024,
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/ValueFrom"
+                      }
+                    ]
+                  },
+                  "subject": {
+                    "anyOf": [
+                      {
+                        "maxLength": 1024,
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/ValueFrom"
+                      }
+                    ]
+                  },
+                  "subject_regexp": {
+                    "anyOf": [
+                      {
+                        "maxLength": 1024,
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/ValueFrom"
+                      }
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "maxItems": 50,
+              "type": "array"
             },
             "keys": {
               "description": "PEM public keys (cosign.pub); ECDSA, RSA or Ed25519",
@@ -445,6 +500,18 @@
               },
               "maxItems": 20,
               "type": "array"
+            },
+            "trusted_root": {
+              "anyOf": [
+                {
+                  "description": "A Sigstore trusted_root.json for a private Fulcio and Rekor; empty uses the public-good Sigstore instance, fetched through TUF.",
+                  "maxLength": 1048576,
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/ValueFrom"
+                }
+              ]
             }
           },
           "required": [

@@ -3678,11 +3678,20 @@ export interface components {
         };
         /** @description `config.format` of docker repositories. Host and port connectors are `config.connector`. */
         DockerFormatConfig: {
-            /** @description Hosted and proxy only. With `enforce`, an image manifest is served only when the image (or an index listing it) carries a cosign signature (`sha256-<digest>.sig`) that one of `keys` verifies. Accounts that may write to the repository, HEAD requests, signatures, attestations and referrers are exempt: the policy holds read-only credentials to signed images. */
+            /** @description Hosted and proxy only. With `enforce`, an image manifest is served only when the image (or an index listing it) carries a cosign signature that one of `keys` verifies, or a keyless one (a Fulcio certificate logged in Rekor) from one of `identities`: the `sha256-<digest>.sig` tag of cosign 2 or a Sigstore bundle referrer of cosign 3. Accounts that may write to the repository, HEAD requests, signatures, attestations and referrers are exempt: the policy holds read-only credentials to signed images. */
             signature_policy?: {
                 enforce: boolean;
                 /** @description PEM public keys (cosign.pub); ECDSA, RSA or Ed25519 */
                 keys?: string[];
+                /** @description Keyless signers. Each needs an issuer (or issuer_regexp) and a subject (or subject_regexp): the certificate's OIDC issuer and identity, such as a GitHub Actions workflow URL or an email. */
+                identities?: {
+                    issuer?: string;
+                    issuer_regexp?: string;
+                    subject?: string;
+                    subject_regexp?: string;
+                }[];
+                /** @description A Sigstore trusted_root.json for a private Fulcio and Rekor; empty uses the public-good Sigstore instance, fetched through TUF. */
+                trusted_root?: string;
             };
             /** @description Proxy only. Registries asked, in order and anonymously, when the remote answers 429 (rate limited), a server error, or cannot be reached: e.g. `https://mirror.gcr.io` for Docker Hub. Routing rules still apply. */
             mirrors?: string[];

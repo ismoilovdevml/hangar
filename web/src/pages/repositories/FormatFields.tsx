@@ -384,7 +384,7 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
         <div className="field field--wide">
           <label className="checkbox">
             <input type="checkbox" checked={form.dockerEnforceSignatures} onChange={(e) => set('dockerEnforceSignatures', e.target.checked)} />
-            Serve only images signed with these keys
+            Serve only images signed by these keys or signers
           </label>
           <label htmlFor={fieldId('dockerSignatureKeys')} className="field__label">
             Cosign public keys {!form.dockerEnforceSignatures && <span className="field__optional">optional</span>}
@@ -405,6 +405,25 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
             read-only credentials get an image only when one of them verifies its signature; accounts that can push here are not held to it
           </span>
           <FieldError field="dockerSignatureKeys" errors={errors} />
+          <label htmlFor={fieldId('dockerSignatureIdentities')} className="field__label">
+            Keyless signers <span className="field__optional">optional</span>
+          </label>
+          <textarea
+            className="input input--mono textarea"
+            rows={3}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder="https://token.actions.githubusercontent.com ~^https://github.com/acme/.+@refs/heads/main$"
+            value={form.dockerSignatureIdentities}
+            onChange={(e) => set('dockerSignatureIdentities', e.target.value)}
+            onBlur={blur('dockerSignatureIdentities')}
+            {...invalidProps('dockerSignatureIdentities', errors, 'repo-dockerSignatureIdentities-hint')}
+          />
+          <span id="repo-dockerSignatureIdentities-hint" className="field__hint">
+            For <code className="inline-code">cosign sign</code> without a key: one signer per line, the OIDC issuer, a space, then the certificate identity (a
+            workflow URL or an email). Start either with <code className="inline-code">~</code> for a regular expression. Signatures must be logged in Rekor
+          </span>
+          <FieldError field="dockerSignatureIdentities" errors={errors} />
         </div>
       )}
 

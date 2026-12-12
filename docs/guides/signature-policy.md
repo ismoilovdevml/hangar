@@ -3,7 +3,8 @@
 A Docker repository can refuse to serve images that your pipeline has not
 signed. With a signature policy enforced, an image manifest is served only
 when the image carries a [cosign](https://github.com/sigstore/cosign)
-signature that one of the repository's public keys verifies. Deployments and
+signature that one of the repository's public keys verifies, or a keyless
+signature from one of its trusted signers. Deployments and
 cluster nodes pulling with read-only credentials then get signed images only.
 
 ## Set it up
@@ -16,7 +17,7 @@ cluster nodes pulling with read-only credentials then get signed images only.
    ```
 
 2. Give the repository the public key, in the web UI (repository
-   **Settings → Serve only images signed with these keys**) or as code:
+   **Settings → Serve only images signed by these keys or signers**) or as code:
 
    ```yaml
    name: docker-prod
@@ -46,12 +47,54 @@ cluster nodes pulling with read-only credentials then get signed images only.
    With [promotion](promotion.md), sign in the dev or staging repository and
    promote: the signature travels with the image.
 
+## Keyless signatures
+
+A pipeline can sign without a key: `cosign sign` gets a short-lived Fulcio
+certificate for its OIDC identity (a GitHub Actions workflow, a GitLab CI
+job, a person's email) and logs the signature in Rekor. List the identities
+you trust instead of keys:
+
+```yaml
+config:
+  format:
+    signature_policy:
+      enforce: true
+      identities:
+        - issuer: https://token.actions.githubusercontent.com
+          subject_regexp: ^https://github\.com/acme/[^/]+/\.github/workflows/release\.yml@refs/heads/main$
+        - issuer: https://gitlab.example.com
+          subject: https://gitlab.example.com/platform/app//.gitlab-ci.yml@refs/heads/main
+```
+
+In the web UI, write one signer per line in **Keyless signers**: the issuer,
+a space, then the identity; start either with `~` for a regular expression.
+
+```sh
+cosign sign registry.example.com/docker-prod/team/app@sha256:...
+```
+
+- The certificate must chain to Fulcio, name a listed issuer and identity,
+  and the signature must be in Rekor (its signed entry timestamp proves the
+  certificate was valid when it signed).
+- By default the public-good Sigstore (fulcio.sigstore.dev, rekor.sigstore.dev)
+  is trusted; its trusted root is fetched through TUF from
+  tuf-repo-cdn.sigstore.dev and cached. For a private Sigstore, or a server
+  without that access, set `trusted_root` to the contents of a
+  `trusted_root.json` (`cosign trusted-root create`).
+- Keys and identities can be combined: a signature from either counts.
+
 ## What is checked
 
-- The signature is the one cosign stores next to the image as the tag
+- cosign 2 stores the signature next to the image as the tag
   `sha256-<digest>.sig`: one layer per signature, whose payload must name the
-  image's manifest digest and whose signature must verify with a listed key.
-  A signature copied from another image does not count.
+  image's manifest digest and whose signature must verify with a listed key
+  (or, keyless, with its certificate and Rekor entry). A signature copied from
+  another image does not count.
+- cosign 3 signing keyless stores a Sigstore bundle as a referrer of the
+  image: its DSSE
+  statement must be cosign's signing predicate
+  (`https://sigstore.dev/cosign/sign/v1`) for the image's digest. Other
+  attestations (SLSA provenance, SBOMs) do not count as signatures.
 - A multi-platform image is signed once, on its index: platform manifests
   pulled by digest are served when an index of the same image that lists
   them is signed.
@@ -80,9 +123,12 @@ resolve its tag with a HEAD request and use their local copy.
 
 ## Limits
 
-- Keyed signatures only: keyless (Fulcio certificate and Rekor) verification
-  is not done, and transparency log inclusion is not checked.
-- Signatures stored with the referrers API (cosign's new bundle format) are
-  not read; sign with the tag-based format (cosign 2's default).
+- With keys, sign in cosign 2's tag format: cosign 3 needs
+  `--new-bundle-format=false --use-signing-config=false`. Keyed bundles are
+  not read yet.
+- Keyed signatures are not looked up in Rekor: a key's signature counts
+  whether or not it was logged.
+- Keyless signatures need the public-good TUF repository to be reachable the
+  first time, unless `trusted_root` is set.
 - Verdicts are cached for ten minutes (unsigned: fifteen seconds) and dropped
   when a tag of the repository changes, on every node.

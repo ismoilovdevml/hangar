@@ -4,6 +4,13 @@
 
 ### Features
 
+- **Keyless cosign signatures.** Docker signature policies trust signers by
+  identity: `signature_policy.identities` lists OIDC issuers and certificate
+  identities (exact or regular expressions), such as a GitHub Actions release
+  workflow. Signatures need a Fulcio certificate and a Rekor entry, checked
+  against the public-good Sigstore or a `trusted_root` of your own. cosign 3's
+  keyless bundle referrers are read as well as cosign 2's `.sig` tags.
+  Repository settings → Keyless signers.
 - **SCIM 2.0 provisioning.** Microsoft Entra ID, Okta and other
   provisioners create, update, deactivate and delete Hangar accounts and
   keep groups (`/api/v1/scim/v2`, with a token of a users administrator).

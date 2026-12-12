@@ -6,6 +6,7 @@ import {
   GO_DEFAULT_SUMDBS,
   hasDistroSetting,
   initialRepoForm,
+  signatureIdentitiesText,
   toRepositoryInput,
   type ProxyMode,
   type RepoForm,
@@ -198,10 +199,14 @@ export function repoClientConfig(r: Repository, username?: string): CodeLine[] {
 }
 
 /** The form's docker signature policy fields from a stored config.format.signature_policy. */
-function signaturePolicyFields(v: unknown): Pick<RepoForm, 'dockerEnforceSignatures' | 'dockerSignatureKeys'> {
-  const p = (v && typeof v === 'object' ? v : {}) as { enforce?: unknown; keys?: unknown };
+function signaturePolicyFields(
+  v: unknown,
+): Pick<RepoForm, 'dockerEnforceSignatures' | 'dockerSignatureKeys' | 'dockerSignatureIdentities' | 'dockerTrustedRoot'> {
+  const p = (v && typeof v === 'object' ? v : {}) as { enforce?: unknown; keys?: unknown; identities?: unknown; trusted_root?: unknown };
   return {
     dockerEnforceSignatures: p.enforce === true,
     dockerSignatureKeys: (strings(p.keys) ?? []).map((k) => k.trim()).join('\n\n'),
+    dockerSignatureIdentities: signatureIdentitiesText(p.identities),
+    dockerTrustedRoot: typeof p.trusted_root === 'string' ? p.trusted_root : '',
   };
 }
