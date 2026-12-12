@@ -1,12 +1,11 @@
 import { Link, useMatches, useRouterState } from '@tanstack/react-router';
 import { useSession } from '../api/hooks';
 import { instanceName, isRange } from '../lib/format';
-import { TodoAnchor } from '../pages/overview/TodoCard';
 import { useTodo } from '../pages/overview/useTodo';
 import { AccountMenu } from './AccountMenu';
 import { isMac, useCommandPalette } from './commandPaletteContext';
 import { Disclosure } from './Disclosure';
-import { ErrorNote } from './ErrorNote';
+import { NotificationsPanel } from './NotificationsPanel';
 import { IconBell, IconSearch } from './icons';
 
 /** The range in the URL (the Overview's), else today: the bell then lists what the To do card does. */
@@ -24,6 +23,7 @@ function Notifications({ compact }: { compact: boolean }) {
     <Disclosure
       label={urgent ? `Notifications, ${urgent} waiting` : 'Notifications'}
       panelLabel="Notifications"
+      panelClassName="notify-panel"
       buttonClassName={compact ? 'icon-button icon-button--glass icon-button--compact glass notify' : 'icon-button icon-button--glass notify'}
       buttonContent={
         <>
@@ -32,32 +32,7 @@ function Notifications({ compact }: { compact: boolean }) {
         </>
       }
     >
-      {(close) => (
-        <>
-          <p className="popover__title">To do</p>
-          {!todo.items ? (
-            todo.error ? (
-              <ErrorNote what="what needs attention" onRetry={todo.retry} />
-            ) : (
-              <p className="popover__text">Loading…</p>
-            )
-          ) : items.length === 0 ? (
-            <p className="popover__text">Nothing needs you right now.</p>
-          ) : (
-            <ul className="todo__list notify__list">
-              {items.map((t) => (
-                <li key={t.id} onClick={close}>
-                  <TodoAnchor link={t.link} className={`todo__item todo__item--${t.tone}`}>
-                    <span className="todo__tag">{t.tag}</span>
-                    <span className="todo__item-title">{t.title}</span>
-                    <span className="todo__detail">{t.detail}</span>
-                  </TodoAnchor>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+      {(close) => <NotificationsPanel todo={todo} close={close} />}
     </Disclosure>
   );
 }

@@ -37,7 +37,10 @@ describe('app shell', () => {
     const bell = await screen.findByRole('button', { name: /^Notifications, \d+ waiting$/ });
     await user.click(bell);
     const panel = screen.getByRole('region', { name: 'Notifications' });
-    expect(titles(panel)).toEqual(titles(todo));
+    const panelTitles = [...panel.querySelectorAll('.notify-item__title')].map((e) => e.textContent);
+    expect([...panelTitles].sort()).toEqual([...titles(todo)].sort());
+    expect(within(panel).getByRole('region', { name: 'Needs attention' })).toBeInTheDocument();
+    expect(within(panel).getByText(/needs? attention$/)).toBeInTheDocument();
   });
 
   it('is grey, not green, while the status loads', async () => {
