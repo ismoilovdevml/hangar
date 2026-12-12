@@ -85,3 +85,17 @@ func TestInboxOverflowResyncs(t *testing.T) {
 		t.Fatalf("dispatched %v, want a resync, then the queued events", got)
 	}
 }
+
+func TestJitteredStaysWithinTwentyPercent(t *testing.T) {
+	seen := map[time.Duration]bool{}
+	for range 1000 {
+		d := jittered(5 * time.Second)
+		if d < 4*time.Second || d > 6*time.Second {
+			t.Fatalf("jittered(5s) = %s", d)
+		}
+		seen[d] = true
+	}
+	if len(seen) < 100 {
+		t.Fatalf("only %d distinct waits in 1000", len(seen))
+	}
+}

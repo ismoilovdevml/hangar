@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
 	"strings"
 	"sync"
 	"time"
@@ -311,7 +312,7 @@ func (q *Queue) work(w *worker) {
 		c, err := q.claim(w.typ)
 		if err != nil {
 			q.log.Warn("job queue: claim failed", "type", w.typ, "error", err)
-			q.sleep(w, q.opts.PollInterval)
+			q.sleep(w, jittered(q.opts.PollInterval))
 			continue
 		}
 		if c != nil {
@@ -349,9 +350,15 @@ SELECT extract(epoch FROM least(
 		next = &d
 	}
 	if next == nil || *next > q.opts.PollInterval {
-		return q.opts.PollInterval
+		return jittered(q.opts.PollInterval)
 	}
 	return max(*next, 10*time.Millisecond)
+}
+
+// jittered spreads d by ±20%, so the idle workers of every node and job
+// type, started together, do not poll the jobs table in the same instant.
+func jittered(d time.Duration) time.Duration {
+	return d*4/5 + rand.N(d*2/5+1) //nolint:gosec // jitter, not security
 }
 
 // claim takes the next due job of jobType: a running one whose lease
