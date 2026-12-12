@@ -51,7 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="../migrate/">Move to Hangar</a></li><li><a href="../ci/">CI integration</a></li><li><a href="../ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../config-as-code/">Configuration as code</a></li><li><a href="../webhooks/">Webhooks</a></li><li><a href="../access/">Access management</a></li><li><a href="../sso/">Single sign-on</a></li><li><a href="../routing-rules/">Routing rules</a></li><li><a href="../vulnerabilities/">Vulnerability scanning</a></li><li><a href="../promotion/">Promotion</a></li><li><a href="../signature-policy/">Signature policies</a></li><li><a href="../license-policy/">License policies</a></li><li><a href="../offline-bundles/">Offline bundles</a></li><li><a href="../cli/">Command line</a></li><li><a href="../api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../conda/">undefined</a></li><li><a href="../move-blob-store/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -144,6 +144,27 @@ can be downloaded. The build list of a quarantined SNAPSHOT answers <code>403</c
       }&#x27;</span></code></pre></div>
 <p>Artifacts are verified against the remote checksum and cached; metadata is
 revalidated after <code>metadata_ttl</code>.</p>
+<h3 id="signed-releases-apache-confluent">Signed releases (Apache, Confluent)<a class="anchor" href="#signed-releases-apache-confluent" aria-label="Link to this section">#</a></h3>
+<p>Projects that sign what they publish put an <code>.asc</code> signature next to every
+artifact and their release managers' public keys in a KEYS file
+(<code>https://downloads.apache.org/kafka/KEYS</code>). Give a proxy those keys and it
+caches an artifact only when its signature verifies with one of them:</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code>curl -fsSL https://downloads.apache.org/kafka/KEYS &gt; kafka-KEYS
+jq -n --rawfile keys kafka-KEYS <span class="hljs-string">&#x27;{
+  name: &quot;apache-releases&quot;, format: &quot;maven&quot;, type: &quot;proxy&quot;,
+  config: {
+    proxy: { remote_url: &quot;https://repository.apache.org/content/repositories/releases/&quot; },
+    format: { version_policy: &quot;release&quot;, remote_keys: [$keys] }
+  }
+}&#x27;</span> | curl -X POST https://hangar.example.com/api/v1/repositories \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d @-</code></pre></div>
+<p>An artifact without an <code>.asc</code> on the remote, or signed by a key outside
+the list, is refused with 502 and not cached; the <code>.asc</code> files, checksums
+and <code>maven-metadata.xml</code> themselves are served without a signature of
+their own. Use it for a remote whose artifacts are all signed by a known
+set of keys: Maven Central's artifacts are signed by thousands of
+different publishers. The repository form takes the keys under <strong>Remote
+signing keys</strong>.</p>
 <h3 id="group">Group<a class="anchor" href="#group" aria-label="Link to this section">#</a></h3>
 <div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code>curl -X POST https://hangar.example.com/api/v1/repositories \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
@@ -165,7 +186,12 @@ keeps the newest builds of each SNAPSHOT version of a hosted repository:
 deploying a newer build deletes the files of older builds beyond the limit, and
 the version's <code>maven-metadata.xml</code> lists only those kept. In the UI: the
 repository's settings, <strong>Snapshot builds kept</strong>.</p>
-<div class="code"><div class="code-head"><span>json</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="json"><code><span class="hljs-attr">&quot;config&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;version_policy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;snapshot&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;snapshot_builds_kept&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<div class="code"><div class="code-head"><span>json</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="json"><code><span class="hljs-attr">&quot;config&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;version_policy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;snapshot&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;snapshot_builds_kept&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+                        <span class="hljs-attr">&quot;snapshot_max_age_days&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">30</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;snapshot_remove_on_release&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<p><code>snapshot_max_age_days</code> also deletes builds older than that many days when a
+build is deployed (the newest build always stays), and
+<code>snapshot_remove_on_release</code> deletes <code>1.4.0-SNAPSHOT</code> once <code>1.4.0</code> is deployed
+to any hosted Maven repository of the server (its POM arrives).</p>
 <h3 id="upstreams-for-data-platforms">Upstreams for data platforms<a class="anchor" href="#upstreams-for-data-platforms" aria-label="Link to this section">#</a></h3>
 <p>The New repository form offers common upstreams for a Maven proxy: Maven
 Central, Confluent (Kafka, Schema Registry, Avro serdes), Apache releases and
@@ -333,7 +359,7 @@ publishing {
 file.</p>
 <p>A proxy answers a <code>.sha1</code> or <code>.md5</code> request from the cached file when it has
 one, otherwise from the remote's side file, without downloading the artifact.</p>
-<h2 id="sbt-coursier-and-spark">sbt, Coursier and Spark<a class="anchor" href="#sbt-coursier-and-spark" aria-label="Link to this section">#</a></h2>
+<h2 id="sbt-coursier-mill-and-spark">sbt, Coursier, Mill and Spark<a class="anchor" href="#sbt-coursier-mill-and-spark" aria-label="Link to this section">#</a></h2>
 <p>sbt and Coursier read Maven repositories. A package's page in the UI shows the
 lines for the version shown, with <code>%%</code> for Scala artifacts built per Scala
 version (<code>etl_2.13</code>).</p>
@@ -345,11 +371,31 @@ libraryDependencies += <span class="hljs-string">&quot;com.acme&quot;</span> %% 
 <span class="hljs-comment">// publishing (sbt publish) to the group&#x27;s write member or a hosted repository</span>
 publishTo := <span class="hljs-type">Some</span>(<span class="hljs-string">&quot;hangar&quot;</span> at <span class="hljs-string">&quot;https://hangar.example.com/repository/maven-public/&quot;</span>)</code></pre></div>
 <p>The realm must be <code>Hangar</code>, the name Hangar's <code>401</code> challenge gives.</p>
+<p>Coursier, Mill and spark-submit:</p>
 <div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code><span class="hljs-built_in">export</span> COURSIER_CREDENTIALS=<span class="hljs-string">&quot;hangar.example.com &lt;user&gt;:<span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span>
 cs fetch com.acme:etl_2.13:1.4.0 -r https://hangar.example.com/repository/maven-public/
 
 spark-submit --repositories <span class="hljs-string">&quot;https://&lt;user&gt;:<span class="hljs-variable">$HANGAR_TOKEN</span>@hangar.example.com/repository/maven-public/&quot;</span> \
   --packages com.acme:etl_2.13:1.4.0 job.jar</code></pre></div>
+<div class="code"><div class="code-head"><span>scala</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="scala"><code><span class="hljs-comment">// build.mill (Mill 1.x); Mill resolves through Coursier, which reads</span>
+<span class="hljs-comment">// COURSIER_CREDENTIALS as above</span>
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">repositories</span> </span>= <span class="hljs-type">Seq</span>(<span class="hljs-string">&quot;https://hangar.example.com/repository/maven-public/&quot;</span>)
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">mvnDeps</span> </span>= <span class="hljs-type">Seq</span>(<span class="hljs-string">mvn&quot;com.acme::etl:1.4.0&quot;</span>)</code></pre></div>
+<h3 id="sbt-plugins-and-the-ivy-layout">sbt plugins and the Ivy layout<a class="anchor" href="#sbt-plugins-and-the-ivy-layout" aria-label="Link to this section">#</a></h3>
+<p>sbt plugins and modules published Ivy-style use the Ivy layout
+(<code>org/module/scala_2.12/sbt_1.0/1.2.0/ivys/ivy.xml</code>, <code>jars/</code>, <code>srcs/</code>). A
+Maven repository with <code>layout_policy: permissive</code> (in the UI: <strong>Also files
+outside the Maven layout</strong>) stores and serves them with their checksum files;
+a proxy with it caches an Ivy repository such as
+<code>https://repo.scala-sbt.org/scalasbt/sbt-plugin-releases/</code>.</p>
+<div class="code"><div class="code-head"><span>scala</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="scala"><code><span class="hljs-comment">// project/plugins.sbt, or ~/.sbt/repositories</span>
+resolvers += <span class="hljs-type">Resolver</span>.url(<span class="hljs-string">&quot;hangar-ivy&quot;</span>, url(<span class="hljs-string">&quot;https://hangar.example.com/repository/sbt-plugins/&quot;</span>))(<span class="hljs-type">Resolver</span>.ivyStylePatterns)
+
+<span class="hljs-comment">// build.sbt of a plugin published Ivy-style</span>
+publishMavenStyle := <span class="hljs-literal">false</span>
+publishTo := <span class="hljs-type">Some</span>(<span class="hljs-type">Resolver</span>.url(<span class="hljs-string">&quot;hangar-ivy&quot;</span>, url(<span class="hljs-string">&quot;https://hangar.example.com/repository/sbt-plugins/&quot;</span>))(<span class="hljs-type">Resolver</span>.ivyStylePatterns))</code></pre></div>
+<p>Files outside the Maven layout are not versions Hangar knows: they are
+served and listed under Browse, but not scanned, cleaned up or promoted.</p>
 <h2 id="browsing-and-deleting">Browsing and deleting<a class="anchor" href="#browsing-and-deleting" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><code>GET https://hangar.example.com/repository/maven-releases/com/acme/</code> lists a
@@ -369,7 +415,7 @@ see <a href="../routing-rules/">routing-rules.md</a>.</p>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../npm/" rel="prev"><small>Previous</small><b>npm, pnpm, yarn</b></a><a class="next" href="../pypi/" rel="next"><small>Next</small><b>PyPI</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#repositories">Repositories</a></li><li class="l3"><a href="#hosted">Hosted</a></li><li class="l3"><a href="#proxy-maven-central">Proxy (Maven Central)</a></li><li class="l3"><a href="#group">Group</a></li><li class="l3"><a href="#snapshot-retention">Snapshot retention</a></li><li class="l3"><a href="#upstreams-for-data-platforms">Upstreams for data platforms</a></li><li class="l3"><a href="#fat-jars">Fat jars</a></li><li class="l3"><a href="#large-downloads-from-s3">Large downloads from S3</a></li><li class="l2"><a href="#maven">Maven</a></li><li class="l3"><a href="#m2settingsxml">~/.m2/settings.xml</a></li><li class="l3"><a href="#pomxml-deploy">pom.xml: deploy</a></li><li class="l2"><a href="#gradle">Gradle</a></li><li class="l3"><a href="#credentials">Credentials</a></li><li class="l3"><a href="#kotlin-dsl-buildgradlekts">Kotlin DSL (build.gradle.kts)</a></li><li class="l3"><a href="#groovy-dsl-buildgradle">Groovy DSL (build.gradle)</a></li><li class="l2"><a href="#sbt-coursier-and-spark">sbt, Coursier and Spark</a></li><li class="l2"><a href="#browsing-and-deleting">Browsing and deleting</a></li><li class="l2"><a href="#routing-rules">Routing rules</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#repositories">Repositories</a></li><li class="l3"><a href="#hosted">Hosted</a></li><li class="l3"><a href="#proxy-maven-central">Proxy (Maven Central)</a></li><li class="l3"><a href="#signed-releases-apache-confluent">Signed releases (Apache, Confluent)</a></li><li class="l3"><a href="#group">Group</a></li><li class="l3"><a href="#snapshot-retention">Snapshot retention</a></li><li class="l3"><a href="#upstreams-for-data-platforms">Upstreams for data platforms</a></li><li class="l3"><a href="#fat-jars">Fat jars</a></li><li class="l3"><a href="#large-downloads-from-s3">Large downloads from S3</a></li><li class="l2"><a href="#maven">Maven</a></li><li class="l3"><a href="#m2settingsxml">~/.m2/settings.xml</a></li><li class="l3"><a href="#pomxml-deploy">pom.xml: deploy</a></li><li class="l2"><a href="#gradle">Gradle</a></li><li class="l3"><a href="#credentials">Credentials</a></li><li class="l3"><a href="#kotlin-dsl-buildgradlekts">Kotlin DSL (build.gradle.kts)</a></li><li class="l3"><a href="#groovy-dsl-buildgradle">Groovy DSL (build.gradle)</a></li><li class="l2"><a href="#sbt-coursier-mill-and-spark">sbt, Coursier, Mill and Spark</a></li><li class="l3"><a href="#sbt-plugins-and-the-ivy-layout">sbt plugins and the Ivy layout</a></li><li class="l2"><a href="#browsing-and-deleting">Browsing and deleting</a></li><li class="l2"><a href="#routing-rules">Routing rules</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

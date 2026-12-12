@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Single sign-on: OIDC and LDAP / Active Directory · Hangar docs</title>
-<meta name="description" content="Hangar can sign people in with an OpenID Connect provider (the Continue with SSO button) and with an LDAP directory or Active Directory (the directory…">
+<title>Single sign-on: OIDC, SAML 2.0 and LDAP / Active Directory · Hangar docs</title>
+<meta name="description" content="Hangar can sign people in with an OpenID Connect provider (the Continue with SSO button), with a SAML 2.0 identity provider (its own button), and with an…">
 <link rel="canonical" href="https://ismoilovdevml.github.io/hangar/docs/guides/sso/">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar — self-hosted package registry">
-<meta property="og:title" content="Single sign-on: OIDC and LDAP / Active Directory">
-<meta property="og:description" content="Hangar can sign people in with an OpenID Connect provider (the Continue with SSO button) and with an LDAP directory or Active Directory (the directory…">
+<meta property="og:title" content="Single sign-on: OIDC, SAML 2.0 and LDAP / Active Directory">
+<meta property="og:description" content="Hangar can sign people in with an OpenID Connect provider (the Continue with SSO button), with a SAML 2.0 identity provider (its own button), and with an…">
 <meta property="og:url" content="https://ismoilovdevml.github.io/hangar/docs/guides/sso/">
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Hangar, the self-hosted registry for seventeen package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Single sign-on: OIDC and LDAP / Active Directory">
-<meta name="twitter:description" content="Hangar can sign people in with an OpenID Connect provider (the Continue with SSO button) and with an LDAP directory or Active Directory (the directory…">
+<meta name="twitter:title" content="Single sign-on: OIDC, SAML 2.0 and LDAP / Active Directory">
+<meta name="twitter:description" content="Hangar can sign people in with an OpenID Connect provider (the Continue with SSO button), with a SAML 2.0 identity provider (its own button), and with an…">
 <meta name="twitter:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="../../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -51,17 +51,18 @@
 <p class="side-h">Guides</p><ul><li><a href="../migrate/">Move to Hangar</a></li><li><a href="../ci/">CI integration</a></li><li><a href="../ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../config-as-code/">Configuration as code</a></li><li><a href="../webhooks/">Webhooks</a></li><li><a href="../access/">Access management</a></li><li><a href="./" aria-current="page">Single sign-on</a></li><li><a href="../routing-rules/">Routing rules</a></li><li><a href="../vulnerabilities/">Vulnerability scanning</a></li><li><a href="../promotion/">Promotion</a></li><li><a href="../signature-policy/">Signature policies</a></li><li><a href="../license-policy/">License policies</a></li><li><a href="../offline-bundles/">Offline bundles</a></li><li><a href="../cli/">Command line</a></li><li><a href="../api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../conda/">undefined</a></li><li><a href="../move-blob-store/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
     <article class="article" id="article">
       <p class="crumb">Guides</p>
-      <h1>Single sign-on: OIDC and LDAP / Active Directory</h1>
+      <h1>Single sign-on: OIDC, SAML 2.0 and LDAP / Active Directory</h1>
 <p class="lead">Hangar can sign people in with an OpenID Connect provider (the <strong>Continue
-with SSO</strong> button) and with an LDAP directory or Active Directory (the
-directory toggle on the login form, and HTTP Basic from package clients).
-Local accounts keep working next to both.</p>
+with SSO</strong> button), with a SAML 2.0 identity provider (its own button), and
+with an LDAP directory or Active Directory (the directory toggle on the login
+form, and HTTP Basic from package clients). Local accounts keep working next
+to all of them.</p>
 <p>Examples use <code>https://hangar.example.com</code> for <code>server.base_url</code>,
 <code>https://sso.example.com</code> for the identity provider and <code>dc=example,dc=com</code>
 for the directory. Replace them with your own.</p>
@@ -384,6 +385,84 @@ the issuer URL, client ID and secret, and make the groups reach a claim
 (<code>groups_claim</code>, a dotted path such as <code>realm_access.roles</code> is allowed). If
 the username is not in <code>preferred_username</code>, set <code>username_claim</code> (for
 example <code>email</code> or <code>upn</code>); it must be a valid Hangar username.</p>
+<h2 id="saml-20">SAML 2.0<a class="anchor" href="#saml-20" aria-label="Link to this section">#</a></h2>
+<p>For identity providers that federate with SAML: Microsoft Entra ID (an
+enterprise application), ADFS (a relying party trust), Okta, Keycloak (a
+SAML client), Google Workspace (a custom SAML app), PingFederate and others.
+Hangar is the service provider; sign-in is SP-initiated (the button on the
+login page) with the HTTP-POST binding for the response.</p>
+<ol>
+<li>
+<p>In <strong>Settings → Sign-in</strong>, the <strong>SAML 2.0</strong> panel shows the values to
+register at the provider:</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead>
+<tr>
+<th>Provider field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entity ID / Identifier / Audience</td>
+<td><code>https://hangar.example.com/api/v1/auth/saml/metadata</code></td>
+</tr>
+<tr>
+<td>Reply URL / ACS URL</td>
+<td><code>https://hangar.example.com/api/v1/auth/saml/acs</code></td>
+</tr>
+<tr>
+<td>Metadata (to import)</td>
+<td><code>https://hangar.example.com/api/v1/auth/saml/metadata</code></td>
+</tr>
+</tbody>
+</table></div>
+</li>
+<li>
+<p>At the provider, release the user's email, display name and groups as
+attributes. Hangar reads by default the claim names Entra ID and ADFS
+send (<code>http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress</code>,
+<code>.../claims/name</code>, <code>http://schemas.microsoft.com/ws/2008/06/identity/claims/groups</code>);
+change them under <em>Attributes and entity ID</em> for Okta, Keycloak or
+Google (for example <code>email</code>, <code>displayName</code>, <code>groups</code>). The username is the
+NameID unless a username attribute is set: send a NameID that is a valid
+Hangar username (the user name, user principal name or email; Keycloak:
+<em>Name ID format</em> <code>username</code>). Hangar asks for no particular format, so
+the provider sends the one its application is set to; a transient NameID
+(a new random value at every sign-in) is refused.</p>
+</li>
+<li>
+<p>Give Hangar the provider's metadata URL (Entra ID:
+<code>https://login.microsoftonline.com/&lt;tenant&gt;/federationmetadata/2007-06/federationmetadata.xml?appid=&lt;app&gt;</code>;
+ADFS: <code>https://adfs.example.com/FederationMetadata/2007-06/FederationMetadata.xml</code>;
+Keycloak: <code>https://&lt;host&gt;/realms/&lt;realm&gt;/protocol/saml/descriptor</code>), or
+paste the metadata XML. Map groups to roles as for OIDC, switch it on and
+save.</p>
+</li>
+</ol>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code>curl -X PUT https://hangar.example.com/api/v1/identity-providers/saml \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{
+    &quot;enabled&quot;: true, &quot;display_name&quot;: &quot;Entra ID&quot;,
+    &quot;idp_metadata_url&quot;: &quot;https://login.microsoftonline.com/&lt;tenant&gt;/federationmetadata/2007-06/federationmetadata.xml?appid=&lt;app&gt;&quot;,
+    &quot;idp_metadata_xml&quot;: &quot;&quot;, &quot;entity_id&quot;: &quot;&quot;, &quot;username_attribute&quot;: &quot;&quot;,
+    &quot;email_attribute&quot;: &quot;&quot;, &quot;name_attribute&quot;: &quot;&quot;, &quot;groups_attribute&quot;: &quot;&quot;,
+    &quot;group_roles&quot;: [{&quot;group&quot;: &quot;&lt;object id of hangar-admins&gt;&quot;, &quot;roles&quot;: [&quot;Admin&quot;]}],
+    &quot;default_roles&quot;: [&quot;Reader&quot;], &quot;allowed_groups&quot;: [], &quot;auto_create&quot;: true}&#x27;</span></code></pre></div>
+<p>What Hangar checks on every response: it answers the request this browser
+started (the request ID travels in an encrypted cookie; unsolicited,
+IdP-initiated responses are refused), it is signed by a certificate of the
+provider's metadata, it is addressed to Hangar's ACS and entity ID, and it
+is within its validity window. Checked end to end against Keycloak 26.4
+(a signed response, the email and group attributes, roles from the group
+mapping). The metadata is read when the settings are
+saved and again once a day; while the provider is unreachable the last copy
+is used.</p>
+<p>The provider posts the response from its own site, so the state cookie is
+<code>SameSite=None; Secure</code>: <strong>SAML sign-in needs Hangar on https.</strong> Entra ID
+sends group object IDs, not names: map those IDs. Signed AuthnRequests,
+encrypted assertions and single logout are not supported; configure the
+provider not to require them (they are off by default at the providers
+above).</p>
 <h2 id="ldap-and-active-directory">LDAP and Active Directory<a class="anchor" href="#ldap-and-active-directory" aria-label="Link to this section">#</a></h2>
 <p>A sign-in binds as the service account, searches <code>user_base_dn</code> for exactly
 one entry matching <code>user_filter</code> (the login name is escaped), binds as that
@@ -511,7 +590,7 @@ LDAP_E2E_DIRECTORIES=ad <span class="hljs-built_in">test</span>/e2e/ldap/run.sh 
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../access/" rel="prev"><small>Previous</small><b>Access management</b></a><a class="next" href="../routing-rules/" rel="next"><small>Next</small><b>Routing rules</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#configure-from-the-web-ui-or-the-api">Configure from the web UI or the API</a></li><li class="l3"><a href="#walkthrough-pick-a-preset">Walkthrough: pick a preset</a></li><li class="l2"><a href="#how-external-users-work">How external users work</a></li><li class="l2"><a href="#oidc">OIDC</a></li><li class="l3"><a href="#sign-out">Sign-out</a></li><li class="l3"><a href="#keycloak">Keycloak</a></li><li class="l2"><a href="#ldap-and-active-directory">LDAP and Active Directory</a></li><li class="l3"><a href="#active-directory">Active Directory</a></li><li class="l3"><a href="#openldap">OpenLDAP</a></li><li class="l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="l3"><a href="#testing-against-real-directories">Testing against real directories</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#configure-from-the-web-ui-or-the-api">Configure from the web UI or the API</a></li><li class="l3"><a href="#walkthrough-pick-a-preset">Walkthrough: pick a preset</a></li><li class="l2"><a href="#how-external-users-work">How external users work</a></li><li class="l2"><a href="#oidc">OIDC</a></li><li class="l3"><a href="#sign-out">Sign-out</a></li><li class="l3"><a href="#keycloak">Keycloak</a></li><li class="l2"><a href="#saml-20">SAML 2.0</a></li><li class="l2"><a href="#ldap-and-active-directory">LDAP and Active Directory</a></li><li class="l3"><a href="#active-directory">Active Directory</a></li><li class="l3"><a href="#openldap">OpenLDAP</a></li><li class="l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="l3"><a href="#testing-against-real-directories">Testing against real directories</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

@@ -51,7 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="./" aria-current="page">Move to Hangar</a></li><li><a href="../ci/">CI integration</a></li><li><a href="../ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../config-as-code/">Configuration as code</a></li><li><a href="../webhooks/">Webhooks</a></li><li><a href="../access/">Access management</a></li><li><a href="../sso/">Single sign-on</a></li><li><a href="../routing-rules/">Routing rules</a></li><li><a href="../vulnerabilities/">Vulnerability scanning</a></li><li><a href="../promotion/">Promotion</a></li><li><a href="../signature-policy/">Signature policies</a></li><li><a href="../license-policy/">License policies</a></li><li><a href="../offline-bundles/">Offline bundles</a></li><li><a href="../cli/">Command line</a></li><li><a href="../api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../conda/">undefined</a></li><li><a href="../move-blob-store/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -118,6 +118,29 @@ A registry on a private network needs <code>http.allow_private_networks</code>
 (see <a href="../../security/">docs/security.md</a>). The server-wide outbound proxy and
 CA settings apply.</li>
 </ul>
+<h2 id="zero-downtime-the-old-registry-behind-hangar-while-it-moves">Zero downtime: the old registry behind Hangar while it moves<a class="anchor" href="#zero-downtime-the-old-registry-behind-hangar-while-it-moves" aria-label="Link to this section">#</a></h2>
+<p>A registry of several terabytes does not move in a night. Put the old
+registry behind Hangar first, switch the clients on day one, and let the
+content move while everything keeps working:</p>
+<ol>
+<li><strong>A proxy of the old registry.</strong> For each hosted repository of the old
+registry, a Hangar proxy whose remote is that repository's URL, with a
+service account's credentials (<strong>Upstream credentials and connection</strong>)
+and content cached for ever (content TTL <code>0</code>).</li>
+<li><strong>One group per format</strong> with, in order: the new hosted repository, the
+proxy of the old one, and the public proxies (Maven Central, npmjs...).
+Give the group a write member, the new hosted repository, where the format
+publishes through groups (Maven, npm, Docker, Cargo...): from now on CI
+publishes to Hangar.</li>
+<li><strong>Switch the clients</strong> to the group (below). Every version a build fetches
+from the old registry is cached in Hangar as it is used: the hot set moves
+first, by itself.</li>
+<li><strong>Import the rest</strong> with the import task into the new hosted repository
+(next section), in the background; schedule it to pick up anything still
+published to the old registry.</li>
+<li>When the import has nothing left to copy, remove the old registry's proxy
+from the group and retire the old registry.</li>
+</ol>
 <h2 id="1-import-hosted-packages">1. Import hosted packages<a class="anchor" href="#1-import-hosted-packages" aria-label="Link to this section">#</a></h2>
 <p><strong>Scheduled tasks → New task → Import packages</strong> (or <strong>Import</strong> on a hosted
 repository's page). Give a name, the hosted repository, the source URL,
@@ -284,7 +307,7 @@ conflicts.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../raw/" rel="prev"><small>Previous</small><b>Raw files</b></a><a class="next" href="../ci/" rel="next"><small>Next</small><b>CI integration</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#from-nexus-repository-plan-the-repositories">From Nexus Repository: plan the repositories</a></li><li class="l2"><a href="#before-you-start">Before you start</a></li><li class="l2"><a href="#1-import-hosted-packages">1. Import hosted packages</a></li><li class="l2"><a href="#2-pre-warm-proxies">2. Pre-warm proxies</a></li><li class="l2"><a href="#3-switch-the-clients">3. Switch the clients</a></li><li class="l2"><a href="#4-verify">4. Verify</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#from-nexus-repository-plan-the-repositories">From Nexus Repository: plan the repositories</a></li><li class="l2"><a href="#before-you-start">Before you start</a></li><li class="l2"><a href="#zero-downtime-the-old-registry-behind-hangar-while-it-moves">Zero downtime: the old registry behind Hangar while it moves</a></li><li class="l2"><a href="#1-import-hosted-packages">1. Import hosted packages</a></li><li class="l2"><a href="#2-pre-warm-proxies">2. Pre-warm proxies</a></li><li class="l2"><a href="#3-switch-the-clients">3. Switch the clients</a></li><li class="l2"><a href="#4-verify">4. Verify</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

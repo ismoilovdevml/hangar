@@ -33,7 +33,7 @@
   "applicationCategory": "DeveloperApplication",
   "applicationSubCategory": "Package registry",
   "operatingSystem": "Linux",
-  "softwareVersion": "0.9.0",
+  "softwareVersion": "0.10.0",
   "url": "https://ismoilovdevml.github.io/hangar/",
   "downloadUrl": "https://github.com/ismoilovdevml/hangar/releases/latest",
   "softwareHelp": { "@type": "CreativeWork", "url": "https://ismoilovdevml.github.io/hangar/docs/" },
@@ -65,7 +65,7 @@
   <div class="wrap nav-in">
     <a class="brand" href="#top">
       <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#111"/><path d="M8 24V13l8-5 8 5v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
-      Hangar <span class="ver">v0.9</span>
+      Hangar <span class="ver">v0.10</span>
     </a>
     <nav class="links" aria-label="Main">
       <a class="hide-sm" href="#solutions">Solutions</a>
@@ -267,7 +267,7 @@ services:
       interval: 5s
       retries: 20
   hangar:
-    image: ghcr.io/ismoilovdevml/hangar:0.9.0
+    image: ghcr.io/ismoilovdevml/hangar:0.10.0
     depends_on:
       postgres: { condition: service_healthy }
     environment:
@@ -287,11 +287,11 @@ docker compose logs hangar | grep -A4 'first administrator'</pre><button class="
   -v hangar-data:/var/lib/hangar \
   -e HANGAR_DATABASE_URL='postgres://hangar:secret@db.example.com:5432/hangar' \
   -e HANGAR_DATABASE_MIGRATE_ON_START=true \
-  ghcr.io/ismoilovdevml/hangar:0.9.0</pre><button class="copy" type="button">Copy</button></div>
+  ghcr.io/ismoilovdevml/hangar:0.10.0</pre><button class="copy" type="button">Copy</button></div>
         <p class="after">Needs a PostgreSQL 16+ database. <code>docker logs hangar</code> shows the first administrator's one-time password. Settings and secrets: <a href="docs/deploy/#configuration-in-one-paragraph">Configuration</a>.</p>
       </div>
       <div role="tabpanel" id="panel-helm" aria-labelledby="tab-helm" data-panel="helm" hidden>
-        <div class="code"><pre tabindex="0">helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar --version 0.9.0 \
+        <div class="code"><pre tabindex="0">helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar --version 0.10.0 \
   --namespace hangar --create-namespace -f values.yaml</pre><button class="copy" type="button">Copy</button></div>
         <p class="after">Two or more replicas against your PostgreSQL 16+ and S3 bucket. <code>values.yaml</code> holds the public URL, the database and storage secrets and the ingress; the <a href="docs/deploy/install-helm/">Helm guide</a> has a complete example and every option.</p>
       </div>
@@ -319,7 +319,7 @@ hangar apply -f nexus-move/repositories.yaml      # review it first</pre><button
 </main>
 
 <footer class="wrap foot">
-  <span>Hangar · Apache-2.0 · v0.9.0</span>
+  <span>Hangar · Apache-2.0 · v0.10.0</span>
   <nav aria-label="Footer"><a href="docs/">Docs</a><a href="docs/guides/api/">API</a><a href="docs/deploy/verify-release/">Verify a release</a><a href="docs/changelog/">Changelog</a><a href="https://github.com/ismoilovdevml/hangar/discussions">Discussions</a><a href="https://github.com/ismoilovdevml/hangar">GitHub</a></nav>
 </footer>
 

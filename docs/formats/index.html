@@ -51,7 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/promotion/">Promotion</a></li><li><a href="../guides/signature-policy/">Signature policies</a></li><li><a href="../guides/license-policy/">License policies</a></li><li><a href="../guides/offline-bundles/">Offline bundles</a></li><li><a href="../guides/cli/">Command line</a></li><li><a href="../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../security/">Security</a></li><li><a href="../operations/monitoring/">Monitoring</a></li><li><a href="../operations/runbooks/">Alert runbooks</a></li><li><a href="../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../architecture/">Architecture</a></li><li><a href="./" aria-current="page">Format protocols</a></li><li><a href="../adr/">Decision records</a></li><li><a href="../product-spec/">Product specification</a></li><li><a href="../design-system/">Design system</a></li><li><a href="../roadmap/">Roadmap</a></li><li><a href="../changelog/">Changelog</a></li></ul>
-<p class="side-h">More</p><ul><li><a href="../guides/move-blob-store/">undefined</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../guides/conda/">undefined</a></li><li><a href="../guides/move-blob-store/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -169,6 +169,23 @@ hosted gems; pushes and yanks to the write member.</li>
 <li>Acceptance: <code>gem push</code> through a group, <code>bundle install</code> of the pushed gem and of rack from rubygems.org
 through the group, <code>gem install</code> from the group, <code>gem yank</code>.</li>
 </ul>
+<h2 id="conda-conda">Conda (<code>conda</code>)<a class="anchor" href="#conda-conda" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Channels as conda, mamba, micromamba and pixi read them (https://docs.conda.io/projects/conda-build/en/stable/concepts/generating-index.html):
+<code>{subdir}/repodata.json</code> (<code>packages</code> for <code>.tar.bz2</code>, <code>packages.conda</code> for <code>.conda</code>, records from each package's
+<code>info/index.json</code> with md5, sha256 and size), <code>{subdir}/{name}-{version}-{build}.conda|.tar.bz2</code>.</li>
+<li>Auth: HTTP Basic from the channel URL (conda, mamba) or the client's auth store (<code>pixi auth login</code>), or a bearer token.</li>
+<li>Hosted: <code>PUT {subdir}/{file}</code> (rattler-build upload artifactory, curl -T); <code>info/index.json</code> read from the package
+(<code>.conda</code>: zip with <code>info-*.tar.zst</code>; <code>.tar.bz2</code>) must match the file name and subdir. One component per name and
+version, one file per build; <code>allow_once</code> refuses other bytes. <code>repodata.json</code> generated per subdir, quarantined
+versions left out; an empty document for a subdir without packages.</li>
+<li>Proxy: conda.anaconda.org/conda-forge (any channel URL); <code>repodata.json</code>, <code>.zst</code>, <code>.bz2</code>, <code>current_repodata.json</code>
+and <code>channeldata.json</code> for <code>metadata_ttl</code>, stale while the remote fails; packages checked against their own
+<code>info/index.json</code> and cached forever. Sharded repodata and JLAP answer 404 (clients fall back).</li>
+<li>Groups: not offered; clients combine channels in order.</li>
+<li>Acceptance: a <code>.conda</code> uploaded with <code>rattler-build upload artifactory</code>, installed with its dependency from
+conda-forge through a proxy by <code>micromamba create</code> and by <code>pixi install</code>.</li>
+</ul>
 <h2 id="mcp-registry-mcp">MCP registry (<code>mcp</code>)<a class="anchor" href="#mcp-registry-mcp" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>Registry API v0.1 of github.com/modelcontextprotocol/registry (<code>docs/reference/api/openapi.yaml</code>):
@@ -273,7 +290,7 @@ remote's <code>repomd.xml.asc</code>); repomd.xml is re-signed with the group ke
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../architecture/" rel="prev"><small>Previous</small><b>Architecture</b></a><a class="next" href="../adr/" rel="next"><small>Next</small><b>Decision records</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#docker--oci-docker--milestone-m1">Docker / OCI (docker) — milestone M1</a></li><li class="l2"><a href="#npm-npm--m1">npm (npm) — M1</a></li><li class="l2"><a href="#maven-maven--m1">Maven (maven) — M1</a></li><li class="l2"><a href="#pypi-pypi--m2">PyPI (pypi) — M2</a></li><li class="l2"><a href="#go-go--m2">Go (go) — M2</a></li><li class="l2"><a href="#helm-helm--m2">Helm (helm) — M2</a></li><li class="l2"><a href="#nuget-nuget--m3">NuGet (nuget) — M3</a></li><li class="l2"><a href="#cargo-cargo--m3">Cargo (cargo) — M3</a></li><li class="l2"><a href="#composer-composer">Composer (composer)</a></li><li class="l2"><a href="#rubygems-rubygems">RubyGems (rubygems)</a></li><li class="l2"><a href="#mcp-registry-mcp">MCP registry (mcp)</a></li><li class="l2"><a href="#ansible-ansible">Ansible (ansible)</a></li><li class="l2"><a href="#terraform-terraform">Terraform (terraform)</a></li><li class="l2"><a href="#hugging-face-huggingface">Hugging Face (huggingface)</a></li><li class="l2"><a href="#apt-apt--m3">APT (apt) — M3</a></li><li class="l2"><a href="#rpm-rpm--m3">RPM (rpm) — M3</a></li><li class="l2"><a href="#raw-raw--m1">Raw (raw) — M1</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#docker--oci-docker--milestone-m1">Docker / OCI (docker) — milestone M1</a></li><li class="l2"><a href="#npm-npm--m1">npm (npm) — M1</a></li><li class="l2"><a href="#maven-maven--m1">Maven (maven) — M1</a></li><li class="l2"><a href="#pypi-pypi--m2">PyPI (pypi) — M2</a></li><li class="l2"><a href="#go-go--m2">Go (go) — M2</a></li><li class="l2"><a href="#helm-helm--m2">Helm (helm) — M2</a></li><li class="l2"><a href="#nuget-nuget--m3">NuGet (nuget) — M3</a></li><li class="l2"><a href="#cargo-cargo--m3">Cargo (cargo) — M3</a></li><li class="l2"><a href="#composer-composer">Composer (composer)</a></li><li class="l2"><a href="#rubygems-rubygems">RubyGems (rubygems)</a></li><li class="l2"><a href="#conda-conda">Conda (conda)</a></li><li class="l2"><a href="#mcp-registry-mcp">MCP registry (mcp)</a></li><li class="l2"><a href="#ansible-ansible">Ansible (ansible)</a></li><li class="l2"><a href="#terraform-terraform">Terraform (terraform)</a></li><li class="l2"><a href="#hugging-face-huggingface">Hugging Face (huggingface)</a></li><li class="l2"><a href="#apt-apt--m3">APT (apt) — M3</a></li><li class="l2"><a href="#rpm-rpm--m3">RPM (rpm) — M3</a></li><li class="l2"><a href="#raw-raw--m1">Raw (raw) — M1</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">
