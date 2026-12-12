@@ -1,6 +1,27 @@
 # Changelog
 
-## Unreleased
+## v0.11.0 (2026-12-12)
+
+For larger organisations: projects that give each team its repositories,
+people and quota, replication to edge and disaster recovery sites, SCIM
+provisioning and Kerberos sign-in; keyless cosign signatures; migration
+plans from Artifactory and Harbor and a lazy migration task; model
+lineage and dataset previews; encrypted database backups.
+
+**Upgrade notes.**
+
+- Migrations 00500 (SCIM), 00510 (projects: a `projects` table and
+  `roles.project_id`) and 00520 (replication targets and their log) only add
+  tables and columns.
+- Database backups are now encrypted by default with a key derived from
+  `security.secret_key` (`hangar-db-<time>.tar.gz.enc`); restoring needs the
+  same key. Set `encrypt: false` on the `db_backup` task to keep plain
+  archives.
+- Hosted Hugging Face repositories now read the `README.md` card of each
+  commit, including its license: a repository with a license policy checks
+  models uploaded there as it does proxied ones.
+- A built-in `replication` task runs every minute; with no replication
+  target it does nothing.
 
 ### Features
 
