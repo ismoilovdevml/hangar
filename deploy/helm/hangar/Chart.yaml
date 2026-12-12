@@ -5,8 +5,8 @@ description: >-
   Go modules, Helm, Cargo, Composer, RubyGems, APT, RPM, Ansible collections, Terraform, Hugging Face models, MCP server registries and raw repositories
   behind one stateless, horizontally scalable server.
 type: application
-version: 0.8.0
-appVersion: "0.8.0"
+version: 0.9.0
+appVersion: "0.9.0"
 kubeVersion: ">=1.27.0-0"
 home: https://github.com/ismoilovdevml/hangar
 sources:

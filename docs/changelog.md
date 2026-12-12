@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.9.0 (2026-12-12)
+
+For teams on the JVM data stack and regulated release pipelines: Maven
+groups that take deploys, snapshot retention, fat jars scanned inside,
+sbt, Coursier and Spark commands, data-platform upstream presets, jars and
+OS packages straight from S3, and four-eyes promotion.
+
+**Upgrade notes.** Migration 00480 adds the `promotion_requests` table (no
+existing row is touched).
 
 ### Features
 
