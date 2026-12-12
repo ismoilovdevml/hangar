@@ -30,6 +30,7 @@ answer 501).
 | v0.4.1 | 2026-12-11 | Security and reliability fixes from a review of v0.4.0; the Used by (blast radius) view. |
 | v0.4.2 | 2026-12-12 | Security and reliability fixes from a review of v0.4.1. |
 | v0.5.0 | 2026-12-12 | Composer and RubyGems (sixteen formats); pickle policies for AI models. |
+| v0.6.0 | 2026-12-12 | MCP registry (seventeen formats); AI model security (Keras, ONNX, chat templates, remote code, gated and research-licensed models), ML-BOMs, llama.cpp, vLLM and SGLang through Hangar, downloads straight from S3. |
 
 ## v0.2.0 (2026-11-21)
 
@@ -53,7 +54,7 @@ describes what actually ships.
 | M2 | UI v1 | Login, Overview, Repositories, New repository, Package detail, Search, Blob stores match the approved design; live feed via SSE. | Done. The Overview has no recent-publications list, so it fits one screen; live updates arrive over `GET /api/v1/events`. |
 | M3 | Policies & jobs | Scheduler, cleanup policies with preview, compaction, Docker GC, reindex, backup; Tasks and Cleanup screens. | Partial: reindex is planned; backups are the `deploy/scripts/backup.sh` script, not a scheduled task. |
 | M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Partial: cosign signature policies and licence policies are in (v0.4.0); SAML is planned. |
-| M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, Composer, RubyGems, APT, RPM, Ansible collections, Terraform/OpenTofu and Hugging Face, 16 formats in all. |
+| M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, Composer, RubyGems, APT, RPM, Ansible collections, Terraform/OpenTofu, Hugging Face and MCP registries, 17 formats in all. |
 | M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done; edge replication and the Cluster screen are planned; the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
 | M7 | Long tail | e2e green; dark "dusk" theme; Terraform provider. | Partial: the dark theme is in (account menu → Appearance: System, Light or Dark; System follows `prefers-color-scheme`); no Terraform provider yet. |
 

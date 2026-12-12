@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.6.0 (2026-12-12)
+
+An MCP registry (the seventeenth format) and AI model security: Keras,
+ONNX and chat template checks, code and gated-model policies, research
+licenses, ML-BOMs, llama.cpp, vLLM and SGLang through Hangar, and
+downloads straight from S3. No migration; no configuration change is
+required.
 
 ### Features
 
@@ -52,6 +58,23 @@
   `llama-cli -hf` download GGUF models through Hangar: the Hub's
   `api/models/{repo}/refs` is served, and a token written as `hf_hgr` + its
   body (llama.cpp sends only Hub-shaped tokens) is read as the token.
+- **Website.** A published release rebuilds the website: the docs of the
+  release, the demo of its web UI and the version on the landing page.
+  The demo's page buttons work again, and search engines skip the demo.
+
+### Upgrade notes
+
+- `config.format.pickle: deny` on a Hugging Face repository now refuses
+  every Keras model (`.keras`, `.h5`), not only those with a `Lambda`
+  layer: deny accepts formats without code. `scan` refuses Keras models
+  with a `Lambda` layer, as before.
+- `config.format.remote_code: deny` also refuses `.so`, `.pyd`, `.pyo` and
+  `.pyw` files and `*config.json` files with an `auto_map`.
+- Package SBOMs write SPDX license identifiers in their exact spelling
+  (`apache-2.0` became `Apache-2.0`); Hugging Face models get the purl
+  type `huggingface` instead of `generic`.
+- An S3 store whose endpoint is a single-label name (`http://minio:9000`)
+  refuses `redirect_downloads` without `redirect_endpoint`.
 
 ## v0.5.0 (2026-12-12)
 
