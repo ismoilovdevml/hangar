@@ -786,6 +786,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	restAPI.Promoter = promote.New(promote.Options{
 		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
 		Formats: reg.Get, Deps: deps, Findings: promote.PGFindings{Pool: pool}, Licenses: licenses, Logger: log,
+		Pool: pool, Events: bus,
 	})
 	// Offline bundles: an imported version is checked against the license
 	// policy before the import answers, not by a job afterwards.

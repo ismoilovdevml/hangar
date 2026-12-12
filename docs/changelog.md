@@ -4,6 +4,13 @@
 
 ### Features
 
+- **Four-eyes promotion.** `hosted.promotion_approval` (repository
+  settings, **Promotions into it need approval**) turns a promotion into
+  that repository into a request a second person approves under the new
+  **Promotions** page; approving re-runs every gate before copying.
+  `GET /promotion-requests`, `POST /promotion-requests/{id}/approve` and
+  `/reject`. Migration 00480.
+
 For teams building on the JVM data stack (Scala, Spark, Flink, Kafka):
 
 - **Maven groups take deploys** for their `write_member`: one URL for

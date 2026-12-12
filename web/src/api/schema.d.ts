@@ -1085,8 +1085,63 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Copies the version into another hosted repository of the same format (artifact promotion, e.g. dev to prod) without rebuilding it. Within one blob store no bytes are copied: the target references the same blobs; between stores they are copied once and checked. A Docker tag brings its manifests, layers and attached signatures, attestations and SBOMs; npm records the version in the target's dist-tags. Requires read access to the source, write access to the target, and delete access to the source with `move`. A quarantined version is refused (403), and so is one with open findings at or above `max_severity` or, with `require_scan`, one no scan has looked at yet. */
+        /** @description Copies the version into another hosted repository of the same format (artifact promotion, e.g. dev to prod) without rebuilding it. Within one blob store no bytes are copied: the target references the same blobs; between stores they are copied once and checked. A Docker tag brings its manifests, layers and attached signatures, attestations and SBOMs; npm records the version in the target's dist-tags. Requires read access to the source, write access to the target, and delete access to the source with `move`. A quarantined version is refused (403), and so is one with open findings at or above `max_severity` or, with `require_scan`, one no scan has looked at yet. Into a repository with `hosted.promotion_approval`, nothing is copied: once every check passed the promotion becomes a request (202, `pending`) that a second person approves under /promotion-requests. */
         post: operations["promoteComponent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotion-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Promotions into repositories with `hosted.promotion_approval`, in repositories the caller may read, newest first. */
+        get: operations["listPromotionRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotion-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Carries out a pending promotion as the caller (four eyes): not who asked for it (403), with write on the target and what the promotion needs. Every check runs again; a failing one marks the request failed with the reason. 409 when it is no longer pending. */
+        post: operations["approvePromotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotion-requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Closes a pending promotion without copying; write on the target required (who asked for it may withdraw it). */
+        post: operations["rejectPromotion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3257,6 +3312,8 @@ export interface components {
                  * @description Cap on the repository's stored size; an upload that would take it over is refused with 507 `quota_exceeded`. 0 or absent: no quota.
                  */
                 quota_bytes?: number;
+                /** @description Promotions into this repository wait for a second person's approval (four eyes); see /promotion-requests. */
+                promotion_approval?: boolean;
             };
             proxy?: {
                 /** Format: uri */
@@ -3938,6 +3995,38 @@ export interface components {
              * @default false
              */
             require_scan: boolean;
+            /** @description For the approver */
+            note?: string;
+        };
+        PromotionDecision: {
+            note?: string;
+        };
+        PendingPromotion: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            component_id: string;
+            namespace?: string;
+            name: string;
+            version: string;
+            format: string;
+            from: string;
+            to: string;
+            move: boolean;
+            max_severity?: string;
+            require_scan?: boolean;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "failed";
+            note?: string;
+            requested_by: string;
+            /** Format: date-time */
+            requested_at: string;
+            decided_by?: string;
+            /** Format: date-time */
+            decided_at?: string;
+            decision_note?: string;
+            /** @description Why an approved promotion failed */
+            error?: string;
         };
         PromotionResult: {
             /** @description The version in the target repository */
@@ -3969,6 +4058,9 @@ export interface components {
              */
             bytes_copied: number;
             moved: boolean;
+            /** @description Nothing copied yet: the target needs a second person's approval */
+            pending?: boolean;
+            request?: components["schemas"]["PendingPromotion"];
         };
         ComponentInfo: {
             description?: string;
@@ -7530,7 +7622,101 @@ export interface operations {
                     "application/json": components["schemas"]["PromotionResult"];
                 };
             };
+            /** @description Waiting for a second person's approval */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionResult"];
+                };
+            };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listPromotionRequests: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected" | "failed" | "all";
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["PendingPromotion"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    approvePromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PromotionDecision"];
+            };
+        };
+        responses: {
+            /** @description Promoted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionResult"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    rejectPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PromotionDecision"];
+            };
+        };
+        responses: {
+            /** @description Rejected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingPromotion"];
+                };
+            };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];

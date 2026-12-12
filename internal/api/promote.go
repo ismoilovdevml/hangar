@@ -15,6 +15,9 @@ import (
 // its format (internal/service/promote).
 type Promoter interface {
 	Promote(ctx context.Context, req promote.Request) (*promote.Result, error)
+	Requests(ctx context.Context, q promote.RequestQuery) ([]*promote.PendingRequest, error)
+	Approve(ctx context.Context, id, note string) (*promote.Result, error)
+	Reject(ctx context.Context, id, note string) (*promote.PendingRequest, error)
 }
 
 // promoteComponent answers POST /components/{id}:promote.
@@ -42,5 +45,67 @@ func (a *API) promoteComponent(w http.ResponseWriter, r *http.Request) {
 		a.writeErr(w, r, err)
 		return
 	}
+	if res.Pending {
+		WriteJSON(w, http.StatusAccepted, res)
+		return
+	}
 	WriteJSON(w, http.StatusOK, res)
+}
+
+// listPromotionRequests answers GET /promotion-requests.
+func (a *API) listPromotionRequests(w http.ResponseWriter, r *http.Request) {
+	if a.Promoter == nil {
+		a.writeErr(w, r, fmt.Errorf("promotion is not available on this server: %w", core.ErrNotImplemented))
+		return
+	}
+	if err := requireUser(r.Context()); err != nil {
+		a.writeErr(w, r, err)
+		return
+	}
+	limit, err := limitParam(r)
+	if err != nil {
+		a.writeErr(w, r, err)
+		return
+	}
+	items, err := a.Promoter.Requests(r.Context(), promote.RequestQuery{Status: r.URL.Query().Get("status"), Limit: limit})
+	if err != nil {
+		a.writeErr(w, r, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+// decidePromotion answers POST /promotion-requests/{id}/approve and /reject.
+func (a *API) decidePromotion(approve bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if a.Promoter == nil {
+			a.writeErr(w, r, fmt.Errorf("promotion is not available on this server: %w", core.ErrNotImplemented))
+			return
+		}
+		var in struct {
+			Note string `json:"note"`
+		}
+		if r.ContentLength != 0 {
+			if err := decodeJSON(w, r, &in); err != nil {
+				a.writeErr(w, r, err)
+				return
+			}
+		}
+		id := chi.URLParam(r, "id")
+		if approve {
+			res, err := a.Promoter.Approve(r.Context(), id, in.Note)
+			if err != nil {
+				a.writeErr(w, r, err)
+				return
+			}
+			WriteJSON(w, http.StatusOK, res)
+			return
+		}
+		pr, err := a.Promoter.Reject(r.Context(), id, in.Note)
+		if err != nil {
+			a.writeErr(w, r, err)
+			return
+		}
+		WriteJSON(w, http.StatusOK, pr)
+	}
 }

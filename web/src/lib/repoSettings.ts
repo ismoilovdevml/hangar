@@ -32,6 +32,7 @@ export function repoToForm(r: Repository): RepoForm {
     description: r.description ?? '',
     blobStore: r.blob_store ?? '',
     writePolicy: c.hosted?.write_policy ?? 'allow',
+    promotionApproval: !!c.hosted?.promotion_approval,
     quotaGiB: c.hosted?.quota_bytes ? String(Math.round((c.hosted.quota_bytes / 1024 ** 3) * 1000) / 1000) : '',
     remoteUrl: p?.remote_url ?? '',
     // The server answers Go's long form ("24h0m0s"); the form and YAML show what the wizard took ("24h").

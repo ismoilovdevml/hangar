@@ -141,6 +141,9 @@ type HostedConfig struct {
 	// QuotaBytes caps the repository's stored size: a publish that would
 	// take it over fails with ErrQuotaExceeded. 0 = no quota.
 	QuotaBytes int64 `json:"quota_bytes,omitempty" yaml:"quota_bytes,omitempty"`
+	// PromotionApproval makes a promotion into the repository a request
+	// that a second person approves (four eyes) before anything is copied.
+	PromotionApproval bool `json:"promotion_approval,omitempty" yaml:"promotion_approval,omitempty"`
 }
 
 // ProxyConfig configures a proxy repository.

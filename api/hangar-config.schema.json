@@ -1199,6 +1199,10 @@
         },
         "hosted": {
           "properties": {
+            "promotion_approval": {
+              "description": "Promotions into this repository wait for a second person's approval (four eyes); see /promotion-requests.",
+              "type": "boolean"
+            },
             "quota_bytes": {
               "description": "Cap on the repository's stored size; an upload that would take it over is refused with 507 `quota_exceeded`. 0 or absent: no quota.",
               "format": "int64",

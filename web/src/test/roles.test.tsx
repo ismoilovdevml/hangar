@@ -38,7 +38,7 @@ describe('reader (repo:*:read)', () => {
   it('sees only the pages it can open in the sidebar, with no empty sections', async () => {
     signInWith(READER);
     renderApp('/repositories');
-    expect(await sidebarLinks()).toEqual(['Overview', 'Packages', 'Search', 'Repositories', 'Vulnerabilities', 'System']);
+    expect(await sidebarLinks()).toEqual(['Overview', 'Packages', 'Search', 'Repositories', 'Promotions', 'Vulnerabilities', 'System']);
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     expect(within(nav).queryByRole('heading', { name: 'Storage' })).not.toBeInTheDocument();
     expect(within(nav).queryByRole('heading', { name: 'Settings' })).not.toBeInTheDocument();
@@ -160,6 +160,7 @@ describe('operator (tasks and blob stores, read only)', () => {
       'Packages',
       'Search',
       'Repositories',
+      'Promotions',
       'Blob stores',
       'Vulnerabilities',
       'Scheduled tasks',
@@ -196,6 +197,7 @@ describe('administrator', () => {
       'Packages',
       'Search',
       'Repositories',
+      'Promotions',
       'Blob stores',
       'Cleanup policies',
       'Vulnerabilities',

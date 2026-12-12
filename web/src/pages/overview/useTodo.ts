@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSystemHealth } from '../../api/health';
+import { usePromotionRequests } from '../../api/catalog';
 import { useBlobStores, useOverview, useSession, useUpstreamHealth } from '../../api/hooks';
 import { fetchTaskList, opsKeys, useCanSystem } from '../../api/ops';
 import type { OverviewRange } from '../../api/types';
@@ -47,6 +48,8 @@ export function useTodo(range: OverviewRange): Todo {
   // With the stores known, the quota reminder names the ones without a quota.
   const stores = useBlobStores(useCanSystem('blobstores', 'read')).data?.items;
   const now = useNow(60_000);
+  const promotions = usePromotionRequests('pending');
+  const me = session.data?.user.username;
   const [dismissed, dismissId, restore] = useDismissed();
   const m = overview.data;
   const sys = health.status;
@@ -63,9 +66,10 @@ export function useTodo(range: OverviewRange): Todo {
         tasks: tasks.data?.items,
         canAdminBlobStores,
         blobStores: stores,
+        promotionsToApprove: (promotions.data?.items ?? []).filter((p) => p.requested_by !== me),
         now,
       }),
-    [m, upstreams.data, sys, session.data, tasks.data, canAdminBlobStores, stores, now],
+    [m, upstreams.data, sys, session.data, tasks.data, canAdminBlobStores, stores, promotions.data, me, now],
   );
   const items = all && all.filter((t) => !t.dismissible || !dismissed.has(t.id));
   const hidden = all ? all.filter((t) => t.dismissible && dismissed.has(t.id)).map((t) => t.id) : [];

@@ -296,7 +296,7 @@ type RepoSeed = [name: string, format: Format, type: RepositoryType, description
 
 const REPO_SEEDS: RepoSeed[] = [
   ['docker-all', 'docker', 'group', 'Single pull endpoint for every team', 0, 'online', { group: { members: ['docker-prod', 'dockerhub-proxy', 'ghcr-proxy'], write_member: 'docker-prod' } }],
-  ['docker-prod', 'docker', 'hosted', 'Release images, immutable tags', 1.84 * TB],
+  ['docker-prod', 'docker', 'hosted', 'Release images, immutable tags', 1.84 * TB, 'online', { hosted: { write_policy: 'allow', promotion_approval: true } }],
   ['dockerhub-proxy', 'docker', 'proxy', '', 920 * GB, 'online', { proxy: { remote_url: 'https://registry-1.docker.io', metadata_ttl: '6h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['npm-all', 'npm', 'group', 'internal + npmjs', 0, 'online', { group: { members: ['npm-internal', 'npmjs-proxy'], write_member: 'npm-internal' } }],
   ['npm-internal', 'npm', 'hosted', '@acme scope', 41 * GB],

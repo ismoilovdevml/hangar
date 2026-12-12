@@ -288,6 +288,9 @@ func (a *API) Mount(r chi.Router) {
 		r.Get("/components/{id}/findings", a.listComponentFindings)
 		r.Post("/components/{id}:scan", a.scanComponent)
 		r.Post("/components/{id}:promote", a.promoteComponent)
+		r.Get("/promotion-requests", a.listPromotionRequests)
+		r.Post("/promotion-requests/{id}/approve", a.decidePromotion(true))
+		r.Post("/promotion-requests/{id}/reject", a.decidePromotion(false))
 
 		r.Get("/findings", a.listFindings)
 		r.Get("/findings/trend", a.findingTrend)

@@ -4,22 +4,7 @@
  * live in findings.ts.
  */
 import { http, HttpResponse, type HttpResponseResolver } from 'msw';
-import type {
-  ApiError,
-  Asset,
-  AssetDetail,
-  BrowseEntry,
-  ComponentInfo,
-  Repository,
-  BlobStore,
-  BlobStoreInput,
-  ComponentDetail,
-  FacetValue,
-  Format,
-  PublishedComponent,
-  ScanSummary,
-  SearchHit,
-} from '../api/types';
+import type { ApiError, Asset, AssetDetail, BlobStore, BlobStoreInput, BrowseEntry, ComponentDetail, ComponentInfo, FacetValue, Format, PendingPromotion, PublishedComponent, Repository, ScanSummary, SearchHit } from '../api/types';
 import { tokenize } from '../lib/searchQuery';
 import { blobStoreList, blobStores } from './data';
 
@@ -195,10 +180,36 @@ function assetsFor(c: ComponentDetail): Asset[] {
 
 function initialState() {
   const now = Date.now();
+  const components = SEEDS.map((s) => toDetail(s, now));
+  // A release candidate in docker-staging whose promotion to docker-prod waits for approval.
+  const prod = components.find((c) => c.repository === 'docker-prod' && c.name === 'payments-api');
+  const waiting = prod && { ...prod, id: 'c_8815', version: '2.15.0', repository: 'docker-staging' };
+  if (waiting) components.push(waiting);
   return {
-    components: SEEDS.map((s) => toDetail(s, now)),
+    components,
     blobStores: blobStores.map((b) => ({ ...b })),
     deletedAssets: new Set<string>(),
+    // docker-prod needs a second person's approval: one promotion waits for it.
+    promotions: waiting
+      ? [
+          {
+            id: '0b4f6f0e-1f6a-4b9a-9d0e-5c2a7c1e9a01',
+            component_id: waiting.id,
+            namespace: waiting.namespace,
+            name: waiting.name,
+            version: waiting.version,
+            format: 'docker',
+            from: waiting.repository,
+            to: 'docker-prod',
+            move: false,
+            max_severity: 'high',
+            status: 'pending' as PendingPromotion['status'],
+            note: 'Release 2026.11, passed staging tests',
+            requested_by: 'a.karimov',
+            requested_at: new Date(now - 35 * 60_000).toISOString(),
+          } as PendingPromotion,
+        ]
+      : ([] as PendingPromotion[]),
   };
 }
 
@@ -737,6 +748,19 @@ export function catalogHandlers(guard: Guard, readableRepos: () => string[], rep
         if (target.type !== 'hosted' || target.format !== c.format || target.name === c.repository) {
           return error(400, { code: 'invalid_argument', message: `promote into another hosted ${c.format} repository` });
         }
+        if (target.config.hosted?.promotion_approval) {
+          const open = state.promotions.find((p) => p.component_id === c.id && p.to === target.name && p.status === 'pending');
+          const req: PendingPromotion = open ?? {
+            id: crypto.randomUUID(), component_id: c.id, namespace: c.namespace, name: c.name, version: c.version, format: c.format,
+            from: c.repository, to: target.name, move: !!body.move, status: 'pending', note: (body as { note?: string }).note ?? '',
+            requested_by: 'd.ismoilov', requested_at: new Date().toISOString(),
+          };
+          if (!open) state.promotions = [req, ...state.promotions];
+          return HttpResponse.json(
+            { component: { id: c.id, repository_id: target.id, repository: c.repository, format: c.format, name: c.name, version: c.version }, from: c.repository, to: target.name, assets: 0, bytes_copied: 0, moved: false, pending: true, request: req },
+            { status: 202 },
+          );
+        }
         const copy = { ...c, id: `${c.id}-${target.name}`, repository: target.name, published_at: new Date().toISOString() };
         state.components = [...state.components.filter((x) => x.id !== copy.id), copy];
         if (body.move) state.components = state.components.filter((x) => x.id !== c.id);
@@ -748,6 +772,34 @@ export function catalogHandlers(guard: Guard, readableRepos: () => string[], rep
           bytes_copied: 0,
           moved: !!body.move,
         });
+      }, true),
+    ),
+
+    http.get(
+      api('/promotion-requests'),
+      withGuard(({ request }) => {
+        const status = new URL(request.url).searchParams.get('status') ?? 'pending';
+        const items = state.promotions.filter((p) => (status === 'all' || p.status === status) && readableRepos().includes(p.to));
+        return HttpResponse.json({ items });
+      }),
+    ),
+
+    http.post(
+      api('/promotion-requests/:id/:decision'),
+      withGuard(({ params }) => {
+        const p = state.promotions.find((x) => x.id === params.id);
+        if (!p) return error(404, { code: 'not_found', message: 'promotion request not found' });
+        if (p.status !== 'pending') return error(409, { code: 'conflict', message: `promotion request is ${p.status}` });
+        const approve = params.decision === 'approve';
+        if (approve && p.requested_by === 'd.ismoilov') return error(403, { code: 'forbidden', message: 'a promotion is approved by someone other than who asked for it' });
+        const decided: PendingPromotion = { ...p, status: approve ? 'approved' : 'rejected', decided_by: 'd.ismoilov', decided_at: new Date().toISOString() };
+        state.promotions = state.promotions.map((x) => (x.id === p.id ? decided : x));
+        if (approve) {
+          const c = find(p.component_id);
+          if (c) state.components = [...state.components, { ...c, id: `${c.id}-${p.to}`, repository: p.to, published_at: new Date().toISOString() }];
+          return HttpResponse.json({ from: p.from, to: p.to, assets: 2, bytes_copied: 0, moved: false, request: decided, component: { id: p.component_id, repository_id: '', format: p.format, name: p.name, version: p.version } });
+        }
+        return HttpResponse.json(decided);
       }, true),
     ),
 

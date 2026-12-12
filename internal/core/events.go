@@ -37,6 +37,13 @@ const EventRepositoryCacheInvalidated = "repository.cache_invalidated"
 // opened, so new credentials or endpoints apply at once.
 const EventBlobStoreChanged = "blobstore.changed"
 
+// Four-eyes promotion: a promotion into a repository with
+// hosted.promotion_approval waits for a second person (internal/service/promote).
+const (
+	EventPromotionRequested = "promotion.requested"
+	EventPromotionDecided   = "promotion.decided"
+)
+
 // Asset-level events, for caches that derive documents from loose assets
 // (repository metadata, raw files) which component events do not cover.
 const (

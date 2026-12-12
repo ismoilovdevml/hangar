@@ -51,6 +51,12 @@ export function TodoAnchor({ link, className, children }: { link: TodoLink; clas
           {children}
         </Link>
       );
+    case 'promotions':
+      return (
+        <Link to="/promotions" className={className}>
+          {children}
+        </Link>
+      );
     case 'system-status':
       return (
         <Link to="/system/status" className={className}>

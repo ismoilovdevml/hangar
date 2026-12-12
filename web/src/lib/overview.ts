@@ -110,6 +110,7 @@ export type TodoLink =
   | { kind: 'access-tokens' }
   | { kind: 'audit-pushes' }
   | { kind: 'vulnerabilities' }
+  | { kind: 'promotions' }
   | { kind: 'system-status' }
   | { kind: 'tasks' }
   | { kind: 'task'; id: string }
@@ -152,6 +153,8 @@ export interface TodoInput {
   canAdminBlobStores?: boolean;
   /** Every blob store with its quota, when the user may read them. */
   blobStores?: StoreQuota[];
+  /** Promotions waiting for a second person: those asked for by someone else. */
+  promotionsToApprove?: { name: string; version: string; to: string }[];
   now?: Date;
 }
 
@@ -191,6 +194,19 @@ function healthItem(p: HealthProblem): TodoItem {
 export function todoItems(input: TodoInput): TodoItem[] {
   const { metrics: m, now = new Date() } = input;
   const out: TodoItem[] = [];
+
+  const promos = input.promotionsToApprove ?? [];
+  if (promos.length > 0) {
+    const first = promos[0]!;
+    out.push({
+      id: 'promotions',
+      tone: 'warn',
+      tag: 'APPROVAL',
+      title: promos.length === 1 ? 'A promotion waits for your approval' : `${promos.length} promotions wait for approval`,
+      detail: promos.length === 1 ? `${first.name}@${first.version} to ${first.to}` : `${first.name}@${first.version} to ${first.to} and ${promos.length - 1} more`,
+      link: { kind: 'promotions' },
+    });
+  }
 
   const sys = input.system;
   if (sys && sys.state !== 'ok') {

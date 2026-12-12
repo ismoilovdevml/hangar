@@ -45,17 +45,32 @@ export function PromoteDialog({
   const [gate, setGate] = useState<Gate>('');
   const [move, setMove] = useState(false);
   const [requireScan, setRequireScan] = useState(false);
+  const [note, setNote] = useState('');
+  const noteId = useId();
   const canMove = perms.can('delete', 'repo', c.repository);
   const chosen = target || targets[0]?.name || '';
+  // Four eyes: promotions into this target wait for a second person.
+  const needsApproval = !!targets.find((r) => r.name === chosen)?.config.hosted?.promotion_approval;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!chosen || promote.isPending) return;
     promote.mutate(
-      { id: c.id, repository: chosen, move, require_scan: !!gate && requireScan, ...(gate ? { max_severity: gate } : {}) },
+      {
+        id: c.id,
+        repository: chosen,
+        move,
+        require_scan: !!gate && requireScan,
+        ...(gate ? { max_severity: gate } : {}),
+        ...(needsApproval && note.trim() ? { note: note.trim() } : {}),
+      },
       {
         onSuccess: (r) => {
           onClose();
+          if (r.pending) {
+            toast(`Promotion of ${label} to ${r.to} is waiting for approval by someone else.`);
+            return;
+          }
           const how = r.bytes_copied === 0 ? 'no bytes copied' : `${formatBytes(r.bytes_copied)} copied`;
           toast(`${r.moved ? 'Moved' : 'Promoted'} ${label} to ${r.to} (${how}).`);
           if (r.moved) onMoved?.(r.to);
@@ -105,6 +120,18 @@ export function PromoteDialog({
               <input type="checkbox" checked={move} disabled={!canMove} onChange={(e) => setMove(e.target.checked)} />
               <span>Move: delete it from {c.repository} afterwards</span>
             </label>
+            {needsApproval && (
+              <div className="field">
+                <p className="notice" role="note">
+                  Promotions into <strong>{chosen}</strong> need approval: someone else with write access approves it under Promotions, and only then is
+                  it copied.
+                </p>
+                <label htmlFor={noteId} className="field__label">
+                  Note for the approver <span className="field__optional">optional</span>
+                </label>
+                <textarea id={noteId} className="input" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+              </div>
+            )}
           </>
         )}
         {promote.isError && (
@@ -117,7 +144,7 @@ export function PromoteDialog({
             Cancel
           </button>
           <button type="submit" className="button button--primary" disabled={!chosen || promote.isPending} aria-busy={promote.isPending || undefined}>
-            {promote.isPending ? 'Promoting…' : move ? 'Move' : 'Promote'}
+            {promote.isPending ? 'Promoting…' : needsApproval ? 'Ask for approval' : move ? 'Move' : 'Promote'}
           </button>
         </div>
       </form>

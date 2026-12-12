@@ -45,6 +45,7 @@ const RepositoriesPage = lazyRouteComponent(() => import('./pages/repositories/R
 const RepoSettingsPage = lazyRouteComponent(() => import('./pages/repositories/settings/RepoSettingsPage'), 'RepoSettingsPage');
 const BrowsePage = lazyRouteComponent(() => import('./pages/browse/BrowsePage'), 'BrowsePage');
 const SearchPage = lazyRouteComponent(() => import('./pages/search/SearchPage'), 'SearchPage');
+const PromotionsPage = lazyRouteComponent(() => import('./pages/promotions/PromotionsPage'), 'PromotionsPage');
 const BlobStoresPage = lazyRouteComponent(() => import('./pages/blobstores/BlobStoresPage'), 'BlobStoresPage');
 const BlobStoreDetailPage = lazyRouteComponent(() => import('./pages/blobstores/BlobStoreDetailPage'), 'BlobStoreDetailPage');
 const AccessPage = lazyRouteComponent(() => import('./pages/access/AccessPage'), 'AccessPage');
@@ -245,6 +246,13 @@ const repoCreateRoute = createRoute({
     type: isRepoType(s.type) ? s.type : undefined,
   }),
   component: RepoCreatePage,
+});
+
+const promotionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/promotions',
+  staticData: { title: 'Promotions' },
+  component: PromotionsPage,
 });
 
 const searchRoute = createRoute({
@@ -491,6 +499,7 @@ const routeTree = rootRoute.addChildren([
     overviewRoute,
     browseRoute,
     searchRoute,
+    promotionsRoute,
     repositoriesRoute,
     repoCreateRoute,
     repoSettingsRoute,

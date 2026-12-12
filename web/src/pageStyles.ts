@@ -14,6 +14,7 @@ import './pages/repositories/settings/settings.css';
 import './pages/browse/browse.css';
 import './pages/search/search.css';
 import './pages/blobstores/blobstores.css';
+import './pages/promotions/promotions.css';
 import './pages/vulnerabilities/vulnerabilities.css';
 import './pages/settings/settings.css';
 import './pages/system/system.css';

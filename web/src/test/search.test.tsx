@@ -53,7 +53,8 @@ describe('search', () => {
     await user.click(await within(filters).findByRole('checkbox', { name: /Docker/ }));
     await waitFor(() => expect(q(history)).toBe('a format:docker'));
     expect(screen.getByRole('combobox', { name: 'Search query' })).toHaveValue('a format:docker');
-    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Search results' })).getAllByRole('listitem')).toHaveLength(2));
+    // payments-api in docker-prod and its release candidate in docker-staging, and auth-gateway.
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Search results' })).getAllByRole('listitem')).toHaveLength(3));
 
     await user.click(within(filters).getByRole('radio', { name: /Has findings/ }));
     await waitFor(() => expect(q(history)).toBe('a format:docker security:findings'));

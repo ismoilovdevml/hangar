@@ -118,6 +118,15 @@ export function RepoSettingsFields({ form, selfName, set, setForm, errors, blur,
           </div>
         )}
 
+        {form.type === 'hosted' && (
+          <label className="checkbox field--wide">
+            <input type="checkbox" checked={form.promotionApproval} onChange={(e) => set('promotionApproval', e.target.checked)} />
+            <span>
+              Promotions into it need approval <span className="field__hint">a second person approves each one under Promotions before it is copied (four eyes)</span>
+            </span>
+          </label>
+        )}
+
         {form.type === 'proxy' && <ProxySettings form={form} set={set} errors={errors} blur={blur} secretKept={secretKept} />}
 
         {form.type === 'group' && <GroupMembers form={form} selfName={selfName} setForm={setForm} set={set} errors={errors} />}

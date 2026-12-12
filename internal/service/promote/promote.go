@@ -17,13 +17,18 @@ package promote
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/ismoilovdevml/hangar/internal/core"
 )
+
+var jsonMarshal = json.Marshal
 
 // AuditPromote is the audit action of a promotion.
 const AuditPromote = "component.promote"
@@ -59,7 +64,12 @@ type Options struct {
 	// Licenses checks the target's license policy before anything is
 	// copied (licensepolicy.Service); nil leaves it to the policy's job.
 	Licenses Licenses
-	Logger   *slog.Logger
+	// Pool holds four-eyes promotion requests (hosted.promotion_approval);
+	// nil refuses promotions into such repositories.
+	Pool *pgxpool.Pool
+	// Events receives promotion.requested and promotion.decided.
+	Events core.EventBus
+	Logger *slog.Logger
 }
 
 // Licenses tells whether a repository's license policy refuses a version.
@@ -96,6 +106,8 @@ type Request struct {
 	// looked at yet: no findings is not the same as clean. Off by default,
 	// as a server without the image scanner never scans images.
 	RequireScan bool `json:"require_scan,omitempty"`
+	// Note explains a promotion that needs approval, for the approver.
+	Note string `json:"note,omitempty"`
 }
 
 // Result describes a promotion.
@@ -107,12 +119,21 @@ type Result struct {
 	// BytesCopied is what crossed between blob stores: 0 within one store.
 	BytesCopied int64 `json:"bytes_copied"`
 	Moved       bool  `json:"moved"`
+	// Pending: the target needs a second person's approval; nothing was
+	// copied yet and Request is the request waiting for it.
+	Pending bool            `json:"pending,omitempty"`
+	Request *PendingRequest `json:"request,omitempty"`
 }
 
 // Promote copies the version req.ComponentID to req.Repository. The caller
 // needs read on the source, write on the target, and delete on the source
-// to move.
+// to move. Into a repository with hosted.promotion_approval it records a
+// request instead, once every check passed, and returns it as Pending.
 func (s *Service) Promote(ctx context.Context, req Request) (*Result, error) {
+	return s.promote(ctx, req, false)
+}
+
+func (s *Service) promote(ctx context.Context, req Request, approved bool) (*Result, error) {
 	c, err := s.opts.Components.GetComponentByID(ctx, req.ComponentID)
 	if err != nil {
 		return nil, err
@@ -172,6 +193,14 @@ func (s *Service) Promote(ctx context.Context, req Request) (*Result, error) {
 		if reason != "" {
 			return fail(fmt.Errorf("the license policy of %s refuses %s: %s: %w", dst.Name, coordinates(c), reason, core.ErrQuarantined))
 		}
+	}
+
+	if !approved && dst.Config.Hosted != nil && dst.Config.Hosted.PromotionApproval {
+		res, err := s.request(ctx, c, src, dst, req)
+		if err != nil {
+			return fail(err)
+		}
+		return res, nil
 	}
 
 	own, err := s.assets(ctx, src, c.ID)

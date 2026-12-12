@@ -87,6 +87,8 @@ describe('overview', () => {
       'ghcr-proxy: authentication failed (401)',
       '4 pushes rejected',
       'Review 1 critical vulnerability',
+      // A promotion to docker-prod someone else asked for waits for a second person.
+      'A promotion waits for your approval',
       // From the system health: the mock cluster has a silent node.
       'Node hangar-3 is not responding',
       'Renew the laptop CLI token',
@@ -97,11 +99,12 @@ describe('overview', () => {
       '/repositories/ghcr-proxy/settings',
       '/audit?action=component.publish',
       '/vulnerabilities',
+      '/promotions',
       '/system/status',
       '/account#my-tokens-title',
       '/blob-stores/fs-local',
     ]);
-    expect(todo.querySelector('.todo__count')).toHaveTextContent('6 items');
+    expect(todo.querySelector('.todo__count')).toHaveTextContent('7 items');
     expect(todo).toHaveTextContent('Blob store fs-local has no quota');
     // The backup task is scheduled: no reminder for that.
     expect(todo).not.toHaveTextContent(/backup/i);

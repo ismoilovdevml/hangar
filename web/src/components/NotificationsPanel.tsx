@@ -15,6 +15,7 @@ const ICONS: Record<TodoLink['kind'], IconType> = {
   'access-tokens': IconKey,
   'audit-pushes': IconArrowUp,
   vulnerabilities: IconShield,
+  promotions: IconArrowUp,
   'system-status': IconCluster,
   tasks: IconClock,
   task: IconClock,

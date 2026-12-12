@@ -71,6 +71,35 @@ A pipeline can give its CI token (or a [CI OIDC](ci-oidc.md) trust policy)
 read on `*-staging` and write on `*-prod`, so it can promote but not upload
 to production.
 
+## Four eyes: promotions that need approval
+
+Turn on **Promotions into it need approval** on a hosted repository (prod),
+or `hosted.promotion_approval: true` in its config. A promotion into it then
+copies nothing: once every check passed (access, quarantine, the
+vulnerability gate, the license policy) it becomes a request, and the call
+answers `202` with `"pending": true`. Someone else with write access to the
+target approves it under **Promotions** (or the bell's "A promotion waits
+for your approval"); only then is the version copied. The person who asked
+cannot approve their own request; they can withdraw it.
+
+Approving runs every check again: a version that picked up a critical
+finding since it was asked for is not promoted, and the request is marked
+failed with the reason. Requests, approvals and rejections are in the audit
+log (`component.promote_request`, `component.promote_approve`,
+`component.promote_reject`).
+
+```bash
+# CI asks; the answer is 202 with the request
+curl -X POST https://hangar.example.com/api/v1/components/$ID:promote \
+  -H "Authorization: Bearer $HANGAR_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"repository": "docker-prod", "max_severity": "high", "note": "release 2026.11"}'
+
+# a lead lists and approves
+curl -H "Authorization: Bearer $LEAD_TOKEN" https://hangar.example.com/api/v1/promotion-requests
+curl -X POST -H "Authorization: Bearer $LEAD_TOKEN" \
+  https://hangar.example.com/api/v1/promotion-requests/$REQUEST/approve -d '{"note": "ok"}'
+```
+
 ## Signatures stay valid
 
 A promoted image keeps its digest, so its cosign signature verifies against the

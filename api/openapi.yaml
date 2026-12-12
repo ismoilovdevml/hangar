@@ -1578,7 +1578,10 @@ paths:
         read access to the source, write access to the target, and delete
         access to the source with `move`. A quarantined version is refused
         (403), and so is one with open findings at or above `max_severity`
-        or, with `require_scan`, one no scan has looked at yet.
+        or, with `require_scan`, one no scan has looked at yet. Into a
+        repository with `hosted.promotion_approval`, nothing is copied: once
+        every check passed the promotion becomes a request (202, `pending`)
+        that a second person approves under /promotion-requests.
       requestBody:
         required: true
         content:
@@ -1590,7 +1593,84 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PromotionResult" }
+        "202":
+          description: Waiting for a second person's approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromotionResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /promotion-requests:
+    get:
+      tags: [components]
+      operationId: listPromotionRequests
+      description: >-
+        Promotions into repositories with `hosted.promotion_approval`, in
+        repositories the caller may read, newest first.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [pending, approved, rejected, failed, all], default: pending }
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/PendingPromotion" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /promotion-requests/{id}/approve:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [components]
+      operationId: approvePromotion
+      description: >-
+        Carries out a pending promotion as the caller (four eyes): not who
+        asked for it (403), with write on the target and what the promotion
+        needs. Every check runs again; a failing one marks the request
+        failed with the reason. 409 when it is no longer pending.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromotionDecision" }
+      responses:
+        "200":
+          description: Promoted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromotionResult" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /promotion-requests/{id}/reject:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [components]
+      operationId: rejectPromotion
+      description: >-
+        Closes a pending promotion without copying; write on the target
+        required (who asked for it may withdraw it).
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromotionDecision" }
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PendingPromotion" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -4610,6 +4690,11 @@ components:
               description: >-
                 Cap on the repository's stored size; an upload that would take it
                 over is refused with 507 `quota_exceeded`. 0 or absent: no quota.
+            promotion_approval:
+              type: boolean
+              description: >-
+                Promotions into this repository wait for a second person's
+                approval (four eyes); see /promotion-requests.
         proxy:
           type: object
           required: [remote_url]
@@ -5551,6 +5636,34 @@ components:
           type: boolean
           default: false
           description: With max_severity, also refuse a version no scan has looked at yet
+        note: { type: string, maxLength: 1000, description: For the approver, when the target needs approval }
+    PromotionDecision:
+      type: object
+      properties:
+        note: { type: string, maxLength: 1000 }
+    PendingPromotion:
+      type: object
+      required: [id, component_id, name, version, format, from, to, move, status, requested_by, requested_at]
+      properties:
+        id: { type: string, format: uuid }
+        component_id: { type: string, format: uuid }
+        namespace: { type: string }
+        name: { type: string }
+        version: { type: string }
+        format: { type: string }
+        from: { type: string }
+        to: { type: string }
+        move: { type: boolean }
+        max_severity: { type: string }
+        require_scan: { type: boolean }
+        status: { type: string, enum: [pending, approved, rejected, failed] }
+        note: { type: string }
+        requested_by: { type: string }
+        requested_at: { type: string, format: date-time }
+        decided_by: { type: string }
+        decided_at: { type: string, format: date-time }
+        decision_note: { type: string }
+        error: { type: string, description: Why an approved promotion failed }
     PromotionResult:
       type: object
       required: [component, from, to, assets, bytes_copied, moved]
@@ -5575,6 +5688,8 @@ components:
         assets: { type: integer, description: Assets copied, the version's own and those it needs (Docker layers, signatures) }
         bytes_copied: { type: integer, format: int64, description: Bytes copied between blob stores; 0 within one store }
         moved: { type: boolean }
+        pending: { type: boolean, description: "Nothing copied yet: the target needs a second person's approval" }
+        request: { $ref: "#/components/schemas/PendingPromotion" }
     ComponentInfo:
       type: object
       required: [licenses, keywords, readme_images]

@@ -1,5 +1,6 @@
 import type { ComponentType, SVGProps } from 'react';
 import {
+  IconArrowUp,
   IconCluster,
   IconClock,
   IconKey,
@@ -24,6 +25,7 @@ export type AppPath =
   | '/'
   | '/browse'
   | '/search'
+  | '/promotions'
   | '/repositories'
   | '/repositories/new'
   | '/blob-stores'
@@ -91,6 +93,7 @@ export const NAV: NavSection[] = [
       { to: '/browse', label: 'Packages', icon: IconPackage, keywords: 'browse components' },
       { to: '/search', label: 'Search', icon: IconSearch, keywords: 'find query' },
       { to: '/repositories', label: 'Repositories', icon: IconDatabase, keywords: 'repos hosted proxy group' },
+      { to: '/promotions', label: 'Promotions', icon: IconArrowUp, keywords: 'approve approval four eyes promote release' },
     ],
   },
   {

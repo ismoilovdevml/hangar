@@ -4,7 +4,7 @@ import { ACCOUNT_PAGES, activeNav, canSee, NAV, SYSTEM_TABS, visibleNav } from '
 describe('sidebar', () => {
   it('has one entry per area: System gathers status, nodes and logs, the audit log is one page', () => {
     expect(NAV.map((s) => [s.title, s.items.map((i) => i.label)])).toEqual([
-      ['Registry', ['Overview', 'Packages', 'Search', 'Repositories']],
+      ['Registry', ['Overview', 'Packages', 'Search', 'Repositories', 'Promotions']],
       ['Storage', ['Blob stores', 'Cleanup policies']],
       ['Security', ['Vulnerabilities', 'Access', 'Audit log']],
       ['Operations', ['Scheduled tasks', 'System']],
@@ -18,7 +18,7 @@ describe('sidebar', () => {
 
   it('shows a plain user System, but no Settings section', () => {
     expect(visibleNav(['repo:*:read']).map((s) => [s.title, s.items.map((i) => i.label)])).toEqual([
-      ['Registry', ['Overview', 'Packages', 'Search', 'Repositories']],
+      ['Registry', ['Overview', 'Packages', 'Search', 'Repositories', 'Promotions']],
       ['Security', ['Vulnerabilities']],
       ['Operations', ['System']],
     ]);

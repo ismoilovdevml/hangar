@@ -148,6 +148,8 @@ export interface RepoForm {
   writePolicy: WritePolicy;
   /** Hosted: storage quota in GiB as typed (config.hosted.quota_bytes); empty = none. */
   quotaGiB: string;
+  /** Hosted: promotions into it wait for a second person (config.hosted.promotion_approval). */
+  promotionApproval: boolean;
   remoteUrl: string;
   metadataTtl: string;
   contentTtl: string;
@@ -295,6 +297,7 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     blobStore: '',
     writePolicy: format === 'docker' ? 'allow' : 'allow_once',
     quotaGiB: '',
+    promotionApproval: false,
     remoteUrl: format ? DEFAULT_REMOTE[format] : '',
     metadataTtl: '24h',
     contentTtl: '0s',
@@ -670,6 +673,7 @@ export function toRepositoryInput(f: RepoForm): RepositoryInput {
     input.config.hosted = { write_policy: f.writePolicy };
     const gib = Number(f.quotaGiB.trim());
     if (f.quotaGiB.trim() && gib > 0) input.config.hosted.quota_bytes = Math.round(gib * 1024 ** 3);
+    if (f.promotionApproval) input.config.hosted.promotion_approval = true;
   }
   if (type === 'proxy') {
     const proxy: NonNullable<RepositoryInput['config']['proxy']> = { remote_url: f.remoteUrl.trim() };
@@ -718,7 +722,12 @@ function redactUrl(s: string): string {
 export function repositoryYaml(input: RepositoryInput, chosen: { format: boolean; type: boolean } = { format: true, type: true }): string {
   const { config } = input;
   const cfg: { [k: string]: YamlValue | undefined } = {};
-  if (chosen.type && config.hosted) cfg.hosted = { write_policy: config.hosted.write_policy ?? 'allow', quota_bytes: config.hosted.quota_bytes || undefined };
+  if (chosen.type && config.hosted)
+    cfg.hosted = {
+      write_policy: config.hosted.write_policy ?? 'allow',
+      quota_bytes: config.hosted.quota_bytes || undefined,
+      promotion_approval: config.hosted.promotion_approval || undefined,
+    };
   if (chosen.type && config.proxy) {
     const p = config.proxy;
     const proxy: { [k: string]: YamlValue | undefined } = {

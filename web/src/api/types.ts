@@ -124,5 +124,6 @@ export type AssetDetail = Schemas['AssetDetail'];
 export type ComponentInfo = Schemas['ComponentInfo'];
 export type PromotionRequest = Schemas['PromotionRequest'];
 export type PromotionResult = Schemas['PromotionResult'];
+export type PendingPromotion = Schemas['PendingPromotion'];
 export type ComponentDependents = Schemas['ComponentDependents'];
 export type Readme = Schemas['Readme'];

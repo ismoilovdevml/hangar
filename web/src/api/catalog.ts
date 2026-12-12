@@ -14,7 +14,7 @@ import {
 import { apiFetch, ApiRequestError } from './client';
 import { queryKeys } from './hooks';
 import type { TaskRun } from './opsTypes';
-import type { AssetPage, BlobStore, BlobStoreInput, CacheInvalidation, ComponentDependents, ComponentDetail, ComponentFindings, ConnectionTestResult, FindingPage, PromotionRequest, PromotionResult, PublishedComponentPage, Repository, RepositoryInput, RepositoryList, RoutingRules, RoutingSuggestions, RoutingTest, SearchResult, SearchSort, SigningKey } from './types';
+import type { AssetPage, BlobStore, BlobStoreInput, CacheInvalidation, ComponentDependents, ComponentDetail, ComponentFindings, ConnectionTestResult, FindingPage, PendingPromotion, PromotionRequest, PromotionResult, PublishedComponentPage, Repository, RepositoryInput, RepositoryList, RoutingRules, RoutingSuggestions, RoutingTest, SearchResult, SearchSort, SigningKey } from './types';
 
 export const catalogKeys = {
   components: ['components'] as const,
@@ -193,6 +193,28 @@ export async function downloadSbom(id: string, filename: string): Promise<void> 
   }
 }
 
+/** Promotions waiting for, or done with, a second person's approval (GET /promotion-requests). */
+export function usePromotionRequests(status: 'pending' | 'all' = 'pending', enabled = true) {
+  return useQuery({
+    queryKey: ['promotion-requests', status] as const,
+    enabled,
+    queryFn: ({ signal }) => apiFetch<{ items: PendingPromotion[] }>('/promotion-requests', { query: { status, limit: 200 }, signal }),
+  });
+}
+
+/** Approves (carries out) or rejects a pending promotion. */
+export function useDecidePromotion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, approve, note }: { id: string; approve: boolean; note?: string }) =>
+      apiFetch<unknown>(`/promotion-requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body: { note: note ?? '' } }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['promotion-requests'] });
+      void qc.invalidateQueries({ queryKey: catalogKeys.components });
+    },
+  });
+}
+
 /** Copies a version into another hosted repository of its format (POST /components/{id}:promote). */
 export function usePromoteComponent() {
   const qc = useQueryClient();
@@ -210,6 +232,7 @@ export function usePromoteComponent() {
       void qc.invalidateQueries({ queryKey: catalogKeys.components });
       void qc.invalidateQueries({ queryKey: catalogKeys.search });
       void qc.invalidateQueries({ queryKey: queryKeys.repositories });
+      void qc.invalidateQueries({ queryKey: ['promotion-requests'] });
     },
   });
 }
