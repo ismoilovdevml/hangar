@@ -21,8 +21,8 @@ import (
 // them (for hangar apply) and the import tasks of their hosted content.
 func planMigrationCmd(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	fs := cliFlagSet("plan-migration", stderr)
-	from := fs.String("from", "nexus", "the source: nexus (Nexus Repository 3)")
-	src := fs.String("url", "", "the source's base URL, e.g. https://nexus.example.com (required)")
+	from := fs.String("from", "nexus", "the source: nexus (Nexus Repository 3), artifactory (JFrog Artifactory) or harbor")
+	src := fs.String("url", "", "the source's base URL, e.g. https://nexus.example.com, https://acme.jfrog.io/artifactory, https://harbor.example.com (required)")
 	user := fs.String("username", "", "a source user that may read the repository settings")
 	passStdin := fs.Bool("password-stdin", false, "read the source password from standard input")
 	out := fs.String("o", "hangar-migration", "directory to write repositories.yaml and import-tasks.json to")
@@ -32,8 +32,10 @@ func planMigrationCmd(ctx context.Context, args []string, stdin io.Reader, stdou
 	if *src == "" {
 		return errors.New("--url is required")
 	}
-	if *from != "nexus" {
-		return fmt.Errorf("--from %q: nexus is the source this release reads", *from)
+	read := map[string]func(context.Context, *migrate.Client) (*migrate.Plan, error){
+		"nexus": migrate.Nexus, "artifactory": migrate.Artifactory, "harbor": migrate.Harbor}[*from]
+	if read == nil {
+		return fmt.Errorf("--from %q: give nexus, artifactory or harbor", *from)
 	}
 	c := &migrate.Client{BaseURL: *src, Username: *user}
 	if *passStdin {
@@ -43,7 +45,7 @@ func planMigrationCmd(ctx context.Context, args []string, stdin io.Reader, stdou
 		}
 		c.Password = strings.TrimRight(string(b), "\r\n")
 	}
-	plan, err := migrate.Nexus(ctx, c)
+	plan, err := read(ctx, c)
 	if err != nil {
 		return err
 	}
@@ -63,7 +65,7 @@ func planMigrationCmd(ctx context.Context, args []string, stdin io.Reader, stdou
 	enc.SetIndent(2)
 	for _, r := range plan.Repositories {
 		doc := map[string]any{"apiVersion": cac.APIVersion, "kind": cac.KindRepository,
-			"metadata": map[string]any{"name": r.Name, "labels": map[string]string{"migrated-from": "nexus"}}, "spec": r.Spec}
+			"metadata": map[string]any{"name": r.Name, "labels": map[string]string{"migrated-from": plan.Kind}}, "spec": r.Spec}
 		if err := enc.Encode(doc); err != nil {
 			_ = f.Close()
 			return err

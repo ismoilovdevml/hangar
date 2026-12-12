@@ -72,6 +72,10 @@ type ImportConfig struct {
 	// Files are paths relative to the source URL (raw). A path ending in "/"
 	// is a directory, crawled when the source serves listings.
 	Files []string `json:"files,omitempty"`
+	// StripPrefix is removed from the source's image names (docker): a
+	// registry that groups images in projects (Harbor, Artifactory)
+	// imports "project/app" as "app" with strip_prefix "project/".
+	StripPrefix string `json:"strip_prefix,omitempty"`
 }
 
 // PrewarmConfig is the config of a proxy_prewarm task.

@@ -140,7 +140,12 @@ func (a *dockerAdapter) fetchManifest(ctx context.Context, name, ref string) ([]
 	return b, ct, d, nil
 }
 
-func (a *dockerAdapter) target(name string) string { return "/v2/" + a.j.repo.Name + "/" + name }
+func (a *dockerAdapter) target(name string) string {
+	if p := a.j.stripPrefix; p != "" && strings.HasPrefix(name, p) && len(name) > len(p) {
+		name = name[len(p):]
+	}
+	return "/v2/" + a.j.repo.Name + "/" + name
+}
 
 func (a *dockerAdapter) copy(ctx context.Context, name string, v srcVersion) (outcome, error) {
 	body, ct, digest, err := a.fetchManifest(ctx, name, v.Version)

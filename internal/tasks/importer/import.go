@@ -90,6 +90,7 @@ type job struct {
 	components    []string
 	architectures []string
 	files         []string
+	stripPrefix   string
 	// patterns are the package patterns of the filters (search hints).
 	patterns []string
 	log      reporter
@@ -350,7 +351,7 @@ func (s *Service) runImport(ctx context.Context, x reporter, taskID string, cfg 
 		return err
 	}
 	j := &job{s: s, src: src, local: s.newLocal(ctx), repo: repo, format: repo.Format, log: x,
-		distribution: cfg.Distribution, components: cfg.Components, architectures: cfg.Architectures, files: cfg.Files}
+		distribution: cfg.Distribution, components: cfg.Components, architectures: cfg.Architectures, files: cfg.Files, stripPrefix: cfg.StripPrefix}
 	ad := newAdapter(j)
 
 	var st importState

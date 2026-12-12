@@ -117,4 +117,15 @@ func TestImportDocker(t *testing.T) {
 	if _, res, err = h.runImport(t, cfg); err != nil || res.Skipped != 2 {
 		t.Fatalf("second run: %+v %v", res, err)
 	}
+	// A Harbor project imported without its prefix: other/tool:2 becomes tool:2.
+	h.repo(t, "other", "docker", core.RepoHosted, "")
+	cfg = ImportConfig{Repository: "other", Source: Source{URL: src.srv.URL, Username: "puller", Password: "s3cret"},
+		Filters: Filters{Packages: []string{"other/*"}}, StripPrefix: "other/"}
+	if _, res, err := h.runImport(t, cfg); err != nil || res.Imported != 1 {
+		t.Fatalf("strip_prefix import: %+v %v", res, err)
+	}
+	tool, _ := name.ParseReference(host+"/other/tool:2", name.Insecure)
+	if _, err := remote.Image(tool, remote.WithAuth(&authn.Basic{Username: "dev", Password: "secret"})); err != nil {
+		t.Fatalf("pull other/tool:2 from Hangar: %v", err)
+	}
 }

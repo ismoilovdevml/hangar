@@ -4,6 +4,14 @@
 
 ### Features
 
+- **Plans from Artifactory and Harbor.** `hangar plan-migration --from
+  artifactory` turns local, remote and virtual repositories into hosted,
+  proxy and group repositories (20 package types, Ivy and sbt as permissive
+  Maven) with import tasks at each repository's client URL; `--from harbor`
+  turns projects into Docker repositories, proxy-cache projects into Docker
+  proxies, and imports each project's images without its prefix (the new
+  `strip_prefix` of Docker imports). Nexus plans now carry RubyGems and
+  Conda repositories too.
 - **Encrypted database backups.** Backups of the `db_backup` task and
   `hangar db backup` are sealed by default (ChaCha20-Poly1305 in 64 KiB
   chunks, a key derived from `security.secret_key`); `hangar db restore`

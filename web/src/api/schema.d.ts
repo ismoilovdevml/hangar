@@ -4888,6 +4888,8 @@ export interface components {
             architectures?: string[];
             /** @description raw: paths relative to the source URL; a path ending in / is a directory, crawled through its listing */
             files?: string[];
+            /** @description docker: removed from the source's image names (a Harbor project's `team/app` imported as `app`) */
+            strip_prefix?: string;
         };
         /**
          * @description Config of a proxy_prewarm task: every coordinate is fetched through

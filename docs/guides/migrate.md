@@ -51,6 +51,48 @@ hangar apply -f nexus-move/repositories.yaml      # review it first
 The user needs read access to the repository settings
 (`nx-repository-admin-*-*-read`).
 
+## From JFrog Artifactory
+
+```sh
+echo "$ARTIFACTORY_TOKEN" | hangar plan-migration --from artifactory \
+  --url https://acme.jfrog.io/artifactory --username mover --password-stdin -o artifactory-move
+```
+
+- Local and federated repositories become hosted ones, remote repositories
+  proxies with their URL, virtual repositories groups with their members and
+  default deployment repository as the write member.
+- Package types: Maven, Gradle, Ivy and sbt (Maven repositories; Ivy and sbt
+  with `layout_policy: permissive`), npm, PyPI, NuGet, Docker, Helm, Go,
+  Cargo, Debian (apt), RPM, generic (raw), Composer, Gems (rubygems), Conda,
+  Terraform, Hugging Face and Ansible; others are listed as skipped, and so
+  are Conda and Hugging Face virtual repositories (Hangar has no groups for
+  them).
+- A remote's URL and a virtual's members come from
+  `/api/repositories/<key>`, which needs an administrator or a user who may
+  manage the repository; the repositories it cannot read are skipped with
+  the reason.
+- The import tasks read each local repository at the URL its clients use
+  (`/api/npm/<key>`, `/api/docker/<key>`, ...). The password may be an
+  access token.
+
+## From Harbor
+
+```sh
+echo "$HARBOR_PASSWORD" | hangar plan-migration --from harbor \
+  --url https://harbor.example.com --username 'robot$mover' --password-stdin -o harbor-move
+```
+
+Every project becomes a Docker repository of the same name: a proxy-cache
+project a Docker proxy of its registry endpoint (Docker Hub's becomes
+`https://registry-1.docker.io`), the others hosted (public projects with
+anonymous read). Each hosted project's import task reads the registry with
+the filter `<project>/*` and `strip_prefix: <project>/`, so
+`harbor.example.com/team-a/app:1.4` becomes
+`hangar.example.com/team-a/app:1.4` (the repository `team-a`, the image
+`app`). The filter needs the registry's catalog (`/v2/_catalog`), which
+Harbor serves to administrators: run the import as one, or list the images
+instead of the pattern.
+
 ## Before you start
 
 - Create the hosted, proxy and group repositories first (see the format

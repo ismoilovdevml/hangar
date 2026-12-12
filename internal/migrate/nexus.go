@@ -26,6 +26,9 @@ type Repository struct {
 	Format string
 	Type   string // hosted, proxy, group
 	Spec   map[string]any
+	// Import is added to the config of the repository's import task (a
+	// package filter and strip_prefix for a registry project).
+	Import map[string]any
 }
 
 // Skipped is a source repository the plan leaves out.
@@ -35,7 +38,9 @@ type Skipped struct {
 
 // Plan is the outcome of reading a source.
 type Plan struct {
-	Source       string
+	Source string
+	// Kind is the source product: nexus, artifactory or harbor.
+	Kind         string
 	Repositories []Repository
 	Skipped      []Skipped
 }
@@ -44,7 +49,15 @@ type Plan struct {
 var nexusFormats = map[string]string{
 	"maven2": "maven", "npm": "npm", "pypi": "pypi", "nuget": "nuget", "docker": "docker", "helm": "helm",
 	"go": "go", "cargo": "cargo", "apt": "apt", "yum": "rpm", "raw": "raw", "composer": "composer",
+	"rubygems": "rubygems", "conda": "conda", "terraform": "terraform", "huggingface": "huggingface", "ansible": "ansible",
 }
+
+// importable are the formats the import task copies (internal/tasks/importer).
+var importable = map[string]bool{"apt": true, "cargo": true, "docker": true, "go": true, "helm": true, "maven": true,
+	"npm": true, "nuget": true, "pypi": true, "raw": true, "rpm": true}
+
+// noGroups are the formats without group repositories in Hangar.
+var noGroups = map[string]bool{"conda": true, "huggingface": true}
 
 // nexusRepo is one entry of GET /service/rest/v1/repositorySettings (or,
 // on older servers, /service/rest/v1/repositories, which has no settings).
@@ -112,16 +125,7 @@ func (c *Client) get(ctx context.Context, path string, out any) (int, error) {
 // Nexus reads the repositories of a Nexus Repository 3 server and plans
 // their Hangar counterparts.
 func Nexus(ctx context.Context, c *Client) (*Plan, error) {
-	// Credentials in the URL (https://admin:pw@nexus) are used, never
-	// written to the plan or its messages.
-	if u, err := url.Parse(c.BaseURL); err == nil && u.User != nil {
-		if c.Username == "" {
-			c.Username = u.User.Username()
-			c.Password, _ = u.User.Password()
-		}
-		u.User = nil
-		c.BaseURL = u.String()
-	}
+	stripURLCredentials(c)
 	var repos []nexusRepo
 	code, err := c.get(ctx, "/service/rest/v1/repositorySettings", &repos)
 	if code == http.StatusNotFound || code == http.StatusMethodNotAllowed {
@@ -152,7 +156,7 @@ func hangarName(s string) string {
 }
 
 func planNexus(base string, repos []nexusRepo) *Plan {
-	p := &Plan{Source: base}
+	p := &Plan{Source: base, Kind: "nexus"}
 	names := map[string]string{} // source name -> hangar name
 	sort.Slice(repos, func(i, j int) bool { return repos[i].Name < repos[j].Name })
 	used := map[string]bool{}
@@ -183,7 +187,8 @@ func planNexus(base string, repos []nexusRepo) *Plan {
 		}
 		switch {
 		case r.Type == "proxy" && (r.Proxy == nil || r.Proxy.RemoteURL == ""),
-			r.Type != "hosted" && r.Type != "proxy" && r.Type != "group":
+			r.Type != "hosted" && r.Type != "proxy" && r.Type != "group",
+			r.Type == "group" && noGroups[nexusFormats[r.Format]]:
 			delete(names, r.Name)
 		}
 	}
@@ -218,7 +223,11 @@ func planNexus(base string, repos []nexusRepo) *Plan {
 			case "proxy":
 				p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "the source lists no remote URL (Nexus before 3.27 has no repository settings API)"})
 			case "group":
-				p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "none of its members moves to Hangar"})
+				reason := "none of its members moves to Hangar"
+				if noGroups[nexusFormats[r.Format]] {
+					reason = "Hangar has no " + nexusFormats[r.Format] + " groups; clients list the channels or repositories themselves"
+				}
+				p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: reason})
 			case "hosted":
 			default:
 				p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "unknown repository type " + r.Type})
@@ -330,8 +339,8 @@ type ImportTask struct {
 func (p *Plan) ImportTasks() []ImportTask {
 	var out []ImportTask
 	for _, r := range p.Repositories {
-		if r.Type != "hosted" || r.URL == "" || r.Format == "composer" {
-			continue // composer content is not importable yet: proxy the old repository meanwhile
+		if r.Type != "hosted" || r.URL == "" || !importable[r.Format] {
+			continue // not importable yet: proxy the old repository behind a group meanwhile
 		}
 		u := strings.TrimRight(r.URL, "/") + "/"
 		switch r.Format {
@@ -343,10 +352,14 @@ func (p *Plan) ImportTasks() []ImportTask {
 			// The importer reads an OCI registry root; Nexus serves each docker
 			// repository on its own connector port or under /repository/<name>/.
 		}
-		out = append(out, ImportTask{Name: "import-" + r.Name, Type: "repository_import", Config: map[string]any{
+		cfg := map[string]any{
 			"repository": r.Name,
 			"source":     map[string]any{"url": u, "username": "", "password": ""},
-		}})
+		}
+		for k, v := range r.Import {
+			cfg[k] = v
+		}
+		out = append(out, ImportTask{Name: "import-" + r.Name, Type: "repository_import", Config: cfg})
 	}
 	return out
 }
