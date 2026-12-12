@@ -208,7 +208,7 @@ export interface RepoForm {
   hfDenyGated: boolean;
   /** Cargo proxy: crate download template; empty = the remote's config.json "dl". */
   cargoDownloadUrl: string;
-  /** APT and RPM proxy: the remote's ASCII-armored public keys as pasted (config.format.remote_keys, one entry per block). */
+  /** APT, RPM and Maven proxy: the remote's ASCII-armored public keys as pasted (config.format.remote_keys, one entry per block). */
   remoteKeys: string;
   /** Docker hosted/proxy: serve images only with a cosign signature (config.format.signature_policy.enforce). */
   dockerEnforceSignatures: boolean;
@@ -243,7 +243,7 @@ export function formatSettingKeys(format: Format | undefined, type: RepositoryTy
   if (format === 'rpm' && (type === 'hosted' || type === 'group')) return ['repodata_depth', 'signing_key'];
   if (format === 'maven' && type === 'hosted')
     return ['version_policy', 'layout_policy', 'snapshot_builds_kept', 'snapshot_max_age_days', 'snapshot_remove_on_release'];
-  if (format === 'maven' && type === 'proxy') return ['version_policy', 'layout_policy'];
+  if (format === 'maven' && type === 'proxy') return ['version_policy', 'layout_policy', 'remote_keys'];
   if ((format === 'apt' || format === 'rpm') && type === 'proxy') return ['remote_keys'];
   if (format === 'go' && type === 'proxy') return ['sumdbs', 'sumdb_via'];
   if (format === 'cargo' && type === 'proxy') return ['download_url'];

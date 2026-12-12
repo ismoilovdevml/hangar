@@ -338,11 +338,18 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
             onBlur={blur('remoteKeys')}
             {...invalidProps('remoteKeys', errors, 'repo-remoteKeys-hint')}
           />
-          <span id="repo-remoteKeys-hint" className="field__hint">
-            The remote&apos;s ASCII-armored OpenPGP public keys (<code className="inline-code">gpg --export --armor</code>). Needed to use this proxy in a group: the
-            group merges the remote&apos;s metadata only after its {form.format === 'rpm' ? <code className="inline-code">repomd.xml.asc</code> : <code className="inline-code">Release</code>}{' '}
-            signature verifies with one of them
-          </span>
+          {form.format === 'maven' ? (
+            <span id="repo-remoteKeys-hint" className="field__hint">
+              The release managers&apos; ASCII-armored OpenPGP public keys (the project&apos;s KEYS file). With keys set, an artifact is cached only when its{' '}
+              <code className="inline-code">.asc</code> signature on the remote verifies with one of them; unsigned artifacts are refused
+            </span>
+          ) : (
+            <span id="repo-remoteKeys-hint" className="field__hint">
+              The remote&apos;s ASCII-armored OpenPGP public keys (<code className="inline-code">gpg --export --armor</code>). Needed to use this proxy in a group: the
+              group merges the remote&apos;s metadata only after its {form.format === 'rpm' ? <code className="inline-code">repomd.xml.asc</code> : <code className="inline-code">Release</code>}{' '}
+              signature verifies with one of them
+            </span>
+          )}
           <FieldError field="remoteKeys" errors={errors} />
         </div>
       )}

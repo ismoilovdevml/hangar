@@ -4941,6 +4941,14 @@ components:
           description: >-
             Hosted: delete a SNAPSHOT version (1.4.0-SNAPSHOT) once its release
             (1.4.0) is deployed to any hosted Maven repository of the server.
+        remote_keys:
+          type: array
+          items: { type: string }
+          description: >-
+            Proxy: ASCII-armored OpenPGP public keys (a project's KEYS file).
+            An artifact is cached only when its `.asc` signature on the remote
+            verifies with one of them; unsigned or wrongly signed artifacts
+            answer 502.
     NpmFormatConfig:
       type: object
       description: "`config.format` of npm repositories."

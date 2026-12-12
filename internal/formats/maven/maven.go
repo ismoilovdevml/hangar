@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/repokit"
 )
 
 // Name is the format identifier stored in repositories.format.
@@ -47,6 +48,7 @@ const (
 //	  snapshot_builds_kept: 5   # hosted: keep the newest 5 builds of each SNAPSHOT (0 = all)
 //	  snapshot_max_age_days: 30 # hosted: delete builds older than 30 days, the newest kept (0 = off)
 //	  snapshot_remove_on_release: true # hosted: drop X-SNAPSHOT once release X is deployed
+//	  remote_keys: ["-----BEGIN PGP PUBLIC KEY BLOCK-----..."] # proxy: artifacts must carry a valid .asc
 type Config struct {
 	VersionPolicy string `json:"version_policy,omitempty"`
 	LayoutPolicy  string `json:"layout_policy,omitempty"`
@@ -62,6 +64,10 @@ type Config struct {
 	// once its release (1.4.0) is deployed to any hosted Maven repository
 	// of this server.
 	SnapshotRemoveOnRelease bool `json:"snapshot_remove_on_release,omitempty"`
+	// RemoteKeys are ASCII-armored OpenPGP public keys (a project's KEYS
+	// file): a proxy with them caches an artifact only when its .asc
+	// signature, fetched from the remote, verifies with one of them.
+	RemoteKeys []string `json:"remote_keys,omitempty"`
 }
 
 // snapshotRules reports whether c prunes snapshot builds when one is deployed.
@@ -70,7 +76,7 @@ func (c Config) snapshotRules() bool { return c.SnapshotBuildsKept > 0 || c.Snap
 // maxSnapshotBuildsKept bounds snapshot_builds_kept.
 const maxSnapshotBuildsKept = 1000
 
-var configKeys = []string{"version_policy", "layout_policy", "snapshot_builds_kept", "snapshot_max_age_days", "snapshot_remove_on_release"}
+var configKeys = []string{"version_policy", "layout_policy", "snapshot_builds_kept", "snapshot_max_age_days", "snapshot_remove_on_release", repokit.RemoteKeysSetting}
 
 // ConfigOf returns repo's Maven settings with defaults applied.
 func ConfigOf(repo *core.Repository) (Config, error) {
@@ -99,6 +105,9 @@ func ConfigOf(repo *core.Repository) (Config, error) {
 	}
 	if c.SnapshotBuildsKept < 0 || c.SnapshotBuildsKept > maxSnapshotBuildsKept {
 		return c, fmt.Errorf("repository %q: snapshot_builds_kept %d: want 0 (keep all) to %d: %w", repo.Name, c.SnapshotBuildsKept, maxSnapshotBuildsKept, core.ErrInvalid)
+	}
+	if _, err := repokit.ParseRemoteKeys(c.RemoteKeys); err != nil {
+		return c, fmt.Errorf("repository %q: %w", repo.Name, err)
 	}
 	if c.SnapshotMaxAgeDays < 0 || c.SnapshotMaxAgeDays > 36500 {
 		return c, fmt.Errorf("repository %q: snapshot_max_age_days %d: want 0 (off) to 36500: %w", repo.Name, c.SnapshotMaxAgeDays, core.ErrInvalid)
@@ -150,6 +159,9 @@ func (f *Format) Validate(repo *core.Repository) error {
 	}
 	if _, err := ConfigOf(repo); err != nil {
 		return err
+	}
+	if c, _ := ConfigOf(repo); len(c.RemoteKeys) > 0 && repo.Type != core.RepoProxy {
+		return fmt.Errorf("repository %q: remote_keys verifies a proxy's downloads: %w", repo.Name, core.ErrInvalid)
 	}
 	if c, _ := ConfigOf(repo); (c.snapshotRules() || c.SnapshotRemoveOnRelease) && repo.Type != core.RepoHosted {
 		return fmt.Errorf("repository %q: snapshot retention applies to hosted repositories: %w", repo.Name, core.ErrInvalid)

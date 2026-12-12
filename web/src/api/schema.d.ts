@@ -3446,6 +3446,8 @@ export interface components {
             snapshot_max_age_days?: number;
             /** @description Hosted: delete a SNAPSHOT version (1.4.0-SNAPSHOT) once its release (1.4.0) is deployed to any hosted Maven repository of the server. */
             snapshot_remove_on_release?: boolean;
+            /** @description Proxy: ASCII-armored OpenPGP public keys (a project's KEYS file). An artifact is cached only when its `.asc` signature on the remote verifies with one of them; unsigned or wrongly signed artifacts answer 502. */
+            remote_keys?: string[];
         } & {
             [key: string]: unknown;
         };

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
@@ -83,6 +84,23 @@ func (k *RemoteKeys) VerifyDetached(doc, sig []byte, what string) error {
 		_, err = openpgp.CheckArmoredDetachedSignature(k.Keys, bytes.NewReader(doc), bytes.NewReader(sig), nil)
 	} else {
 		_, err = openpgp.CheckDetachedSignature(k.Keys, bytes.NewReader(doc), bytes.NewReader(sig), nil)
+	}
+	if err != nil {
+		return fmt.Errorf("%s: the signature does not verify with %s: %w: %w", what, RemoteKeysSetting, err, core.ErrUpstream)
+	}
+	return nil
+}
+
+// VerifyDetachedReader verifies the content read from doc against a
+// detached signature (armored or binary) with k, failing with
+// core.ErrUpstream; doc is read once, so a large file is never held in
+// memory.
+func (k *RemoteKeys) VerifyDetachedReader(doc io.Reader, sig []byte, what string) error {
+	var err error
+	if bytes.HasPrefix(bytes.TrimSpace(sig), []byte("-----BEGIN")) {
+		_, err = openpgp.CheckArmoredDetachedSignature(k.Keys, doc, bytes.NewReader(sig), nil)
+	} else {
+		_, err = openpgp.CheckDetachedSignature(k.Keys, doc, bytes.NewReader(sig), nil)
 	}
 	if err != nil {
 		return fmt.Errorf("%s: the signature does not verify with %s: %w: %w", what, RemoteKeysSetting, err, core.ErrUpstream)

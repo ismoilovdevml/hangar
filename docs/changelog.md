@@ -4,6 +4,11 @@
 
 ### Features
 
+- **Signed releases through Maven proxies.** A Maven proxy with
+  `remote_keys` (a project's KEYS file: Apache, Confluent) caches an
+  artifact only when its `.asc` signature on the remote verifies with one
+  of the keys; unsigned or wrongly signed artifacts answer 502. The
+  repository form takes the keys under Remote signing keys.
 - **New format: Conda** (`conda`), the eighteenth. Hosted channels for
   your packages (`.conda` and `.tar.bz2`, uploaded with rattler-build or
   curl, `repodata.json` generated per subdir) and proxies of conda-forge,

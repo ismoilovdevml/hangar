@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/repokit"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
 )
 
@@ -107,6 +108,9 @@ func (h *handler) fetchRemote(ctx context.Context, repo *core.Repository, mp *ma
 	sums := mh.sums()
 	if err := h.verifyRemote(ctx, up, mp, resp.Header, sums); err != nil {
 		return stale(err)
+	}
+	if err := h.verifySignature(ctx, repo, up, bs, mp, d); err != nil {
+		return nil, err
 	}
 	asset := &core.Asset{Path: mp.path, Kind: core.AssetContent, BlobDigest: d, ContentType: contentType(mp.path),
 		Size: n, Checksums: sums, Attributes: map[string]any{}}
@@ -253,6 +257,53 @@ func (h *handler) verifyRemote(ctx context.Context, up core.Upstream, mp *mavenP
 		return nil
 	}
 	return compareRemote(mp, "sha1", want, sums["sha1"])
+}
+
+// maxSignatureBytes bounds a downloaded .asc file.
+const maxSignatureBytes = 64 << 10
+
+// verifySignature checks a downloaded artifact against its .asc signature
+// on the remote when the proxy has remote_keys (Apache releases, Confluent
+// and other projects that sign what they publish). An artifact without a
+// signature, or whose signature does not verify with one of the keys, is
+// refused and not cached; the signature files themselves and mutable
+// documents are not checked.
+func (h *handler) verifySignature(ctx context.Context, repo *core.Repository, up core.Upstream, bs core.BlobStore, mp *mavenPath, d core.Digest) error {
+	if mp.kind != kindArtifact || mutableRemote(mp) || strings.HasSuffix(mp.extension, ".asc") {
+		return nil
+	}
+	cfg, err := ConfigOf(repo)
+	if err != nil {
+		return err
+	}
+	keys, err := repokit.ParseRemoteKeys(cfg.RemoteKeys)
+	if err != nil || keys == nil {
+		return err
+	}
+	pkg, index := upstreamPackage(mp)
+	resp, err := up.Fetch(ctx, core.UpstreamRequest{Method: http.MethodGet, Path: mp.path + ".asc", Package: pkg, Index: index})
+	if err != nil {
+		return fmt.Errorf("%s.asc: %w", mp.path, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s: the remote has no signature (%s.asc answered %d) and %s requires one: %w",
+			mp.path, mp.path, resp.StatusCode, repo.Name, core.ErrUpstream)
+	}
+	sig, err := io.ReadAll(io.LimitReader(resp.Body, maxSignatureBytes))
+	if err != nil {
+		return fmt.Errorf("%s.asc: %w: %w", mp.path, err, core.ErrUpstream)
+	}
+	rc, err := bs.Get(ctx, d)
+	if err != nil {
+		return err
+	}
+	defer rc.Close()
+	if err := keys.VerifyDetachedReader(rc, sig, mp.path); err != nil {
+		h.log.Warn("remote artifact signature rejected", "repository", repo.Name, "path", mp.path, "err", err)
+		return err
+	}
+	return nil
 }
 
 func compareRemote(mp *mavenPath, algo, want, got string) error {

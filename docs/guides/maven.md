@@ -86,6 +86,33 @@ curl -X POST https://hangar.example.com/api/v1/repositories \
 Artifacts are verified against the remote checksum and cached; metadata is
 revalidated after `metadata_ttl`.
 
+### Signed releases (Apache, Confluent)
+
+Projects that sign what they publish put an `.asc` signature next to every
+artifact and their release managers' public keys in a KEYS file
+(`https://downloads.apache.org/kafka/KEYS`). Give a proxy those keys and it
+caches an artifact only when its signature verifies with one of them:
+
+```bash
+curl -fsSL https://downloads.apache.org/kafka/KEYS > kafka-KEYS
+jq -n --rawfile keys kafka-KEYS '{
+  name: "apache-releases", format: "maven", type: "proxy",
+  config: {
+    proxy: { remote_url: "https://repository.apache.org/content/repositories/releases/" },
+    format: { version_policy: "release", remote_keys: [$keys] }
+  }
+}' | curl -X POST https://hangar.example.com/api/v1/repositories \
+  -H "Authorization: Bearer $HANGAR_TOKEN" -H 'Content-Type: application/json' -d @-
+```
+
+An artifact without an `.asc` on the remote, or signed by a key outside
+the list, is refused with 502 and not cached; the `.asc` files, checksums
+and `maven-metadata.xml` themselves are served without a signature of
+their own. Use it for a remote whose artifacts are all signed by a known
+set of keys: Maven Central's artifacts are signed by thousands of
+different publishers. The repository form takes the keys under **Remote
+signing keys**.
+
 ### Group
 
 ```bash
