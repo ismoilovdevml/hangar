@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased
+## v0.7.0 (2026-12-12)
+
+Performance and scale: download counters in tables of their own, APT and
+RPM uploads that share index rebuilds, cluster-wide aggregates on the
+leader only, a calmer event bus and web UI, and a chart schema that knows
+every setting.
+
+**Upgrade notes.** Migration 00470 moves the download counters out of
+`components` and `assets`: it copies every counter once and builds one
+index on `assets`, which holds writes to `assets` while it runs, so on a
+large installation run it in a quiet moment (`migrations.mode: job`, the
+chart's default, runs it before the new pods start). The chart now
+refuses unknown keys under `config`: run `helm lint` with your values
+before upgrading. In a cluster, the blob store usage gauges come from the
+scheduler leader only.
 
 ### Configuration
 
