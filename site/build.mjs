@@ -19,7 +19,7 @@ const ROOT = join(here, '..');
 const SITE_URL = 'https://ismoilovdevml.github.io/hangar/';
 const REPO = 'https://github.com/ismoilovdevml/hangar';
 const SITE_NAME = 'Hangar — self-hosted package registry';
-const OG_IMAGE = { url: SITE_URL + 'assets/og.png', width: 1200, height: 630, alt: 'Hangar, the self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, APT, RPM and raw files' };
+const OG_IMAGE = { url: SITE_URL + 'assets/og.png', width: 1200, height: 630, alt: 'Hangar, the self-hosted registry for seventeen package formats, AI models and MCP servers' };
 
 const warnings = [];
 const warn = (msg) => warnings.push(msg);

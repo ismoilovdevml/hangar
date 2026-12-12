@@ -24,7 +24,7 @@ PostgreSQL 16 or newer. Hangar applies its own schema migrations. Other database
 
 ## What is not done yet?
 
-SAML sign-in, licence policies, SBOM download and edge replication are planned. The [roadmap](/docs/roadmap/) lists what is done, partial and planned.
+SAML sign-in and SCIM, keyless signature verification, projects, live blob store migration and edge replication are planned; license and signature policies and SBOMs are done. The [roadmap](/docs/roadmap/) lists what is done, partial and planned.
 
 ## How do I report a security issue?
 

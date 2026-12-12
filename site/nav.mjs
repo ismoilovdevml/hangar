@@ -49,6 +49,7 @@ export const SECTIONS = [
     ['docs/guides/cargo.md', 'Cargo'],
     ['docs/guides/composer.md', 'Composer (PHP)'],
     ['docs/guides/rubygems.md', 'RubyGems'],
+    ['docs/guides/mcp.md', 'MCP registry'],
     ['docs/guides/ansible.md', 'Ansible'],
     ['docs/guides/terraform.md', 'Terraform & OpenTofu'],
     ['docs/guides/ai-models.md', 'AI models'],
