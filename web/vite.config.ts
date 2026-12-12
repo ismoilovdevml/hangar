@@ -112,6 +112,18 @@ function bootScreenFirst(): Plugin {
   };
 }
 
+/**
+ * Demo build only: search engines leave the demo out, a copy of the web UI
+ * with sample data, so they index the website's pages instead.
+ */
+function demoNoIndex(): Plugin {
+  return {
+    name: 'hangar-demo-noindex',
+    apply: 'build',
+    transformIndexHtml: (html) => html.replace('<head>', '<head>\n    <meta name="robots" content="noindex">'),
+  };
+}
+
 /** Where the demo build is served: the project website's /demo/ page. */
 const DEMO_BASE = '/hangar/demo/';
 
@@ -149,7 +161,7 @@ export default defineConfig(({ mode }) => {
   return {
     base,
     // The website serves plain files: the demo gets no precompressed copies.
-    plugins: [react(), mockServiceWorker(mocks, base), bootScreenFirst(), ...(demo ? [] : [precompress()])],
+    plugins: [react(), mockServiceWorker(mocks, base), bootScreenFirst(), ...(demo ? [demoNoIndex()] : [precompress()])],
     define: demo
       ? {
           'import.meta.env.VITE_API_MOCKS': JSON.stringify('true'),

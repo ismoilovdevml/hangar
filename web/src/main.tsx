@@ -24,7 +24,11 @@ window.addEventListener('vite:preloadError', (event) => {
 
 async function enableMocks() {
   if (import.meta.env.VITE_API_MOCKS !== 'true') return;
-  if (import.meta.env.VITE_DEMO === 'true') (await import('./demo/boot')).openHashLink();
+  if (import.meta.env.VITE_DEMO === 'true') {
+    const boot = await import('./demo/boot');
+    boot.openHashLink();
+    boot.followHashLinks();
+  }
   const { startMockWorker } = await import('./mocks/browser');
   await startMockWorker();
 }
