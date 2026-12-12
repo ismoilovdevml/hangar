@@ -3,7 +3,7 @@
 Each milestone ends with: green `make test lint e2e`, updated `api/openapi.yaml`,
 a short `docs/changelog.md` entry, and a ticked demo checklist.
 
-Status as of v0.9.0 (2026-12-12) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
+Status as of v0.10.0 (2026-12-12) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
 **partial** (shipped with the gaps named), **in progress** (being built for
 the next release, not shipped) or **planned** (not implemented; API
 operations for it are marked `x-status: planned` in `api/openapi.yaml` and
@@ -33,6 +33,7 @@ answer 501).
 | v0.7.0 | 2026-12-12 | Performance and scale: download counters in their own tables, shared APT/RPM index rebuilds, leader-only aggregates, `database.lock_conns`, a chart schema that validates every setting. |
 | v0.8.0 | 2026-12-12 | Moving repositories between blob stores while in use, a notifications panel, the Dusk wallpaper. |
 | v0.9.0 | 2026-12-12 | Four-eyes promotion; Maven for data platforms: group deploys, snapshot retention, fat jar scanning, sbt/Coursier/Spark, upstream presets; jars and OS packages from S3. |
+| v0.10.0 | 2026-12-12 | Conda (eighteen formats); SAML 2.0 sign-in; scheduled database backups and `hangar db backup/restore`; signed-release Maven proxies; snapshot rules, sbt plugins, Scala builds, Mill; promotion webhooks. |
 
 ## v0.2.0 (2026-11-21)
 

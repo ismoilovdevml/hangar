@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## v0.10.0 (2026-12-12)
+
+Conda, the eighteenth format, and SAML 2.0 sign-in; database backups
+from Hangar itself; Maven proxies that cache only signed releases; more
+for the JVM data stack (snapshot rules, sbt plugins, Scala builds, Mill,
+fat jars in the SBOM); promotion webhooks.
+
+**Upgrade notes.** Migration 00490 lets the settings table hold the SAML
+settings (no existing row is touched). The e2e runner image adds
+micromamba, pixi and rattler-build.
 
 ### Features
 
@@ -49,6 +58,12 @@
 - **More snapshot retention.** `snapshot_max_age_days` deletes SNAPSHOT
   builds older than that (the newest stays); `snapshot_remove_on_release`
   deletes `X-SNAPSHOT` once release `X` is deployed.
+
+### Fixes
+
+- **The wallpaper on every page.** On long pages (repositories, the
+  audit log, vulnerabilities) the wallpaper was stretched until only sky
+  showed; it now fills the window behind every page, at dawn and at dusk.
 
 ## v0.9.0 (2026-12-12)
 
