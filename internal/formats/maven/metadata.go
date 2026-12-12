@@ -272,52 +272,75 @@ func artifactMetadata(groupID, artifactID string, comps []*core.Component) *Meta
 // (artifactId-1.0-SNAPSHOT.jar) exist, <localCopy> tells clients to use them.
 // It returns nil when the directory holds no artifact of this version.
 func snapshotMetadata(groupID, artifactID, version string, assets []*core.Asset) *Metadata {
-	type entry struct {
-		sv    SnapshotVersion
-		build int
-	}
-	newest := map[string]entry{}
-	var snap *Snapshot
-	var lastUpdated time.Time
-	found := false
+	sb := newSnapshotBuilder(groupID, artifactID, version)
 	for _, a := range assets {
-		mp, err := parsePath(a.Path)
-		if err != nil || mp.kind != kindArtifact || mp.version != version || mp.artifactID != artifactID ||
-			mp.groupID != groupID {
-			continue
-		}
-		found = true
-		if a.UpdatedAt.After(lastUpdated) {
-			lastUpdated = a.UpdatedAt
-		}
-		k := mp.classifier + "\x00" + mp.extension
-		e := entry{sv: SnapshotVersion{Classifier: mp.classifier, Extension: mp.extension, Value: mp.fileVersion}}
-		if mp.timestamp != "" {
-			e.build = mp.buildNumber
-			e.sv.Updated = strings.ReplaceAll(mp.timestamp, ".", "")
-			s := &Snapshot{Timestamp: mp.timestamp, BuildNumber: mp.buildNumber}
-			if snap == nil || s.BuildNumber > snap.BuildNumber ||
-				(s.BuildNumber == snap.BuildNumber && s.Timestamp > snap.Timestamp) {
-				snap = s
-			}
-		} else {
-			e.build = -1 // a non-unique file loses against any timestamped one
-			e.sv.Updated = a.UpdatedAt.UTC().Format(lastUpdatedLayout)
-		}
-		if old, ok := newest[k]; !ok || e.build > old.build || (e.build == old.build && e.sv.Updated > old.sv.Updated) {
-			newest[k] = e
-		}
+		sb.add(a)
 	}
-	if !found {
+	return sb.metadata()
+}
+
+// snapshotBuilder folds a snapshot directory's assets into its metadata one
+// at a time, keeping only the newest file per classifier and extension: a
+// directory of any size is read page by page in constant memory.
+type snapshotBuilder struct {
+	groupID, artifactID, version string
+	newest                       map[string]snapshotEntry
+	snap                         *Snapshot
+	lastUpdated                  time.Time
+	found                        bool
+}
+
+type snapshotEntry struct {
+	sv    SnapshotVersion
+	build int
+}
+
+func newSnapshotBuilder(groupID, artifactID, version string) *snapshotBuilder {
+	return &snapshotBuilder{groupID: groupID, artifactID: artifactID, version: version, newest: map[string]snapshotEntry{}}
+}
+
+func (sb *snapshotBuilder) add(a *core.Asset) {
+	mp, err := parsePath(a.Path)
+	if err != nil || mp.kind != kindArtifact || mp.version != sb.version || mp.artifactID != sb.artifactID ||
+		mp.groupID != sb.groupID {
+		return
+	}
+	sb.found = true
+	if a.UpdatedAt.After(sb.lastUpdated) {
+		sb.lastUpdated = a.UpdatedAt
+	}
+	k := mp.classifier + "\x00" + mp.extension
+	e := snapshotEntry{sv: SnapshotVersion{Classifier: mp.classifier, Extension: mp.extension, Value: mp.fileVersion}}
+	if mp.timestamp != "" {
+		e.build = mp.buildNumber
+		e.sv.Updated = strings.ReplaceAll(mp.timestamp, ".", "")
+		s := &Snapshot{Timestamp: mp.timestamp, BuildNumber: mp.buildNumber}
+		if sb.snap == nil || s.BuildNumber > sb.snap.BuildNumber ||
+			(s.BuildNumber == sb.snap.BuildNumber && s.Timestamp > sb.snap.Timestamp) {
+			sb.snap = s
+		}
+	} else {
+		e.build = -1 // a non-unique file loses against any timestamped one
+		e.sv.Updated = a.UpdatedAt.UTC().Format(lastUpdatedLayout)
+	}
+	if old, ok := sb.newest[k]; !ok || e.build > old.build || (e.build == old.build && e.sv.Updated > old.sv.Updated) {
+		sb.newest[k] = e
+	}
+}
+
+// metadata returns the document, nil when no artifact of the version was added.
+func (sb *snapshotBuilder) metadata() *Metadata {
+	if !sb.found {
 		return nil
 	}
+	snap := sb.snap
 	if snap == nil {
 		snap = &Snapshot{LocalCopy: true}
 	}
-	vs := &Versioning{Snapshot: snap, LastUpdated: lastUpdated.UTC().Format(lastUpdatedLayout)}
-	for _, e := range newest {
+	vs := &Versioning{Snapshot: snap, LastUpdated: sb.lastUpdated.UTC().Format(lastUpdatedLayout)}
+	for _, e := range sb.newest {
 		vs.SnapshotVersions = append(vs.SnapshotVersions, e.sv)
 	}
 	sortSnapshotVersions(vs.SnapshotVersions)
-	return &Metadata{ModelVersion: "1.1.0", GroupID: groupID, ArtifactID: artifactID, Version: version, Versioning: vs}
+	return &Metadata{ModelVersion: "1.1.0", GroupID: sb.groupID, ArtifactID: sb.artifactID, Version: sb.version, Versioning: vs}
 }

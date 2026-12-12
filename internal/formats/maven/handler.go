@@ -332,11 +332,13 @@ func (h *handler) generateMetadata(ctx context.Context, repo *core.Repository, m
 	var doc *Metadata
 	switch {
 	case mp.version != "":
-		assets, _, err := h.listAssets(ctx, repo, mp.dir+"/", maxListScan)
-		if err != nil {
+		// Every build is read, page by page, however many a CI pipeline
+		// deployed: the newest must be in the document.
+		sb := newSnapshotBuilder(mp.groupID, mp.artifactID, mp.version)
+		if err := h.walkAssets(ctx, repo, mp.dir+"/", sb.add); err != nil {
 			return nil, err
 		}
-		doc = snapshotMetadata(mp.groupID, mp.artifactID, mp.version, assets)
+		doc = sb.metadata()
 	case mp.artifactID != "":
 		comps, err := h.versions(ctx, repo, mp.groupID, mp.artifactID)
 		if err != nil {

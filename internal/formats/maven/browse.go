@@ -16,7 +16,8 @@ import (
 )
 
 // maxListScan bounds how many assets one directory listing or snapshot
-// metadata generation reads. Listings beyond it are marked truncated.
+// retention pass reads. Listings beyond it are marked truncated; snapshot
+// metadata reads every build (walkAssets).
 const maxListScan = 50000
 
 // dirEntry is one line of a directory listing.
@@ -26,6 +27,24 @@ type dirEntry struct {
 	Size         int64      `json:"size,omitempty"`
 	LastModified *time.Time `json:"last_modified,omitempty"`
 	SHA1         string     `json:"sha1,omitempty"`
+}
+
+// walkAssets calls fn for every asset under prefix, a page at a time.
+func (h *handler) walkAssets(ctx context.Context, repo *core.Repository, prefix string, fn func(*core.Asset)) error {
+	q := core.AssetQuery{RepositoryID: repo.ID, PathPrefix: prefix, Limit: core.MaxPageSize}
+	for {
+		page, err := h.deps.Components.ListAssets(ctx, q)
+		if err != nil {
+			return err
+		}
+		for _, a := range page.Items {
+			fn(a)
+		}
+		if page.NextCursor == "" {
+			return nil
+		}
+		q.Cursor = page.NextCursor
+	}
 }
 
 // listAssets reads up to limit assets under prefix.
