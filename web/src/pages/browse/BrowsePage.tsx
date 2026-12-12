@@ -110,15 +110,18 @@ export function BrowsePage() {
           <IconChevronRight size={16} />
         </button>
         <div className="browse__tree" id={treeId} hidden={treeHidden}>
-          {/* The Files view is not a tree node: the tree marks the repository. */}
-          <BrowseTree
-            repo={repo}
-            path={files !== undefined ? '' : path}
-            ns={files !== undefined ? undefined : search.ns}
-            name={files !== undefined ? undefined : name}
-            version={files !== undefined ? undefined : search.version}
-            onSelect={onSelect}
-          />
+          {/* The Files view is not a tree node: the tree marks the repository. A hidden tree is not
+              rendered, so it neither loads nor refetches; shown again, it opens at the current page. */}
+          {!treeHidden && (
+            <BrowseTree
+              repo={repo}
+              path={files !== undefined ? '' : path}
+              ns={files !== undefined ? undefined : search.ns}
+              name={files !== undefined ? undefined : name}
+              version={files !== undefined ? undefined : search.version}
+              onSelect={onSelect}
+            />
+          )}
         </div>
       </div>
       <div className="browse__main" ref={mainRef}>
