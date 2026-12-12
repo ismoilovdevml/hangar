@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 	"sync"
 	"time"
@@ -27,6 +28,7 @@ import (
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats/internal/quarantine"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/redirect"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
 	"github.com/ismoilovdevml/hangar/internal/routing"
 	"github.com/ismoilovdevml/hangar/internal/signing"
@@ -661,12 +663,18 @@ func (b *Base) ServeBytes(w http.ResponseWriter, r *http.Request, data []byte, c
 
 // ServeAsset streams a stored asset of owner. Immutable content may be
 // cached by clients; metadata must be revalidated. Successful GETs of
-// content are recorded as downloads.
+// content are recorded as downloads. Content of an S3 store with
+// redirect_downloads is sent from the bucket instead (redirect.Blob): call
+// ServeAsset only once the request passed every check.
 func (b *Base) ServeAsset(w http.ResponseWriter, r *http.Request, owner *core.Repository, a *core.Asset) {
 	ctx := r.Context()
 	bs, err := b.Deps.Blobs.ForRepository(ctx, owner)
 	if err != nil {
 		b.Fail(w, r, err)
+		return
+	}
+	if a.Kind == core.AssetContent && redirect.Blob(w, r, b.Log, bs, a.BlobDigest, a.Size, path.Base(a.Path)) {
+		b.Deps.Components.RecordDownload(ctx, a)
 		return
 	}
 	rc, err := bs.Get(ctx, a.BlobDigest)
