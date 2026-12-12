@@ -38,6 +38,18 @@ func (s *Service) RegisterRoutes(r chi.Router) {
 		v, err := s.TestOIDC(r.Context(), in)
 		return v, http.StatusOK, err
 	}))
+	r.Get("/identity-providers/saml", s.handle(func(r *http.Request) (any, int, error) {
+		v, err := s.GetSAML(r.Context())
+		return v, http.StatusOK, err
+	}))
+	r.Put("/identity-providers/saml", s.handle(func(r *http.Request) (any, int, error) {
+		var in SAMLSettings
+		if err := decode(r, &in, false); err != nil {
+			return nil, 0, err
+		}
+		v, err := s.PutSAML(r.Context(), in)
+		return v, http.StatusOK, err
+	}))
 	r.Get("/identity-providers/ldap", s.handle(func(r *http.Request) (any, int, error) {
 		v, err := s.GetLDAP(r.Context())
 		return v, http.StatusOK, err

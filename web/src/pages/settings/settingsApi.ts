@@ -13,6 +13,8 @@ type Schemas = components['schemas'];
 export type OIDCSettings = Schemas['OIDCProviderSettings'];
 export type OIDCInput = Schemas['OIDCSettingsInput'];
 export type LDAPSettings = Schemas['LDAPProviderSettings'];
+export type SAMLSettings = Schemas['SAMLProviderSettings'];
+export type SAMLInput = Schemas['SAMLSettings'];
 export type LDAPInput = Schemas['LDAPSettingsInput'];
 export type GroupRole = Schemas['GroupRole'];
 export type TestResult = Schemas['SettingsTestResult'];
@@ -25,6 +27,7 @@ export const settingsKeys = {
   all: ['settings'] as const,
   oidc: ['settings', 'oidc'] as const,
   ldap: ['settings', 'ldap'] as const,
+  saml: ['settings', 'saml'] as const,
   providers: ['settings', 'identity-providers'] as const,
   proxies: ['settings', 'proxies'] as const,
 };
@@ -41,6 +44,14 @@ export function useLdapSettings(enabled = true) {
   return useQuery({
     queryKey: settingsKeys.ldap,
     queryFn: ({ signal }) => apiFetch<LDAPSettings>('/identity-providers/ldap', { signal }),
+    enabled,
+  });
+}
+
+export function useSamlSettings(enabled = true) {
+  return useQuery({
+    queryKey: settingsKeys.saml,
+    queryFn: ({ signal }) => apiFetch<SAMLSettings>('/identity-providers/saml', { signal }),
     enabled,
   });
 }
@@ -82,6 +93,18 @@ export function useSaveLdap() {
     mutationFn: (body: LDAPInput) => apiFetch<LDAPSettings>('/identity-providers/ldap', { method: 'PUT', body }),
     onSuccess: (saved) => {
       qc.setQueryData(settingsKeys.ldap, saved);
+      invalidate();
+    },
+  });
+}
+
+export function useSaveSaml() {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateSignIn();
+  return useMutation({
+    mutationFn: (body: SAMLInput) => apiFetch<SAMLSettings>('/identity-providers/saml', { method: 'PUT', body }),
+    onSuccess: (saved) => {
+      qc.setQueryData(settingsKeys.saml, saved);
       invalidate();
     },
   });

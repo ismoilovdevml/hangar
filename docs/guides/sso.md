@@ -1,9 +1,10 @@
-# Single sign-on: OIDC and LDAP / Active Directory
+# Single sign-on: OIDC, SAML 2.0 and LDAP / Active Directory
 
 Hangar can sign people in with an OpenID Connect provider (the **Continue
-with SSO** button) and with an LDAP directory or Active Directory (the
-directory toggle on the login form, and HTTP Basic from package clients).
-Local accounts keep working next to both.
+with SSO** button), with a SAML 2.0 identity provider (its own button), and
+with an LDAP directory or Active Directory (the directory toggle on the login
+form, and HTTP Basic from package clients). Local accounts keep working next
+to all of them.
 
 Examples use `https://hangar.example.com` for `server.base_url`,
 `https://sso.example.com` for the identity provider and `dc=example,dc=com`
@@ -269,6 +270,69 @@ the issuer URL, client ID and secret, and make the groups reach a claim
 (`groups_claim`, a dotted path such as `realm_access.roles` is allowed). If
 the username is not in `preferred_username`, set `username_claim` (for
 example `email` or `upn`); it must be a valid Hangar username.
+
+## SAML 2.0
+
+For identity providers that federate with SAML: Microsoft Entra ID (an
+enterprise application), ADFS (a relying party trust), Okta, Keycloak (a
+SAML client), Google Workspace (a custom SAML app), PingFederate and others.
+Hangar is the service provider; sign-in is SP-initiated (the button on the
+login page) with the HTTP-POST binding for the response.
+
+1. In **Settings → Sign-in**, the **SAML 2.0** panel shows the values to
+   register at the provider:
+
+   | Provider field | Value |
+   |---|---|
+   | Entity ID / Identifier / Audience | `https://hangar.example.com/api/v1/auth/saml/metadata` |
+   | Reply URL / ACS URL | `https://hangar.example.com/api/v1/auth/saml/acs` |
+   | Metadata (to import) | `https://hangar.example.com/api/v1/auth/saml/metadata` |
+
+2. At the provider, release the user's email, display name and groups as
+   attributes. Hangar reads by default the claim names Entra ID and ADFS
+   send (`http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress`,
+   `.../claims/name`, `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`);
+   change them under *Attributes and entity ID* for Okta, Keycloak or
+   Google (for example `email`, `displayName`, `groups`). The username is the
+   NameID unless a username attribute is set: send a NameID that is a valid
+   Hangar username (the user name, user principal name or email; Keycloak:
+   *Name ID format* `username`). Hangar asks for no particular format, so
+   the provider sends the one its application is set to; a transient NameID
+   (a new random value at every sign-in) is refused.
+3. Give Hangar the provider's metadata URL (Entra ID:
+   `https://login.microsoftonline.com/<tenant>/federationmetadata/2007-06/federationmetadata.xml?appid=<app>`;
+   ADFS: `https://adfs.example.com/FederationMetadata/2007-06/FederationMetadata.xml`;
+   Keycloak: `https://<host>/realms/<realm>/protocol/saml/descriptor`), or
+   paste the metadata XML. Map groups to roles as for OIDC, switch it on and
+   save.
+
+```bash
+curl -X PUT https://hangar.example.com/api/v1/identity-providers/saml \
+  -H "Authorization: Bearer $HANGAR_TOKEN" -H 'Content-Type: application/json' -d '{
+    "enabled": true, "display_name": "Entra ID",
+    "idp_metadata_url": "https://login.microsoftonline.com/<tenant>/federationmetadata/2007-06/federationmetadata.xml?appid=<app>",
+    "idp_metadata_xml": "", "entity_id": "", "username_attribute": "",
+    "email_attribute": "", "name_attribute": "", "groups_attribute": "",
+    "group_roles": [{"group": "<object id of hangar-admins>", "roles": ["Admin"]}],
+    "default_roles": ["Reader"], "allowed_groups": [], "auto_create": true}'
+```
+
+What Hangar checks on every response: it answers the request this browser
+started (the request ID travels in an encrypted cookie; unsolicited,
+IdP-initiated responses are refused), it is signed by a certificate of the
+provider's metadata, it is addressed to Hangar's ACS and entity ID, and it
+is within its validity window. Checked end to end against Keycloak 26.4
+(a signed response, the email and group attributes, roles from the group
+mapping). The metadata is read when the settings are
+saved and again once a day; while the provider is unreachable the last copy
+is used.
+
+The provider posts the response from its own site, so the state cookie is
+`SameSite=None; Secure`: **SAML sign-in needs Hangar on https.** Entra ID
+sends group object IDs, not names: map those IDs. Signed AuthnRequests,
+encrypted assertions and single logout are not supported; configure the
+provider not to require them (they are off by default at the providers
+above).
 
 ## LDAP and Active Directory
 

@@ -23,6 +23,7 @@ import (
 
 	"github.com/ismoilovdevml/hangar/internal/auth"
 	"github.com/ismoilovdevml/hangar/internal/auth/oidc"
+	"github.com/ismoilovdevml/hangar/internal/auth/saml"
 	"github.com/ismoilovdevml/hangar/internal/core"
 )
 
@@ -46,6 +47,9 @@ type Options struct {
 	// OIDCSource, when set, replaces OIDC: it returns the provider in effect
 	// (nil when single sign-on is off) for settings that change at run time.
 	OIDCSource func() *oidc.Provider
+	// SAMLSource returns the SAML provider in effect (nil when SAML is off):
+	// /auth/saml/start, /auth/saml/acs and /auth/saml/metadata.
+	SAMLSource func() *saml.Provider
 	Logger     *slog.Logger
 }
 
@@ -54,6 +58,14 @@ type handler struct {
 	cfg  auth.Config
 	opts Options
 	log  *slog.Logger
+}
+
+// saml returns the SAML provider in effect, or nil.
+func (h *handler) saml() *saml.Provider {
+	if h.opts.SAMLSource != nil {
+		return h.opts.SAMLSource()
+	}
+	return nil
 }
 
 // oidc returns the single sign-on provider in effect, or nil.
@@ -92,6 +104,9 @@ func Register(r chi.Router, svc *auth.Service, opts Options) {
 	r.Get("/me", h.session)
 	r.Get("/auth/oidc/start", h.oidcStart)
 	r.Get("/auth/oidc/callback", h.oidcCallback)
+	r.Get(saml.StartPath, h.samlStart)
+	r.Post(saml.ACSPath, h.samlACS)
+	r.Get(saml.MetadataPath, h.samlMetadata)
 	r.Get("/identity-providers", h.identityProviders)
 
 	r.Get("/tokens", h.listTokens)

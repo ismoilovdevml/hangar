@@ -11,6 +11,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/auth"
 	"github.com/ismoilovdevml/hangar/internal/auth/ldap"
 	"github.com/ismoilovdevml/hangar/internal/auth/oidc"
+	"github.com/ismoilovdevml/hangar/internal/auth/saml"
 )
 
 // AuthRuntime puts sign-in settings into effect: it builds the OIDC
@@ -28,6 +29,46 @@ type AuthRuntime struct {
 	ldapCfg  auth.LDAPConfig
 	dir      auth.Directory
 	provider atomic.Pointer[oidc.Provider]
+
+	samlOpts saml.Options
+	samlCfg  auth.SAMLConfig
+	samlP    atomic.Pointer[saml.Provider]
+}
+
+// WithSAML sets the options of SAML providers built by ApplySAML.
+func (r *AuthRuntime) WithSAML(opts saml.Options) *AuthRuntime {
+	r.samlOpts = opts
+	return r
+}
+
+// SAMLProvider returns the SAML provider in effect (nil when SAML is off).
+func (r *AuthRuntime) SAMLProvider() *saml.Provider { return r.samlP.Load() }
+
+// ApplySAML puts c into effect. On error nothing changes.
+func (r *AuthRuntime) ApplySAML(ctx context.Context, c auth.SAMLConfig) error {
+	c = c.WithDefaults()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	cur := r.samlP.Load()
+	if reflect.DeepEqual(c, r.samlCfg) && (!c.Enabled || cur != nil) {
+		return nil
+	}
+	var p *saml.Provider
+	if c.Enabled {
+		var err error
+		if p, err = saml.New(c, r.samlOpts); err != nil {
+			return fmt.Errorf("saml: %w", err)
+		}
+	}
+	if err := r.svc.SetSAML(ctx, c); err != nil {
+		return err
+	}
+	r.samlCfg = c
+	r.samlP.Store(p)
+	if p != nil {
+		go p.Warm(context.WithoutCancel(ctx))
+	}
+	return nil
 }
 
 // NewAuthRuntime starts from what svc has in effect and the OIDC provider

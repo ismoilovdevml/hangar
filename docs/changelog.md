@@ -4,6 +4,15 @@
 
 ### Features
 
+- **SAML 2.0 sign-in.** Settings → Sign-in → SAML 2.0 connects Hangar
+  as a service provider to Microsoft Entra ID, ADFS, Okta, Keycloak or
+  Google Workspace: the provider's metadata by URL or XML, attributes
+  for email, name and groups, and the same group-to-role mapping as
+  OIDC. Responses must answer the browser's own request, be signed by a
+  certificate of the provider's metadata and be addressed to Hangar
+  (crewjam/saml 0.6.3); IdP-initiated sign-in and transient NameIDs are
+  refused. Needs https. Checked against Keycloak 26.4.
+  Migration 00490 lets the settings table hold it.
 - **Mill and OSGeo.** A Maven package's page gives Mill 1.x lines
   (`repositories`, `mvnDeps` with `::` for Scala artifacts) next to sbt,
   Coursier and Spark; the proxy form offers OSGeo (GeoTools) among the

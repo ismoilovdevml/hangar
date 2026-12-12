@@ -19,6 +19,7 @@ import {
   type Protocol,
 } from './presets';
 import { LdapEditor, OidcEditor } from './providerEditors';
+import { SamlPanel } from './SamlPanel';
 import { useIdentityProviders, useLdapSettings, useOidcSettings, type IdentityProvider, type LDAPSettings, type OIDCSettings } from './settingsApi';
 import './settings.css';
 
@@ -163,6 +164,7 @@ function Authentication({ canEdit }: { canEdit: boolean }) {
       <ProviderProblems oidc={oidc} ldap={ldap} />
       <PresetPicker selected={selected} inUse={inUse(oidc, ldap)} onPick={pick} />
       {editor}
+      <SamlPanel canEdit={canEdit} />
     </div>
   );
 }
@@ -171,6 +173,7 @@ function Authentication({ canEdit }: { canEdit: boolean }) {
 
 function providerLabel(p: IdentityProvider, oidc: OIDCSettings | undefined, ldap: LDAPSettings | undefined): string {
   if (p.kind === 'oidc') return oidc?.display_name || 'Single sign-on';
+  if (p.kind === 'saml') return 'SAML';
   if (p.kind === 'ldap' && ldap) {
     const id = inferLdapPreset(ldap);
     return id === 'other' ? 'LDAP directory' : ldapPreset(id).name;

@@ -13,6 +13,8 @@ import type {
   OIDCSettings,
   OutboundProxy,
   OutboundProxyInput,
+  SAMLInput,
+  SAMLSettings,
   TestResult,
 } from '../pages/settings/settingsApi';
 import { authProviders } from './data';
@@ -101,7 +103,29 @@ function seed() {
     proxy({ name: 'corp-proxy', host: 'proxy.acme.example', port: 3128, username: 'svc-hangar', password_configured: true, default: true, no_proxy: ['.acme.example', '10.0.0.0/8'] }),
     proxy({ name: 'dmz-proxy', host: '10.20.0.5', port: 8080, redirect_hosts: ['.cloudflare.docker.com'] }),
   ];
-  return { oidc, ldap, proxies, environmentProxy: '' };
+  const saml: SAMLSettings = {
+    enabled: false,
+    display_name: 'SSO',
+    idp_metadata_url: '',
+    idp_metadata_xml: '',
+    entity_id: '',
+    username_attribute: '',
+    email_attribute: 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress',
+    name_attribute: 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name',
+    groups_attribute: 'http://schemas.microsoft.com/ws/2008/06/identity/claims/groups',
+    preset: '',
+    group_roles: [],
+    default_roles: [],
+    allowed_groups: [],
+    auto_create: false,
+    sp_entity_id: 'https://pkg.acme.io/api/v1/auth/saml/metadata',
+    acs_url: 'https://pkg.acme.io/api/v1/auth/saml/acs',
+    metadata_url: 'https://pkg.acme.io/api/v1/auth/saml/metadata',
+    source: 'default',
+    file_fields: [],
+    updated_at: null,
+  };
+  return { oidc, ldap, saml, proxies, environmentProxy: '' };
 }
 
 let state = seed();
@@ -235,6 +259,7 @@ export function settingsHandlers(guard: (request: Request, mutating?: boolean) =
         ...authProviders,
         oidc: state.oidc.enabled ? { display_name: state.oidc.display_name, start_url: '/api/v1/auth/oidc/start' } : null,
         ldap: { enabled: state.ldap.enabled },
+        saml: state.saml.enabled ? { enabled: true, start_url: '/api/v1/auth/saml/start', display_name: state.saml.display_name } : { enabled: false, start_url: null },
       };
       return HttpResponse.json(out);
     }),
@@ -245,6 +270,7 @@ export function settingsHandlers(guard: (request: Request, mutating?: boolean) =
       const items: IdentityProvider[] = [
         { name: 'oidc', kind: 'oidc', enabled: state.oidc.enabled, state: state.oidc.enabled ? 'ok' : 'disabled', last_sync_at: null },
         { name: 'ldap', kind: 'ldap', enabled: state.ldap.enabled, state: state.ldap.enabled ? 'ok' : 'disabled', last_sync_at: state.ldap.enabled ? iso(-120_000) : null },
+        { name: 'saml', kind: 'saml', enabled: state.saml.enabled, state: state.saml.enabled ? 'ok' : 'disabled', last_sync_at: null },
       ];
       return HttpResponse.json({ items });
     }),
@@ -291,6 +317,18 @@ export function settingsHandlers(guard: (request: Request, mutating?: boolean) =
       );
     }),
 
+    http.get(api('/identity-providers/saml'), ({ request }) => guard(request) ?? (isAdmin() ? HttpResponse.json(state.saml) : forbidden())),
+    http.put(api('/identity-providers/saml'), async ({ request }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      if (!isAdmin()) return forbidden();
+      const b = (await request.json()) as SAMLInput;
+      const f: Record<string, string> = {};
+      if (b.enabled && !b.idp_metadata_url && !b.idp_metadata_xml) f.idp_metadata_url = 'is required (or give idp_metadata_xml)';
+      if (Object.keys(f).length) return invalid(f);
+      state.saml = { ...state.saml, ...b, source: 'database', updated_at: iso(), updated_by: 'd.ismoilov' };
+      return HttpResponse.json(state.saml);
+    }),
     http.get(api('/identity-providers/ldap'), ({ request }) => guard(request) ?? (isAdmin() ? HttpResponse.json(state.ldap) : forbidden())),
     http.put(api('/identity-providers/ldap'), async ({ request }) => {
       const denied = guard(request, true);

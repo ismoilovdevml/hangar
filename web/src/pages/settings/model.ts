@@ -3,7 +3,7 @@
  * request body, and the client-side checks that mirror the server's (the
  * server stays the authority and answers with field errors too).
  */
-import type { GroupRole, LDAPInput, LDAPSettings, OIDCInput, OIDCSettings, OutboundProxy, OutboundProxyInput } from './settingsApi';
+import type { GroupRole, LDAPInput, LDAPSettings, OIDCInput, OIDCSettings, OutboundProxy, OutboundProxyInput, SAMLSettings } from './settingsApi';
 
 export type Errors = Record<string, string>;
 
@@ -332,4 +332,58 @@ export function proxyNameFor(host: string, taken: readonly string[]): string {
   let name = base;
   for (let i = 2; name === 'config' || taken.includes(name); i++) name = `${base}-${i}`;
   return name;
+}
+
+/* ---------------------------------------------------------------- SAML */
+
+export interface SamlForm {
+  enabled: boolean;
+  display_name: string;
+  idp_metadata_url: string;
+  idp_metadata_xml: string;
+  entity_id: string;
+  username_attribute: string;
+  email_attribute: string;
+  name_attribute: string;
+  groups_attribute: string;
+  group_roles: GroupRole[];
+  default_roles: string[];
+  allowed_groups: string[];
+  auto_create: boolean;
+}
+
+export function samlForm(s: SAMLSettings): SamlForm {
+  return {
+    enabled: s.enabled,
+    display_name: s.display_name,
+    idp_metadata_url: s.idp_metadata_url,
+    idp_metadata_xml: s.idp_metadata_xml,
+    entity_id: s.entity_id,
+    username_attribute: s.username_attribute,
+    email_attribute: s.email_attribute,
+    name_attribute: s.name_attribute,
+    groups_attribute: s.groups_attribute,
+    group_roles: s.group_roles.map((r) => ({ group: r.group, roles: [...r.roles] })),
+    default_roles: [...s.default_roles],
+    allowed_groups: [...s.allowed_groups],
+    auto_create: s.auto_create,
+  };
+}
+
+export function validateSaml(f: SamlForm): Errors {
+  const e: Errors = {};
+  const url = f.idp_metadata_url.trim();
+  if (f.enabled && !url && !f.idp_metadata_xml.trim()) e.idp_metadata_url = 'Enter the metadata URL of your provider, or paste its metadata XML.';
+  if (url) {
+    const u = parseUrl(url);
+    if (!u || (u.protocol !== 'https:' && u.protocol !== 'http:')) e.idp_metadata_url = 'Use an absolute https:// URL.';
+    else if (u.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)) e.idp_metadata_url = 'Use https (http is accepted for localhost only).';
+  }
+  if (f.idp_metadata_xml.trim() && !f.idp_metadata_xml.includes('EntityDescriptor')) e.idp_metadata_xml = 'Paste the SAML metadata document (<EntityDescriptor …>).';
+  if (f.display_name.length > 64) e.display_name = 'Keep the button label under 64 characters.';
+  f.group_roles.forEach((r, i) => {
+    if (!r.group.trim()) e[`group_roles[${i}].group`] = 'Enter a group name.';
+    if (r.roles.length === 0) e[`group_roles[${i}].roles`] = 'Pick at least one role.';
+  });
+  return e;
 }

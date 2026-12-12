@@ -139,7 +139,7 @@ function SetupSteps({ preset, redirectUri, open }: { preset: { name: string; id:
   );
 }
 
-function MappingSection(p: {
+export function MappingSection(p: {
   id: string;
   ff: readonly string[];
   rows: GroupRole[];

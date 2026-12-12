@@ -25,7 +25,7 @@ const (
 // ExternalIdentity is a user as an external provider describes them after a
 // successful sign-in.
 type ExternalIdentity struct {
-	// Source is SourceOIDC or SourceLDAP.
+	// Source is SourceOIDC, SourceLDAP or SourceSAML.
 	Source string
 	// Issuer and Subject identify the user at the provider (OIDC iss and
 	// sub). An empty Subject links the identity by username instead.
@@ -99,6 +99,8 @@ func (s *Service) mappingFor(source string) (RoleMapping, error) {
 		return ext.oidc.Mapping(), nil
 	case source == SourceLDAP && ext.ldap.Enabled:
 		return ext.ldap.Mapping(), nil
+	case source == SourceSAML && ext.saml.Enabled:
+		return ext.saml.Mapping(), nil
 	}
 	return RoleMapping{}, fmt.Errorf("sign-in with %q is not enabled: %w", source, core.ErrInvalid)
 }
@@ -493,6 +495,7 @@ type external struct {
 	oidc OIDCConfig
 	ldap LDAPConfig
 	dir  Directory // nil when LDAP is off
+	saml SAMLConfig
 }
 
 // prepareExternal checks that every role named by an enabled provider's
@@ -510,6 +513,7 @@ func (s *Service) prepareExternal(ctx context.Context, ext *external, strict boo
 	for _, p := range []provider{
 		{SourceOIDC, ext.oidc.Enabled, ext.oidc.Mapping()},
 		{SourceLDAP, ext.ldap.Enabled, ext.ldap.Mapping()},
+		{SourceSAML, ext.saml.Enabled, ext.saml.Mapping()},
 	} {
 		if !p.enabled {
 			continue
@@ -576,9 +580,12 @@ func (s *Service) SetExternal(ctx context.Context, oidcCfg OIDCConfig, ldapCfg L
 	} else if dir == nil {
 		return fmt.Errorf("auth: LDAP is enabled but no directory is configured: %w", core.ErrInvalid)
 	}
-	ext := &external{oidc: oidcCfg, ldap: ldapCfg, dir: dir}
 	s.extMu.Lock()
 	defer s.extMu.Unlock()
+	ext := &external{oidc: oidcCfg, ldap: ldapCfg, dir: dir}
+	if cur := s.ext.Load(); cur != nil {
+		ext.saml = cur.saml
+	}
 	if err := s.prepareExternal(ctx, ext, false); err != nil {
 		return err
 	}

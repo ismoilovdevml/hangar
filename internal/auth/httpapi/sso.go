@@ -165,5 +165,12 @@ func (h *handler) identityProviders(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": []identityProvider{o, l}})
+	sm := identityProvider{Name: auth.SourceSAML, Kind: auth.SourceSAML, State: providerDisabled}
+	if provider := h.saml(); provider != nil {
+		sm.Enabled, sm.State = true, providerOK
+		if ok, err := provider.Status(); !ok && err != nil {
+			sm.State, sm.Error = providerError, err.Error()
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": []identityProvider{o, l, sm}})
 }

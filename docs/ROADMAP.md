@@ -55,7 +55,7 @@ describes what actually ships.
 | M1 | Core + first formats | Blob stores (fs, s3) with dedup, repositories (hosted/proxy/group), local auth + tokens + RBAC, audit log; Docker, npm, Maven, Raw pass their e2e checklists. | Done. The S3 driver's conformance tests run against a fake S3 server everywhere and against MinIO in the CI workflow. |
 | M2 | UI v1 | Login, Overview, Repositories, New repository, Package detail, Search, Blob stores match the approved design; live feed via SSE. | Done. The Overview has no recent-publications list, so it fits one screen; live updates arrive over `GET /api/v1/events`. |
 | M3 | Policies & jobs | Scheduler, cleanup policies with preview, compaction, Docker GC, reindex, backup; Tasks and Cleanup screens. | Partial: reindex is planned; backups are the `deploy/scripts/backup.sh` script, not a scheduled task. |
-| M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Partial: cosign signature policies and licence policies are in (v0.4.0); SAML is planned. |
+| M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Done: cosign signature policies and licence policies (v0.4.0); SAML 2.0 sign-in. |
 | M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, Composer, RubyGems, APT, RPM, Ansible collections, Terraform/OpenTofu, Hugging Face, MCP registries and Conda, 18 formats in all. |
 | M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done; edge replication and the Cluster screen are planned; the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
 | M7 | Long tail | e2e green; dark "dusk" theme; Terraform provider. | Partial: the dark theme is in (account menu → Appearance: System, Light or Dark; System follows `prefers-color-scheme`); the Terraform/OpenTofu provider is its own repository, [terraform-provider-hangar](https://github.com/ismoilovdevml/terraform-provider-hangar), not yet on the Terraform Registry. |
@@ -74,7 +74,7 @@ describes what actually ships.
 | Cosign signatures | Done (0.4.0) | Stored and served like any OCI artifact; a repository's signature policy serves only images signed with its keys ([guide](guides/signature-policy.md)). |
 | Licence policy | Done (0.4.0) | [License policies](guides/license-policy.md). |
 | OIDC and LDAP / Active Directory | Done | [SSO guide](guides/sso.md). |
-| SAML | Planned | The sign-in page reports it as not configured. |
+| SAML 2.0 sign-in | Done | SP-initiated, group mapping ([SSO guide](guides/sso.md#saml-20)). |
 | Component SBOM download | Done (0.4.0) | CycloneDX or SPDX; images from the scanner. |
 | Component dependents | Done (0.4.0) | Images whose SBOM or findings contain a version, and who downloaded it. |
 | Moving repositories between blob stores | Done (0.8.0) | Online: copy, then switch each repository in one transaction ([guide](guides/move-blob-store.md)). |

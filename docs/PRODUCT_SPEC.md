@@ -22,7 +22,7 @@ This is the product design. Parts marked *(planned)* are not built yet; the
 | Quarantine | A component blocked from download by policy until fixed or waived. |
 
 ## 01 · Sign in (`Login`)
-- SSO button (OIDC, configured provider name), LDAP and SAML *(planned)* buttons, local username/password with "remember me".
+- SSO button (OIDC, configured provider name), LDAP and SAML buttons, local username/password with "remember me".
 - Hint for CLI/CI users: `hangar login --token`.
 - Footer: version, docs and API links; header: system status dot.
 - Lockout after N failed attempts (configurable), audit event on every attempt.

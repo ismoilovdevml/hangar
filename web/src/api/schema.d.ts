@@ -61,6 +61,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/saml/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start single sign-on with the SAML identity provider
+         * @description Redirects the browser to the provider's single sign-on service with an
+         *     AuthnRequest (HTTP-Redirect binding). The request ID travels in an
+         *     encrypted HttpOnly cookie scoped to `/api/v1/auth/saml` (SameSite=None:
+         *     the provider posts the response from its own site, so SAML needs https).
+         */
+        get: operations["startSamlLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/saml/acs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assertion consumer service registered at the SAML provider
+         * @description Takes the provider's response (HTTP-POST binding). The response must
+         *     answer the request this browser started, be signed by a certificate of
+         *     the provider's metadata, be addressed to this service provider and be
+         *     within its validity window; unsolicited responses are refused. Then
+         *     like `/auth/oidc/callback`: provisioning, group mapping, a session, and
+         *     failures sent to `/login?error=<code>`.
+         */
+        post: operations["finishSamlLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/saml/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Service provider metadata for the SAML provider */
+        get: operations["getSamlMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/oidc/callback": {
         parameters: {
             query?: never;
@@ -2152,6 +2217,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/identity-providers/saml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * SAML sign-in settings
+         * @description The SAML 2.0 identity provider and the service provider URLs to
+         *     register there (`sp_entity_id`, `acs_url`, `metadata_url`). Needs
+         *     `system:settings:read`.
+         */
+        get: operations["getSamlSettings"];
+        /**
+         * Save the SAML sign-in settings
+         * @description Validates, stores and applies the settings on every node; the
+         *     provider's metadata is read in the background. Needs
+         *     `system:settings:admin`, and covering every role the mapping grants
+         *     (like `PUT /identity-providers/oidc`).
+         */
+        put: operations["putSamlSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/identity-providers/ldap": {
         parameters: {
             query?: never;
@@ -2788,10 +2882,11 @@ export interface components {
             ldap: {
                 enabled: boolean;
             };
-            /** @description SAML sign-in is planned; this server always reports it disabled. */
+            /** @description SAML sign-in; `start_url` is `/api/v1/auth/saml/start` when enabled. */
             saml: {
                 enabled: boolean;
                 start_url: string | null;
+                display_name?: string;
             };
             local: {
                 enabled: boolean;
@@ -5118,6 +5213,28 @@ export interface components {
             /** @description Directory template the settings page filled the form from (active-directory, openldap, freeipa, other); informational, empty when unknown or set in the configuration file. Omitted on PUT clears it. */
             preset?: string;
         };
+        SAMLSettings: components["schemas"]["RoleMappingSettings"] & {
+            enabled: boolean;
+            display_name: string;
+            /** @description The provider's metadata URL (https) */
+            idp_metadata_url: string;
+            /** @description The provider's metadata document; used instead of the URL when set */
+            idp_metadata_xml: string;
+            /** @description Hangar's entity ID at the provider; empty: the metadata URL */
+            entity_id: string;
+            /** @description Attribute Name of the username; empty: the NameID */
+            username_attribute: string;
+            email_attribute: string;
+            name_attribute: string;
+            groups_attribute: string;
+            /** @description Provider template the settings page filled the form from (entra-id, okta, keycloak, adfs, other). */
+            preset?: string;
+        };
+        SAMLProviderSettings: components["schemas"]["SAMLSettings"] & components["schemas"]["SettingsMeta"] & {
+            sp_entity_id: string;
+            acs_url: string;
+            metadata_url: string;
+        };
         LDAPSettingsInput: components["schemas"]["LDAPSettings"] & {
             /** @description New password; empty keeps the stored one */
             bind_password?: string;
@@ -5932,6 +6049,75 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    startSamlLogin: {
+        parameters: {
+            query?: {
+                /** @description In-app path to open after sign-in (same origin only) */
+                redirect?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the provider */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    finishSamlLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    SAMLResponse?: string;
+                    RelayState?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSamlMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SAML metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/samlmetadata+xml": string;
+                };
             };
             404: components["responses"]["NotFound"];
         };
@@ -9540,6 +9726,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsTestResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getSamlSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SAMLProviderSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    putSamlSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SAMLSettings"];
+            };
+        };
+        responses: {
+            /** @description Saved and applied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SAMLProviderSettings"];
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -557,3 +557,26 @@ describe('repository proxy picker', () => {
     expect((posts[0] as RepositoryInput).config.proxy?.http).toEqual({ proxy_name: 'dmz-proxy' });
   });
 });
+
+describe('SAML sign-in settings', () => {
+  it('shows the URLs to register, needs the provider metadata, saves and turns the login button on', async () => {
+    const sent = capture('PUT', '/identity-providers/saml');
+    const user = userEvent.setup();
+    renderApp('/settings/authentication');
+    const form = await presetForm('SAML 2.0');
+    expect(within(form).getByText('https://pkg.acme.io/api/v1/auth/saml/acs')).toBeInTheDocument();
+    expect(within(form).getAllByText('https://pkg.acme.io/api/v1/auth/saml/metadata').length).toBeGreaterThan(0);
+
+    await user.click(within(form).getByRole('switch', { name: 'Sign in with SAML' }));
+    await user.click(within(form).getByRole('button', { name: 'Save SAML' }));
+    expect(await within(form).findByText(/Enter the metadata URL of your provider/)).toBeInTheDocument();
+    expect(sent).toHaveLength(0);
+
+    await user.type(within(form).getByLabelText('Provider metadata URL'), 'https://login.acme.example/federationmetadata.xml');
+    await user.clear(within(form).getByLabelText('Button label'));
+    await user.type(within(form).getByLabelText('Button label'), 'Entra ID');
+    await user.click(within(form).getByRole('button', { name: 'Save SAML' }));
+    expect(await within(form).findByText('Saved. SAML sign-in is on.')).toBeInTheDocument();
+    expect(sent[0]).toMatchObject({ enabled: true, idp_metadata_url: 'https://login.acme.example/federationmetadata.xml', display_name: 'Entra ID' });
+  });
+});

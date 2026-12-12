@@ -10,6 +10,7 @@ import (
 
 	"github.com/ismoilovdevml/hangar/internal/auth"
 	"github.com/ismoilovdevml/hangar/internal/auth/oidc"
+	"github.com/ismoilovdevml/hangar/internal/auth/saml"
 	"github.com/ismoilovdevml/hangar/internal/core"
 )
 
@@ -20,8 +21,9 @@ type providerToggle struct {
 }
 
 type samlProvider struct {
-	Enabled  bool    `json:"enabled"`
-	StartURL *string `json:"start_url"`
+	Enabled     bool    `json:"enabled"`
+	StartURL    *string `json:"start_url"`
+	DisplayName string  `json:"display_name,omitempty"`
 }
 
 type oidcProvider struct {
@@ -41,6 +43,10 @@ func (h *handler) providers(w http.ResponseWriter, _ *http.Request) {
 	out := authProviders{Local: providerToggle{Enabled: true}, LDAP: providerToggle{Enabled: h.svc.Directory() != nil}}
 	if provider := h.oidc(); provider != nil {
 		out.OIDC = &oidcProvider{DisplayName: provider.DisplayName(), StartURL: oidc.StartPath}
+	}
+	if provider := h.saml(); provider != nil {
+		start := "/api/v1" + saml.StartPath
+		out.SAML = samlProvider{Enabled: true, StartURL: &start, DisplayName: provider.DisplayName()}
 	}
 	writeJSON(w, http.StatusOK, out)
 }

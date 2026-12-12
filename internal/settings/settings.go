@@ -105,6 +105,8 @@ type Options struct {
 	Events core.EventBus
 	// ApplyAuth puts sign-in settings into effect (see AuthRuntime.Apply).
 	ApplyAuth func(ctx context.Context, oidc auth.OIDCConfig, ldap auth.LDAPConfig) error
+	// ApplySAML puts the SAML settings into effect (AuthRuntime.ApplySAML).
+	ApplySAML func(ctx context.Context, saml auth.SAMLConfig) error
 	// ApplyOutbound puts the proxies into effect (httpclient.Factory.SetOutbound).
 	ApplyOutbound func(httpclient.Outbound) error
 	// EnvironmentProxy describes the proxy from HTTPS_PROXY, if used
@@ -241,6 +243,15 @@ func (s *Service) Reload(ctx context.Context) error {
 		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("sign-in providers: %w", err))
+		}
+	}
+	if s.opts.ApplySAML != nil {
+		cfg, err := s.effectiveSAML(ctx)
+		if err == nil {
+			err = s.opts.ApplySAML(ctx, cfg)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("SAML: %w", err))
 		}
 	}
 	if s.opts.ApplyOutbound != nil {

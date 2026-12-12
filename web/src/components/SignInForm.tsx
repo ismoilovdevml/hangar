@@ -196,7 +196,7 @@ export function SignInForm(props: SignInFormProps) {
           )}
           {p.saml.enabled && p.saml.start_url && (
             <a className="button button--secondary" href={p.saml.start_url} {...sso}>
-              SAML
+              {p.saml.display_name ? `Continue with ${p.saml.display_name}` : 'SAML'}
             </a>
           )}
         </div>

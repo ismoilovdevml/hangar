@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"slices"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -27,6 +29,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/auth/httpapi"
 	"github.com/ismoilovdevml/hangar/internal/auth/ldap"
 	"github.com/ismoilovdevml/hangar/internal/auth/oidc"
+	"github.com/ismoilovdevml/hangar/internal/auth/saml"
 	"github.com/ismoilovdevml/hangar/internal/config"
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/events"
@@ -159,6 +162,25 @@ func oidcOptions(cfg config.Config, log *slog.Logger) (oidc.Options, error) {
 		return opts, err
 	}
 	return opts, nil
+}
+
+// samlOptions are the options of SAML providers: the state cookie key
+// derived from security.secret_key, and a metadata client whose connections
+// pass the service address guard (no cloud metadata endpoint).
+func samlOptions(cfg config.Config, dialControl func(network, address string, c syscall.RawConn) error, log *slog.Logger) (saml.Options, error) {
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.DialContext = (&net.Dialer{Timeout: 10 * time.Second, Control: dialControl}).DialContext
+	tr.Proxy = nil
+	opts := saml.Options{BaseURL: cfg.Server.BaseURL, Logger: log, HTTPClient: &http.Client{Timeout: 15 * time.Second, Transport: tr}}
+	if cfg.Security.SecretKey == "" {
+		return opts, nil
+	}
+	secret, err := secrets.ParseKey(cfg.Security.SecretKey)
+	if err != nil {
+		return opts, fmt.Errorf("security.secret_key: %w", err)
+	}
+	opts.StateKey, err = saml.DeriveStateKey(secret)
+	return opts, err
 }
 
 // openReadmeImages builds the README image service. URLs are signed with a
@@ -591,11 +613,15 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	if err != nil {
 		return nil, err
 	}
-	signIn := settings.NewAuthRuntime(authSvc, sso, ssoOpts, ldap.Options{Logger: log, DialControl: guard.ServiceDialControl()})
+	samlOpts, err := samlOptions(cfg, guard.ServiceDialControl(), log)
+	if err != nil {
+		return nil, err
+	}
+	signIn := settings.NewAuthRuntime(authSvc, sso, ssoOpts, ldap.Options{Logger: log, DialControl: guard.ServiceDialControl()}).WithSAML(samlOpts)
 	settingsSvc, err = settings.New(pool, settings.Options{
 		File:    settings.FileConfig{OIDC: cfg.Auth.OIDC, LDAP: cfg.Auth.LDAP, HTTP: httpOpts},
 		BaseURL: cfg.Server.BaseURL, Keyring: keyring, AuthZ: authz, Audit: auditLog, Roles: authSvc, Events: bus,
-		ApplyAuth: signIn.Apply, ApplyOutbound: clients.SetOutbound, EnvironmentProxy: clients.EnvironmentProxy,
+		ApplyAuth: signIn.Apply, ApplySAML: signIn.ApplySAML, ApplyOutbound: clients.SetOutbound, EnvironmentProxy: clients.EnvironmentProxy,
 		UserAgent: userAgent, DialGuard: guard.CheckAddr, DialAllowHost: guard.AllowsHost, ServiceDialGuard: guard.CheckServiceAddr, Logger: log,
 	})
 	if err != nil {
@@ -646,6 +672,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		Organization: httpapi.Organization{Slug: cfg.Server.InstanceName, Name: cfg.Server.InstanceName},
 		BaseURL:      cfg.Server.BaseURL,
 		OIDCSource:   signIn.Provider,
+		SAMLSource:   signIn.SAMLProvider,
 		Logger:       log,
 	}
 	readmeImages, err := openReadmeImages(ctx, cfg, pool, clients, guard, log)

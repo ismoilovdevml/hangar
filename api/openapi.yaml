@@ -173,6 +173,62 @@ paths:
       responses:
         "302": { description: Redirect to the provider's authorization endpoint }
         "404": { $ref: "#/components/responses/NotFound" }
+  /auth/saml/start:
+    get:
+      tags: [auth]
+      operationId: startSamlLogin
+      summary: Start single sign-on with the SAML identity provider
+      description: |
+        Redirects the browser to the provider's single sign-on service with an
+        AuthnRequest (HTTP-Redirect binding). The request ID travels in an
+        encrypted HttpOnly cookie scoped to `/api/v1/auth/saml` (SameSite=None:
+        the provider posts the response from its own site, so SAML needs https).
+      security: []
+      parameters:
+        - name: redirect
+          in: query
+          description: In-app path to open after sign-in (same origin only)
+          schema: { type: string }
+      responses:
+        "302": { description: Redirect to the provider }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /auth/saml/acs:
+    post:
+      tags: [auth]
+      operationId: finishSamlLogin
+      summary: Assertion consumer service registered at the SAML provider
+      description: |
+        Takes the provider's response (HTTP-POST binding). The response must
+        answer the request this browser started, be signed by a certificate of
+        the provider's metadata, be addressed to this service provider and be
+        within its validity window; unsolicited responses are refused. Then
+        like `/auth/oidc/callback`: provisioning, group mapping, a session, and
+        failures sent to `/login?error=<code>`.
+      security: []
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                SAMLResponse: { type: string }
+                RelayState: { type: string }
+      responses:
+        "302": { description: Signed in, or sent back to the login page }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /auth/saml/metadata:
+    get:
+      tags: [auth]
+      operationId: getSamlMetadata
+      summary: Service provider metadata for the SAML provider
+      security: []
+      responses:
+        "200":
+          description: SAML metadata
+          content:
+            application/samlmetadata+xml:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
   /auth/oidc/callback:
     get:
       tags: [auth]
@@ -3039,6 +3095,46 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /identity-providers/saml:
+    get:
+      tags: [settings]
+      operationId: getSamlSettings
+      summary: SAML sign-in settings
+      description: |
+        The SAML 2.0 identity provider and the service provider URLs to
+        register there (`sp_entity_id`, `acs_url`, `metadata_url`). Needs
+        `system:settings:read`.
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SAMLProviderSettings" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [settings]
+      operationId: putSamlSettings
+      summary: Save the SAML sign-in settings
+      description: |
+        Validates, stores and applies the settings on every node; the
+        provider's metadata is read in the background. Needs
+        `system:settings:admin`, and covering every role the mapping grants
+        (like `PUT /identity-providers/oidc`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SAMLSettings" }
+      responses:
+        "200":
+          description: Saved and applied
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SAMLProviderSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /identity-providers/ldap:
     get:
       tags: [settings]
@@ -3991,11 +4087,12 @@ components:
             enabled: { type: boolean }
         saml:
           type: object
-          description: SAML sign-in is planned; this server always reports it disabled.
+          description: SAML sign-in; `start_url` is `/api/v1/auth/saml/start` when enabled.
           required: [enabled, start_url]
           properties:
             enabled: { type: boolean }
             start_url: { type: [string, "null"] }
+            display_name: { type: string }
         local:
           type: object
           required: [enabled]
@@ -6980,6 +7077,37 @@ components:
               description: >-
                 Directory template the settings page filled the form from (active-directory, openldap, freeipa, other);
                 informational, empty when unknown or set in the configuration file. Omitted on PUT clears it.
+    SAMLSettings:
+      allOf:
+        - $ref: "#/components/schemas/RoleMappingSettings"
+        - type: object
+          required: [enabled, display_name, idp_metadata_url, idp_metadata_xml, entity_id, username_attribute, email_attribute,
+            name_attribute, groups_attribute]
+          properties:
+            enabled: { type: boolean }
+            display_name: { type: string, maxLength: 64 }
+            idp_metadata_url: { type: string, description: The provider's metadata URL (https) }
+            idp_metadata_xml: { type: string, description: The provider's metadata document; used instead of the URL when set }
+            entity_id: { type: string, description: "Hangar's entity ID at the provider; empty: the metadata URL" }
+            username_attribute: { type: string, description: "Attribute Name of the username; empty: the NameID" }
+            email_attribute: { type: string }
+            name_attribute: { type: string }
+            groups_attribute: { type: string }
+            preset:
+              type: string
+              maxLength: 32
+              pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+              description: Provider template the settings page filled the form from (entra-id, okta, keycloak, adfs, other).
+    SAMLProviderSettings:
+      allOf:
+        - $ref: "#/components/schemas/SAMLSettings"
+        - $ref: "#/components/schemas/SettingsMeta"
+        - type: object
+          required: [sp_entity_id, acs_url, metadata_url]
+          properties:
+            sp_entity_id: { type: string }
+            acs_url: { type: string }
+            metadata_url: { type: string }
     LDAPSettingsInput:
       allOf:
         - $ref: "#/components/schemas/LDAPSettings"
