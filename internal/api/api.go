@@ -247,6 +247,7 @@ func (a *API) Mount(r chi.Router) {
 		r.Get("/blob-stores/{name}", a.getBlobStore)
 		r.Put("/blob-stores/{name}", a.updateBlobStore)
 		r.Delete("/blob-stores/{name}", a.deleteBlobStore)
+		r.Post("/blob-stores/{name}/move-repositories", a.moveRepositories)
 
 		r.Get("/cleanup-policies", a.listCleanupPolicies)
 		r.Post("/cleanup-policies", a.createCleanupPolicy)

@@ -17,6 +17,7 @@ import { Time } from '../../components/Time';
 import { isFormat, repoStatusMeta, TYPE_META } from '../../lib/repositories';
 import { formatTime } from '../../lib/format';
 import { BlobStoreManage } from './BlobStoreManage';
+import { MoveRepositoriesButton } from './MoveRepositories';
 import '../../styles/catalog.css';
 import './blobstores.css';
 
@@ -66,7 +67,7 @@ export function BlobStoreDetailPage() {
         <Usage s={s} />
         <Configuration s={s} />
       </div>
-      <UsedBy s={s} />
+      <UsedBy s={s} canMove={canAdmin} />
       {canAdmin && <BlobStoreManage key={s.id} s={s} />}
     </div>
   );
@@ -191,7 +192,7 @@ function Configuration({ s }: { s: BlobStore }) {
   );
 }
 
-function UsedBy({ s }: { s: BlobStore }) {
+function UsedBy({ s, canMove }: { s: BlobStore; canMove: boolean }) {
   const repos = useAllRepositories();
   const rows = (repos.data ?? []).filter((r) => r.blob_store === s.name).sort((a, b) => b.size_bytes - a.size_bytes);
   const columns: Column<Repository>[] = [
@@ -222,7 +223,7 @@ function UsedBy({ s }: { s: BlobStore }) {
     },
   ];
   return (
-    <Panel title={`Repositories using ${s.name}`} titleId="used-by-title" flush>
+    <Panel title={`Repositories using ${s.name}`} titleId="used-by-title" flush action={canMove ? <MoveRepositoriesButton s={s} /> : undefined}>
       {repos.isError ? (
         <ErrorNote what="repositories" error={repos.error} onRetry={() => void repos.refetch()} />
       ) : (

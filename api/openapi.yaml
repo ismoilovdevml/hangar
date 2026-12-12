@@ -1285,9 +1285,21 @@ paths:
     post:
       tags: [blob-stores]
       operationId: moveRepositories
-      x-status: planned
-      summary: Start an online migration of repositories into this store
-      description: Planned; not implemented yet (answers 501).
+      summary: Move repositories into this store while they stay in use
+      description: |
+        Starts a run of the store's move task (`move-to-<store>`, type
+        `blob_store_move`) and answers with it; follow it like any task run.
+        For each repository the run copies every blob its assets reference
+        into this store, then switches the repository in one transaction
+        that checks the store has them all; content published during the
+        copy is copied and the switch tried again. Downloads keep working
+        throughout. A publish that checked its blobs in the old store just
+        before the switch fails with 400 and is retried by its client. The
+        old store's copies lose their references and blob compaction frees
+        them after the grace period. A run is resumable. Requires
+        `system:blobstores:admin` and admin on every repository (or
+        `system:repos:admin`). 409 `already_running` while a move into this
+        store runs. Groups have no store of their own: move their members.
       requestBody:
         required: true
         content:
@@ -1298,14 +1310,20 @@ paths:
               properties:
                 repositories:
                   type: array
+                  minItems: 1
+                  maxItems: 1000
                   items: { type: string }
       responses:
         "202":
-          description: Migration task started
+          description: Move run started
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TaskRun" }
-        "501": { $ref: "#/components/responses/NotImplemented" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   # ---------------------------------------------------------------- components
   /components:
@@ -6284,10 +6302,23 @@ components:
         new advisories), repository_import (copy packages from another
         registry into a hosted repository, config ImportTaskConfig) and
         proxy_prewarm (fill a proxy or group cache, config
-        PrewarmTaskConfig). The others are reserved for planned task types;
+        PrewarmTaskConfig) and blob_store_move (move repositories to another
+        blob store, config BlobStoreMoveConfig; started by POST
+        /blob-stores/{name}/move-repositories). The others are reserved for planned task types;
         the server refuses to create them.
       enum: [cleanup, blob_compaction, docker_gc, docker_upload_cleanup, auth_purge, audit_partitions, rescan, reindex,
         directory_sync, db_backup, replication, proxy_metadata_refresh, blob_store_move, repository_import, proxy_prewarm]
+    BlobStoreMoveConfig:
+      type: object
+      description: Config of a blob_store_move task, written by POST /blob-stores/{name}/move-repositories.
+      required: [store, repositories]
+      properties:
+        store: { type: string, description: The blob store to move to }
+        repositories:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: { type: string }
     ImportSource:
       type: object
       required: [url]

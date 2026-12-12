@@ -218,7 +218,8 @@ pushing bad content shows up here, not as used space. The Blob stores screen
 shows growth per day.
 
 **Fix.** Run cleanup policies, delete unused components, let GC run, raise the
-soft quota or move repositories to another store.
+soft quota or move repositories to another store
+([moving between blob stores](../guides/move-blob-store.md)).
 
 ## HangarBlobStoreDiskNearlyFull
 

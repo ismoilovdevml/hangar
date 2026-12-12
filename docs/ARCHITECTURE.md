@@ -125,8 +125,7 @@ system_nodes(id, hostname, url, version, role, status, heartbeat_at, subsystems 
   Resources: repositories, blob-stores, components, assets, search, findings, waivers,
   cleanup-policies (+ `/preview`, `/{name}/run`, `/{name}/stop`, `/{name}/runs`), tasks (+ `/{id}/run`, `/{id}/stop`, `/{id}/runs`), users, roles, tokens,
   audit, nodes, system/status, metrics/overview. Operations marked `x-status: planned`
-  (replication targets, moving repositories between blob stores) answer 501
-  until they are implemented.
+  (replication targets) answer 501 until they are implemented.
 - `GET /api/v1/events` — Server-Sent Events: publishes, quarantines, task progress.
 - Config as code: `hangar apply -f` / `hangar diff` / `hangar export` manage
   repositories, blob stores, cleanup policies, roles, outbound proxies, CI

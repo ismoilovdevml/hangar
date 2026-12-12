@@ -75,7 +75,7 @@ describes what actually ships.
 | SAML | Planned | The sign-in page reports it as not configured. |
 | Component SBOM download | Done (0.4.0) | CycloneDX or SPDX; images from the scanner. |
 | Component dependents | Done (0.4.0) | Images whose SBOM or findings contain a version, and who downloaded it. |
-| Moving repositories between blob stores | Planned | `POST /blob-stores/{name}/move-repositories` answers 501. |
+| Moving repositories between blob stores | Done (0.8.0) | Online: copy, then switch each repository in one transaction ([guide](guides/move-blob-store.md)). |
 | Search reindex task | Planned | `reindex` is a reserved task type. |
 | Scheduled database backup | Planned | Use `deploy/scripts/backup.sh` ([backup and restore](deploy/backup-restore.md)). |
 | Config as code (`hangar apply -f`, `hangar diff`, `hangar export`) | Done (0.2.0) | [guides/config-as-code.md](guides/config-as-code.md). Users, tokens, tasks and sign-in providers are not managed yet. |

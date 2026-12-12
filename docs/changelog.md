@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **Move repositories between blob stores while they stay in use.**
+  `POST /blob-stores/{name}/move-repositories`, or **Move repositories
+  here** on a blob store's page: a `blob_store_move` task copies every blob
+  into the target, then switches each repository in one transaction that
+  checks the target has them all. Downloads keep working; the old copies are
+  freed by blob compaction. Guide: `docs/guides/move-blob-store.md`.
+
 ## v0.7.0 (2026-12-12)
 
 Performance and scale: download counters in tables of their own, APT and

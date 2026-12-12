@@ -712,6 +712,33 @@ export function opsHandlers(guard: Guard) {
       return new HttpResponse(null, { status: 204 });
     }),
 
+    // The blob store page's "Move repositories here": the store's move task, written and run.
+    http.post(api('/blob-stores/:name/move-repositories'), async ({ request, params }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      const store = String(params.name);
+      const { repositories } = (await request.json()) as { repositories?: string[] };
+      if (!repositories?.length) return error(400, { code: 'invalid_argument', message: 'repositories: give 1 to 1000' });
+      const name = `move-to-${store}`.slice(0, 63);
+      const now = new Date().toISOString();
+      let t = state.tasks.find((x) => x.name === name);
+      if (t && state.active.has(t.id)) return error(409, { code: 'already_running', message: `task "${name}" is running` });
+      const config = { store, repositories };
+      if (t) {
+        t = { ...t, config, updated_at: now };
+        const updated = t;
+        state.tasks = state.tasks.map((x) => (x.id === updated.id ? updated : x));
+      } else {
+        t = {
+          id: `t_${name.replace(/-/g, '_')}`, name, type: 'blob_store_move', description: `Move repositories to the blob store ${store}`,
+          schedule: null, schedule_text: 'Manual only', config, enabled: true, builtin: false, next_run_at: null, last_run: null,
+          created_at: now, updated_at: now,
+        };
+        state.tasks = [...state.tasks, t];
+      }
+      return HttpResponse.json(startRun(t, 'd.ismoilov'), { status: 202 });
+    }),
+
     http.post(api('/tasks/:id/run'), ({ request, params }) => {
       const denied = guard(request, true);
       if (denied) return denied;

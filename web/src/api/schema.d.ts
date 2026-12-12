@@ -870,8 +870,20 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start an online migration of repositories into this store
-         * @description Planned; not implemented yet (answers 501).
+         * Move repositories into this store while they stay in use
+         * @description Starts a run of the store's move task (`move-to-<store>`, type
+         *     `blob_store_move`) and answers with it; follow it like any task run.
+         *     For each repository the run copies every blob its assets reference
+         *     into this store, then switches the repository in one transaction
+         *     that checks the store has them all; content published during the
+         *     copy is copied and the switch tried again. Downloads keep working
+         *     throughout. A publish that checked its blobs in the old store just
+         *     before the switch fails with 400 and is retried by its client. The
+         *     old store's copies lose their references and blob compaction frees
+         *     them after the grace period. A run is resumable. Requires
+         *     `system:blobstores:admin` and admin on every repository (or
+         *     `system:repos:admin`). 409 `already_running` while a move into this
+         *     store runs. Groups have no store of their own: move their members.
          */
         post: operations["moveRepositories"];
         delete?: never;
@@ -4583,11 +4595,19 @@ export interface components {
          *     new advisories), repository_import (copy packages from another
          *     registry into a hosted repository, config ImportTaskConfig) and
          *     proxy_prewarm (fill a proxy or group cache, config
-         *     PrewarmTaskConfig). The others are reserved for planned task types;
+         *     PrewarmTaskConfig) and blob_store_move (move repositories to another
+         *     blob store, config BlobStoreMoveConfig; started by POST
+         *     /blob-stores/{name}/move-repositories). The others are reserved for planned task types;
          *     the server refuses to create them.
          * @enum {string}
          */
         TaskType: "cleanup" | "blob_compaction" | "docker_gc" | "docker_upload_cleanup" | "auth_purge" | "audit_partitions" | "rescan" | "reindex" | "directory_sync" | "db_backup" | "replication" | "proxy_metadata_refresh" | "blob_store_move" | "repository_import" | "proxy_prewarm";
+        /** @description Config of a blob_store_move task, written by POST /blob-stores/{name}/move-repositories. */
+        BlobStoreMoveConfig: {
+            /** @description The blob store to move to */
+            store: string;
+            repositories: string[];
+        };
         /**
          * @description A registry to read from, by the URL its clients use: npm registry,
          *     NuGet V3 service index (or V2 feed), Maven repository root, PyPI
@@ -7151,7 +7171,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Migration task started */
+            /** @description Move run started */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -7160,7 +7180,11 @@ export interface operations {
                     "application/json": components["schemas"]["TaskRun"];
                 };
             };
-            501: components["responses"]["NotImplemented"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listComponents: {

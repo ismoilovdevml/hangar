@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-query';
 import { apiFetch, ApiRequestError } from './client';
 import { queryKeys } from './hooks';
+import type { TaskRun } from './opsTypes';
 import type { AssetPage, BlobStore, BlobStoreInput, CacheInvalidation, ComponentDependents, ComponentDetail, ComponentFindings, ConnectionTestResult, FindingPage, PromotionRequest, PromotionResult, PublishedComponentPage, Repository, RepositoryInput, RepositoryList, RoutingRules, RoutingSuggestions, RoutingTest, SearchResult, SearchSort, SigningKey } from './types';
 
 export const catalogKeys = {
@@ -423,6 +424,19 @@ export function useUpdateBlobStore(name: string) {
       qc.setQueryData(catalogKeys.blobStore(name), store);
       void qc.invalidateQueries({ queryKey: queryKeys.blobStores, predicate: (q) => q.queryKey[2] !== name });
     },
+  });
+}
+
+/**
+ * POST /blob-stores/{name}/move-repositories: starts the store's move task
+ * (copy every blob, then switch each repository); answers with the run.
+ */
+export function useMoveRepositories(store: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (repositories: string[]) =>
+      apiFetch<TaskRun>(`/blob-stores/${encodeURIComponent(store)}/move-repositories`, { method: 'POST', body: { repositories } }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['tasks'] }),
   });
 }
 
