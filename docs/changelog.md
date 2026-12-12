@@ -4,6 +4,12 @@
 
 ### Configuration
 
+- **The chart validates `config` completely.** `values.schema.json` lists
+  every setting of the configuration file and refuses unknown keys, as
+  the server does: a misspelt key under `config` now fails `helm install`
+  and `helm upgrade` instead of being ignored. Before upgrading, run
+  `helm lint` with your values. A test keeps the schema and
+  `internal/config` in step.
 - **`database.lock_conns`** (default 16, as before; env
   `HANGAR_DATABASE_LOCK_CONNS`, chart `config.database.lock_conns`): the
   connections a node uses to hold cluster-wide named locks. Size

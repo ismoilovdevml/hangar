@@ -115,8 +115,15 @@
               "type": "string",
               "pattern": "^(|https?://.+)$",
               "description": "Where the other nodes reach this one; empty: http://<pod IP>:8080 (set by the chart)"
+            },
+            "dev_mode": {
+              "type": "boolean"
+            },
+            "node_id": {
+              "type": "string"
             }
-          }
+          },
+          "additionalProperties": false
         },
         "log": {
           "type": "object",
@@ -134,8 +141,12 @@
                 "json",
                 "text"
               ]
+            },
+            "buffer_size": {
+              "type": "integer"
             }
-          }
+          },
+          "additionalProperties": false
         },
         "database": {
           "type": "object",
@@ -155,8 +166,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 1024
+            },
+            "migrate_on_start": {
+              "type": "boolean"
+            },
+            "url": {
+              "type": "string"
             }
-          }
+          },
+          "additionalProperties": false
         },
         "storage": {
           "type": "object",
@@ -174,9 +192,83 @@
                 "temp_max_age": {
                   "type": "string"
                 }
-              }
+              },
+              "additionalProperties": false
+            },
+            "allow_ambient_credentials": {
+              "type": "boolean"
+            },
+            "cache": {
+              "type": "object",
+              "properties": {
+                "max_size": {
+                  "type": "integer"
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "fs": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "kind": {
+              "type": "string"
+            },
+            "s3": {
+              "type": "object",
+              "properties": {
+                "access_key_id": {
+                  "type": "string"
+                },
+                "bucket": {
+                  "type": "string"
+                },
+                "ca_file": {
+                  "type": "string"
+                },
+                "endpoint": {
+                  "type": "string"
+                },
+                "part_size": {
+                  "type": "integer"
+                },
+                "prefix": {
+                  "type": "string"
+                },
+                "redirect_downloads": {
+                  "type": "boolean"
+                },
+                "redirect_endpoint": {
+                  "type": "string"
+                },
+                "redirect_min_bytes": {
+                  "type": "integer"
+                },
+                "region": {
+                  "type": "string"
+                },
+                "secret_access_key": {
+                  "type": "string"
+                },
+                "session_token": {
+                  "type": "string"
+                },
+                "use_path_style": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
             }
-          }
+          },
+          "additionalProperties": false
         },
         "http": {
           "type": "object",
@@ -235,12 +327,287 @@
                 "stale_ttl": {
                   "$ref": "#/definitions/duration"
                 }
-              }
+              },
+              "additionalProperties": false
+            },
+            "proxy_password": {
+              "type": "string"
             }
-          }
+          },
+          "additionalProperties": false
         },
         "auth": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "argon2": {
+              "type": "object",
+              "properties": {
+                "iterations": {
+                  "type": "integer"
+                },
+                "key_length": {
+                  "type": "integer"
+                },
+                "memory_kib": {
+                  "type": "integer"
+                },
+                "parallelism": {
+                  "type": "integer"
+                },
+                "salt_length": {
+                  "type": "integer"
+                }
+              },
+              "additionalProperties": false
+            },
+            "authz_cache_ttl": {
+              "$ref": "#/definitions/duration"
+            },
+            "basic_cache_ttl": {
+              "$ref": "#/definitions/duration"
+            },
+            "ci_oidc": {
+              "type": "object",
+              "properties": {
+                "allow_http_issuers": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "ldap": {
+              "type": "object",
+              "properties": {
+                "allowed_groups": {
+                  "type": "array"
+                },
+                "auto_create": {
+                  "type": "boolean"
+                },
+                "bind_dn": {
+                  "type": "string"
+                },
+                "bind_password": {
+                  "type": "string"
+                },
+                "ca_file": {
+                  "type": "string"
+                },
+                "default_roles": {
+                  "type": "array"
+                },
+                "email_attribute": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "group_attribute": {
+                  "type": "string"
+                },
+                "group_base_dn": {
+                  "type": "string"
+                },
+                "group_filter": {
+                  "type": "string"
+                },
+                "group_name_attribute": {
+                  "type": "string"
+                },
+                "group_roles": {
+                  "type": "object"
+                },
+                "insecure_skip_verify": {
+                  "type": "boolean"
+                },
+                "name_attribute": {
+                  "type": "string"
+                },
+                "nested_groups": {
+                  "type": "boolean"
+                },
+                "start_tls": {
+                  "type": "boolean"
+                },
+                "timeout": {
+                  "$ref": "#/definitions/duration"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "user_base_dn": {
+                  "type": "string"
+                },
+                "user_filter": {
+                  "type": "string"
+                },
+                "username_attribute": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "lockout": {
+              "type": "object",
+              "properties": {
+                "duration": {
+                  "$ref": "#/definitions/duration"
+                },
+                "max_attempts": {
+                  "type": "integer"
+                },
+                "max_delay": {
+                  "$ref": "#/definitions/duration"
+                },
+                "slowdown_after": {
+                  "type": "integer"
+                },
+                "window": {
+                  "$ref": "#/definitions/duration"
+                }
+              },
+              "additionalProperties": false
+            },
+            "login_rate": {
+              "type": "object",
+              "properties": {
+                "burst": {
+                  "type": "integer"
+                },
+                "per_minute": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            },
+            "max_concurrent_hashes": {
+              "type": "integer"
+            },
+            "max_session_token_ttl": {
+              "$ref": "#/definitions/duration"
+            },
+            "max_token_lifetime": {
+              "$ref": "#/definitions/duration"
+            },
+            "oidc": {
+              "type": "object",
+              "properties": {
+                "allowed_groups": {
+                  "type": "array"
+                },
+                "auto_create": {
+                  "type": "boolean"
+                },
+                "ca_file": {
+                  "type": "string"
+                },
+                "client_auth": {
+                  "type": "string"
+                },
+                "client_id": {
+                  "type": "string"
+                },
+                "client_secret": {
+                  "type": "string"
+                },
+                "default_roles": {
+                  "type": "array"
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "email_claim": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "group_roles": {
+                  "type": "object"
+                },
+                "groups_claim": {
+                  "type": "string"
+                },
+                "insecure_skip_verify": {
+                  "type": "boolean"
+                },
+                "issuer_url": {
+                  "type": "string"
+                },
+                "logout": {
+                  "type": "string"
+                },
+                "name_claim": {
+                  "type": "string"
+                },
+                "scopes": {
+                  "type": "array"
+                },
+                "timeout": {
+                  "$ref": "#/definitions/duration"
+                },
+                "username_claim": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "password": {
+              "type": "object",
+              "properties": {
+                "allow_username": {
+                  "type": "boolean"
+                },
+                "allow_weak": {
+                  "type": "boolean"
+                },
+                "max_length": {
+                  "type": "integer"
+                },
+                "min_classes": {
+                  "type": "integer"
+                },
+                "min_length": {
+                  "type": "integer"
+                }
+              },
+              "additionalProperties": false
+            },
+            "session": {
+              "type": "object",
+              "properties": {
+                "cookie_name": {
+                  "type": "string"
+                },
+                "csrf_cookie_name": {
+                  "type": "string"
+                },
+                "csrf_header": {
+                  "type": "string"
+                },
+                "insecure": {
+                  "type": "boolean"
+                },
+                "remember_ttl": {
+                  "$ref": "#/definitions/duration"
+                },
+                "ttl": {
+                  "$ref": "#/definitions/duration"
+                }
+              },
+              "additionalProperties": false
+            },
+            "session_token_ttl": {
+              "$ref": "#/definitions/duration"
+            },
+            "token_expiry_warning": {
+              "$ref": "#/definitions/duration"
+            },
+            "usage_flush_interval": {
+              "$ref": "#/definitions/duration"
+            }
+          },
+          "additionalProperties": false
         },
         "scanner": {
           "type": "object",
@@ -267,8 +634,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 16
+            },
+            "adapter_token": {
+              "type": "string"
+            },
+            "trivy_token": {
+              "type": "string"
             }
-          }
+          },
+          "additionalProperties": false
         },
         "metrics": {
           "type": "object",
@@ -282,8 +656,27 @@
             },
             "allowed_cidrs": {
               "$ref": "#/definitions/stringList"
+            },
+            "auth": {
+              "type": "string"
+            },
+            "bearer_token": {
+              "type": "string"
+            },
+            "bearer_token_file": {
+              "type": "string"
+            },
+            "password": {
+              "type": "string"
+            },
+            "password_file": {
+              "type": "string"
+            },
+            "username": {
+              "type": "string"
             }
-          }
+          },
+          "additionalProperties": false
         },
         "security": {
           "type": "object",
@@ -297,7 +690,8 @@
                 "include_subdomains": {
                   "type": "boolean"
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "cors": {
               "type": "object",
@@ -305,7 +699,8 @@
                 "allowed_origins": {
                   "$ref": "#/definitions/stringList"
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "rate_limit": {
               "type": "object",
@@ -321,7 +716,8 @@
                       "type": "integer",
                       "minimum": 0
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "failed_auth": {
                   "type": "object",
@@ -334,9 +730,11 @@
                       "type": "integer",
                       "minimum": 0
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "limits": {
               "type": "object",
@@ -356,9 +754,17 @@
                 "body_idle_timeout": {
                   "$ref": "#/definitions/duration"
                 }
-              }
+              },
+              "additionalProperties": false
+            },
+            "previous_secret_keys": {
+              "type": "array"
+            },
+            "secret_key": {
+              "type": "string"
             }
-          }
+          },
+          "additionalProperties": false
         },
         "observability": {
           "type": "object",
@@ -381,7 +787,8 @@
                 "service_name": {
                   "type": "string"
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "access_log": {
               "type": "object",
@@ -391,11 +798,123 @@
                   "minimum": 0,
                   "maximum": 1
                 }
-              }
+              },
+              "additionalProperties": false
             }
-          }
+          },
+          "additionalProperties": false
+        },
+        "audit": {
+          "type": "object",
+          "properties": {
+            "retention": {
+              "$ref": "#/definitions/duration"
+            }
+          },
+          "additionalProperties": false
+        },
+        "bootstrap": {
+          "type": "object",
+          "properties": {
+            "admin_password": {
+              "type": "string"
+            },
+            "admin_user": {
+              "type": "string"
+            },
+            "initial_password_file": {
+              "type": "string"
+            },
+            "require_password_change": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "docker": {
+          "type": "object",
+          "properties": {
+            "challenge": {
+              "type": "string"
+            },
+            "token_key": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "nats": {
+          "type": "object",
+          "properties": {
+            "data_dir": {
+              "type": "string"
+            },
+            "embedded": {
+              "type": "boolean"
+            },
+            "listen": {
+              "type": "string"
+            },
+            "replicas": {
+              "type": "integer"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Obsolete since v0.2.0 (NATS was removed); accepted and ignored"
+        },
+        "scanning": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "in_use_window": {
+              "$ref": "#/definitions/duration"
+            },
+            "osv": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "rescan_interval": {
+              "$ref": "#/definitions/duration"
+            }
+          },
+          "additionalProperties": false
+        },
+        "secrets_dir": {
+          "type": "string"
+        },
+        "tasks": {
+          "type": "object",
+          "properties": {
+            "run_retention": {
+              "$ref": "#/definitions/duration"
+            }
+          },
+          "additionalProperties": false
+        },
+        "ui": {
+          "type": "object",
+          "properties": {
+            "readme_images": {
+              "type": "string"
+            },
+            "readme_images_allow_http": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
         }
-      }
+      },
+      "additionalProperties": false
     },
     "database": {
       "type": "object",
