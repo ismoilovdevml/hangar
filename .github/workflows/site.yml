@@ -4,6 +4,14 @@
 name: Website
 
 on:
+  # Releases made by the release workflow (with GITHUB_TOKEN) trigger no
+  # other workflow: the release workflow calls this one.
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to build the website for (v1.2.3)
+        required: true
+        type: string
   release:
     types: [published]
   workflow_dispatch:
@@ -25,7 +33,7 @@ jobs:
     permissions:
       contents: write # push to gh-pages
     env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
       - name: Check the tag
         run: |

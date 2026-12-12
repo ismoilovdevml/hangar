@@ -1030,3 +1030,15 @@ jobs:
             gh release create "$VERSION" assets/* --repo "$REPO" --verify-tag \
               --title "Hangar $VERSION" --notes-file notes.md --generate-notes "${flags[@]}"
           fi
+
+  # The website: docs, demo and version of this release (not for
+  # prereleases).
+  website:
+    name: Website
+    needs: [meta, release]
+    if: needs.meta.outputs.prerelease == 'false'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/site.yml
+    with:
+      tag: ${{ needs.meta.outputs.version }}
