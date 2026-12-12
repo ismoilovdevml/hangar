@@ -6768,11 +6768,32 @@ components:
         PrewarmTaskConfig) and blob_store_move (move repositories to another
         blob store, config BlobStoreMoveConfig; started by POST
         /blob-stores/{name}/move-repositories) and db_backup (a backup of the
-        database stored in a raw hosted repository, config DbBackupConfig).
-        The others are reserved for planned task types;
+        database stored in a raw hosted repository, config DbBackupConfig)
+        and proxy_copy (copy the versions of a repository, usually a proxy of
+        the registry being retired, into a hosted one, config
+        ProxyCopyConfig). The others are reserved for planned task types;
         the server refuses to create them.
       enum: [cleanup, blob_compaction, docker_gc, docker_upload_cleanup, auth_purge, audit_partitions, rescan, reindex,
-        directory_sync, db_backup, replication, proxy_metadata_refresh, blob_store_move, repository_import, proxy_prewarm]
+        directory_sync, db_backup, replication, proxy_metadata_refresh, blob_store_move, repository_import, proxy_prewarm,
+        proxy_copy]
+    ProxyCopyConfig:
+      type: object
+      description: >-
+        Config of a proxy_copy task. Each run promotes every version of source
+        that target does not hold yet (zero-copy within one blob store), so a
+        scheduled run moves what clients pull through a proxy of an old
+        registry into a hosted repository: a lazy migration. Quarantined
+        versions and versions a gate or the target's license policy refuses
+        are skipped; into a target with promotion_approval each version
+        becomes a request. Creating, changing and running it needs
+        `repo:<source>:read` and `repo:<target>:write`.
+      required: [source, target]
+      properties:
+        source: { type: string, description: A proxy or hosted repository }
+        target: { type: string, description: A hosted repository of the same format }
+        max_severity: { type: string, enum: [low, medium, high, critical], description: Skip versions with open findings this severe or worse }
+        require_scan: { type: boolean, description: With max_severity, also skip versions not scanned yet }
+        limit: { type: integer, minimum: 0, maximum: 1000000, description: Copies per run; 0 copies all }
     DbBackupConfig:
       type: object
       description: >-
@@ -6967,7 +6988,7 @@ components:
             `orphan_scan` (bool). docker_gc: `older_than_days` (default 7),
             `repositories` (default all hosted and proxy docker repositories),
             `dry_run`. repository_import: ImportTaskConfig. proxy_prewarm:
-            PrewarmTaskConfig. db_backup: DbBackupConfig. Others take none. Creating or changing an import
+            PrewarmTaskConfig. db_backup: DbBackupConfig. proxy_copy: ProxyCopyConfig. Others take none. Creating or changing an import
             or pre-warm task, and running it by hand, also needs
             `repo:<repository>:write` on its repository.
         enabled:

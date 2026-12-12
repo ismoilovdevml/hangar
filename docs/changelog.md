@@ -4,6 +4,13 @@
 
 ### Features
 
+- **Lazy migration: proxy copy task.** A scheduled `proxy_copy` task
+  promotes every version a repository (a proxy of the registry being
+  retired) has cached into a hosted repository that lacks it, zero-copy
+  within one blob store, so what clients actually pull moves over while they
+  keep working. Severity gates, quarantine, license policies and promotion
+  approval apply as for a promotion. Tasks → New task → Maintenance →
+  Proxy copy.
 - **Keyless cosign signatures.** Docker signature policies trust signers by
   identity: `signature_policy.identities` lists OIDC issuers and certificate
   identities (exact or regular expressions), such as a GitHub Actions release

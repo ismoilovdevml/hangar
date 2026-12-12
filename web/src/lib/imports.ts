@@ -14,7 +14,7 @@ export function isNewTaskKind(v: unknown): v is NewTaskKind {
 }
 
 /** Maintenance task types an administrator can add (POST /tasks). */
-export type MaintenanceType = 'blob_compaction' | 'docker_gc' | 'db_backup';
+export type MaintenanceType = 'blob_compaction' | 'docker_gc' | 'db_backup' | 'proxy_copy';
 
 /**
  * Formats the importer can fill (internal/tasks/importer adapters and

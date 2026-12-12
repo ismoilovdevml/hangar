@@ -127,11 +127,28 @@ content move while everything keeps working:
 3. **Switch the clients** to the group (below). Every version a build fetches
    from the old registry is cached in Hangar as it is used: the hot set moves
    first, by itself.
-4. **Import the rest** with the import task into the new hosted repository
+4. **Copy what is used** into the new hosted repository with a scheduled
+   *Proxy copy* task (**Tasks → New task → Maintenance → Proxy copy**): each
+   run promotes every version the proxy has cached that the hosted repository
+   does not hold yet. Within one blob store nothing is copied but rows; the
+   hosted repository then answers before the proxy in the group.
+
+   ```json
+   {
+     "name": "copy-nexus-npm", "type": "proxy_copy", "schedule": "*/30 * * * *",
+     "config": { "source": "npm-nexus", "target": "npm-hosted", "limit": 5000 }
+   }
+   ```
+
+   `limit` bounds the versions copied per run; `max_severity` and
+   `require_scan` hold back versions with open findings, as for a promotion.
+   Quarantined versions and versions the target's license policy refuses are
+   skipped and listed in the run's log.
+5. **Import the rest** with the import task into the new hosted repository
    (next section), in the background; schedule it to pick up anything still
    published to the old registry.
-5. When the import has nothing left to copy, remove the old registry's proxy
-   from the group and retire the old registry.
+6. When the import and the copy have nothing left to do, remove the old
+   registry's proxy from the group and retire the old registry.
 
 ## 1. Import hosted packages
 

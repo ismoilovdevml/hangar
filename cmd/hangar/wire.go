@@ -74,6 +74,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/tasks/dockergc"
 	"github.com/ismoilovdevml/hangar/internal/tasks/dockeruploads"
 	"github.com/ismoilovdevml/hangar/internal/tasks/importer"
+	"github.com/ismoilovdevml/hangar/internal/tasks/proxycopy"
 	"github.com/ismoilovdevml/hangar/internal/tasks/scheduler"
 	"github.com/ismoilovdevml/hangar/internal/version"
 	"github.com/ismoilovdevml/hangar/internal/webhooks"
@@ -811,11 +812,12 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	// Artifact promotion: copies a version into another hosted repository
 	// (zero-copy within a blob store); the severity gate reads findings and
 	// the target's license policy is checked before anything is copied.
-	restAPI.Promoter = promote.New(promote.Options{
+	promoter := promote.New(promote.Options{
 		Repos: deps.Repos, Components: deps.Components, Blobs: deps.Blobs, AuthZ: authz, Audit: auditLog,
 		Formats: reg.Get, Deps: deps, Findings: promote.PGFindings{Pool: pool}, Licenses: licenses, Logger: log,
 		Pool: pool, Events: bus, Notifier: outbox,
 	})
+	restAPI.Promoter = promoter
 	// Offline bundles: an imported version is checked against the license
 	// policy before the import answers, not by a job afterwards.
 	restAPI.Bundles = bundle.New(bundle.Options{
@@ -868,6 +870,9 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	if err != nil {
 		return nil, err
 	}
+	// Lazy migration: a scheduled copy of a proxy's cache into a hosted
+	// repository, by promotion.
+	taskSvc.Register(proxycopy.TaskType, proxycopy.New(promoter, repos, authz).Executor(), tasks.TypeOptions{Creatable: true})
 	a.onClose(func() {
 		cctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()

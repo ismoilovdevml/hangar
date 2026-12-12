@@ -17,6 +17,7 @@ export const TASK_TYPES: Record<TaskType, { label: string; hint: string }> = {
   blob_store_move: { label: 'Blob store move', hint: 'Moves repositories between blob stores' },
   repository_import: { label: 'Import', hint: 'Copies packages from another registry into a hosted repository' },
   proxy_prewarm: { label: 'Proxy pre-warm', hint: 'Fetches packages through a proxy so its cache holds them' },
+  proxy_copy: { label: 'Proxy copy', hint: 'Copies what a proxy has cached into a hosted repository' },
 };
 
 export const ALL_TASK_TYPES = Object.keys(TASK_TYPES) as TaskType[];

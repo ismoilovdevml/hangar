@@ -59,6 +59,10 @@ interface Draft {
   backupRepository: string;
   backupKeep: string;
   backupPlain: boolean;
+  /** proxy_copy: the repository copied from, the hosted one copied into, and the copies per run. */
+  copySource: string;
+  copyTarget: string;
+  copyLimit: string;
   olderThanDays: string;
   dryRun: boolean;
 }
@@ -91,6 +95,9 @@ const EMPTY: Draft = {
   backupRepository: '',
   backupKeep: '',
   backupPlain: false,
+  copySource: '',
+  copyTarget: '',
+  copyLimit: '',
   olderThanDays: '',
   dryRun: false,
 };
@@ -99,10 +106,15 @@ const MAINTENANCE: { value: MaintenanceType; label: string; hint: string }[] = [
   { value: 'blob_compaction', label: 'Blob compaction', hint: 'Frees the space of soft-deleted blobs' },
   { value: 'docker_gc', label: 'Docker garbage collection', hint: 'Removes unreferenced image layers' },
   { value: 'db_backup', label: 'Database backup', hint: 'Backs up the database into a raw repository' },
+  { value: 'proxy_copy', label: 'Proxy copy', hint: 'Copies what a proxy cached into a hosted repository (lazy migration)' },
 ];
 
 function maintenanceConfig(d: Draft): Record<string, unknown> {
   if (d.maintenance === 'blob_compaction') return d.blobStore ? { blob_store: d.blobStore } : {};
+  if (d.maintenance === 'proxy_copy') {
+    const limit = num(d.copyLimit);
+    return { source: d.copySource, target: d.copyTarget, ...(limit ? { limit } : {}) };
+  }
   if (d.maintenance === 'db_backup') {
     const keep = num(d.backupKeep);
     return { repository: d.backupRepository, ...(keep !== undefined ? { keep } : {}), ...(d.backupPlain ? { encrypt: false } : {}) };
@@ -118,6 +130,7 @@ function maintenanceConfig(d: Draft): Record<string, unknown> {
 function maintenanceDescription(d: Draft): string {
   if (d.maintenance === 'blob_compaction') return `Blob compaction · ${d.blobStore || 'all blob stores'}`;
   if (d.maintenance === 'db_backup') return `Database backup · into ${d.backupRepository}`;
+  if (d.maintenance === 'proxy_copy') return `Proxy copy · ${d.copySource} → ${d.copyTarget}`;
   return `Docker garbage collection · ${d.gcRepository || 'all Docker repositories'}`;
 }
 
@@ -193,6 +206,12 @@ function validate(kind: NewTaskKind, d: Draft): Record<string, string> {
       const keep = d.backupKeep.trim();
       if (keep !== '' && !(Number.isInteger(Number(keep)) && Number(keep) >= 1 && Number(keep) <= 1000)) e.backupKeep = 'A whole number from 1 to 1000';
     }
+    if (d.maintenance === 'proxy_copy') {
+      if (!d.copySource) e.copySource = 'Choose the repository to copy from';
+      if (!d.copyTarget) e.copyTarget = 'Choose the hosted repository to copy into';
+      const limit = d.copyLimit.trim();
+      if (limit !== '' && !(Number.isInteger(Number(limit)) && Number(limit) >= 0)) e.copyLimit = 'A whole number, 0 for no limit';
+    }
     return e;
   }
   if (!d.repository) e.repository = kind === 'import' ? 'Choose the hosted repository to import into' : 'Choose the proxy or group to fill';
@@ -238,6 +257,10 @@ export function NewTaskPage() {
     [repos.data, kind, draft.maintenance],
   );
   const repo = candidates.find((r) => r.name === draft.repository);
+  const all = repos.data?.items ?? [];
+  const copySources = all.filter((r: Repository) => r.type !== 'group');
+  const sourceRepo = copySources.find((r) => r.name === draft.copySource);
+  const copyTargets = all.filter((r: Repository) => r.type === 'hosted' && sourceRepo && r.format === sourceRepo.format && r.name !== sourceRepo.name);
   const format = repo?.format ?? '';
   const hints = importHints(format);
   const errors = validate(kind, draft);
@@ -357,7 +380,7 @@ export function NewTaskPage() {
                   id={f('name')}
                   className="input input--mono"
                   value={draft.name}
-                  placeholder={kind === 'import' ? 'import-npm' : kind === 'prewarm' ? 'prewarm-npm' : draft.maintenance === 'docker_gc' ? 'docker-gc-weekly' : draft.maintenance === 'db_backup' ? 'db-backup-nightly' : 'compaction-weekly'}
+                  placeholder={kind === 'import' ? 'import-npm' : kind === 'prewarm' ? 'prewarm-npm' : draft.maintenance === 'docker_gc' ? 'docker-gc-weekly' : draft.maintenance === 'db_backup' ? 'db-backup-nightly' : draft.maintenance === 'proxy_copy' ? 'copy-nexus-npm' : 'compaction-weekly'}
                   {...invalid('name')}
                   onChange={(e) => set({ name: e.target.value.trim() })}
                   autoComplete="off"
@@ -373,7 +396,60 @@ export function NewTaskPage() {
                     </label>
                     <Select<MaintenanceType> id={f('mtype')} value={draft.maintenance} options={MAINTENANCE} onChange={(v) => set({ maintenance: v })} />
                   </div>
-                  {draft.maintenance === 'db_backup' ? (
+                  {draft.maintenance === 'proxy_copy' ? (
+                    <>
+                      <div className="field">
+                        <label className="field__label" htmlFor={f('copysrc')}>
+                          Copy from
+                        </label>
+                        <Select
+                          id={f('copysrc')}
+                          value={draft.copySource}
+                          searchable
+                          placeholder="A proxy of the old registry"
+                          options={copySources.map((r) => ({ value: r.name, label: r.name, hint: `${r.format} ${r.type}` }))}
+                          onChange={(v) => set({ copySource: v, copyTarget: '' })}
+                          {...invalid('copySource', f('copysrc-hint'))}
+                        />
+                        <span id={f('copysrc-hint')} className="field__hint">
+                          Point a proxy at the registry you are leaving and let clients pull through it; each run copies what it has cached
+                        </span>
+                        {fieldError('copySource')}
+                      </div>
+                      <div className="field">
+                        <label className="field__label" htmlFor={f('copydst')}>
+                          Into
+                        </label>
+                        <Select
+                          id={f('copydst')}
+                          value={draft.copyTarget}
+                          searchable
+                          placeholder={draft.copySource ? 'A hosted repository' : 'Choose the source first'}
+                          options={copyTargets.map((r) => ({ value: r.name, label: r.name, hint: r.blob_store }))}
+                          onChange={(v) => set({ copyTarget: v })}
+                          {...invalid('copyTarget')}
+                        />
+                        {fieldError('copyTarget')}
+                      </div>
+                      <div className="field">
+                        <label className="field__label" htmlFor={f('copylimit')}>
+                          Versions per run <span className="field__optional">optional</span>
+                        </label>
+                        <input
+                          id={f('copylimit')}
+                          className="input"
+                          type="number"
+                          min={0}
+                          inputMode="numeric"
+                          placeholder="All"
+                          value={draft.copyLimit}
+                          {...invalid('copyLimit')}
+                          onChange={(e) => set({ copyLimit: e.target.value })}
+                        />
+                        {fieldError('copyLimit')}
+                      </div>
+                    </>
+                  ) : draft.maintenance === 'db_backup' ? (
                     <>
                       <div className="field">
                         <label className="field__label" htmlFor={f('backuprepo')}>

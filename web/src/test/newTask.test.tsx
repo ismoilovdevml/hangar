@@ -154,6 +154,33 @@ describe('new import and pre-warm tasks', () => {
     server.events.removeAllListeners();
   });
 
+  it('schedules a proxy copy into a hosted repository of the same format', async () => {
+    let sent: TaskInput | undefined;
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'POST' && new URL(request.url).pathname === `${API}/tasks`) sent = (await request.clone().json()) as TaskInput;
+    });
+    const user = userEvent.setup();
+    const { history } = renderApp('/tasks/new');
+    const form = await screen.findByRole('form', { name: 'New task' });
+    await user.click(within(form).getByRole('radio', { name: 'Maintenance' }));
+    await user.type(within(form).getByLabelText('Task name'), 'copy-npmjs');
+    await choose(user, within(form).getByLabelText('Maintenance'), 'proxy_copy');
+    await user.click(within(form).getByRole('button', { name: 'Create task' }));
+    expect(await within(form).findByText('Choose the repository to copy from')).toBeInTheDocument();
+    await choose(user, within(form).getByLabelText('Copy from'), 'npmjs-proxy');
+    // Only hosted npm repositories are offered as the target.
+    await user.click(within(form).getByLabelText('Into'));
+    expect(await screen.findByRole('option', { name: /npm-internal/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /maven-releases/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('option', { name: /npm-internal/ }));
+    await user.type(within(form).getByLabelText(/^Versions per run/), '500');
+    await user.click(within(form).getByRole('button', { name: 'Create task' }));
+
+    await waitFor(() => expect(history.location.pathname).toBe('/tasks/t_copy_npmjs'));
+    expect(sent).toMatchObject({ name: 'copy-npmjs', type: 'proxy_copy', config: { source: 'npmjs-proxy', target: 'npm-internal', limit: 500 } });
+    server.events.removeAllListeners();
+  });
+
   it('schedules an import from More options', async () => {
     let sent: TaskInput | undefined;
     server.events.on('request:start', async ({ request }) => {
