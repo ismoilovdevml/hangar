@@ -147,6 +147,29 @@ curl -fsS -X POST -H <span class="hljs-string">&quot;Authorization: Bearer <span
 <p>A pipeline can give its CI token (or a <a href="../ci-oidc/">CI OIDC</a> trust policy)
 read on <code>*-staging</code> and write on <code>*-prod</code>, so it can promote but not upload
 to production.</p>
+<h2 id="four-eyes-promotions-that-need-approval">Four eyes: promotions that need approval<a class="anchor" href="#four-eyes-promotions-that-need-approval" aria-label="Link to this section">#</a></h2>
+<p>Turn on <strong>Promotions into it need approval</strong> on a hosted repository (prod),
+or <code>hosted.promotion_approval: true</code> in its config. A promotion into it then
+copies nothing: once every check passed (access, quarantine, the
+vulnerability gate, the license policy) it becomes a request, and the call
+answers <code>202</code> with <code>&quot;pending&quot;: true</code>. Someone else with write access to the
+target approves it under <strong>Promotions</strong> (or the bell's &quot;A promotion waits
+for your approval&quot;); only then is the version copied. The person who asked
+cannot approve their own request; they can withdraw it.</p>
+<p>Approving runs every check again: a version that picked up a critical
+finding since it was asked for is not promoted, and the request is marked
+failed with the reason. Requests, approvals and rejections are in the audit
+log (<code>component.promote_request</code>, <code>component.promote_approve</code>,
+<code>component.promote_reject</code>).</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code><span class="hljs-comment"># CI asks; the answer is 202 with the request</span>
+curl -X POST https://hangar.example.com/api/v1/components/<span class="hljs-variable">$ID</span>:promote \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;repository&quot;: &quot;docker-prod&quot;, &quot;max_severity&quot;: &quot;high&quot;, &quot;note&quot;: &quot;release 2026.11&quot;}&#x27;</span>
+
+<span class="hljs-comment"># a lead lists and approves</span>
+curl -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$LEAD_TOKEN</span>&quot;</span> https://hangar.example.com/api/v1/promotion-requests
+curl -X POST -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$LEAD_TOKEN</span>&quot;</span> \
+  https://hangar.example.com/api/v1/promotion-requests/<span class="hljs-variable">$REQUEST</span>/approve -d <span class="hljs-string">&#x27;{&quot;note&quot;: &quot;ok&quot;}&#x27;</span></code></pre></div>
 <h2 id="signatures-stay-valid">Signatures stay valid<a class="anchor" href="#signatures-stay-valid" aria-label="Link to this section">#</a></h2>
 <p>A promoted image keeps its digest, so its cosign signature verifies against the
 target:</p>
@@ -156,7 +179,7 @@ target:</p>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../vulnerabilities/" rel="prev"><small>Previous</small><b>Vulnerability scanning</b></a><a class="next" href="../signature-policy/" rel="next"><small>Next</small><b>Signature policies</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#rights">Rights</a></li><li class="l2"><a href="#from-the-web-ui">From the web UI</a></li><li class="l2"><a href="#from-ci-the-rest-api">From CI: the REST API</a></li><li class="l2"><a href="#signatures-stay-valid">Signatures stay valid</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#rights">Rights</a></li><li class="l2"><a href="#from-the-web-ui">From the web UI</a></li><li class="l2"><a href="#from-ci-the-rest-api">From CI: the REST API</a></li><li class="l2"><a href="#four-eyes-promotions-that-need-approval">Four eyes: promotions that need approval</a></li><li class="l2"><a href="#signatures-stay-valid">Signatures stay valid</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

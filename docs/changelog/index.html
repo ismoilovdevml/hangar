@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Changelog · Hangar docs</title>
-<meta name="description" content="Changelog: Repositories move between blob stores while they stay in use, a notifications panel, a night wallpaper for the dark theme, and the version in the…">
+<meta name="description" content="Changelog: For teams on the JVM data stack and regulated release pipelines: Maven groups that take deploys, snapshot retention, fat jars scanned inside…">
 <link rel="canonical" href="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar — self-hosted package registry">
 <meta property="og:title" content="Changelog">
-<meta property="og:description" content="Changelog: Repositories move between blob stores while they stay in use, a notifications panel, a night wallpaper for the dark theme, and the version in the…">
+<meta property="og:description" content="Changelog: For teams on the JVM data stack and regulated release pipelines: Maven groups that take deploys, snapshot retention, fat jars scanned inside…">
 <meta property="og:url" content="https://ismoilovdevml.github.io/hangar/docs/changelog/">
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="Hangar, the self-hosted registry for seventeen package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog">
-<meta name="twitter:description" content="Changelog: Repositories move between blob stores while they stay in use, a notifications panel, a night wallpaper for the dark theme, and the version in the…">
+<meta name="twitter:description" content="Changelog: For teams on the JVM data stack and regulated release pipelines: Maven groups that take deploys, snapshot retention, fat jars scanned inside…">
 <meta name="twitter:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -58,12 +58,52 @@
     <article class="article" id="article">
       <p class="crumb">Project</p>
       <h1>Changelog</h1>
+<h2 id="v090-2026-12-12">v0.9.0 (2026-12-12)<a class="anchor" href="#v090-2026-12-12" aria-label="Link to this section">#</a></h2>
+<p>For teams on the JVM data stack and regulated release pipelines: Maven
+groups that take deploys, snapshot retention, fat jars scanned inside,
+sbt, Coursier and Spark commands, data-platform upstream presets, jars and
+OS packages straight from S3, and four-eyes promotion.</p>
+<p><strong>Upgrade notes.</strong> Migration 00480 adds the <code>promotion_requests</code> table (no
+existing row is touched).</p>
+<h3 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Four-eyes promotion.</strong> <code>hosted.promotion_approval</code> (repository
+settings, <strong>Promotions into it need approval</strong>) turns a promotion into
+that repository into a request a second person approves under the new
+<strong>Promotions</strong> page; approving re-runs every gate before copying.
+<code>GET /promotion-requests</code>, <code>POST /promotion-requests/{id}/approve</code> and
+<code>/reject</code>. Migration 00480.</li>
+</ul>
+<p>For teams building on the JVM data stack (Scala, Spark, Flink, Kafka):</p>
+<ul>
+<li><strong>Maven groups take deploys</strong> for their <code>write_member</code>: one URL for
+<code>mvn deploy</code>, <code>sbt publish</code> and resolution, as an Artifactory virtual
+repository.</li>
+<li><strong>Snapshot retention</strong>: <code>snapshot_builds_kept</code> keeps the newest builds of
+each SNAPSHOT version of a hosted Maven repository; deploying a newer
+build deletes older ones (repository settings, <strong>Snapshot builds kept</strong>).</li>
+<li><strong>Fat jars are scanned inside.</strong> The libraries a jar, war or ear carries
+(its <code>META-INF/maven/*/*/pom.properties</code>) are recorded on upload and
+checked for vulnerabilities; their findings belong to the jar.</li>
+<li><strong>sbt, Coursier and Spark</strong> commands on a Maven package's page, with
+<code>%%</code> for Scala artifacts built per Scala version.</li>
+<li><strong>Upstreams for data platforms</strong> offered when creating a proxy: Confluent,
+Apache releases and snapshots, Spark Packages, Cloudera, Gradle plugins
+and JitPack for Maven; Airflow, Strimzi, the Spark operator and Trino for
+Helm; Docker Hub, GitHub, Quay and registry.k8s.io for Docker.</li>
+</ul>
+<h3 id="performance">Performance<a class="anchor" href="#performance" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Downloads straight from S3</strong> (<code>redirect_downloads</code>) now cover Maven jars
+and the packages of APT, RPM, RubyGems and Composer repositories, so an
+executor fleet fetching one assembly does not load the Hangar nodes.</li>
+</ul>
 <h2 id="v080-2026-12-12">v0.8.0 (2026-12-12)<a class="anchor" href="#v080-2026-12-12" aria-label="Link to this section">#</a></h2>
 <p>Repositories move between blob stores while they stay in use, a
 notifications panel, a night wallpaper for the dark theme, and the
 version in the sidebar on every page. No migration; no configuration
 change is required.</p>
-<h3 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h3>
+<h3 id="features-1">Features<a class="anchor" href="#features-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Move repositories between blob stores while they stay in use.</strong>
 <code>POST /blob-stores/{name}/move-repositories</code>, or <strong>Move repositories
@@ -110,7 +150,7 @@ connections a node uses to hold cluster-wide named locks. Size
 PostgreSQL's <code>max_connections</code> for
 <code>nodes x (max_conns + lock_conns + 1)</code>.</li>
 </ul>
-<h3 id="performance">Performance<a class="anchor" href="#performance" aria-label="Link to this section">#</a></h3>
+<h3 id="performance-1">Performance<a class="anchor" href="#performance-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>A cleanup preview stops after 20 seconds</strong> and says so: its counts
 are then a lower bound (<code>partial</code> in the answer; the UI reads &quot;At
@@ -159,7 +199,7 @@ ONNX and chat template checks, code and gated-model policies, research
 licenses, ML-BOMs, llama.cpp, vLLM and SGLang through Hangar, and
 downloads straight from S3. No migration; no configuration change is
 required.</p>
-<h3 id="features-1">Features<a class="anchor" href="#features-1" aria-label="Link to this section">#</a></h3>
+<h3 id="features-2">Features<a class="anchor" href="#features-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>New format: MCP registry</strong> (<code>mcp</code>), the seventeenth. Catalogs of
 Model Context Protocol servers through the registry API v0.1: a hosted
@@ -231,7 +271,7 @@ refuses <code>redirect_downloads</code> without <code>redirect_endpoint</code>.<
 <p>Two new formats, Composer and RubyGems (sixteen in all), and pickle
 policies for AI models. No migration; no configuration change is
 required.</p>
-<h3 id="features-2">Features<a class="anchor" href="#features-2" aria-label="Link to this section">#</a></h3>
+<h3 id="features-3">Features<a class="anchor" href="#features-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>New format: Composer (PHP)</strong> (<code>composer</code>), the fifteenth. Hosted
 repositories take zip uploads at <code>packages/upload/{vendor}/{package}/{version}</code>
@@ -462,7 +502,7 @@ artifact promotion, offline bundles, storage quotas, a blob cache on each
 node, a plan for moving from Nexus, and client commands. Fourteen formats.
 Three migrations; no configuration change is required. See the upgrade
 notes.</p>
-<h3 id="features-3">Features<a class="anchor" href="#features-3" aria-label="Link to this section">#</a></h3>
+<h3 id="features-4">Features<a class="anchor" href="#features-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>
 <p><strong>AI models.</strong> A <code>huggingface</code> proxy repository caches models and
@@ -692,7 +732,7 @@ a feed key); <code>hangar apply</code> skips a group whose member group failed.<
 <li>Search text of one or two characters matches words that start with it
 through the full-text index, instead of comparing every package name.</li>
 </ul>
-<h3 id="features-4">Features<a class="anchor" href="#features-4" aria-label="Link to this section">#</a></h3>
+<h3 id="features-5">Features<a class="anchor" href="#features-5" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Webhooks for Discord, Mattermost and Telegram</strong>, besides Slack and
 Teams. Mentions such as <code>@everyone</code> in package names never ping a
@@ -2828,7 +2868,7 @@ fallback page is served.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../roadmap/" rel="prev"><small>Previous</small><b>Roadmap</b></a><a class="next" href="../guides/move-blob-store/" rel="next"><small>Next</small><b>Moving repositories between blob stores</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#v080-2026-12-12">v0.8.0 (2026-12-12)</a></li><li class="l3"><a href="#features">Features</a></li><li class="l3"><a href="#fixes">Fixes</a></li><li class="l2"><a href="#v070-2026-12-12">v0.7.0 (2026-12-12)</a></li><li class="l3"><a href="#configuration">Configuration</a></li><li class="l3"><a href="#performance">Performance</a></li><li class="l3"><a href="#fixes-1">Fixes</a></li><li class="l2"><a href="#v060-2026-12-12">v0.6.0 (2026-12-12)</a></li><li class="l3"><a href="#features-1">Features</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l2"><a href="#v050-2026-12-12">v0.5.0 (2026-12-12)</a></li><li class="l3"><a href="#features-2">Features</a></li><li class="l3"><a href="#reliability-and-security">Reliability and security</a></li><li class="l2"><a href="#v042-2026-12-12">v0.4.2 (2026-12-12)</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#web">Web</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l2"><a href="#v041-2026-12-11">v0.4.1 (2026-12-11)</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#reliability-1">Reliability</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#operations">Operations</a></li><li class="l3"><a href="#upgrade-notes-2">Upgrade notes</a></li><li class="l2"><a href="#v040-2026-12-11">v0.4.0 (2026-12-11)</a></li><li class="l3"><a href="#features-3">Features</a></li><li class="l3"><a href="#reliability-2">Reliability</a></li><li class="l3"><a href="#upgrade-notes-3">Upgrade notes</a></li><li class="l2"><a href="#v031-2026-12-11">v0.3.1 (2026-12-11)</a></li><li class="l3"><a href="#security-2">Security</a></li><li class="l3"><a href="#reliability-3">Reliability</a></li><li class="l3"><a href="#features-4">Features</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#build-and-release">Build and release</a></li><li class="l3"><a href="#upgrade-notes-4">Upgrade notes</a></li><li class="l2"><a href="#v030-2026-12-09">v0.3.0 (2026-12-09)</a></li><li class="l2"><a href="#v022-2026-12-06">v0.2.2 (2026-12-06)</a></li><li class="l3"><a href="#upgrade-notes-5">Upgrade notes</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes-6">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security-3">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui-2">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-7">Upgrade notes</a></li><li class="l3"><a href="#security-4">Security</a></li><li class="l3"><a href="#reliability-4">Reliability</a></li><li class="l3"><a href="#web-ui-3">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#v090-2026-12-12">v0.9.0 (2026-12-12)</a></li><li class="l3"><a href="#features">Features</a></li><li class="l3"><a href="#performance">Performance</a></li><li class="l2"><a href="#v080-2026-12-12">v0.8.0 (2026-12-12)</a></li><li class="l3"><a href="#features-1">Features</a></li><li class="l3"><a href="#fixes">Fixes</a></li><li class="l2"><a href="#v070-2026-12-12">v0.7.0 (2026-12-12)</a></li><li class="l3"><a href="#configuration">Configuration</a></li><li class="l3"><a href="#performance-1">Performance</a></li><li class="l3"><a href="#fixes-1">Fixes</a></li><li class="l2"><a href="#v060-2026-12-12">v0.6.0 (2026-12-12)</a></li><li class="l3"><a href="#features-2">Features</a></li><li class="l3"><a href="#upgrade-notes">Upgrade notes</a></li><li class="l2"><a href="#v050-2026-12-12">v0.5.0 (2026-12-12)</a></li><li class="l3"><a href="#features-3">Features</a></li><li class="l3"><a href="#reliability-and-security">Reliability and security</a></li><li class="l2"><a href="#v042-2026-12-12">v0.4.2 (2026-12-12)</a></li><li class="l3"><a href="#security">Security</a></li><li class="l3"><a href="#reliability">Reliability</a></li><li class="l3"><a href="#web">Web</a></li><li class="l3"><a href="#upgrade-notes-1">Upgrade notes</a></li><li class="l2"><a href="#v041-2026-12-11">v0.4.1 (2026-12-11)</a></li><li class="l3"><a href="#security-1">Security</a></li><li class="l3"><a href="#reliability-1">Reliability</a></li><li class="l3"><a href="#web-ui">Web UI</a></li><li class="l3"><a href="#operations">Operations</a></li><li class="l3"><a href="#upgrade-notes-2">Upgrade notes</a></li><li class="l2"><a href="#v040-2026-12-11">v0.4.0 (2026-12-11)</a></li><li class="l3"><a href="#features-4">Features</a></li><li class="l3"><a href="#reliability-2">Reliability</a></li><li class="l3"><a href="#upgrade-notes-3">Upgrade notes</a></li><li class="l2"><a href="#v031-2026-12-11">v0.3.1 (2026-12-11)</a></li><li class="l3"><a href="#security-2">Security</a></li><li class="l3"><a href="#reliability-3">Reliability</a></li><li class="l3"><a href="#features-5">Features</a></li><li class="l3"><a href="#web-ui-1">Web UI</a></li><li class="l3"><a href="#build-and-release">Build and release</a></li><li class="l3"><a href="#upgrade-notes-4">Upgrade notes</a></li><li class="l2"><a href="#v030-2026-12-09">v0.3.0 (2026-12-09)</a></li><li class="l2"><a href="#v022-2026-12-06">v0.2.2 (2026-12-06)</a></li><li class="l3"><a href="#upgrade-notes-5">Upgrade notes</a></li><li class="l2"><a href="#v021-2026-11-22">v0.2.1 (2026-11-22)</a></li><li class="l2"><a href="#v020-2026-11-21">v0.2.0 (2026-11-21)</a></li><li class="l3"><a href="#upgrade-notes-6">Upgrade notes</a></li><li class="l3"><a href="#events-and-jobs-on-postgresql">Events and jobs on PostgreSQL</a></li><li class="l3"><a href="#new-features">New features</a></li><li class="l3"><a href="#security-3">Security</a></li><li class="l3"><a href="#performance-and-reliability">Performance and reliability</a></li><li class="l3"><a href="#web-ui-2">Web UI</a></li><li class="l3"><a href="#releases-deployment-and-docs">Releases, deployment and docs</a></li><li class="l2"><a href="#v019-2026-11-20">v0.1.9 (2026-11-20)</a></li><li class="l3"><a href="#upgrade-notes-7">Upgrade notes</a></li><li class="l3"><a href="#security-4">Security</a></li><li class="l3"><a href="#reliability-4">Reliability</a></li><li class="l3"><a href="#web-ui-3">Web UI</a></li><li class="l3"><a href="#deployment-ci-and-observability">Deployment, CI and observability</a></li><li class="l2"><a href="#v018-2026-11-15">v0.1.8 (2026-11-15)</a></li><li class="l2"><a href="#v017-2026-11-09">v0.1.7 (2026-11-09)</a></li><li class="l2"><a href="#v016-2026-11-09">v0.1.6 (2026-11-09)</a></li><li class="l2"><a href="#v015-2026-11-05">v0.1.5 (2026-11-05)</a></li><li class="l2"><a href="#v014-2026-11-05">v0.1.4 (2026-11-05)</a></li><li class="l2"><a href="#v013-2026-11-04">v0.1.3 (2026-11-04)</a></li><li class="l2"><a href="#v012-2026-11-04">v0.1.2 (2026-11-04)</a></li><li class="l2"><a href="#v011-2026-11-04">v0.1.1 (2026-11-04)</a></li><li class="l2"><a href="#v010-2026-11-04">v0.1.0 (2026-11-04)</a></li><li class="l2"><a href="#m0--skeleton-2026-11-03">M0 — Skeleton (2026-11-03)</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

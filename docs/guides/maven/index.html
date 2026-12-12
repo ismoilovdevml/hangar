@@ -153,9 +153,36 @@ revalidated after <code>metadata_ttl</code>.</p>
         &quot;type&quot;: &quot;group&quot;,
         &quot;config&quot;: { &quot;group&quot;: { &quot;members&quot;: [&quot;maven-releases&quot;, &quot;maven-snapshots&quot;, &quot;maven-central&quot;] } }
       }&#x27;</span></code></pre></div>
-<p>Maven groups are read-only: <code>write_member</code> is rejected. Deploy to the hosted
-repositories directly; resolve through the group (<code>maven-metadata.xml</code> is merged
-across members).</p>
+<p>Resolve through the group: <code>maven-metadata.xml</code> is merged across members. A
+group with a <code>write_member</code> (a hosted Maven repository among its members) also
+takes deploys for it, so one URL serves reads and deploys, like an Artifactory
+virtual repository; the deployer needs write on the group and on the member:</p>
+<div class="code"><div class="code-head"><span>json</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="json"><code><span class="hljs-attr">&quot;config&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;group&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;members&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;maven-releases&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;maven-central&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;write_member&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;maven-releases&quot;</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<h3 id="snapshot-retention">Snapshot retention<a class="anchor" href="#snapshot-retention" aria-label="Link to this section">#</a></h3>
+<p>CI jobs that deploy a SNAPSHOT many times a day (a Spark or Flink assembly of a
+gigabyte, every build) keep every timestamped build. <code>snapshot_builds_kept</code>
+keeps the newest builds of each SNAPSHOT version of a hosted repository:
+deploying a newer build deletes the files of older builds beyond the limit, and
+the version's <code>maven-metadata.xml</code> lists only those kept. In the UI: the
+repository's settings, <strong>Snapshot builds kept</strong>.</p>
+<div class="code"><div class="code-head"><span>json</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="json"><code><span class="hljs-attr">&quot;config&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;version_policy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;snapshot&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;snapshot_builds_kept&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<h3 id="upstreams-for-data-platforms">Upstreams for data platforms<a class="anchor" href="#upstreams-for-data-platforms" aria-label="Link to this section">#</a></h3>
+<p>The New repository form offers common upstreams for a Maven proxy: Maven
+Central, Confluent (Kafka, Schema Registry, Avro serdes), Apache releases and
+snapshots, Spark Packages, Cloudera, Gradle plugins and JitPack. Put the
+proxies and your hosted repositories in one group.</p>
+<h3 id="fat-jars">Fat jars<a class="anchor" href="#fat-jars" aria-label="Link to this section">#</a></h3>
+<p>When a jar, war or ear is deployed, Hangar reads the
+<code>META-INF/maven/*/*/pom.properties</code> files that Maven, the shade plugin and
+sbt-assembly keep for every library packed into it, and records them on the
+version (the <code>embedded</code> attribute). Vulnerability scanning checks each of them:
+a vulnerable library shaded into a Spark assembly is a finding of the assembly,
+located &quot;embedded in the jar&quot;.</p>
+<h3 id="large-downloads-from-s3">Large downloads from S3<a class="anchor" href="#large-downloads-from-s3" aria-label="Link to this section">#</a></h3>
+<p>With an S3 blob store that has <code>redirect_downloads</code>, jars are sent straight from
+the bucket (a short-lived signed URL) instead of through Hangar, so a few
+hundred executors fetching one assembly at once do not load the Hangar nodes.
+POMs, checksums and <code>maven-metadata.xml</code> are still served by Hangar.</p>
 <h2 id="maven">Maven<a class="anchor" href="#maven" aria-label="Link to this section">#</a></h2>
 <p>Maven sends credentials only after a <code>401</code> challenge, which Hangar answers with
 <code>WWW-Authenticate: Basic</code>. Credentials live in <code>~/.m2/settings.xml</code>, keyed by a
@@ -306,6 +333,23 @@ publishing {
 file.</p>
 <p>A proxy answers a <code>.sha1</code> or <code>.md5</code> request from the cached file when it has
 one, otherwise from the remote's side file, without downloading the artifact.</p>
+<h2 id="sbt-coursier-and-spark">sbt, Coursier and Spark<a class="anchor" href="#sbt-coursier-and-spark" aria-label="Link to this section">#</a></h2>
+<p>sbt and Coursier read Maven repositories. A package's page in the UI shows the
+lines for the version shown, with <code>%%</code> for Scala artifacts built per Scala
+version (<code>etl_2.13</code>).</p>
+<div class="code"><div class="code-head"><span>scala</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="scala"><code><span class="hljs-comment">// build.sbt; HANGAR_TOKEN holds your token</span>
+resolvers += <span class="hljs-string">&quot;hangar&quot;</span> at <span class="hljs-string">&quot;https://hangar.example.com/repository/maven-public/&quot;</span>
+credentials += <span class="hljs-type">Credentials</span>(<span class="hljs-string">&quot;Hangar&quot;</span>, <span class="hljs-string">&quot;hangar.example.com&quot;</span>, <span class="hljs-string">&quot;&lt;user&gt;&quot;</span>, sys.env(<span class="hljs-string">&quot;HANGAR_TOKEN&quot;</span>))
+libraryDependencies += <span class="hljs-string">&quot;com.acme&quot;</span> %% <span class="hljs-string">&quot;etl&quot;</span> % <span class="hljs-string">&quot;1.4.0&quot;</span>
+
+<span class="hljs-comment">// publishing (sbt publish) to the group&#x27;s write member or a hosted repository</span>
+publishTo := <span class="hljs-type">Some</span>(<span class="hljs-string">&quot;hangar&quot;</span> at <span class="hljs-string">&quot;https://hangar.example.com/repository/maven-public/&quot;</span>)</code></pre></div>
+<p>The realm must be <code>Hangar</code>, the name Hangar's <code>401</code> challenge gives.</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code><span class="hljs-built_in">export</span> COURSIER_CREDENTIALS=<span class="hljs-string">&quot;hangar.example.com &lt;user&gt;:<span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span>
+cs fetch com.acme:etl_2.13:1.4.0 -r https://hangar.example.com/repository/maven-public/
+
+spark-submit --repositories <span class="hljs-string">&quot;https://&lt;user&gt;:<span class="hljs-variable">$HANGAR_TOKEN</span>@hangar.example.com/repository/maven-public/&quot;</span> \
+  --packages com.acme:etl_2.13:1.4.0 job.jar</code></pre></div>
 <h2 id="browsing-and-deleting">Browsing and deleting<a class="anchor" href="#browsing-and-deleting" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><code>GET https://hangar.example.com/repository/maven-releases/com/acme/</code> lists a
@@ -325,7 +369,7 @@ see <a href="../routing-rules/">routing-rules.md</a>.</p>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../npm/" rel="prev"><small>Previous</small><b>npm, pnpm, yarn</b></a><a class="next" href="../pypi/" rel="next"><small>Next</small><b>PyPI</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#repositories">Repositories</a></li><li class="l3"><a href="#hosted">Hosted</a></li><li class="l3"><a href="#proxy-maven-central">Proxy (Maven Central)</a></li><li class="l3"><a href="#group">Group</a></li><li class="l2"><a href="#maven">Maven</a></li><li class="l3"><a href="#m2settingsxml">~/.m2/settings.xml</a></li><li class="l3"><a href="#pomxml-deploy">pom.xml: deploy</a></li><li class="l2"><a href="#gradle">Gradle</a></li><li class="l3"><a href="#credentials">Credentials</a></li><li class="l3"><a href="#kotlin-dsl-buildgradlekts">Kotlin DSL (build.gradle.kts)</a></li><li class="l3"><a href="#groovy-dsl-buildgradle">Groovy DSL (build.gradle)</a></li><li class="l2"><a href="#browsing-and-deleting">Browsing and deleting</a></li><li class="l2"><a href="#routing-rules">Routing rules</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#repositories">Repositories</a></li><li class="l3"><a href="#hosted">Hosted</a></li><li class="l3"><a href="#proxy-maven-central">Proxy (Maven Central)</a></li><li class="l3"><a href="#group">Group</a></li><li class="l3"><a href="#snapshot-retention">Snapshot retention</a></li><li class="l3"><a href="#upstreams-for-data-platforms">Upstreams for data platforms</a></li><li class="l3"><a href="#fat-jars">Fat jars</a></li><li class="l3"><a href="#large-downloads-from-s3">Large downloads from S3</a></li><li class="l2"><a href="#maven">Maven</a></li><li class="l3"><a href="#m2settingsxml">~/.m2/settings.xml</a></li><li class="l3"><a href="#pomxml-deploy">pom.xml: deploy</a></li><li class="l2"><a href="#gradle">Gradle</a></li><li class="l3"><a href="#credentials">Credentials</a></li><li class="l3"><a href="#kotlin-dsl-buildgradlekts">Kotlin DSL (build.gradle.kts)</a></li><li class="l3"><a href="#groovy-dsl-buildgradle">Groovy DSL (build.gradle)</a></li><li class="l2"><a href="#sbt-coursier-and-spark">sbt, Coursier and Spark</a></li><li class="l2"><a href="#browsing-and-deleting">Browsing and deleting</a></li><li class="l2"><a href="#routing-rules">Routing rules</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">
