@@ -1,1 +1,0 @@
-import{Ra as e,jo as t}from"./index-CiNySCZY.js";import{t as n}from"./FormatIcon-CDdPODE5.js";var r=t();function i(t,i){let a=t.map(t=>({value:t,label:e[t].label,icon:(0,r.jsx)(n,{format:t,size:16,label:null})}));return i===void 0?a:[{value:``,label:i},...a]}export{i as t};

@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hangar, the self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, APT, RPM and raw files">
+<meta property="og:image:alt" content="Hangar, the self-hosted registry for seventeen package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="High availability">
 <meta name="twitter:description" content="Hangar nodes are stateless: any node serves any request, and no sticky sessions are needed. Availability comes from running two or more nodes on shared…">
@@ -47,7 +47,7 @@
 <p class="side-h">Start here</p><ul><li><a href="../../">Introduction</a></li><li><a href="../../guides/getting-started/">Getting started</a></li><li><a href="../../guides/">Concepts and guides</a></li><li><a href="../../faq/">FAQ</a></li></ul>
 <p class="side-h">Install and run</p><ul><li><a href="../">Deploying Hangar</a></li><li><a href="../requirements/">Requirements and sizing</a></li><li><a href="../install-compose/">Docker Compose</a></li><li><a href="../install-helm/">Helm (Kubernetes)</a></li><li><a href="../install-binary/">Binary and systemd</a></li><li><a href="../reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../first-admin/">First administrator</a></li><li><a href="../backup-restore/">Backup and restore</a></li><li><a href="../upgrade/">Upgrades</a></li><li><a href="../verify-release/">Verify a release</a></li><li><a href="./" aria-current="page">High availability</a></li><li><a href="../troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../../ui/">The web UI</a></li><li><a href="../../ui/repositories/">Repositories</a></li><li><a href="../../ui/packages/">Packages &amp; search</a></li><li><a href="../../ui/connect/">Connect a client</a></li><li><a href="../../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../../ui/access/">Access &amp; tokens</a></li><li><a href="../../ui/tasks/">Scheduled tasks</a></li><li><a href="../../ui/blob-stores/">Blob stores</a></li><li><a href="../../ui/system/">Status, logs &amp; audit</a></li><li><a href="../../ui/settings/">Settings</a></li></ul>
-<p class="side-h">Package formats</p><ul><li><a href="../../guides/docker/">Docker &amp; OCI</a></li><li><a href="../../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../../guides/pypi/">PyPI</a></li><li><a href="../../guides/nuget/">NuGet</a></li><li><a href="../../guides/go/">Go modules</a></li><li><a href="../../guides/helm/">Helm charts</a></li><li><a href="../../guides/cargo/">Cargo</a></li><li><a href="../../guides/composer/">Composer (PHP)</a></li><li><a href="../../guides/rubygems/">RubyGems</a></li><li><a href="../../guides/ansible/">Ansible</a></li><li><a href="../../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../../guides/ai-models/">AI models</a></li><li><a href="../../guides/apt/">APT</a></li><li><a href="../../guides/rpm/">RPM</a></li><li><a href="../../guides/raw/">Raw files</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../../guides/docker/">Docker &amp; OCI</a></li><li><a href="../../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../../guides/pypi/">PyPI</a></li><li><a href="../../guides/nuget/">NuGet</a></li><li><a href="../../guides/go/">Go modules</a></li><li><a href="../../guides/helm/">Helm charts</a></li><li><a href="../../guides/cargo/">Cargo</a></li><li><a href="../../guides/composer/">Composer (PHP)</a></li><li><a href="../../guides/rubygems/">RubyGems</a></li><li><a href="../../guides/mcp/">MCP registry</a></li><li><a href="../../guides/ansible/">Ansible</a></li><li><a href="../../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../../guides/ai-models/">AI models</a></li><li><a href="../../guides/apt/">APT</a></li><li><a href="../../guides/rpm/">RPM</a></li><li><a href="../../guides/raw/">Raw files</a></li></ul>
 <p class="side-h">Guides</p><ul><li><a href="../../guides/migrate/">Move to Hangar</a></li><li><a href="../../guides/ci/">CI integration</a></li><li><a href="../../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../../guides/config-as-code/">Configuration as code</a></li><li><a href="../../guides/webhooks/">Webhooks</a></li><li><a href="../../guides/access/">Access management</a></li><li><a href="../../guides/sso/">Single sign-on</a></li><li><a href="../../guides/routing-rules/">Routing rules</a></li><li><a href="../../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../../guides/promotion/">Promotion</a></li><li><a href="../../guides/signature-policy/">Signature policies</a></li><li><a href="../../guides/license-policy/">License policies</a></li><li><a href="../../guides/offline-bundles/">Offline bundles</a></li><li><a href="../../guides/cli/">Command line</a></li><li><a href="../../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
@@ -161,6 +161,45 @@ content-addressed bytes never change and nothing refers to them any more.</li>
 <li><code>hangar_blob_cache_reads_total{result}</code> gives the hit ratio,
 <code>hangar_blob_cache_evictions_total</code> says whether the cache is too small
 (<a href="../../operations/monitoring/#blob-storage">monitoring</a>).</li>
+</ul>
+<h2 id="downloads-straight-from-the-bucket-s3">Downloads straight from the bucket (S3)<a class="anchor" href="#downloads-straight-from-the-bucket-s3" aria-label="Link to this section">#</a></h2>
+<p>Model weights and image layers are large, and every byte of a download
+otherwise flows through a Hangar node. With <code>redirect_downloads</code> a node
+answers the download of a blob of at least <code>redirect_min_bytes</code> (64 MiB by
+default) with a redirect (307) to a presigned URL of the bucket, valid for
+15 minutes, and the client reads the blob from the bucket:</p>
+<div class="code"><div class="code-head"><span>yaml</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="yaml"><code><span class="hljs-attr">storage:</span>
+  <span class="hljs-attr">s3:</span>
+    <span class="hljs-attr">redirect_downloads:</span> <span class="hljs-literal">true</span>
+    <span class="hljs-attr">redirect_endpoint:</span> <span class="hljs-string">https://s3.example.com</span>   <span class="hljs-comment"># where clients reach the bucket; default: endpoint</span>
+    <span class="hljs-attr">redirect_min_bytes:</span> <span class="hljs-number">67108864</span>                 <span class="hljs-comment"># 0 = 64 MiB</span></code></pre></div>
+<p>With the Helm chart: <code>storage.s3.redirectDownloads</code>, <code>redirectEndpoint</code>
+and <code>redirectMinBytes</code>. An S3 store added in the web UI (Blob stores, its
+connection settings) or the API (<code>s3.redirect_downloads</code>,
+<code>s3.redirect_endpoint</code>, <code>s3.redirect_min_bytes</code>) takes them too.</p>
+<ul>
+<li>Each download is authorized, and quarantine and model policies are
+applied, before the redirect; only then is a URL signed. Whoever holds
+the URL can read that one blob until it expires, as with the Hub's and
+Docker Hub's own CDN redirects.</li>
+<li>The bucket answers <code>application/octet-stream</code>, and raw files, packages
+and model files as an attachment of their name, so an uploaded HTML or
+SVG file is never rendered by a browser from the bucket's origin.</li>
+<li>HEAD and conditional requests (<code>If-None-Match</code>, <code>If-Modified-Since</code>:
+Hangar answers 304 itself), image manifests (clients read their
+<code>Docker-Content-Digest</code>), blobs below the threshold, blobs the node holds
+in its disk cache (<code>storage.cache</code>) and stores without the setting are
+served as before; if signing fails the node streams the blob itself.</li>
+<li>Hugging Face files, Docker/OCI blobs (images and Ollama, Docker Model
+Runner and ModelPack models), PyPI files and raw files are redirected.
+<code>hf download</code>, <code>podman pull</code> and <code>curl -L</code> were checked: they follow
+the 307 and do not send their Hangar credentials to the bucket. Any
+client that downloads from the Hub or Docker Hub follows such redirects.</li>
+<li>Clients must reach the bucket: set <code>redirect_endpoint</code> when Hangar uses
+an address inside the cluster. An endpoint that is a single-label name
+(<code>http://minio:9000</code>) without <code>redirect_endpoint</code> is refused, so an
+internal address is never handed to clients. Signing is local and sends
+no request.</li>
 </ul>
 <h2 id="pgbouncer">PgBouncer<a class="anchor" href="#pgbouncer" aria-label="Link to this section">#</a></h2>
 <p>Each node keeps one PostgreSQL session open for as long as it runs, the event
@@ -372,7 +411,7 @@ site.</p>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../verify-release/" rel="prev"><small>Previous</small><b>Verify a release</b></a><a class="next" href="../troubleshooting/" rel="next"><small>Next</small><b>Troubleshooting</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#what-each-node-needs">What each node needs</a></li><li class="l2"><a href="#how-the-cluster-behaves">How the cluster behaves</a></li><li class="l2"><a href="#blob-cache-on-each-node-s3">Blob cache on each node (S3)</a></li><li class="l2"><a href="#pgbouncer">PgBouncer</a></li><li class="l2"><a href="#job-queue">Job queue</a></li><li class="l2"><a href="#draining-nodes">Draining nodes</a></li><li class="l2"><a href="#failure-scenarios">Failure scenarios</a></li><li class="l2"><a href="#known-limits">Known limits</a></li><li class="l2"><a href="#cluster-wide-and-per-node-state">Cluster-wide and per-node state</a></li><li class="l2"><a href="#multiple-sites">Multiple sites</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#what-each-node-needs">What each node needs</a></li><li class="l2"><a href="#how-the-cluster-behaves">How the cluster behaves</a></li><li class="l2"><a href="#blob-cache-on-each-node-s3">Blob cache on each node (S3)</a></li><li class="l2"><a href="#downloads-straight-from-the-bucket-s3">Downloads straight from the bucket (S3)</a></li><li class="l2"><a href="#pgbouncer">PgBouncer</a></li><li class="l2"><a href="#job-queue">Job queue</a></li><li class="l2"><a href="#draining-nodes">Draining nodes</a></li><li class="l2"><a href="#failure-scenarios">Failure scenarios</a></li><li class="l2"><a href="#known-limits">Known limits</a></li><li class="l2"><a href="#cluster-wide-and-per-node-state">Cluster-wide and per-node state</a></li><li class="l2"><a href="#multiple-sites">Multiple sites</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

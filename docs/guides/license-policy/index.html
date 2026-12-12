@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hangar, the self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, APT, RPM and raw files">
+<meta property="og:image:alt" content="Hangar, the self-hosted registry for seventeen package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="License policies">
 <meta name="twitter:description" content="A repository's license policy decides which licenses it accepts. A version whose declared licenses the policy does not accept is quarantined: clients get…">
@@ -47,7 +47,7 @@
 <p class="side-h">Start here</p><ul><li><a href="../../">Introduction</a></li><li><a href="../getting-started/">Getting started</a></li><li><a href="../">Concepts and guides</a></li><li><a href="../../faq/">FAQ</a></li></ul>
 <p class="side-h">Install and run</p><ul><li><a href="../../deploy/">Deploying Hangar</a></li><li><a href="../../deploy/requirements/">Requirements and sizing</a></li><li><a href="../../deploy/install-compose/">Docker Compose</a></li><li><a href="../../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../../deploy/install-binary/">Binary and systemd</a></li><li><a href="../../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../../deploy/first-admin/">First administrator</a></li><li><a href="../../deploy/backup-restore/">Backup and restore</a></li><li><a href="../../deploy/upgrade/">Upgrades</a></li><li><a href="../../deploy/verify-release/">Verify a release</a></li><li><a href="../../deploy/high-availability/">High availability</a></li><li><a href="../../deploy/troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../../ui/">The web UI</a></li><li><a href="../../ui/repositories/">Repositories</a></li><li><a href="../../ui/packages/">Packages &amp; search</a></li><li><a href="../../ui/connect/">Connect a client</a></li><li><a href="../../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../../ui/access/">Access &amp; tokens</a></li><li><a href="../../ui/tasks/">Scheduled tasks</a></li><li><a href="../../ui/blob-stores/">Blob stores</a></li><li><a href="../../ui/system/">Status, logs &amp; audit</a></li><li><a href="../../ui/settings/">Settings</a></li></ul>
-<p class="side-h">Package formats</p><ul><li><a href="../docker/">Docker &amp; OCI</a></li><li><a href="../npm/">npm, pnpm, yarn</a></li><li><a href="../maven/">Maven &amp; Gradle</a></li><li><a href="../pypi/">PyPI</a></li><li><a href="../nuget/">NuGet</a></li><li><a href="../go/">Go modules</a></li><li><a href="../helm/">Helm charts</a></li><li><a href="../cargo/">Cargo</a></li><li><a href="../composer/">Composer (PHP)</a></li><li><a href="../rubygems/">RubyGems</a></li><li><a href="../ansible/">Ansible</a></li><li><a href="../terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../ai-models/">AI models</a></li><li><a href="../apt/">APT</a></li><li><a href="../rpm/">RPM</a></li><li><a href="../raw/">Raw files</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../docker/">Docker &amp; OCI</a></li><li><a href="../npm/">npm, pnpm, yarn</a></li><li><a href="../maven/">Maven &amp; Gradle</a></li><li><a href="../pypi/">PyPI</a></li><li><a href="../nuget/">NuGet</a></li><li><a href="../go/">Go modules</a></li><li><a href="../helm/">Helm charts</a></li><li><a href="../cargo/">Cargo</a></li><li><a href="../composer/">Composer (PHP)</a></li><li><a href="../rubygems/">RubyGems</a></li><li><a href="../mcp/">MCP registry</a></li><li><a href="../ansible/">Ansible</a></li><li><a href="../terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../ai-models/">AI models</a></li><li><a href="../apt/">APT</a></li><li><a href="../rpm/">RPM</a></li><li><a href="../raw/">Raw files</a></li></ul>
 <p class="side-h">Guides</p><ul><li><a href="../migrate/">Move to Hangar</a></li><li><a href="../ci/">CI integration</a></li><li><a href="../ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../config-as-code/">Configuration as code</a></li><li><a href="../webhooks/">Webhooks</a></li><li><a href="../access/">Access management</a></li><li><a href="../sso/">Single sign-on</a></li><li><a href="../routing-rules/">Routing rules</a></li><li><a href="../vulnerabilities/">Vulnerability scanning</a></li><li><a href="../promotion/">Promotion</a></li><li><a href="../signature-policy/">Signature policies</a></li><li><a href="./" aria-current="page">License policies</a></li><li><a href="../offline-bundles/">Offline bundles</a></li><li><a href="../cli/">Command line</a></li><li><a href="../api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
@@ -69,12 +69,21 @@ can keep copyleft or unlicensed packages out of your builds.</p>
   <span class="hljs-attr">license_policy:</span>
     <span class="hljs-attr">deny:</span> [<span class="hljs-string">AGPL-*</span>, <span class="hljs-string">SSPL-1.0</span>, <span class="hljs-string">GPL-3.0*</span>]   <span class="hljs-comment"># never accepted</span>
     <span class="hljs-attr">allow:</span> [<span class="hljs-string">MIT</span>, <span class="hljs-string">Apache-2.0</span>, <span class="hljs-string">BSD-*</span>, <span class="hljs-string">ISC</span>] <span class="hljs-comment"># when set, the only licenses accepted</span>
-    <span class="hljs-attr">unknown:</span> <span class="hljs-string">quarantine</span>                  <span class="hljs-comment"># versions declaring no license (default: allow)</span></code></pre></div>
+    <span class="hljs-attr">unknown:</span> <span class="hljs-string">quarantine</span>                  <span class="hljs-comment"># versions declaring no license (default: allow)</span>
+    <span class="hljs-attr">commercial_only:</span> <span class="hljs-literal">true</span>                <span class="hljs-comment"># licenses that forbid commercial use</span></code></pre></div>
 <p>In the web UI: repository <strong>Settings → License policy</strong>. Groups have no policy
 of their own; the policies of their members apply.</p>
 <ul>
 <li>Patterns are SPDX identifiers, case-insensitive, with <code>*</code> for any run of
 characters. <code>deny</code> wins over <code>allow</code>.</li>
+<li><code>commercial_only</code> refuses licenses that forbid commercial use: the
+Creative Commons NonCommercial family (<code>CC-BY-NC-4.0</code>, <code>CC-BY-NC-SA-4.0</code>,
+...), which many AI models and datasets on the Hugging Face Hub use, and
+research licenses of models (<code>*-research</code>, <code>qwen-research</code>, the Mistral
+research and non-production licenses); <code>_</code> and spaces count as <code>-</code>.
+Licenses that allow commercial use with
+conditions (Llama, Gemma, OpenRAIL) are not refused by it; deny them by
+name if your legal team asks.</li>
 <li>Licenses are read as packages declare them: SPDX expressions are evaluated.
 <code>MIT OR AGPL-3.0</code> is accepted when one alternative is (you may choose MIT),
 <code>MIT AND AGPL-3.0</code> only when every part is, and in
@@ -141,7 +150,12 @@ license: with
 <h2 id="when-the-check-runs">When the check runs<a class="anchor" href="#when-the-check-runs" aria-label="Link to this section">#</a></h2>
 <p>The check runs as a background job a moment after a version is published or
 cached, so the very first download of a proxied version can complete before
-the quarantine applies; every later download is refused. It runs again for
+the quarantine applies; every later download is refused. Two paths do not
+wait for it: a Hugging Face proxy checks a model's license (its card's,
+else its <code>license:</code> tags; <code>other</code> counts as unknown) before it downloads a
+file, and an offline bundle's import checks each version before it answers
+(<code>quarantined</code> in its result counts the refused ones). Promotion checks the
+target's policy before copying. It runs again for
 the whole repository when its settings change (a burst of edits is checked
 once), and for a version whose quarantine for another reason (vulnerability,
 by hand) is lifted.</p>

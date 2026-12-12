@@ -1,1 +1,0 @@
-import{Fo as e,Po as t}from"./index-CiNySCZY.js";var n=e(t(),1);function r(e){let[t,r]=(0,n.useState)(e),[i,a]=(0,n.useState)(e);return e!==i&&(a(e),e&&r(!0)),{open:t,onToggle:e=>r(e.currentTarget.open)}}export{r as t};
