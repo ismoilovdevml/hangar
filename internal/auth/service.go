@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jcmturner/gokrb5/v8/keytab"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 )
@@ -86,6 +87,9 @@ type Options struct {
 	// Sleep overrides how the sign-in slow-down waits (tests); it returns
 	// the context's error when it ends first.
 	Sleep func(ctx context.Context, d time.Duration) error
+	// Keytab replaces auth.kerberos.keytab's file (tests); Config.Kerberos
+	// still sets the rest.
+	Keytab *keytab.Keytab
 }
 
 // Service is the authentication and authorization core. It implements
@@ -103,6 +107,9 @@ type Service struct {
 	// while the server runs.
 	ext   atomic.Pointer[external]
 	extMu sync.Mutex // serializes SetExternal
+
+	// krb verifies Kerberos (Negotiate) tokens; nil when auth.kerberos is off.
+	krb *kerberos
 
 	hasher    *Hasher
 	dummyHash string
@@ -178,6 +185,15 @@ func New(pool *pgxpool.Pool, opts Options) (*Service, error) {
 		}
 	}
 	s.ext.Store(ext)
+	if opts.Keytab != nil && cfg.Kerberos.Enabled {
+		s.krb = newKerberosWith(cfg.Kerberos, opts.Keytab)
+	} else {
+		krb, err := newKerberos(cfg.Kerberos)
+		if err != nil {
+			return nil, fmt.Errorf("auth: %w", err)
+		}
+		s.krb = krb
+	}
 	s.basicKey = make([]byte, 32)
 	if _, err := rand.Read(s.basicKey); err != nil {
 		return nil, fmt.Errorf("auth: random key: %w", err)

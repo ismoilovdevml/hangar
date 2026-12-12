@@ -33,16 +33,20 @@ type oidcProvider struct {
 
 // authProviders is schema AuthProviders.
 type authProviders struct {
-	OIDC  *oidcProvider  `json:"oidc"`
-	LDAP  providerToggle `json:"ldap"`
-	SAML  samlProvider   `json:"saml"`
-	Local providerToggle `json:"local"`
+	Kerberos *kerberosProvider `json:"kerberos,omitempty"`
+	OIDC     *oidcProvider     `json:"oidc"`
+	LDAP     providerToggle    `json:"ldap"`
+	SAML     samlProvider      `json:"saml"`
+	Local    providerToggle    `json:"local"`
 }
 
 func (h *handler) providers(w http.ResponseWriter, _ *http.Request) {
 	out := authProviders{Local: providerToggle{Enabled: true}, LDAP: providerToggle{Enabled: h.svc.Directory() != nil}}
 	if provider := h.oidc(); provider != nil {
 		out.OIDC = &oidcProvider{DisplayName: provider.DisplayName(), StartURL: oidc.StartPath}
+	}
+	if h.svc.Kerberos() {
+		out.Kerberos = &kerberosProvider{Enabled: true, StartURL: "/api/v1" + KerberosPath}
 	}
 	if provider := h.saml(); provider != nil {
 		start := "/api/v1" + saml.StartPath

@@ -4,6 +4,11 @@
 
 ### Features
 
+- **Kerberos sign-in (SPNEGO).** With `auth.kerberos` and a keytab,
+  browsers on domain-joined machines sign in without a password
+  (**Windows sign-in (Kerberos)**), and API clients send
+  `Authorization: Negotiate`. Existing directory users only (LDAP by
+  default), by the ticket's principal name; tokens are accepted once.
 - **Replication to edge and disaster recovery sites.** A replication
   target is another Hangar that receives every version published to the
   hosted repositories you choose, within a minute: the built-in

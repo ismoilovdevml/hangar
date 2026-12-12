@@ -42,6 +42,9 @@ type Config struct {
 	// pick them up after at most this long.
 	AuthZCacheTTL time.Duration `yaml:"authz_cache_ttl"`
 
+	// Kerberos turns on Kerberos (SPNEGO) sign-in for directory users.
+	Kerberos KerberosConfig `yaml:"kerberos"`
+
 	// LoginRate limits login attempts per client IP.
 	LoginRate RateLimit `yaml:"login_rate"`
 

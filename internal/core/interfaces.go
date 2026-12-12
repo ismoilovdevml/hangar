@@ -282,10 +282,15 @@ type Credentials struct {
 	Password string
 	// Token from "Authorization: Bearer" or a format-specific header.
 	Token string
+	// Negotiate is the base64 Kerberos (SPNEGO) token of
+	// "Authorization: Negotiate".
+	Negotiate string
 }
 
 // Empty reports whether no credentials were presented.
-func (c Credentials) Empty() bool { return c.Username == "" && c.Password == "" && c.Token == "" }
+func (c Credentials) Empty() bool {
+	return c.Username == "" && c.Password == "" && c.Token == "" && c.Negotiate == ""
+}
 
 // CredentialsFromRequest extracts Basic or Bearer credentials from r.
 func CredentialsFromRequest(r *http.Request) Credentials {
@@ -295,6 +300,10 @@ func CredentialsFromRequest(r *http.Request) Credentials {
 	const bearer = "bearer "
 	if h := r.Header.Get("Authorization"); len(h) > len(bearer) && strings.EqualFold(h[:len(bearer)], bearer) {
 		return Credentials{Token: strings.TrimSpace(h[len(bearer):])}
+	}
+	const negotiate = "negotiate "
+	if h := r.Header.Get("Authorization"); len(h) > len(negotiate) && strings.EqualFold(h[:len(negotiate)], negotiate) {
+		return Credentials{Negotiate: strings.TrimSpace(h[len(negotiate):])}
 	}
 	return Credentials{}
 }

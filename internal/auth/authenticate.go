@@ -92,6 +92,8 @@ func (s *Service) AuthenticateRequest(ctx context.Context, c core.Credentials) (
 	switch {
 	case c.Empty():
 		return core.Anonymous(), nil
+	case c.Negotiate != "":
+		return s.authenticateKerberos(ctx, c.Negotiate)
 	case c.Token != "":
 		return s.authenticateToken(ctx, c.Token)
 	case strings.HasPrefix(c.Password, core.TokenPrefix) && wellFormedToken(c.Password):

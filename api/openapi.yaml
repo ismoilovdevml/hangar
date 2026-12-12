@@ -231,6 +231,29 @@ paths:
             application/samlmetadata+xml:
               schema: { type: string }
         "404": { $ref: "#/components/responses/NotFound" }
+  /auth/kerberos/login:
+    get:
+      tags: [auth]
+      operationId: kerberosLogin
+      summary: Sign in with Kerberos (SPNEGO)
+      description: |
+        For browsers on domain-joined machines (auth.kerberos). Without
+        `Authorization: Negotiate`, answers 401 with `WWW-Authenticate:
+        Negotiate`, which makes the browser retry with its Kerberos ticket;
+        with a valid ticket of a user Kerberos may sign in (by default, users
+        from LDAP), starts a session and redirects to `redirect` (a
+        same-origin path). A refused ticket redirects to
+        `/login?error=kerberos_failed`. API clients send the same header on
+        any request instead (`curl --negotiate -u :`).
+      security: []
+      parameters:
+        - name: redirect
+          in: query
+          schema: { type: string }
+      responses:
+        "302": { description: Signed in, or refused (to the sign-in page) }
+        "401": { description: "WWW-Authenticate: Negotiate challenge" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /auth/oidc/callback:
     get:
       tags: [auth]
@@ -4529,6 +4552,13 @@ components:
           required: [enabled]
           properties:
             enabled: { type: boolean }
+        kerberos:
+          type: object
+          description: Kerberos (SPNEGO) sign-in; present when auth.kerberos is on.
+          required: [enabled, start_url]
+          properties:
+            enabled: { type: boolean }
+            start_url: { type: string }
     LoginRequest:
       type: object
       required: [username, password, remember, realm]

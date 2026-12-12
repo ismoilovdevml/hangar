@@ -375,6 +375,36 @@
               },
               "additionalProperties": false
             },
+            "kerberos": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "keytab": {
+                  "type": "string"
+                },
+                "max_clock_skew": {
+                  "$ref": "#/definitions/duration"
+                },
+                "realms": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "service_principal": {
+                  "type": "string"
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
             "ldap": {
               "type": "object",
               "properties": {

@@ -431,6 +431,53 @@ auth:
     group_filter: (&(objectClass=groupOfNames)(member={dn}))
 ```
 
+## Kerberos (SPNEGO, Windows sign-in)
+
+On an Active Directory or MIT Kerberos domain, Kerberos signs users in
+without a password: a browser on a domain-joined machine uses the user's
+ticket (**Windows sign-in (Kerberos)** on the sign-in page), and clients send
+`Authorization: Negotiate` (`curl --negotiate -u : https://hangar.corp.example/api/v1/me`).
+
+It signs in **existing** users only, by the name of the ticket's client
+principal without its realm (`jdoe@CORP.EXAMPLE` is `jdoe`): users that
+LDAP sign-in or SCIM created, so their roles still come from the group
+mapping. Accounts of other sources (a local `admin`) are never signed in
+by a ticket of the same name.
+
+1. Create the service principal and keytab for Hangar's host name, as
+   browsers ask for it (`HTTP/<host>`):
+
+   ```sh
+   # Active Directory, on a domain controller (svc-hangar is a service account):
+   setspn -S HTTP/hangar.corp.example CORP\svc-hangar
+   ktpass -princ HTTP/hangar.corp.example@CORP.EXAMPLE -mapuser CORP\svc-hangar \
+     -crypto AES256-SHA1 -ptype KRB5_NT_PRINCIPAL -pass * -out hangar.keytab
+   # MIT Kerberos:
+   kadmin -q "addprinc -randkey HTTP/hangar.corp.example" -q "ktadd -k hangar.keytab HTTP/hangar.corp.example"
+   ```
+
+2. Give Hangar the keytab (readable by Hangar only) and turn it on:
+
+   ```yaml
+   auth:
+     kerberos:
+       enabled: true
+       keytab: /etc/hangar/hangar.keytab
+       service_principal: HTTP/hangar.corp.example
+       realms: [CORP.EXAMPLE]      # empty: any realm the key is trusted by
+       sources: [ldap]             # the default; add oidc, saml or local deliberately
+   ```
+
+3. Let browsers send tickets to Hangar: add `https://hangar.corp.example` to
+   the Local intranet zone (Windows group policy, "Site to Zone Assignment
+   List"), or for Chrome and Edge the `AuthServerAllowlist` policy, and for
+   Firefox `network.negotiate-auth.trusted-uris`.
+
+Hangar's clock must be within five minutes of the domain controllers'
+(`max_clock_skew`). Each token is accepted once; a replayed one is refused.
+A refused ticket sends the browser back to the sign-in page with the
+reason, and the audit log records `login.failed` with method `kerberos`.
+
 ## Troubleshooting
 
 After a failed single sign-on the browser lands on `/login?error=<code>`.

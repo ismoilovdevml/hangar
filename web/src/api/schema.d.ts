@@ -126,6 +126,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/kerberos/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign in with Kerberos (SPNEGO)
+         * @description For browsers on domain-joined machines (auth.kerberos). Without
+         *     `Authorization: Negotiate`, answers 401 with `WWW-Authenticate:
+         *     Negotiate`, which makes the browser retry with its Kerberos ticket;
+         *     with a valid ticket of a user Kerberos may sign in (by default, users
+         *     from LDAP), starts a session and redirects to `redirect` (a
+         *     same-origin path). A refused ticket redirects to
+         *     `/login?error=kerberos_failed`. API clients send the same header on
+         *     any request instead (`curl --negotiate -u :`).
+         */
+        get: operations["kerberosLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/oidc/callback": {
         parameters: {
             query?: never;
@@ -3208,6 +3235,11 @@ export interface components {
             };
             local: {
                 enabled: boolean;
+            };
+            /** @description Kerberos (SPNEGO) sign-in; present when auth.kerberos is on. */
+            kerberos?: {
+                enabled: boolean;
+                start_url: string;
             };
         };
         LoginRequest: {
@@ -6585,6 +6617,34 @@ export interface operations {
                 content: {
                     "application/samlmetadata+xml": string;
                 };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    kerberosLogin: {
+        parameters: {
+            query?: {
+                redirect?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed in */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description WWW-Authenticate: Negotiate challenge */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: components["responses"]["NotFound"];
         };

@@ -107,6 +107,7 @@ func Register(r chi.Router, svc *auth.Service, opts Options) {
 	r.Get(saml.StartPath, h.samlStart)
 	r.Post(saml.ACSPath, h.samlACS)
 	r.Get(saml.MetadataPath, h.samlMetadata)
+	r.Get(KerberosPath, h.kerberosLogin)
 	h.registerSCIM(r)
 	h.registerProjects(r)
 	r.Get("/identity-providers", h.identityProviders)
@@ -185,6 +186,11 @@ func Middleware(svc *auth.Service, opts Options) func(http.Handler) http.Handler
 			if creds := core.CredentialsFromRequest(r); !creds.Empty() {
 				var err error
 				if p, err = svc.AuthenticateRequest(ctx, creds); err != nil {
+					if creds.Negotiate != "" && strings.HasSuffix(r.URL.Path, KerberosPath) {
+						// The browser's Kerberos sign-in: back to the sign-in page.
+						h.loginFailed(w, r, "kerberos_failed")
+						return
+					}
 					if core.HTTPStatus(err) == http.StatusUnauthorized && !errors.As(err, new(*auth.LockedError)) {
 						w.Header().Set("WWW-Authenticate", challenge)
 					}

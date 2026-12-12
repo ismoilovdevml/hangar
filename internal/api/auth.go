@@ -59,6 +59,7 @@ var PublicRoutes = map[string]bool{
 	"GET /auth/saml/start":     true,
 	"POST /auth/saml/acs":      true,
 	"GET /auth/saml/metadata":  true,
+	"GET /auth/kerberos/login": true,
 	"POST /auth/oidc/exchange": true,
 	"GET /openapi.yaml":        true,
 	"GET /openapi.json":        true,

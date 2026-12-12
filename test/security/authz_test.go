@@ -50,6 +50,7 @@ var apiPolicy = map[string]policy{
 	"GET /auth/saml/start":                         public,
 	"POST /auth/saml/acs":                          public,
 	"GET /auth/saml/metadata":                      public,
+	"GET /auth/kerberos/login":                     public,
 	"GET /system/status":                           public,
 	"GET /system/version":                          public,
 	"GET /openapi.yaml":                            public,

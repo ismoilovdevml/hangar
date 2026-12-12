@@ -101,7 +101,7 @@ export function SignInForm(props: SignInFormProps) {
   const providers = useAuthProviders();
   const login = useLogin({ keepCache });
   const p = providers.data;
-  const external = Boolean(p?.oidc || p?.ldap.enabled || (p?.saml.enabled && p.saml.start_url));
+  const external = Boolean(p?.oidc || p?.ldap.enabled || (p?.saml.enabled && p.saml.start_url) || p?.kerberos?.enabled);
   const sso = ssoInNewTab ? { target: '_blank', rel: 'noreferrer' } : {};
 
   const [realm, setRealm] = useState<'local' | 'ldap'>('local');
@@ -182,7 +182,7 @@ export function SignInForm(props: SignInFormProps) {
         </a>
       )}
 
-      {(p?.ldap.enabled || p?.saml.enabled) && (
+      {(p?.ldap.enabled || p?.saml.enabled || p?.kerberos?.enabled) && (
         <div className="login-card__alt">
           {p.ldap.enabled && (
             <button
@@ -197,6 +197,11 @@ export function SignInForm(props: SignInFormProps) {
           {p.saml.enabled && p.saml.start_url && (
             <a className="button button--secondary" href={p.saml.start_url} {...sso}>
               {p.saml.display_name ? `Continue with ${p.saml.display_name}` : 'SAML'}
+            </a>
+          )}
+          {p.kerberos?.enabled && (
+            <a className="button button--secondary" href={p.kerberos.start_url} {...sso}>
+              Windows sign-in (Kerberos)
             </a>
           )}
         </div>

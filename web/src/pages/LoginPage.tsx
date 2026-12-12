@@ -22,6 +22,8 @@ const SSO_ERRORS: Record<string, string> = {
   not_provisioned: 'Your account has not been set up in this registry. Ask an administrator for access.',
   invalid_profile: 'Your identity provider did not send a usable username. Ask an administrator to check the SSO setup.',
   account_disabled: 'Your account is disabled. Ask an administrator.',
+  kerberos_unavailable: 'Your browser did not offer a Kerberos ticket. Sign in on a domain-joined computer, or use your password.',
+  kerberos_failed: 'Your Kerberos ticket was not accepted, or your account cannot sign in with it. Use your password, or ask an administrator.',
 };
 
 export function LoginPage() {

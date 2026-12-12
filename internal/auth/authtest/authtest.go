@@ -18,6 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/jcmturner/gokrb5/v8/keytab"
 	"github.com/pressly/goose/v3"
 
 	"github.com/ismoilovdevml/hangar/internal/auth"
@@ -184,6 +185,11 @@ type Option func(*auth.Options)
 // WithDirectory sets the LDAP directory.
 func WithDirectory(d auth.Directory) Option {
 	return func(o *auth.Options) { o.Directory = d }
+}
+
+// WithKeytab sets the Kerberos service keytab (auth.kerberos).
+func WithKeytab(kt *keytab.Keytab) Option {
+	return func(o *auth.Options) { o.Keytab = kt }
 }
 
 // WithInitialPasswordFile sets the first administrator's password file.
