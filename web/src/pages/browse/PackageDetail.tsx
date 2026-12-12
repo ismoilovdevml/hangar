@@ -48,6 +48,7 @@ import { imageWhere, packageAt, scannable } from '../../lib/vulnerabilities';
 import { Fact } from './AssetDetail';
 import { ModelCard } from './ModelCard';
 import { ModelLineagePanel } from './ModelLineage';
+import { DataPreviewDialog, previewable } from './DataPreview';
 import { isGGUF, modelOf } from '../../lib/models';
 import { dateTime, deleteMessage, shortDigest } from './detailUtil';
 import { Time } from '../../components/Time';
@@ -790,6 +791,7 @@ function LayersTable({ image }: { image: ContainerImage }) {
 
 function FilesTable({ c, now }: { c: ComponentDetail; now: Date }) {
   const q = useComponentAssets(c.id);
+  const [previewing, setPreviewing] = useState<string | null>(null);
   const rows = flatItems(q.data);
   const layers = c.format === 'docker';
   const biggest = Math.max(1, ...rows.map((a) => a.size_bytes));
@@ -809,7 +811,17 @@ function FilesTable({ c, now }: { c: ComponentDetail; now: Date }) {
           ) : (
             <span className="facts__mono">{a.path}</span>
           )}
-          <span className="meta">{a.content_type}</span>
+          <span className="meta">
+            {a.content_type}
+            {!c.quarantined && previewable(a.path) && (
+              <>
+                {' · '}
+                <button type="button" className="link-button" aria-label={`Preview ${a.path}`} onClick={() => setPreviewing(a.path)}>
+                  Preview
+                </button>
+              </>
+            )}
+          </span>
         </div>
       ),
     },
@@ -860,6 +872,7 @@ function FilesTable({ c, now }: { c: ComponentDetail; now: Date }) {
     <div className="pkg-table">
       <DataTable caption={layers ? 'Layers' : 'Files'} columns={columns} rows={rows} rowKey={(a) => a.id} busy={q.isFetching} minWidth={760} loading={q.isPending} empty={'No files.'} />
       <LoadMore q={q} />
+      {previewing && <DataPreviewDialog componentId={c.id} path={previewing} onClose={() => setPreviewing(null)} />}
     </div>
   );
 }

@@ -97,6 +97,7 @@ var apiPolicy = map[string]policy{
 	"GET /findings/{id}":                           repoRead,
 	"GET /components/{id}/dependents":              repoRead,
 	"GET /components/{id}/lineage":                 repoRead,
+	"GET /components/{id}/preview":                 repoRead,
 	"GET /components/{id}/sbom":                    repoRead,
 	"GET /components/{id}/info":                    repoRead,
 	"GET /components/{id}/readme-images/{sig}":     repoRead,

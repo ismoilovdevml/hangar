@@ -305,6 +305,10 @@ The features that govern packages govern models too:
 - The **SBOM** of a Hugging Face model is an ML-BOM (CycloneDX 1.6): task,
   training datasets, base model and weight files with their SHA-256
   ([SBOMs](vulnerabilities.md#sboms)).
+- **Dataset preview.** The Files tab of a dataset version previews its
+  Parquet, CSV, TSV and JSON Lines files: columns (with Parquet types), the
+  row count and the first 50 rows, read without downloading the file
+  (`GET /api/v1/components/{id}/preview?path=`).
 - **Lineage.** A Hugging Face model's page shows the models it derives
   from, as its card records them (`base_model`, with `base_model_relation`:
   fine-tune, quantization, adapter, merge) and the copies Hangar holds, and

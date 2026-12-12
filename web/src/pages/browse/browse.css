@@ -147,3 +147,11 @@
 
 .model-lineage__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
 .model-lineage__title { margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-strong); }
+
+.data-preview { overflow: auto; max-height: 60vh; border: 1px solid var(--hairline-strong); border-radius: 8px; }
+.data-preview__table { border-collapse: collapse; font-size: 12px; font-family: var(--font-mono); white-space: nowrap; }
+.data-preview__table th,
+.data-preview__table td { padding: 6px 10px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.data-preview__table th { position: sticky; top: 0; background: var(--surface-solid); color: var(--ink-strong); font-weight: 600; }
+.data-preview__type { display: block; font-weight: 400; color: var(--ink-3); }
+.data-preview__null { color: var(--ink-3); font-style: italic; }

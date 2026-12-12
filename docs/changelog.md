@@ -4,6 +4,11 @@
 
 ### Features
 
+- **Data file preview.** Parquet, CSV, TSV and JSON Lines files of a
+  version (a Hugging Face dataset's splits, say) open in a preview of their
+  columns and first 50 rows from the package's Files tab
+  (`GET /components/{id}/preview?path=`). Parquet is read from its footer
+  and first row groups, with column types and the row count.
 - **Projects.** A project gives a team its repositories (by name pattern,
   such as `payments-*`), members with viewer, developer or admin rights on
   them, and a storage quota for all of them together. Its admins add and

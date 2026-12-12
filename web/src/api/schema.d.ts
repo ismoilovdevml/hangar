@@ -1232,6 +1232,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/components/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** @description The columns and first 50 rows of a data file of the version: parquet (from its footer and first row groups, with the column types and the row count), CSV, TSV or JSON Lines (from its first MiB), such as the splits of a Hugging Face dataset. Read access to the repository is required; quarantined versions are refused. */
+        get: operations["getComponentPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/components/{id}/lineage": {
         parameters: {
             query?: never;
@@ -5094,6 +5113,24 @@ export interface components {
          * @enum {string}
          */
         TaskType: "cleanup" | "blob_compaction" | "docker_gc" | "docker_upload_cleanup" | "auth_purge" | "audit_partitions" | "rescan" | "reindex" | "directory_sync" | "db_backup" | "replication" | "proxy_metadata_refresh" | "blob_store_move" | "repository_import" | "proxy_prewarm" | "proxy_copy";
+        DataPreview: {
+            path: string;
+            /** @enum {string} */
+            format: "parquet" | "csv" | "tsv" | "jsonl";
+            columns: {
+                name: string;
+                /** @description Parquet only */
+                type?: string;
+            }[];
+            rows: string[][];
+            /**
+             * Format: int64
+             * @description The file's rows (parquet)
+             */
+            total_rows: number;
+            /** @description More rows or columns than shown */
+            truncated: boolean;
+        };
         LineageModel: {
             component_id: string;
             repository: string;
@@ -8348,6 +8385,34 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             501: components["responses"]["NotImplemented"];
+        };
+    };
+    getComponentPreview: {
+        parameters: {
+            query: {
+                /** @description The asset path, as the version's files list it */
+                path: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getComponentLineage: {

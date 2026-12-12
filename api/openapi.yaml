@@ -1759,6 +1759,33 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
         "501": { $ref: "#/components/responses/NotImplemented" }
+  /components/{id}/preview:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [components]
+      operationId: getComponentPreview
+      description: >-
+        The columns and first 50 rows of a data file of the version: parquet
+        (from its footer and first row groups, with the column types and the
+        row count), CSV, TSV or JSON Lines (from its first MiB), such as the
+        splits of a Hugging Face dataset. Read access to the repository is
+        required; quarantined versions are refused.
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema: { type: string }
+          description: The asset path, as the version's files list it
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataPreview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /components/{id}/lineage:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -6953,6 +6980,25 @@ components:
       enum: [cleanup, blob_compaction, docker_gc, docker_upload_cleanup, auth_purge, audit_partitions, rescan, reindex,
         directory_sync, db_backup, replication, proxy_metadata_refresh, blob_store_move, repository_import, proxy_prewarm,
         proxy_copy]
+    DataPreview:
+      type: object
+      required: [path, format, columns, rows, total_rows, truncated]
+      properties:
+        path: { type: string }
+        format: { type: string, enum: [parquet, csv, tsv, jsonl] }
+        columns:
+          type: array
+          items:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
+              type: { type: string, description: Parquet only }
+        rows:
+          type: array
+          items: { type: array, items: { type: string } }
+        total_rows: { type: integer, format: int64, description: The file's rows (parquet), -1 when unknown }
+        truncated: { type: boolean, description: More rows or columns than shown }
     LineageModel:
       type: object
       required: [component_id, repository, name, version, created_at]

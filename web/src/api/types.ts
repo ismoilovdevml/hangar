@@ -127,5 +127,6 @@ export type PromotionResult = Schemas['PromotionResult'];
 export type PendingPromotion = Schemas['PendingPromotion'];
 export type ComponentDependents = Schemas['ComponentDependents'];
 export type ModelLineage = Schemas['ModelLineage'];
+export type DataPreview = Schemas['DataPreview'];
 export type LineageModel = Schemas['LineageModel'];
 export type Readme = Schemas['Readme'];
