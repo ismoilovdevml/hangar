@@ -51,6 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/promotion/">Promotion</a></li><li><a href="../guides/signature-policy/">Signature policies</a></li><li><a href="../guides/license-policy/">License policies</a></li><li><a href="../guides/offline-bundles/">Offline bundles</a></li><li><a href="../guides/cli/">Command line</a></li><li><a href="../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../security/">Security</a></li><li><a href="../operations/monitoring/">Monitoring</a></li><li><a href="../operations/runbooks/">Alert runbooks</a></li><li><a href="../operations/performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../architecture/">Architecture</a></li><li><a href="../formats/">Format protocols</a></li><li><a href="../adr/">Decision records</a></li><li><a href="../product-spec/">Product specification</a></li><li><a href="../design-system/">Design system</a></li><li><a href="./" aria-current="page">Roadmap</a></li><li><a href="../changelog/">Changelog</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../guides/move-blob-store/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -59,7 +60,7 @@
       <h1>Roadmap</h1>
 <p class="lead">Each milestone ends with: green <code>make test lint e2e</code>, updated <code>api/openapi.yaml</code>,
 a short <code>docs/changelog.md</code> entry, and a ticked demo checklist.</p>
-<p>Status as of v0.7.0 (2026-12-12) (see the <a href="../changelog/">changelog</a>): <strong>done</strong> (shipped and covered by tests),
+<p>Status as of v0.8.0 (2026-12-12) (see the <a href="../changelog/">changelog</a>): <strong>done</strong> (shipped and covered by tests),
 <strong>partial</strong> (shipped with the gaps named), <strong>in progress</strong> (being built for
 the next release, not shipped) or <strong>planned</strong> (not implemented; API
 operations for it are marked <code>x-status: planned</code> in <code>api/openapi.yaml</code> and
@@ -163,6 +164,11 @@ answer 501).</p>
 <td>v0.7.0</td>
 <td>2026-12-12</td>
 <td>Performance and scale: download counters in their own tables, shared APT/RPM index rebuilds, leader-only aggregates, <code>database.lock_conns</code>, a chart schema that validates every setting.</td>
+</tr>
+<tr>
+<td>v0.8.0</td>
+<td>2026-12-12</td>
+<td>Moving repositories between blob stores while in use, a notifications panel, the Dusk wallpaper.</td>
 </tr>
 </tbody>
 </table></div>
@@ -352,8 +358,8 @@ describes what actually ships.</p>
 </tr>
 <tr>
 <td>Moving repositories between blob stores</td>
-<td>Planned</td>
-<td><code>POST /blob-stores/{name}/move-repositories</code> answers 501.</td>
+<td>Done (0.8.0)</td>
+<td>Online: copy, then switch each repository in one transaction (<a href="../guides/move-blob-store/">guide</a>).</td>
 </tr>
 <tr>
 <td>Search reindex task</td>

@@ -51,6 +51,7 @@
 <p class="side-h">Guides</p><ul><li><a href="../../guides/migrate/">Move to Hangar</a></li><li><a href="../../guides/ci/">CI integration</a></li><li><a href="../../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../../guides/config-as-code/">Configuration as code</a></li><li><a href="../../guides/webhooks/">Webhooks</a></li><li><a href="../../guides/access/">Access management</a></li><li><a href="../../guides/sso/">Single sign-on</a></li><li><a href="../../guides/routing-rules/">Routing rules</a></li><li><a href="../../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../../guides/promotion/">Promotion</a></li><li><a href="../../guides/signature-policy/">Signature policies</a></li><li><a href="../../guides/license-policy/">License policies</a></li><li><a href="../../guides/offline-bundles/">Offline bundles</a></li><li><a href="../../guides/cli/">Command line</a></li><li><a href="../../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../monitoring/">Monitoring</a></li><li><a href="./" aria-current="page">Alert runbooks</a></li><li><a href="../performance/">Performance</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
+<p class="side-h">More</p><ul><li><a href="../../guides/move-blob-store/">undefined</a></li></ul>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">
@@ -230,7 +231,8 @@ Reclaimable bytes are freed by the first <code>blob.gc</code> run after their
 pushing bad content shows up here, not as used space. The Blob stores screen
 shows growth per day.</p>
 <p><strong>Fix.</strong> Run cleanup policies, delete unused components, let GC run, raise the
-soft quota or move repositories to another store.</p>
+soft quota or move repositories to another store
+(<a href="../../guides/move-blob-store/">moving between blob stores</a>).</p>
 <h2 id="hangarblobstoredisknearlyfull">HangarBlobStoreDiskNearlyFull<a class="anchor" href="#hangarblobstoredisknearlyfull" aria-label="Link to this section">#</a></h2>
 <p><strong>Meaning.</strong> The filesystem holding an <code>fs</code> blob store has had less than 10%
 free space for 15 minutes.</p>
