@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -135,4 +136,46 @@ func TestStorageUsageAndReadiness(t *testing.T) {
 		counterValue(t, g, "hangar_dependency_up", "dependency=eventbus") != 0 {
 		t.Error("readiness gauges wrong")
 	}
+}
+
+// With Leader set, only the leading node computes and exports blob store
+// usage; one that stops leading stops exporting it.
+func TestStorageUsageOnLeaderOnly(t *testing.T) {
+	pool := apitest.MigratedPool(t)
+	apitest.Exec(t, pool, `INSERT INTO blob_stores (name, kind, config) VALUES ('bucket', 's3', '{}')`)
+	old := leaderCheck
+	leaderCheck = 10 * time.Millisecond
+	t.Cleanup(func() { leaderCheck = old })
+
+	m := NewMetrics()
+	su, err := m.RegisterStorageUsage(pool, time.Hour, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lead atomic.Bool
+	su.Leader = lead.Load
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { su.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+
+	exported := func() bool { return family(t, m.Registry, "hangar_blobstore_used_bytes") != nil }
+	waitFor := func(want bool) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		for exported() != want {
+			if time.Now().After(deadline) {
+				t.Fatalf("usage exported = %v, want %v", !want, want)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	time.Sleep(100 * time.Millisecond)
+	if exported() {
+		t.Fatal("a node that does not lead exported usage")
+	}
+	lead.Store(true)
+	waitFor(true)
+	lead.Store(false)
+	waitFor(false)
 }

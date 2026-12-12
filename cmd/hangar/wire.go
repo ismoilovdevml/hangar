@@ -10,6 +10,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -555,6 +556,9 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	if err != nil {
 		return nil, err
 	}
+	// Cluster-wide aggregates are computed on the scheduler leader only.
+	var leading atomic.Bool
+	usage.Leader = leading.Load
 	// Traffic numbers of the Overview screen: this node's counters are added
 	// to per-minute rows in PostgreSQL, so they survive restarts and cover
 	// every node. The recorder writes a last time when the server stops.
@@ -649,7 +653,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	// Repository totals: triggers log every change, this loop folds the log
 	// into stored totals (reads fold too) and recounts them periodically.
 	cat := catalog.New(pool, catalog.Options{Sealer: storeSealer(keyring), ConfiguredStores: []string{DefaultBlobStore},
-		AllowAmbientCredentials: cfg.Storage.AllowAmbientCredentials, Events: bus, Logger: log})
+		AllowAmbientCredentials: cfg.Storage.AllowAmbientCredentials, Events: bus, Logger: log, Leader: leading.Load})
 	catCtx, stopCat := context.WithCancel(context.WithoutCancel(ctx))
 	catDone := make(chan struct{})
 	go func() { cat.RunStats(catCtx); close(catDone) }()
@@ -831,7 +835,10 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	})
 	restAPI.Tasks, restAPI.Cleanup = taskSvc, cleanupSvc
 
-	sched := scheduler.New(pool, scheduler.Options{Logger: log, Tickers: []scheduler.Ticker{taskSvc}, OnLeader: mon.SetLeader})
+	sched := scheduler.New(pool, scheduler.Options{Logger: log, Tickers: []scheduler.Ticker{taskSvc}, OnLeader: func(lead bool) {
+		leading.Store(lead)
+		mon.SetLeader(lead)
+	}})
 	schedCtx, stopSched := context.WithCancel(context.WithoutCancel(ctx))
 	schedDone := make(chan struct{})
 	go func() { sched.Run(schedCtx); close(schedDone) }()

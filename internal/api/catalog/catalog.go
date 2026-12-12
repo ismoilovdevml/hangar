@@ -55,6 +55,10 @@ type Options struct {
 	Events core.EventBus
 	// Logger receives repository statistics warnings (slog.Default if nil).
 	Logger *slog.Logger
+	// Leader, when set, limits RunStats' hourly recount of every total to
+	// the node it reports true on: the recount reads every asset, and one
+	// node's repairs serve all.
+	Leader func() bool
 }
 
 // Catalog runs the queries.

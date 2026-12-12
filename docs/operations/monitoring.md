@@ -208,8 +208,11 @@ and is measured by the `blob.gc` job metrics. `result` is `ok`, `not_found`
 | `hangar_blobstore_usage_age_seconds` | gauge | | Age of the usage numbers above. |
 
 Store usage is computed every 5 minutes in the background by one aggregate
-query over the `blobs` table, so scrapes never wait for it. Until the first
-run finishes after start the usage gauges are absent.
+query over the `blobs` table, so scrapes never wait for it, and only on the
+scheduler leader: in a cluster the other nodes export none of these six
+gauges, so take the `max` over instances (the shipped dashboards and alerts
+do). Until the first run finishes after a node starts leading the gauges are
+absent.
 
 With `storage.cache` (a per-node disk cache in front of S3 stores):
 

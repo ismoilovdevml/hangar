@@ -12,6 +12,11 @@
 
 ### Performance
 
+- **Cluster-wide aggregates run on the scheduler leader only.** The blob
+  store usage gauges (`hangar_blobstore_used_bytes` and the five next to
+  it) and the hourly recount of repository totals summed whole tables on
+  every node. In a cluster, only the leader exports the usage gauges now;
+  take the `max` over instances, as the shipped dashboards and alerts do.
 - **Downloads no longer rewrite components and assets.** Download counters
   moved to `component_downloads` and `asset_downloads` (migration 00470).
   A flush updated `download_count` and `last_downloaded_at` in place, and

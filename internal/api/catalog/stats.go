@@ -284,6 +284,9 @@ func (c *Catalog) RunStats(ctx context.Context) {
 				c.log().WarnContext(ctx, "fold repository statistics", "error", err)
 			}
 		case <-reconcile.C:
+			if c.opts.Leader != nil && !c.opts.Leader() {
+				continue
+			}
 			if _, err := c.ReconcileRepositoryStats(ctx); err != nil && ctx.Err() == nil {
 				c.log().WarnContext(ctx, "reconcile repository statistics", "error", err)
 			}

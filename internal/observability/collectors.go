@@ -174,6 +174,12 @@ type StorageUsage struct {
 	interval time.Duration
 	log      *slog.Logger
 
+	// Leader, when set, limits the refresh to the node it reports true on:
+	// every node would sum the same blobs table for the same numbers. The
+	// others export none of these metrics (dashboards and alerts take the
+	// max over instances). Set it before Run.
+	Leader func() bool
+
 	mu     sync.Mutex
 	at     time.Time
 	stores []storeUsage
@@ -203,13 +209,31 @@ func (m *Metrics) RegisterStorageUsage(pool *pgxpool.Pool, interval time.Duratio
 	return su, m.Registry.Register(su)
 }
 
-// Run refreshes the usage now and then every interval until ctx ends.
+// Run refreshes the usage now and then every interval until ctx ends; with
+// Leader set, only while this node leads, starting as soon as it does.
 func (s *StorageUsage) Run(ctx context.Context) {
-	t := time.NewTicker(s.interval)
+	check := s.interval
+	if s.Leader != nil {
+		check = min(check, leaderCheck)
+	}
+	t := time.NewTicker(check)
 	defer t.Stop()
+	var last time.Time
 	for {
-		if err := s.Refresh(ctx); err != nil && ctx.Err() == nil {
-			s.log.Warn("blob store usage for metrics", "error", err)
+		switch {
+		case s.Leader != nil && !s.Leader():
+			if !last.IsZero() {
+				// No longer the leader: stop exporting numbers that age.
+				s.mu.Lock()
+				s.stores, s.at = nil, time.Time{}
+				s.mu.Unlock()
+				last = time.Time{}
+			}
+		case last.IsZero() || time.Since(last) >= s.interval:
+			last = time.Now()
+			if err := s.Refresh(ctx); err != nil && ctx.Err() == nil {
+				s.log.Warn("blob store usage for metrics", "error", err)
+			}
 		}
 		select {
 		case <-ctx.Done():
@@ -218,6 +242,10 @@ func (s *StorageUsage) Run(ctx context.Context) {
 		}
 	}
 }
+
+// leaderCheck is how often a StorageUsage with Leader set looks whether this
+// node leads: a new leader exports usage within it. A variable for tests.
+var leaderCheck = 15 * time.Second
 
 // Refresh recomputes the usage once.
 func (s *StorageUsage) Refresh(ctx context.Context) error {
