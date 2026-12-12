@@ -120,3 +120,15 @@ describe('repoStatusMeta', () => {
     expect(repoStatusMeta({ status: 'online', status_reason: 'auth_failed' }).label).toBe('Online');
   });
 });
+
+describe('Maven settings', () => {
+  it('sends the version and layout policies and the snapshot rules of a hosted repository', () => {
+    const f = form({ format: 'maven', type: 'hosted', name: 'sbt-plugins', mavenVersionPolicy: 'release', mavenLayout: 'permissive',
+      mavenSnapshotBuilds: '5', mavenSnapshotMaxAge: '30', mavenSnapshotRemoveOnRelease: true });
+    expect(toRepositoryInput(f).config.format).toEqual({ version_policy: 'release', layout_policy: 'permissive', snapshot_builds_kept: 5,
+      snapshot_max_age_days: 30, snapshot_remove_on_release: true });
+    expect(toRepositoryInput(form({ format: 'maven', type: 'hosted', name: 'm' })).config.format).toBeUndefined();
+    const proxy = form({ format: 'maven', type: 'proxy', name: 'p', remoteUrl: 'https://repo.scala-sbt.org/', mavenLayout: 'permissive', mavenSnapshotBuilds: '5' });
+    expect(toRepositoryInput(proxy).config.format).toEqual({ layout_policy: 'permissive' });
+  });
+});

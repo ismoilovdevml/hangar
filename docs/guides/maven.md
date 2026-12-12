@@ -360,6 +360,27 @@ publishTo := Some("hangar" at "https://hangar.example.com/repository/maven-publi
 
 The realm must be `Hangar`, the name Hangar's `401` challenge gives.
 
+### sbt plugins and the Ivy layout
+
+sbt plugins and modules published Ivy-style use the Ivy layout
+(`org/module/scala_2.12/sbt_1.0/1.2.0/ivys/ivy.xml`, `jars/`, `srcs/`). A
+Maven repository with `layout_policy: permissive` (in the UI: **Also files
+outside the Maven layout**) stores and serves them with their checksum files;
+a proxy with it caches an Ivy repository such as
+`https://repo.scala-sbt.org/scalasbt/sbt-plugin-releases/`.
+
+```scala
+// project/plugins.sbt, or ~/.sbt/repositories
+resolvers += Resolver.url("hangar-ivy", url("https://hangar.example.com/repository/sbt-plugins/"))(Resolver.ivyStylePatterns)
+
+// build.sbt of a plugin published Ivy-style
+publishMavenStyle := false
+publishTo := Some(Resolver.url("hangar-ivy", url("https://hangar.example.com/repository/sbt-plugins/"))(Resolver.ivyStylePatterns))
+```
+
+Files outside the Maven layout are not versions Hangar knows: they are
+served and listed under Browse, but not scanned, cleaned up or promoted.
+
 ```bash
 export COURSIER_CREDENTIALS="hangar.example.com <user>:$HANGAR_TOKEN"
 cs fetch com.acme:etl_2.13:1.4.0 -r https://hangar.example.com/repository/maven-public/

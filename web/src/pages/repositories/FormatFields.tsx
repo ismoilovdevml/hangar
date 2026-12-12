@@ -102,6 +102,34 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
         </div>
       )}
 
+      {keys.includes('version_policy') && (
+        <div className="field">
+          <label htmlFor={fieldId('mavenVersionPolicy')} className="field__label">
+            Versions
+          </label>
+          <Select
+            id={fieldId('mavenVersionPolicy')}
+            value={form.mavenVersionPolicy}
+            options={[
+              { value: 'mixed', label: 'Releases and snapshots' },
+              { value: 'release', label: 'Releases only' },
+              { value: 'snapshot', label: 'Snapshots only' },
+            ]}
+            onChange={(v) => set('mavenVersionPolicy', v)}
+          />
+        </div>
+      )}
+
+      {keys.includes('layout_policy') && (
+        <label className="checkbox field--wide">
+          <input type="checkbox" checked={form.mavenLayout === 'permissive'} onChange={(e) => set('mavenLayout', e.target.checked ? 'permissive' : 'strict')} />
+          <span>
+            Also files outside the Maven layout{' '}
+            <span className="field__hint">sbt plugins and Ivy modules (ivys/ivy.xml), archetype catalogs; off: Maven paths only</span>
+          </span>
+        </label>
+      )}
+
       {keys.includes('snapshot_builds_kept') && (
         <div className="field">
           <label htmlFor={fieldId('mavenSnapshotBuilds')} className="field__label">

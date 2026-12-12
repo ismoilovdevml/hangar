@@ -70,6 +70,8 @@ function formatFields(fmt: Record<string, unknown>): Partial<RepoForm> {
     signingKey: fmt.signing_key === 'shared' ? 'shared' : 'repository',
     rpmRepodataDepth: typeof depth === 'number' ? String(depth) : '0',
     mavenSnapshotBuilds: typeof fmt.snapshot_builds_kept === 'number' ? String(fmt.snapshot_builds_kept) : '0',
+    mavenVersionPolicy: fmt.version_policy === 'release' || fmt.version_policy === 'snapshot' ? fmt.version_policy : 'mixed',
+    mavenLayout: fmt.layout_policy === 'permissive' ? 'permissive' : 'strict',
     mavenSnapshotMaxAge: typeof fmt.snapshot_max_age_days === 'number' ? String(fmt.snapshot_max_age_days) : '0',
     mavenSnapshotRemoveOnRelease: fmt.snapshot_remove_on_release === true,
     // Absent means the default database; an empty list means off.

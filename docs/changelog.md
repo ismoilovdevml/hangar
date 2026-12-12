@@ -7,6 +7,10 @@
 - **Promotion webhooks.** `promotion.requested` and `promotion.decided`
   can be sent to Slack, Teams, Discord, Mattermost, Telegram, PagerDuty or
   your own receiver: an approver hears of a promotion waiting for them.
+- **sbt plugins and the Ivy layout** through Maven repositories with
+  `layout_policy: permissive`, hosted (sbt publish Ivy-style) and proxied
+  (repo.scala-sbt.org); the repository form now edits a Maven repository's
+  version and layout policies.
 - **More snapshot retention.** `snapshot_max_age_days` deletes SNAPSHOT
   builds older than that (the newest stays); `snapshot_remove_on_release`
   deletes `X-SNAPSHOT` once release `X` is deployed.

@@ -188,6 +188,10 @@ export interface RepoForm {
   rpmRepodataDepth: string;
   /** Maven hosted: newest timestamped builds kept of each SNAPSHOT (config.format.snapshot_builds_kept), as typed; 0 = all. */
   mavenSnapshotBuilds: string;
+  /** Maven: versions accepted (config.format.version_policy). */
+  mavenVersionPolicy: 'mixed' | 'release' | 'snapshot';
+  /** Maven: permissive also stores files outside the Maven layout, such as sbt plugins in the Ivy layout (config.format.layout_policy). */
+  mavenLayout: 'strict' | 'permissive';
   /** Maven hosted: builds older than this many days are deleted (config.format.snapshot_max_age_days), as typed; 0 = off. */
   mavenSnapshotMaxAge: string;
   /** Maven hosted: a SNAPSHOT goes once its release is deployed (config.format.snapshot_remove_on_release). */
@@ -237,7 +241,9 @@ export const SIGNED_FORMATS: Format[] = ['apt', 'rpm'];
 export function formatSettingKeys(format: Format | undefined, type: RepositoryType | undefined): string[] {
   if (format === 'apt' && (type === 'hosted' || type === 'group')) return ['architectures', 'signing_key'];
   if (format === 'rpm' && (type === 'hosted' || type === 'group')) return ['repodata_depth', 'signing_key'];
-  if (format === 'maven' && type === 'hosted') return ['snapshot_builds_kept', 'snapshot_max_age_days', 'snapshot_remove_on_release'];
+  if (format === 'maven' && type === 'hosted')
+    return ['version_policy', 'layout_policy', 'snapshot_builds_kept', 'snapshot_max_age_days', 'snapshot_remove_on_release'];
+  if (format === 'maven' && type === 'proxy') return ['version_policy', 'layout_policy'];
   if ((format === 'apt' || format === 'rpm') && type === 'proxy') return ['remote_keys'];
   if (format === 'go' && type === 'proxy') return ['sumdbs', 'sumdb_via'];
   if (format === 'cargo' && type === 'proxy') return ['download_url'];
@@ -330,6 +336,8 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     signingKey: 'repository',
     rpmRepodataDepth: '0',
     mavenSnapshotBuilds: '0',
+    mavenVersionPolicy: 'mixed',
+    mavenLayout: 'strict',
     mavenSnapshotMaxAge: '0',
     mavenSnapshotRemoveOnRelease: false,
     goSumdbs: [...GO_DEFAULT_SUMDBS],
@@ -376,6 +384,7 @@ export type RepoFormField =
   | 'rpmRepodataDepth'
   | 'mavenSnapshotBuilds'
   | 'mavenSnapshotMaxAge'
+  | 'mavenVersionPolicy'
   | 'goSumdbs'
   | 'cargoDownloadUrl'
   | 'remoteKeys'
@@ -592,6 +601,8 @@ export function formatSettings(f: RepoForm): Record<string, unknown> {
     const n = Number(f.mavenSnapshotBuilds.trim());
     if (Number.isInteger(n) && n > 0) out.snapshot_builds_kept = n;
   }
+  if (keys.includes('version_policy') && f.mavenVersionPolicy !== 'mixed') out.version_policy = f.mavenVersionPolicy;
+  if (keys.includes('layout_policy') && f.mavenLayout === 'permissive') out.layout_policy = 'permissive';
   if (keys.includes('snapshot_max_age_days')) {
     const n = Number(f.mavenSnapshotMaxAge.trim());
     if (Number.isInteger(n) && n > 0) out.snapshot_max_age_days = n;
