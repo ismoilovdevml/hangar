@@ -57,11 +57,9 @@ func (h *handler) proxyDoc(ctx context.Context, repo *core.Repository, mod strin
 	cached, cachedAsset := h.cachedDoc(ctx, repo, path)
 	if cached != nil {
 		fetched, _ := time.Parse(time.RFC3339Nano, attrString(cachedAsset.Attributes, "fetched_at"))
-		h.mu.Lock()
-		if t := h.checked[key]; t.After(fetched) {
+		if t := h.checked.Get(key); t.After(fetched) {
 			fetched = t
 		}
-		h.mu.Unlock()
 		if time.Since(fetched) < h.metadataTTL(repo) {
 			proxy.NoteCacheHit(ctx, cachedAsset.Size)
 			return cached, nil
@@ -125,9 +123,7 @@ func (h *handler) refreshDoc(ctx context.Context, repo *core.Repository, mod str
 	defer resp.Body.Close()
 	switch {
 	case resp.NotModified && cached != nil:
-		h.mu.Lock()
-		h.checked[key] = time.Now()
-		h.mu.Unlock()
+		h.checked.Set(key, time.Now())
 		return cached, true, nil
 	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone:
 		return nil, false, remoteNotFound(resp, mod)
@@ -151,9 +147,7 @@ func (h *handler) refreshDoc(ctx context.Context, repo *core.Repository, mod str
 		// Serving the fresh answer matters more than caching it.
 		h.log.WarnContext(ctx, "caching go document failed", "repo", repo.Name, "path", path, "err", err)
 	}
-	h.mu.Lock()
-	h.checked[key] = time.Now()
-	h.mu.Unlock()
+	h.checked.Set(key, time.Now())
 	return b, false, nil
 }
 

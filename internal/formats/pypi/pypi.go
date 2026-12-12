@@ -27,13 +27,13 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"golang.org/x/sync/singleflight"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/checkedat"
 )
 
 // Name is the format identifier stored in repositories.format.
@@ -134,8 +134,7 @@ type handler struct {
 
 	flight singleflight.Group
 
-	mu      sync.Mutex
-	checked map[string]time.Time // proxy index revalidated (304) at, by repoID/project
+	checked checkedat.Times // proxy index revalidated (304) at, by repoID/project
 }
 
 func newHandler(deps core.Deps) *handler {
@@ -144,9 +143,8 @@ func newHandler(deps core.Deps) *handler {
 		log = slog.Default()
 	}
 	return &handler{
-		deps:    deps,
-		log:     log.With("format", Name),
-		checked: map[string]time.Time{},
+		deps: deps,
+		log:  log.With("format", Name),
 	}
 }
 

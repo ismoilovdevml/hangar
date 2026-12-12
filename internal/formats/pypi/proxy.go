@@ -129,11 +129,9 @@ func (h *handler) index(ctx context.Context, repo *core.Repository, name string)
 	cached, cachedAsset := h.cachedIndex(ctx, repo, name)
 	if cached != nil {
 		fetched, _ := time.Parse(time.RFC3339Nano, attrString(cachedAsset.Attributes, "fetched_at"))
-		h.mu.Lock()
-		if t := h.checked[key]; t.After(fetched) {
+		if t := h.checked.Get(key); t.After(fetched) {
 			fetched = t
 		}
-		h.mu.Unlock()
 		if time.Since(fetched) < h.metadataTTL(repo) {
 			proxy.NoteCacheHit(ctx, cachedAsset.Size)
 			return cached, nil
@@ -215,9 +213,7 @@ func (h *handler) refreshIndex(ctx context.Context, repo *core.Repository, name 
 	defer resp.Body.Close()
 	switch {
 	case resp.NotModified && cached != nil:
-		h.mu.Lock()
-		h.checked[key] = time.Now()
-		h.mu.Unlock()
+		h.checked.Set(key, time.Now())
 		return cached, nil
 	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone:
 		return nil, fmt.Errorf("project %q not found on remote: %w", name, core.ErrNotFound)
@@ -243,9 +239,7 @@ func (h *handler) refreshIndex(ctx context.Context, repo *core.Repository, name 
 		// Serving the fresh page matters more than caching it.
 		h.log.WarnContext(ctx, "caching project page failed", "repo", repo.Name, "project", name, "err", err)
 	}
-	h.mu.Lock()
-	h.checked[key] = time.Now()
-	h.mu.Unlock()
+	h.checked.Set(key, time.Now())
 	return idx, nil
 }
 

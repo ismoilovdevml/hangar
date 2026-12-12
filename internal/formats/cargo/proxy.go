@@ -93,11 +93,9 @@ func (h *handler) remoteDoc(ctx context.Context, repo *core.Repository, remotePa
 	cached, asset := h.cachedDoc(ctx, repo, cachePath, limit)
 	if cached != nil {
 		fetched, _ := time.Parse(time.RFC3339Nano, attrString(asset.Attributes, "fetched_at"))
-		h.mu.Lock()
-		if t := h.checked[key]; t.After(fetched) {
+		if t := h.checked.Get(key); t.After(fetched) {
 			fetched = t
 		}
-		h.mu.Unlock()
 		if time.Since(fetched) < h.metadataTTL(repo) {
 			proxy.NoteCacheHit(ctx, asset.Size)
 			return cached, nil
@@ -176,9 +174,7 @@ func (h *handler) refreshDoc(ctx context.Context, repo *core.Repository, remoteP
 	defer resp.Body.Close()
 	switch {
 	case resp.NotModified && cached != nil:
-		h.mu.Lock()
-		h.checked[key] = time.Now()
-		h.mu.Unlock()
+		h.checked.Set(key, time.Now())
 		return cached, nil
 	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone || resp.StatusCode == http.StatusUnavailableForLegalReasons:
 		return nil, fmt.Errorf("%s not found on remote: %w", remotePath, core.ErrNotFound)
@@ -197,9 +193,7 @@ func (h *handler) refreshDoc(ctx context.Context, repo *core.Repository, remoteP
 		// Serving the fresh document matters more than caching it.
 		h.log.WarnContext(ctx, "caching index file failed", "repo", repo.Name, "path", cachePath, "err", err)
 	}
-	h.mu.Lock()
-	h.checked[key] = time.Now()
-	h.mu.Unlock()
+	h.checked.Set(key, time.Now())
 	return doc, nil
 }
 

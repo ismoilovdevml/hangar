@@ -36,6 +36,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/formats/internal/checkedat"
 )
 
 // Name is the format identifier stored in repositories.format.
@@ -143,8 +144,7 @@ type handler struct {
 	// Deps.Locks is not set (single process).
 	locks [64]sync.Mutex
 
-	mu      sync.Mutex
-	checked map[string]time.Time // proxy index file revalidated (304) at, by repoID/path
+	checked checkedat.Times // proxy index file revalidated (304) at, by repoID/path
 }
 
 func newHandler(deps core.Deps) *handler {
@@ -152,7 +152,7 @@ func newHandler(deps core.Deps) *handler {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &handler{deps: deps, log: log.With("format", Name), checked: map[string]time.Time{}}
+	return &handler{deps: deps, log: log.With("format", Name)}
 }
 
 // repoURL is the absolute client URL of repo's root, without a trailing slash.
