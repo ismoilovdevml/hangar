@@ -4,6 +4,10 @@
 
 ### Features
 
+- **Mill and OSGeo.** A Maven package's page gives Mill 1.x lines
+  (`repositories`, `mvnDeps` with `::` for Scala artifacts) next to sbt,
+  Coursier and Spark; the proxy form offers OSGeo (GeoTools) among the
+  data-platform presets.
 - **Scheduled database backups.** A `db_backup` task (Scheduled tasks →
   New task → Maintenance) writes a consistent backup of the database into
   a raw hosted repository, on that repository's blob store, and keeps the

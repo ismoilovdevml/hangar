@@ -439,6 +439,15 @@ function scalaCommands(url: string, user: string, group: string, name: string, v
       ],
     },
     {
+      id: 'mill',
+      label: 'Mill',
+      lines: [
+        c('// build.mill (Mill 1.x); Coursier reads COURSIER_CREDENTIALS="host user:token"'),
+        l(`def repositories = Seq("${url}")`),
+        l(`def mvnDeps = Seq(mvn"${scala ? `${group}::${name.slice(0, scala.index)}` : `${group}:${name}`}:${v}")`),
+      ],
+    },
+    {
       id: 'spark',
       label: 'Spark',
       lines: [

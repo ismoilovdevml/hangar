@@ -39,6 +39,7 @@ const MAVEN_PRESETS = [
   { label: 'Apache snapshots', url: 'https://repository.apache.org/content/repositories/snapshots/' },
   { label: 'Spark Packages', url: 'https://repos.spark-packages.org/' },
   { label: 'Cloudera', url: 'https://repository.cloudera.com/artifactory/cloudera-repos/' },
+  { label: 'OSGeo (GeoTools)', url: 'https://repo.osgeo.org/repository/release/' },
   { label: 'Gradle plugins', url: 'https://plugins.gradle.org/m2/' },
   { label: 'JitPack', url: 'https://jitpack.io/' },
 ];

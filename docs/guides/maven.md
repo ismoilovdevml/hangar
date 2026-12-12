@@ -369,7 +369,7 @@ file.
 A proxy answers a `.sha1` or `.md5` request from the cached file when it has
 one, otherwise from the remote's side file, without downloading the artifact.
 
-## sbt, Coursier and Spark
+## sbt, Coursier, Mill and Spark
 
 sbt and Coursier read Maven repositories. A package's page in the UI shows the
 lines for the version shown, with `%%` for Scala artifacts built per Scala
@@ -386,6 +386,23 @@ publishTo := Some("hangar" at "https://hangar.example.com/repository/maven-publi
 ```
 
 The realm must be `Hangar`, the name Hangar's `401` challenge gives.
+
+Coursier, Mill and spark-submit:
+
+```bash
+export COURSIER_CREDENTIALS="hangar.example.com <user>:$HANGAR_TOKEN"
+cs fetch com.acme:etl_2.13:1.4.0 -r https://hangar.example.com/repository/maven-public/
+
+spark-submit --repositories "https://<user>:$HANGAR_TOKEN@hangar.example.com/repository/maven-public/" \
+  --packages com.acme:etl_2.13:1.4.0 job.jar
+```
+
+```scala
+// build.mill (Mill 1.x); Mill resolves through Coursier, which reads
+// COURSIER_CREDENTIALS as above
+def repositories = Seq("https://hangar.example.com/repository/maven-public/")
+def mvnDeps = Seq(mvn"com.acme::etl:1.4.0")
+```
 
 ### sbt plugins and the Ivy layout
 
@@ -407,14 +424,6 @@ publishTo := Some(Resolver.url("hangar-ivy", url("https://hangar.example.com/rep
 
 Files outside the Maven layout are not versions Hangar knows: they are
 served and listed under Browse, but not scanned, cleaned up or promoted.
-
-```bash
-export COURSIER_CREDENTIALS="hangar.example.com <user>:$HANGAR_TOKEN"
-cs fetch com.acme:etl_2.13:1.4.0 -r https://hangar.example.com/repository/maven-public/
-
-spark-submit --repositories "https://<user>:$HANGAR_TOKEN@hangar.example.com/repository/maven-public/" \
-  --packages com.acme:etl_2.13:1.4.0 job.jar
-```
 
 ## Browsing and deleting
 

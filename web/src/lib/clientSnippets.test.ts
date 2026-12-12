@@ -235,4 +235,10 @@ describe('Scala and Spark commands for a Maven artifact', () => {
     expect(c.spark).toContain('--packages com.acme:etl_2.12:1.4.0');
     expect(c.spark).toContain('--repositories https://');
   });
+
+  it('gives Mill 1.x the repository and the dependency, :: for a Scala artifact', () => {
+    expect(byId('etl_2.13').mill).toContain(`def repositories = Seq("${url}")`);
+    expect(byId('etl_2.13').mill).toContain('def mvnDeps = Seq(mvn"com.acme::etl:1.4.0")');
+    expect(byId('etl').mill).toContain('mvn"com.acme:etl:1.4.0"');
+  });
 });
