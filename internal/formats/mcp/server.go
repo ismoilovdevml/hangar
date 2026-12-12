@@ -75,7 +75,7 @@ func parseServer(b []byte) (*serverDoc, error) {
 		return nil, refuse("", "server.json: %s", err.Error())
 	}
 	switch {
-	case len(s.Name) < 3 || len(s.Name) > 200 || !serverNameRE.MatchString(s.Name):
+	case !validName(s.Name):
 		return nil, refuse("name", "server name %q: want namespace/name in reverse-DNS form (io.github.acme/weather)", s.Name)
 	case s.Description == "" || utf8.RuneCountInString(s.Description) > 100:
 		return nil, refuse("description", "description: 1 to 100 characters")
@@ -85,6 +85,8 @@ func parseServer(b []byte) (*serverDoc, error) {
 		return nil, refuse("version", "version %q: want a version such as 1.0.2", s.Version)
 	case s.Version == "latest" || versionRange.MatchString(s.Version):
 		return nil, refuse("version", "version %q: a version, not a range", s.Version)
+	case strings.HasPrefix(s.Version, ".") || strings.HasPrefix(s.Version, "_"):
+		return nil, refuse("version", "version %q: may not start with . or _", s.Version)
 	}
 	for i, p := range s.Packages {
 		if p.RegistryType == "" || p.Identifier == "" || len(p.Transport) == 0 {
@@ -102,9 +104,19 @@ func parseServer(b []byte) (*serverDoc, error) {
 	return &s, nil
 }
 
+// validName reports a server name the registry API allows whose parts
+// are no "." or ".." (they would be path steps where it is stored).
+func validName(full string) bool {
+	if len(full) < 3 || len(full) > 200 || !serverNameRE.MatchString(full) {
+		return false
+	}
+	ns, name, _ := strings.Cut(full, "/")
+	return ns != "." && ns != ".." && name != "." && name != ".."
+}
+
 // splitName splits a server name into its namespace and name.
 func splitName(full string) (ns, name string, ok bool) {
-	if !serverNameRE.MatchString(full) {
+	if !validName(full) {
 		return "", "", false
 	}
 	ns, name, _ = strings.Cut(full, "/")

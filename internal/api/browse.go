@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -558,8 +559,8 @@ func (a *API) getAsset(w http.ResponseWriter, r *http.Request) {
 	if c := d.Component; c != nil {
 		out.Component = &browseComponentJSON{ID: c.ID, Namespace: c.Namespace, Name: c.Name, Version: c.Version}
 	}
-	if repo.Format != "docker" {
-		out.DownloadURL = a.baseURL() + "/repository/" + repo.Name + "/" + d.Path
+	if p := clientPath(repo.Format, d.Path); p != "" {
+		out.DownloadURL = a.baseURL() + "/repository/" + repo.Name + "/" + p
 	}
 	WriteJSON(w, http.StatusOK, out)
 }
@@ -614,4 +615,36 @@ func (a *API) getComponentInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	WriteJSON(w, http.StatusOK, a.componentInfoOut(c.ID, info))
+}
+
+// clientPath is where a client downloads the asset stored at p: the
+// storage path itself, except for formats whose clients address files
+// another way; "" when there is no single download URL (docker).
+func clientPath(format, p string) string {
+	switch format {
+	case "docker":
+		return ""
+	case "huggingface":
+		// models/<org>/<name>/<commit>/<file> is served at
+		// <org>/<name>/resolve/<commit>/<file> (datasets/ kept in front).
+		kind, rest, _ := strings.Cut(p, "/")
+		parts := strings.SplitN(rest, "/", 4)
+		if (kind != "models" && kind != "datasets") || len(parts) < 4 {
+			return ""
+		}
+		out := parts[0] + "/" + parts[1] + "/resolve/" + parts[2] + "/" + parts[3]
+		if kind == "datasets" {
+			out = "datasets/" + out
+		}
+		return out
+	case "mcp":
+		// servers/<namespace>/<name>/<version>/<file> is the registry
+		// API's version document.
+		parts := strings.Split(p, "/")
+		if len(parts) != 5 || parts[0] != "servers" || strings.HasPrefix(parts[3], "_") {
+			return ""
+		}
+		return "v0.1/servers/" + url.PathEscape(parts[1]+"/"+parts[2]) + "/versions/" + url.PathEscape(parts[3])
+	}
+	return p
 }

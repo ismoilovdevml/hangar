@@ -16,7 +16,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"golang.org/x/mod/semver"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
@@ -150,7 +149,7 @@ func (h *handler) listLeaf(ctx context.Context, group *core.Repository, l repoki
 		}
 		h.log.WarnContext(ctx, "mcp: registry unreachable; listing the cached servers", "repository", l.Repo.Name, "error", err)
 	}
-	vs, err := h.stored(ctx, l.Repo, "", "")
+	vs, _, err := h.stored(ctx, l.Repo, "", "")
 	if err != nil {
 		return nil, "", err
 	}
@@ -201,7 +200,7 @@ func (h *handler) server(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	full, ver, list, ok := parseServerPath(chi.URLParam(r, "*"))
+	full, ver, list, ok := parseServerPath(serverRest(r, repo.Name))
 	if !ok {
 		h.fail(w, r, fmt.Errorf("unknown registry path %q: %w", r.URL.Path, core.ErrNotFound))
 		return
@@ -238,25 +237,40 @@ func (h *handler) server(w http.ResponseWriter, r *http.Request) {
 	h.fail(w, r, firstErr)
 }
 
-// parseServerPath splits {serverName}/versions[/{version}], the name
-// URL-encoded or not.
-func parseServerPath(rest string) (full, ver string, list, ok bool) {
-	if u, err := url.PathUnescape(rest); err == nil {
-		rest = u
+// serverRest is the request path after v0.1/servers/ (or v0/servers/),
+// decoded once from the path as the client sent it: a name may arrive
+// URL-encoded (io.github.acme%2Fweather) or not, and "%252F" stays "%2F".
+func serverRest(r *http.Request, repo string) string {
+	esc := r.URL.EscapedPath()
+	for _, p := range []string{"/repository/" + repo + "/v0.1/servers/", "/repository/" + repo + "/v0/servers/"} {
+		if rest, ok := strings.CutPrefix(esc, p); ok {
+			if u, err := url.PathUnescape(rest); err == nil {
+				return u
+			}
+			return ""
+		}
 	}
+	return ""
+}
+
+// parseServerPath splits {serverName}/versions[/{version}].
+func parseServerPath(rest string) (full, ver string, list, ok bool) {
 	parts := strings.SplitN(rest, "/", 4)
 	if len(parts) < 3 || parts[2] != "versions" {
 		return "", "", false, false
 	}
 	full = parts[0] + "/" + parts[1]
-	if !serverNameRE.MatchString(full) {
+	if !validName(full) {
 		return "", "", false, false
 	}
 	if len(parts) == 3 {
 		return full, "", true, true
 	}
 	ver = parts[3]
-	return full, ver, false, ver != ""
+	if ver == "" || strings.Contains(ver, "/") || ver == "." || ver == ".." || strings.HasPrefix(ver, "_") {
+		return "", "", false, false
+	}
+	return full, ver, false, true
 }
 
 // versions lists every version of server full across leaves.
@@ -275,7 +289,7 @@ func (h *handler) versions(ctx context.Context, group *core.Repository, leaves [
 		} else {
 			var vs []*version
 			ns, name, _ := splitName(full)
-			if vs, err = h.stored(ctx, l.Repo, ns, name); err == nil {
+			if vs, _, err = h.stored(ctx, l.Repo, ns, name); err == nil {
 				for _, v := range vs {
 					es = append(es, v.entry())
 				}
@@ -314,7 +328,7 @@ func (h *handler) versionOf(ctx context.Context, group *core.Repository, l repok
 		return h.remoteVersion(ctx, l.Repo, full, ver)
 	}
 	ns, name, _ := splitName(full)
-	vs, err := h.stored(ctx, l.Repo, ns, name)
+	vs, quarantined, err := h.stored(ctx, l.Repo, ns, name)
 	if err != nil {
 		return entry{}, err
 	}
@@ -322,6 +336,9 @@ func (h *handler) versionOf(ctx context.Context, group *core.Repository, l repok
 		if v.ver == ver || ver == "latest" && v.latest {
 			return v.entry(), nil
 		}
+	}
+	if quarantined[full+":"+ver] {
+		return entry{}, fmt.Errorf("server %s version %s: %w", full, ver, core.ErrQuarantined)
 	}
 	return entry{}, fmt.Errorf("server %s version %s: %w", full, ver, core.ErrNotFound)
 }
@@ -337,35 +354,44 @@ const maxDocs = 8192
 
 // stored reads the server versions repo holds (of server ns/name, or all
 // when ns is empty), sorted by name and version, with isLatest set.
-func (h *handler) stored(ctx context.Context, repo *core.Repository, ns, name string) ([]*version, error) {
-	q := core.ComponentQuery{RepositoryID: repo.ID, Limit: 1000}
+// Quarantined versions are left out and returned as "name:version" keys.
+func (h *handler) stored(ctx context.Context, repo *core.Repository, ns, name string) ([]*version, map[string]bool, error) {
+	q := core.ComponentQuery{RepositoryID: repo.ID, Limit: core.MaxPageSize}
+	prefix := "servers/"
 	if ns != "" {
 		q.Namespace, q.Name = &ns, name
-	}
-	quarantined, err := h.Quarantined(ctx, repo.ID)
-	if err != nil {
-		return nil, err
+		prefix += ns + "/" + name + "/"
 	}
 	file := fileHosted
 	if repo.Type == core.RepoProxy {
 		file = fileProxy
 	}
+	assets, err := h.assetsUnder(ctx, repo, prefix)
+	if err != nil {
+		return nil, nil, err
+	}
 	var out []*version
+	quarantined := map[string]bool{}
 	for {
 		page, err := h.Deps.Components.ListComponents(ctx, q)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for _, c := range page.Items {
-			if quarantined[c.ID] {
+			if c.Quarantined {
+				quarantined[c.Namespace+"/"+c.Name+":"+c.Version] = true
 				continue
 			}
-			v, err := h.load(ctx, repo, c, file)
+			a := assets[assetPath(c.Namespace, c.Name, c.Version, file)]
+			if a == nil {
+				continue
+			}
+			v, err := h.load(ctx, repo, c, a)
 			if err != nil {
 				if errors.Is(err, core.ErrNotFound) {
 					continue
 				}
-				return nil, err
+				return nil, nil, err
 			}
 			out = append(out, v)
 		}
@@ -376,15 +402,31 @@ func (h *handler) stored(ctx context.Context, repo *core.Repository, ns, name st
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].key() < out[j].key() })
 	markLatest(out)
-	return out, nil
+	return out, quarantined, nil
 }
 
-// load reads the stored document of version c.
-func (h *handler) load(ctx context.Context, repo *core.Repository, c *core.Component, file string) (*version, error) {
-	a, err := h.Deps.Components.GetAsset(ctx, repo.ID, assetPath(c.Namespace, c.Name, c.Version, file))
-	if err != nil {
-		return nil, err
+// assetsUnder lists repo's assets below prefix by path, in pages rather
+// than one lookup per version.
+func (h *handler) assetsUnder(ctx context.Context, repo *core.Repository, prefix string) (map[string]*core.Asset, error) {
+	out := map[string]*core.Asset{}
+	q := core.AssetQuery{RepositoryID: repo.ID, PathPrefix: prefix, Limit: core.MaxPageSize}
+	for {
+		page, err := h.Deps.Components.ListAssets(ctx, q)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range page.Items {
+			out[a.Path] = a
+		}
+		if page.NextCursor == "" || len(out) >= 2*maxStored {
+			return out, nil
+		}
+		q.Cursor = page.NextCursor
 	}
+}
+
+// load reads the stored document a of version c.
+func (h *handler) load(ctx context.Context, repo *core.Repository, c *core.Component, a *core.Asset) (*version, error) {
 	docs.Lock()
 	cached := docs.m[a.BlobDigest]
 	docs.Unlock()
@@ -448,7 +490,14 @@ func (h *handler) publish(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, fmt.Errorf("no repository: %w", core.ErrNotFound))
 		return
 	}
-	target, err := h.WriteTarget(r.Context(), repo)
+	// Write access to the repository addressed comes first: a caller
+	// without it learns nothing of where writes would go.
+	r, ok := h.authorize(w, r, repo, core.ActionWrite)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	target, err := h.WriteTarget(ctx, repo)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -458,13 +507,8 @@ func (h *handler) publish(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": fmt.Sprintf("%s repository %s does not take publishing; publish to a hosted MCP repository", repo.Type, repo.Name)})
 		return
 	}
-	r, ok := h.authorize(w, r, target, core.ActionWrite)
-	if !ok {
-		return
-	}
-	ctx := r.Context()
 	if target != repo {
-		if err := h.Deps.AuthZ.Authorize(ctx, core.PrincipalFrom(ctx), core.ActionWrite, core.RepoResource(repo.Name)); err != nil {
+		if err := h.Deps.AuthZ.Authorize(ctx, core.PrincipalFrom(ctx), core.ActionWrite, core.RepoResource(target.Name)); err != nil {
 			h.fail(w, r, err)
 			return
 		}
@@ -503,7 +547,7 @@ func (h *handler) publish(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	vs, err := h.stored(ctx, target, ns, name)
+	vs, _, err := h.stored(ctx, target, ns, name)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -615,9 +659,18 @@ const maxScan = 20
 // short. Either way the registry is asked for no more than is missing, so
 // no listed server is skipped.
 func (h *handler) remoteList(ctx context.Context, repo *core.Repository, q query, allowed func(string) bool) ([]entry, string, error) {
+	quarantined, err := h.quarantinedKeys(ctx, repo)
+	if err != nil {
+		return nil, "", err
+	}
+	keep := func(e entry) bool {
+		var s struct{ Name, Version string }
+		return json.Unmarshal(e.Server, &s) == nil && allowed(s.Name) && !quarantined[s.Name+":"+s.Version]
+	}
+	budget := maxScan
 	prefixes := allowPrefixes(repo)
 	if prefixes == nil {
-		return h.remoteScan(ctx, repo, q, q.raw.Get("search"), allowed)
+		return h.remoteScan(ctx, repo, q, q.raw.Get("search"), keep, &budget)
 	}
 	start, inner := 0, ""
 	if q.cursor != "" {
@@ -627,14 +680,18 @@ func (h *handler) remoteList(ctx context.Context, repo *core.Repository, q query
 		}
 	}
 	search := strings.ToLower(q.raw.Get("search"))
-	match := func(name string) bool {
-		return allowed(name) && strings.Contains(strings.ToLower(name), search)
+	match := func(e entry) bool {
+		var s struct{ Name string }
+		return keep(e) && json.Unmarshal(e.Server, &s) == nil && strings.Contains(strings.ToLower(s.Name), search)
 	}
 	out := []entry{}
 	for i := start; i < len(prefixes); i++ {
+		if budget <= 0 {
+			return out, encodeCursor(i, inner), nil
+		}
 		pq := q
 		pq.cursor, pq.limit = inner, q.limit-len(out)
-		page, next, err := h.remoteScan(ctx, repo, pq, prefixes[i], match)
+		page, next, err := h.remoteScan(ctx, repo, pq, prefixes[i], match, &budget)
 		if err != nil {
 			if len(out) > 0 {
 				return out, encodeCursor(i, inner), nil
@@ -654,9 +711,10 @@ func (h *handler) remoteList(ctx context.Context, repo *core.Repository, q query
 }
 
 // remoteScan reads the registry from q.cursor with search, keeping what
-// allowed accepts, until the page is full, the registry has no more, or
-// maxScan pages were read.
-func (h *handler) remoteScan(ctx context.Context, repo *core.Repository, q query, search string, allowed func(string) bool) ([]entry, string, error) {
+// keep accepts, until the page is full, the registry has no more, or the
+// request's budget of registry pages (maxScan, shared by every prefix) is
+// spent.
+func (h *handler) remoteScan(ctx context.Context, repo *core.Repository, q query, search string, keep func(entry) bool, budget *int) ([]entry, string, error) {
 	base, err := h.remoteBase(repo)
 	if err != nil {
 		return nil, "", err
@@ -672,7 +730,8 @@ func (h *handler) remoteScan(ctx context.Context, repo *core.Repository, q query
 	}
 	out := []entry{}
 	cursor := q.cursor
-	for range maxScan {
+	for *budget > 0 {
+		*budget--
 		if cursor != "" {
 			v.Set("cursor", cursor)
 		}
@@ -685,8 +744,7 @@ func (h *handler) remoteScan(ctx context.Context, repo *core.Repository, q query
 			return nil, "", err
 		}
 		for _, e := range page.Servers {
-			var s struct{ Name string }
-			if json.Unmarshal(e.Server, &s) == nil && allowed(s.Name) {
+			if keep(e) {
 				out = append(out, e)
 			}
 		}
@@ -740,7 +798,38 @@ func (h *handler) remoteVersions(ctx context.Context, repo *core.Repository, ful
 	if err := h.remoteJSON(ctx, repo, base+"servers/"+url.PathEscape(full)+"/versions", full, &page); err != nil {
 		return nil, err
 	}
-	return page.Servers, nil
+	quarantined, err := h.quarantinedKeys(ctx, repo)
+	if err != nil {
+		return nil, err
+	}
+	out := []entry{}
+	for _, e := range page.Servers {
+		var s struct{ Version string }
+		if json.Unmarshal(e.Server, &s) == nil && !quarantined[full+":"+s.Version] {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
+// quarantinedKeys are the "name:version" keys of repo's quarantined
+// server versions, which lists leave out.
+func (h *handler) quarantinedKeys(ctx context.Context, repo *core.Repository) (map[string]bool, error) {
+	out := map[string]bool{}
+	q := core.ComponentQuery{RepositoryID: repo.ID, QuarantinedOnly: true, Limit: core.MaxPageSize}
+	for {
+		page, err := h.Deps.Components.ListComponents(ctx, q)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range page.Items {
+			out[c.Namespace+"/"+c.Name+":"+c.Version] = true
+		}
+		if page.NextCursor == "" {
+			return out, nil
+		}
+		q.Cursor = page.NextCursor
+	}
 }
 
 // remoteVersion returns version ver of server full, cached: each version
@@ -781,6 +870,11 @@ func (h *handler) remoteVersion(ctx context.Context, repo *core.Repository, full
 	if err != nil {
 		return entry{}, err
 	}
+	if ver != "latest" {
+		if err := h.CheckQuarantine(ctx, a); err != nil {
+			return entry{}, err
+		}
+	}
 	b, err := h.ReadAsset(ctx, repo, a, maxRemote)
 	if err != nil {
 		return entry{}, err
@@ -791,6 +885,14 @@ func (h *handler) remoteVersion(ctx context.Context, repo *core.Repository, full
 	}
 	if s.Name != full || ver != "latest" && s.Version != ver {
 		return entry{}, fmt.Errorf("the registry answered %s %s for %s %s: %w", s.Name, s.Version, full, ver, core.ErrUpstream)
+	}
+	if ver == "latest" {
+		// Served as the version it names, which is cached and checked
+		// against quarantine like any other.
+		if s.Version == "latest" || strings.HasPrefix(s.Version, "_") {
+			return entry{}, fmt.Errorf("the registry named %q the latest version of %s: %w", s.Version, full, core.ErrUpstream)
+		}
+		return h.remoteVersion(ctx, repo, full, s.Version)
 	}
 	return entry{Server: doc, Meta: meta}, nil
 }

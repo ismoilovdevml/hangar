@@ -107,6 +107,10 @@ func TestHostedRegistry(t *testing.T) {
 	}
 	// A refused document answers 422, as the registry does.
 	for _, bad := range []string{
+		serverJSON("../weather", "1.0.0", "a path step"),
+		serverJSON("io.github.acme/..", "1.0.0", "a path step"),
+		serverJSON("io.github.acme/weather", "_latest", "reserved"),
+		serverJSON("io.github.acme/weather", ".1", "a dot"),
 		serverJSON("weather", "1.0.0", "no namespace"),
 		serverJSON("io.github.acme/weather", "^1.0.0", "a range"),
 		serverJSON("io.github.acme/weather", "latest", "latest"),
@@ -156,6 +160,24 @@ func TestHostedRegistry(t *testing.T) {
 		t.Errorf("updated_since in the future lists %d", n)
 	}
 
+	// A quarantined version is left out of lists and refused by name.
+	hosted := mustRepo(t, env, "mcp")
+	comps, err := env.Components.ListComponents(t.Context(), core.ComponentQuery{RepositoryID: hosted.ID, Limit: 50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, comp := range comps.Items {
+		if comp.Name == "db" && !env.Components.SetQuarantined(comp.ID, true) {
+			t.Fatal("quarantine")
+		}
+	}
+	if got := strings.Join(c.list("/repository/mcp/v0.1/servers?search=db", "reader").names(), " "); got != "" {
+		t.Errorf("a quarantined version is listed: %s", got)
+	}
+	if rec := c.do(http.MethodGet, "/repository/mcp/v0.1/servers/com.acme%2Fdb/versions/0.3.0", "reader", ""); rec.Code != http.StatusForbidden {
+		t.Errorf("a quarantined version = %d %s", rec.Code, rec.Body)
+	}
+
 	// One server: its versions, one version, latest; the name URL-encoded or not.
 	if got := strings.Join(c.list("/repository/mcp/v0.1/servers/io.github.acme%2Fweather/versions", "reader").names(), " "); got != "io.github.acme/weather@1.0.0 io.github.acme/weather@1.10.0 io.github.acme/weather@1.9.0" {
 		t.Errorf("versions = %s", got)
@@ -171,7 +193,10 @@ func TestHostedRegistry(t *testing.T) {
 			t.Errorf("GET %s = %d %s", path, rec.Code, rec.Body)
 		}
 	}
-	for _, path := range []string{"/repository/mcp/v0.1/servers/io.github.acme%2Fweather/versions/3.0.0", "/repository/mcp/v0.1/servers/io.github.acme%2Fnone/versions", "/repository/mcp/v0.1/servers/bad/versions"} {
+	for _, path := range []string{"/repository/mcp/v0.1/servers/io.github.acme%2Fweather/versions/3.0.0", "/repository/mcp/v0.1/servers/io.github.acme%2Fnone/versions", "/repository/mcp/v0.1/servers/bad/versions",
+		// Path steps in a name or version, and a name encoded twice.
+		"/repository/mcp/v0.1/servers/..%2Fweather/versions", "/repository/mcp/v0.1/servers/io.github.acme%2F..%2Fx/versions/1.0.0",
+		"/repository/mcp/v0.1/servers/io.github.acme%2Fweather/versions/_latest", "/repository/mcp/v0.1/servers/io.github.acme%252Fweather/versions"} {
 		if rec := c.do(http.MethodGet, path, "reader", ""); rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `"error"`) {
 			t.Errorf("GET %s = %d %s", path, rec.Code, rec.Body)
 		}
@@ -323,6 +348,11 @@ func TestProxyAndGroup(t *testing.T) {
 	if err != nil || len(comps.Items) != 1 || comps.Items[0].Namespace != "io.github.modelcontextprotocol" || comps.Items[0].Name != "filesystem" {
 		t.Fatalf("cached versions = %+v %v", comps.Items, err)
 	}
+	// Write access comes first; with it, a proxy still takes no publishing.
+	if rec := c.do(http.MethodPost, "/repository/mcp-official/v0.1/publish", "dev", serverJSON("com.acme/x", "1.0.0", "x")); rec.Code != http.StatusForbidden {
+		t.Errorf("publish to a proxy without write = %d", rec.Code)
+	}
+	env.AuthZ.Grant("dev", "repo:mcp-official:write")
 	if rec := c.do(http.MethodPost, "/repository/mcp-official/v0.1/publish", "dev", serverJSON("com.acme/x", "1.0.0", "x")); rec.Code != http.StatusMethodNotAllowed {
 		t.Errorf("publish to a proxy = %d", rec.Code)
 	}

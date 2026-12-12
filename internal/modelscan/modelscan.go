@@ -62,9 +62,6 @@ var pickleExts = map[string]bool{
 	".keras": true, ".h5": true, ".hdf5": true,
 }
 
-// hazardExts are the files without code that are checked for hazards.
-var hazardExts = map[string]bool{".onnx": true, ".gguf": true, ".jinja": true}
-
 // templateConfigs are the JSON files whose chat_template is checked.
 var templateConfigs = map[string]bool{"tokenizer_config.json": true, "chat_template.json": true}
 

@@ -499,3 +499,19 @@ func (fakeContainerImages) Member(context.Context, *core.Repository, *core.Compo
 func (f fakeContainerImages) ContainerImage(_ context.Context, _ *core.Repository, _, _, digest, _ string) (*pkginfo.ContainerImage, error) {
 	return f[digest], nil
 }
+
+func TestClientPath(t *testing.T) {
+	for _, tc := range []struct{ format, path, want string }{
+		{"raw", "docs/a.txt", "docs/a.txt"},
+		{"docker", "v2/x/blobs/sha256:00", ""},
+		{"huggingface", "models/acme/bot/abc/weights/model.safetensors", "acme/bot/resolve/abc/weights/model.safetensors"},
+		{"huggingface", "datasets/acme/tickets/abc/train.parquet", "datasets/acme/tickets/resolve/abc/train.parquet"},
+		{"huggingface", "_meta/x.json", ""},
+		{"mcp", "servers/io.github.acme/weather/1.0.0/server.json", "v0.1/servers/io.github.acme%2Fweather/versions/1.0.0"},
+		{"mcp", "servers/io.github.acme/weather/_latest/response.json", ""},
+	} {
+		if got := clientPath(tc.format, tc.path); got != tc.want {
+			t.Errorf("clientPath(%s, %s) = %q, want %q", tc.format, tc.path, got, tc.want)
+		}
+	}
+}
