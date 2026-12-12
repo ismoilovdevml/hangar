@@ -222,7 +222,7 @@ var browseFormatsWithPackages = map[string]bool{"npm": true, "maven": true, "nug
 // browseFormatsByName are the formats whose storage layout has no package
 // folders (pool/ and repodata/ paths): their packages view lists package
 // names at the root.
-var browseFormatsByName = map[string]bool{"apt": true, "rpm": true, "rubygems": true}
+var browseFormatsByName = map[string]bool{"apt": true, "rpm": true, "rubygems": true, "conda": true}
 
 // Browse views (the view query parameter).
 const (

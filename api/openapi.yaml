@@ -3920,7 +3920,7 @@ components:
       description: Cursor for the next page; null or absent on the last page
     Format:
       type: string
-      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, rubygems, ansible, terraform, huggingface, mcp, apt, rpm, raw]
+      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, rubygems, conda, ansible, terraform, huggingface, mcp, apt, rpm, raw]
     SigningKey:
       type: object
       required: [repository, key, algorithm, fingerprint, key_id, public_key]
@@ -4770,7 +4770,7 @@ components:
             Format-specific settings. The keys depend on the repository's
             `format`; each format's keys are described by its own schema:
             ansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,
-            composer `ComposerFormatConfig`, docker
+            composer `ComposerFormatConfig`, conda `CondaFormatConfig`, docker
             `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface
             `HuggingfaceFormatConfig`,
             maven `MavenFormatConfig`, mcp `McpFormatConfig`, npm `NpmFormatConfig`, nuget
@@ -4783,6 +4783,7 @@ components:
             apt: "#/components/schemas/AptFormatConfig"
             cargo: "#/components/schemas/CargoFormatConfig"
             composer: "#/components/schemas/ComposerFormatConfig"
+            conda: "#/components/schemas/CondaFormatConfig"
             docker: "#/components/schemas/DockerFormatConfig"
             go: "#/components/schemas/GoFormatConfig"
             helm: "#/components/schemas/HelmFormatConfig"
@@ -4801,6 +4802,7 @@ components:
             - $ref: "#/components/schemas/AptFormatConfig"
             - $ref: "#/components/schemas/CargoFormatConfig"
             - $ref: "#/components/schemas/ComposerFormatConfig"
+            - $ref: "#/components/schemas/CondaFormatConfig"
             - $ref: "#/components/schemas/DockerFormatConfig"
             - $ref: "#/components/schemas/GoFormatConfig"
             - $ref: "#/components/schemas/HelmFormatConfig"
@@ -5018,6 +5020,12 @@ components:
       type: object
       description: "`config.format` of mcp repositories (MCP registries): none; any key is rejected. A proxy's `proxy.remote_url` is an MCP registry, `https://registry.modelcontextprotocol.io` for the official one; routing rules choose the servers it lists."
       x-format: mcp
+      additionalProperties: true
+      maxProperties: 0
+    CondaFormatConfig:
+      type: object
+      description: "`config.format` of conda repositories (conda channels for conda, mamba and pixi): none; any key is rejected. A proxy's `proxy.remote_url` is a channel URL, `https://conda.anaconda.org/conda-forge/` for conda-forge. No groups: clients list several channels themselves."
+      x-format: conda
       additionalProperties: true
       maxProperties: 0
     RubygemsFormatConfig:

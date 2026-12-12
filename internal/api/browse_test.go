@@ -328,6 +328,10 @@ func TestBrowseWithPostgres(t *testing.T) {
 	gems := e.repo("gems-hosted", "rubygems", core.RepoHosted)
 	e.file(gems, e.s.Component(gems, "", "rails", "8.0.0", e.now, 0, "ci"), "gems/rails-8.0.0.gem")
 	check("packages rubygems root", pv("gems-hosted", ""), "rails:package")
+	// And conda channels ({subdir}/{file} for every build).
+	ch := e.repo("conda-hosted", "conda", core.RepoHosted)
+	e.file(ch, e.s.Component(ch, "", "pyarrow", "18.1.0", e.now, 0, "ci"), "linux-64/pyarrow-18.1.0-py312_0.conda")
+	check("packages conda root", pv("conda-hosted", ""), "pyarrow:package")
 
 	f.expect("admin", "GET", "/api/v1/repositories/raw-hosted/browse?cursor=bogus", nil, 400)
 	f.expect("admin", "GET", "/api/v1/repositories/raw-hosted/browse?path=a//b", nil, 400)

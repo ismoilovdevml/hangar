@@ -34,10 +34,10 @@ const (
 )
 
 // formatsUnderTest are the package formats the server ships.
-var formatsUnderTest = []string{"docker", "npm", "maven", "raw", "pypi", "nuget", "helm", "go", "cargo", "composer", "rubygems", "ansible", "apt", "rpm", "terraform", "huggingface", "mcp"}
+var formatsUnderTest = []string{"docker", "npm", "maven", "raw", "pypi", "nuget", "helm", "go", "cargo", "composer", "rubygems", "ansible", "apt", "rpm", "terraform", "huggingface", "mcp", "conda"}
 
 // noGroups are the formats without group repositories.
-var noGroups = map[string]bool{"huggingface": true}
+var noGroups = map[string]bool{"huggingface": true, "conda": true}
 
 // harness is the running server and the fixtures created in it.
 type harness struct {

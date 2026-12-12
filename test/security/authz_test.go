@@ -683,6 +683,16 @@ var formatRequests = map[string][]formatRequest{
 		{Method: "HEAD", Path: "/repository/R/dists/acme/widget/1.0.0/package.zip"},
 		{Method: "PUT", Path: "/repository/R/packages/upload/acme/widget/1.0.0", Body: "x", Write: true},
 	},
+	"conda": {
+		{Method: "GET", Path: "/repository/R/noarch/repodata.json"},
+		{Method: "HEAD", Path: "/repository/R/noarch/repodata.json"},
+		{Method: "GET", Path: "/repository/R/linux-64/repodata.json.zst"},
+		{Method: "GET", Path: "/repository/R/channeldata.json"},
+		{Method: "HEAD", Path: "/repository/R/channeldata.json"},
+		{Method: "GET", Path: "/repository/R/linux-64/widget-1.0.0-py_0.conda"},
+		{Method: "HEAD", Path: "/repository/R/noarch/widget-1.0.0-py_0.tar.bz2"},
+		{Method: "PUT", Path: "/repository/R/noarch/widget-1.0.0-py_0.conda", Body: "x", Write: true},
+	},
 	"rubygems": {
 		{Method: "GET", Path: "/repository/R/versions"},
 		{Method: "HEAD", Path: "/repository/R/versions"},

@@ -103,6 +103,22 @@ proxy and group repositories.
 - Acceptance: `gem push` through a group, `bundle install` of the pushed gem and of rack from rubygems.org
   through the group, `gem install` from the group, `gem yank`.
 
+## Conda (`conda`)
+- Channels as conda, mamba, micromamba and pixi read them (https://docs.conda.io/projects/conda-build/en/stable/concepts/generating-index.html):
+  `{subdir}/repodata.json` (`packages` for `.tar.bz2`, `packages.conda` for `.conda`, records from each package's
+  `info/index.json` with md5, sha256 and size), `{subdir}/{name}-{version}-{build}.conda|.tar.bz2`.
+- Auth: HTTP Basic from the channel URL (conda, mamba) or the client's auth store (`pixi auth login`), or a bearer token.
+- Hosted: `PUT {subdir}/{file}` (rattler-build upload artifactory, curl -T); `info/index.json` read from the package
+  (`.conda`: zip with `info-*.tar.zst`; `.tar.bz2`) must match the file name and subdir. One component per name and
+  version, one file per build; `allow_once` refuses other bytes. `repodata.json` generated per subdir, quarantined
+  versions left out; an empty document for a subdir without packages.
+- Proxy: conda.anaconda.org/conda-forge (any channel URL); `repodata.json`, `.zst`, `.bz2`, `current_repodata.json`
+  and `channeldata.json` for `metadata_ttl`, stale while the remote fails; packages checked against their own
+  `info/index.json` and cached forever. Sharded repodata and JLAP answer 404 (clients fall back).
+- Groups: not offered; clients combine channels in order.
+- Acceptance: a `.conda` uploaded with `rattler-build upload artifactory`, installed with its dependency from
+  conda-forge through a proxy by `micromamba create` and by `pixi install`.
+
 ## MCP registry (`mcp`)
 - Registry API v0.1 of github.com/modelcontextprotocol/registry (`docs/reference/api/openapi.yaml`):
   `GET v0.1/servers` (cursor, limit up to 100, search, version=latest, updated_since), `GET

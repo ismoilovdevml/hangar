@@ -240,6 +240,27 @@ export function clientSetup(t: ClientTarget): ClientSetup {
           : [],
       };
     }
+    case 'conda': {
+      // A conda channel: conda and mamba take Basic credentials in the
+      // channel URL (masked in their output), pixi stores them per host.
+      const src = slash(url);
+      const channel = t.anonymousRead ? src : withCredentials(src, user, tok);
+      return {
+        setup: [
+          c('# conda / mamba'),
+          l(`conda config --add channels ${channel}`),
+          c('# pixi: add the URL to channels in pixi.toml, then store the credentials once (by host name, no port)'),
+          l(`pixi auth login ${dockerHost(src).replace(/:\d+$/, '')} --username ${user} --password ${tok}`),
+        ],
+        publish: t.publishes
+          ? [
+              l(`curl -u ${user}:${tok} -T <name>-<version>-<build>.conda ${src}<subdir>/`),
+              c('# or with rattler-build: it uploads to <url><channel>/<subdir>/<file> (the URL ends with a slash)'),
+              l(`rattler-build upload artifactory --url ${src.replace(/[^/]+\/$/, '')} --channel ${t.repository} --username ${user} --password ${tok} <package>.conda`),
+            ]
+          : [],
+      };
+    }
     case 'mcp': {
       // An MCP registry: clients read v0.1/servers under the repository URL;
       // mcp-publisher publishes with a token file naming the registry.
@@ -573,6 +594,11 @@ export function installCommands(
         },
       ];
     }
+    case 'conda':
+      return [
+        { id: 'conda', label: 'conda', lines: [l(`conda install -c ${slash(url)} ${p.name}=${v}`)] },
+        { id: 'pixi', label: 'pixi', lines: [l(`pixi add ${p.name}==${v}`)] },
+      ];
     case 'composer':
       return [{ id: 'composer', label: 'composer', lines: [l(`composer require ${full}:${v}`)] }];
     case 'rubygems': {

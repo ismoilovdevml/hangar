@@ -68,6 +68,8 @@ const SEEDS: Seed[] = [
   { id: 'c_ans_tools_p', repo: 'platform-collections', format: 'ansible', ns: 'acme', name: 'tools', version: '1.1.0', daysAgo: 21, size: 46_000, downloads: 380, by: ci(2104), scan: noAdvisories('ansible') },
   { id: 'c_ans_general', repo: 'public-galaxy', format: 'ansible', ns: 'community', name: 'general', version: '9.5.0', daysAgo: 12, size: 1.9e6, downloads: 610,
     by: { kind: 'service_account', display_name: 'proxy' }, scan: noAdvisories('ansible') },
+  { id: 'c_conda', repo: 'python-conda', format: 'conda', name: 'dwh-utils', version: '1.4.0', daysAgo: 0, size: 2.1e6, downloads: 46, by: ci(3120),
+    extra: { license: 'Apache-2.0', attributes: { license: ['Apache-2.0'] } } },
   { id: 'c_raw', repo: 'raw-artifacts', format: 'raw', ns: 'releases/1.4.0', name: 'app-linux-amd64.tar.gz', version: '', daysAgo: 4, size: 48e6, downloads: 52, by: ci(1400) },
 ];
 
@@ -89,6 +91,8 @@ function installCommand(s: Seed): string {
       return `dotnet add package ${s.name} --version ${s.version} --source ${url}index.json`;
     case 'ansible':
       return `ansible-galaxy collection install ${s.ns}.${s.name}:==${s.version} -s ${url}`;
+    case 'conda':
+      return `conda install -c ${url} ${s.name}=${s.version}`;
     default:
       return `curl -fLO ${url}${full}`;
   }
@@ -160,7 +164,9 @@ function assetsFor(c: ComponentDetail): Asset[] {
             ? `v3-flatcontainer/${c.name}/${c.version}/${c.name}.${c.version}.nupkg`
             : c.format === 'ansible'
               ? `collections/${c.namespace}/${c.name}/${c.namespace}-${c.name}-${c.version}.tar.gz`
-              : full;
+              : c.format === 'conda'
+                ? `linux-64/${c.name}-${c.version}-py312_0.conda`
+                : full;
   const sha = c.checksums.sha256 ?? hex(c.id);
   return [
     {

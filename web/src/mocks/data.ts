@@ -283,7 +283,7 @@ export const clientEndpoints: ClientEndpoint[] = [
 /* ---------- repositories, blob stores, cleanup policies ---------- */
 
 /** Formats the mock server speaks (the same set a default build serves). */
-export const formats: Format[] = ['ansible', 'apt', 'cargo', 'composer', 'docker', 'go', 'helm', 'huggingface', 'maven', 'mcp', 'npm', 'nuget', 'pypi', 'raw', 'rpm', 'rubygems', 'terraform'];
+export const formats: Format[] = ['ansible', 'apt', 'cargo', 'composer', 'conda', 'docker', 'go', 'helm', 'huggingface', 'maven', 'mcp', 'npm', 'nuget', 'pypi', 'raw', 'rpm', 'rubygems', 'terraform'];
 
 const BASE_URL = 'https://pkg.acme.io';
 const REGISTRY_HOST = 'cr.acme.io';
@@ -325,6 +325,8 @@ const REPO_SEEDS: RepoSeed[] = [
   ['platform-collections', 'ansible', 'hosted', 'Ansible collections of the platform team', 0.5 * GB],
   ['public-galaxy', 'ansible', 'proxy', '', 2 * GB, 'online', { proxy: { remote_url: 'https://galaxy.ansible.com/api/', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['playbooks-all', 'ansible', 'group', 'Platform collections and Galaxy', 0, 'online', { group: { members: ['platform-collections', 'public-galaxy'], write_member: 'platform-collections' } }],
+  ['python-conda', 'conda', 'hosted', 'PySpark and data science builds', 6.2 * GB],
+  ['python-conda-forge', 'conda', 'proxy', '', 74 * GB, 'online', { proxy: { remote_url: 'https://conda.anaconda.org/conda-forge/', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
 ];
 
 /** The blob store of each hosted or proxy repository: the large ones on S3, the archive on its own store, the rest on disk. */
@@ -338,6 +340,7 @@ const ACTIVITY_MINUTES: Record<string, number> = {
   'pypi-internal': 9, 'ghcr-proxy': 3 * 1440, 'maven-central': 30, 'pypi-proxy': 55, 'nuget-internal': 2 * 1440,
   'raw-artifacts': 600, 'raw-legacy': 200 * 1440, 'docker-dev': 45, 'docker-staging': 26 * 60, 'maven-thirdparty': 40 * 1440,
   'pypi-ml': 7 * 1440, 'helm-charts': 9 * 1440, 'nuget-proxy': 18, 'platform-collections': 3 * 1440, 'public-galaxy': 35,
+  'python-conda': 3 * 60, 'python-conda-forge': 8,
 };
 
 export function repositories(): Repository[] {

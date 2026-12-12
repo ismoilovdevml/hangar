@@ -3,7 +3,7 @@
 ## Format marks (`src/components/FormatIcon.tsx`)
 
 The Docker, npm, Apache Maven, NuGet, Python (shown for PyPI), Helm, Go, Rust
-(shown for Cargo), PHP (shown for Composer), RubyGems, Ansible, Terraform, Hugging Face, Model Context Protocol (shown for MCP), Debian (shown for APT) and Red Hat (shown for RPM) marks are SVG path data
+(shown for Cargo), PHP (shown for Composer), RubyGems, Anaconda (shown for Conda), Ansible, Terraform, Hugging Face, Model Context Protocol (shown for MCP), Debian (shown for APT) and Red Hat (shown for RPM) marks are SVG path data
 copied from [Simple Icons](https://simpleicons.org) 13.21.0
 (https://github.com/simple-icons/simple-icons).
 
@@ -21,6 +21,7 @@ copied from [Simple Icons](https://simpleicons.org) 13.21.0
   released under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
   ([debian.org/logos](https://www.debian.org/logos/)).
 - Red Hat, the Red Hat logo and Ansible are trademarks of Red Hat, Inc.
+- Anaconda and its logo are trademarks of Anaconda, Inc.
 - Hugging Face and its logo are trademarks of Hugging Face, Inc.
   ([brand guidelines](https://huggingface.co/brand)).
 

@@ -185,6 +185,7 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
     case 'apt':
     case 'rpm':
     case 'rubygems': // listed by name; the files are in gems/
+    case 'conda': // listed by name; the files are in {subdir}/
       return `${name}/`;
     case 'huggingface':
       // models/{org}/{name}/{commit}/{file}; datasets/... for a dataset (its kind)

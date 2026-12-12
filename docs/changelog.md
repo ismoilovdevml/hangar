@@ -4,6 +4,12 @@
 
 ### Features
 
+- **New format: Conda** (`conda`), the eighteenth. Hosted channels for
+  your packages (`.conda` and `.tar.bz2`, uploaded with rattler-build or
+  curl, `repodata.json` generated per subdir) and proxies of conda-forge,
+  bioconda, pytorch or nvidia that cache what they serve. conda, mamba,
+  micromamba and pixi install from them; license policies, routing rules
+  and quarantine apply. See [docs/guides/conda.md](guides/conda.md).
 - **Fat jars in the SBOM.** A Maven version's CycloneDX document lists
   the libraries shaded into the jar (read from its `pom.properties`
   files) as components of their own, as the vulnerability scanner already

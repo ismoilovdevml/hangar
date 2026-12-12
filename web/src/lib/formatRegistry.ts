@@ -48,6 +48,12 @@ const HELM_PRESETS = [
   { label: 'Spark operator', url: 'https://kubeflow.github.io/spark-operator/' },
   { label: 'Trino', url: 'https://trinodb.github.io/charts/' },
 ];
+const CONDA_PRESETS = [
+  { label: 'conda-forge', url: 'https://conda.anaconda.org/conda-forge/' },
+  { label: 'bioconda', url: 'https://conda.anaconda.org/bioconda/' },
+  { label: 'PyTorch', url: 'https://conda.anaconda.org/pytorch/' },
+  { label: 'NVIDIA', url: 'https://conda.anaconda.org/nvidia/' },
+];
 const DOCKER_PRESETS = [
   { label: 'Docker Hub', url: 'https://registry-1.docker.io' },
   { label: 'GitHub', url: 'https://ghcr.io' },
@@ -66,6 +72,7 @@ export const FORMATS: Record<Format, FormatInfo> = {
   cargo: { label: 'Cargo', code: 'CRATE', tone: 'peach', bar: 'var(--fmt-cargo)', hint: 'Rust', remote: 'https://index.crates.io', routingExample: 'edcom-*', groupWrite: true },
   composer: { label: 'Composer', code: 'PHP', tone: 'peach', bar: 'var(--fmt-composer)', hint: 'PHP', remote: 'https://repo.packagist.org', routingExample: 'edcom/*', groupWrite: true, relatedHosts: true },
   rubygems: { label: 'RubyGems', code: 'GEM', tone: 'peach', bar: 'var(--fmt-rubygems)', hint: 'Ruby', remote: 'https://rubygems.org', routingExample: 'edcom-*', groupWrite: true, relatedHosts: true },
+  conda: { label: 'Conda', code: 'CONDA', tone: 'sage', bar: 'var(--fmt-conda)', hint: 'conda, mamba, pixi', remote: 'https://conda.anaconda.org/conda-forge/', routingExample: 'edcom-*', types: ['hosted', 'proxy'], presets: CONDA_PRESETS },
   ansible: { label: 'Ansible', code: 'ANSIBLE', tone: 'neutral', bar: 'var(--fmt-ansible)', hint: 'Collections', remote: 'https://galaxy.ansible.com/api/', routingExample: 'edcom.*', groupWrite: true },
   terraform: { label: 'Terraform', code: 'TF', tone: 'violet', bar: 'var(--fmt-terraform)', hint: 'Providers, modules', remote: 'https://registry.terraform.io', routingExample: 'registry.acme.io/*' },
   huggingface: { label: 'Hugging Face', code: 'HF', tone: 'peach', bar: 'var(--fmt-huggingface)', hint: 'Models, datasets', remote: 'https://huggingface.co', routingExample: 'edcom/*', types: ['hosted', 'proxy'] },

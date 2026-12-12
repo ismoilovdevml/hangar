@@ -372,6 +372,13 @@
       "type": "object",
       "x-format": "composer"
     },
+    "CondaFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of conda repositories (conda channels for conda, mamba and pixi): none; any key is rejected. A proxy's `proxy.remote_url` is a channel URL, `https://conda.anaconda.org/conda-forge/` for conda-forge. No groups: clients list several channels themselves.",
+      "maxProperties": 0,
+      "type": "object",
+      "x-format": "conda"
+    },
     "ConnectorConfig": {
       "description": "Dedicated entry point, mainly for Docker clients that need a host root",
       "properties": {
@@ -478,6 +485,7 @@
             "cargo",
             "composer",
             "rubygems",
+            "conda",
             "ansible",
             "terraform",
             "huggingface",
@@ -1120,6 +1128,9 @@
               "$ref": "#/$defs/ComposerFormatConfig"
             },
             {
+              "$ref": "#/$defs/CondaFormatConfig"
+            },
+            {
               "$ref": "#/$defs/DockerFormatConfig"
             },
             {
@@ -1159,13 +1170,14 @@
               "$ref": "#/$defs/TerraformFormatConfig"
             }
           ],
-          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,\ncomposer `ComposerFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, mcp `McpFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
+          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,\ncomposer `ComposerFormatConfig`, conda `CondaFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, mcp `McpFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
           "type": "object",
           "x-format-schemas": {
             "ansible": "#/$defs/AnsibleFormatConfig",
             "apt": "#/$defs/AptFormatConfig",
             "cargo": "#/$defs/CargoFormatConfig",
             "composer": "#/$defs/ComposerFormatConfig",
+            "conda": "#/$defs/CondaFormatConfig",
             "docker": "#/$defs/DockerFormatConfig",
             "go": "#/$defs/GoFormatConfig",
             "helm": "#/$defs/HelmFormatConfig",

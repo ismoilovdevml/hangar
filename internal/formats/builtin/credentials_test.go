@@ -30,6 +30,7 @@ var publicPaths = map[string][]string{
 	"nuget":       {"/repository/nuget-hosted/index.json", "/repository/nuget-hosted/v3-flatcontainer/acme/index.json"},
 	"pypi":        {"/repository/pypi-hosted/simple/", "/repository/pypi-hosted/simple"},
 	"raw":         {"/repository/raw-hosted/docs/readme.txt"},
+	"conda":       {"/repository/conda-hosted/noarch/repodata.json", "/repository/conda-hosted/linux-64/repodata.json"},
 	"rpm":         {"/repository/rpm-hosted/public.key", "/repository/rpm-hosted/repodata/repomd.xml"},
 	"terraform": {"/repository/terraform-hosted/providers/registry.acme.io/acme/widget/index.json",
 		"/repository/terraform-hosted/v1/modules/acme/vpc/aws/versions"},

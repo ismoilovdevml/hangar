@@ -6,7 +6,7 @@ import { EXAMPLES } from './routing';
 
 describe('format registry', () => {
   it('derives every per-format table from one entry per format', () => {
-    expect(ALL_FORMATS).toHaveLength(17);
+    expect(ALL_FORMATS).toHaveLength(18);
     for (const f of ALL_FORMATS) {
       expect(FORMAT_META[f]).toEqual({ label: FORMATS[f].label, code: FORMATS[f].code, tone: FORMATS[f].tone, bar: FORMATS[f].bar });
       expect(FORMAT_HINT[f]).toBe(FORMATS[f].hint);
@@ -20,6 +20,7 @@ describe('format registry', () => {
     expect([...GROUP_WRITE_FORMATS].sort()).toEqual(['ansible', 'cargo', 'composer', 'docker', 'maven', 'mcp', 'npm', 'rubygems']);
     expect([...RELATED_HOSTS_FORMATS].sort()).toEqual(['composer', 'helm', 'rubygems']);
     expect(typesFor('huggingface')).toEqual(['hosted', 'proxy']);
+    expect(typesFor('conda')).toEqual(['hosted', 'proxy']);
     expect(typesFor('npm')).toEqual(['hosted', 'proxy', 'group']);
     expect(typesFor(undefined)).toEqual(['hosted', 'proxy', 'group']);
   });

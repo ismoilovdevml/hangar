@@ -70,6 +70,7 @@
   --fmt-cargo: #C9805A;
   --fmt-composer: #9A6B45;
   --fmt-rubygems: #C9573F;
+  --fmt-conda: #4E9A3A;
   --fmt-ansible: #B85C66;
   --fmt-terraform: #8A6FC2;
   --fmt-huggingface: #C99A06;
@@ -204,7 +205,8 @@
 :root[data-theme='dusk'] .format-icon--brand-rpm path { fill: #F28B8B; }
 :root[data-theme='dusk'] .format-icon--brand-composer path { fill: #A9ACD9; }
 /* Light marks lost on Dawn's light glass, darkened there to 3:1: Hugging
-   Face yellow, Docker blue and the Go gopher's cyan. */
+   Face yellow, Docker blue, the Go gopher's cyan and Anaconda green. */
 :root:not([data-theme='dusk']) .format-icon--brand-huggingface path { fill: #9C7400; }
 :root:not([data-theme='dusk']) .format-icon--brand-docker path { fill: #1A74BC; }
 :root:not([data-theme='dusk']) .format-icon--brand-go path { fill: #007A99; }
+:root:not([data-theme='dusk']) .format-icon--brand-conda path { fill: #2E7A22; }

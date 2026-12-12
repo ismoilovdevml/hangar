@@ -3,6 +3,7 @@
 # Every client the real-client acceptance tests (test/e2e) call, in one
 # image: docker CLI with buildx, npm, pnpm, yarn, python3 (pip, venv), uv,
 # poetry, hf (huggingface_hub), php with composer, ruby with gem and bundle,
+# micromamba, pixi and rattler-build,
 # mvn, gradle, go, helm, dotnet, cargo, crane, cosign, terraform, tofu, curl,
 # wget. Not ollama: its release is 1.6 GB of
 # GPU libraries; run-docker.sh lets TestOllama skip without it.
@@ -121,8 +122,25 @@ RUN curl -fsSLo /usr/local/bin/composer "https://getcomposer.org/download/${COMP
  && curl -fsSL "https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar.sha256sum" | sed 's|composer.phar|/usr/local/bin/composer|' | sha256sum -c - \
  && chmod +x /usr/local/bin/composer
 
+# Declared here, not with the other versions, so bumping them rebuilds only
+# this layer.
+ARG MICROMAMBA_VERSION=2.10.0-0
+ARG PIXI_VERSION=v0.86.0
+ARG RATTLER_BUILD_VERSION=v0.81.0
+# The conda clients, static binaries checked against their published
+# sha256: micromamba (conda and mamba's solver), pixi and rattler-build
+# (its upload artifactory command PUTs to {channel}/{subdir}/{file}).
+RUN set -e; \
+    case "${TARGETARCH}" in amd64) sd=linux-64; tr=x86_64 ;; arm64) sd=linux-aarch64; tr=aarch64 ;; *) echo "unsupported ${TARGETARCH}" >&2; exit 1 ;; esac; \
+    get() { curl -fsSLo "$2" "$1" && echo "$(curl -fsSL "$1.sha256" | cut -d' ' -f1)  $2" | sha256sum -c - && chmod +x "$2"; }; \
+    get "https://github.com/mamba-org/micromamba-releases/releases/download/${MICROMAMBA_VERSION}/micromamba-${sd}" /usr/local/bin/micromamba; \
+    get "https://github.com/prefix-dev/pixi/releases/download/${PIXI_VERSION}/pixi-${tr}-unknown-linux-musl.tar.gz" /tmp/pixi.tar.gz; \
+    tar -xzf /tmp/pixi.tar.gz -C /usr/local/bin pixi && rm /tmp/pixi.tar.gz; \
+    get "https://github.com/prefix-dev/rattler-build/releases/download/${RATTLER_BUILD_VERSION}/rattler-build-${tr}-unknown-linux-musl" /usr/local/bin/rattler-build; \
+    micromamba --version; pixi --version; rattler-build --version
+
 # Every client must answer; a broken install fails the build, not the tests.
-RUN set -e; for c in docker npm pnpm yarn python3 uv poetry hf php composer ruby gem bundle ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu curl wget; do \
+RUN set -e; for c in docker npm pnpm yarn python3 uv poetry hf php composer ruby gem bundle ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu micromamba pixi rattler-build curl wget; do \
       command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 1; }; \
     done; docker buildx version; helm version; dotnet --version; cargo --version; ansible-galaxy --version
 

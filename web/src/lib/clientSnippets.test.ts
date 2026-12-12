@@ -199,6 +199,19 @@ describe('client snippets follow the repository type', () => {
     expect(text(bundler!.lines)).toContain('gem "nokogiri", "1.16.0"');
     expect(text(gem!.lines)).toEqual(['gem install nokogiri -v 1.16.0 --platform x86_64-linux --source https://h/repository/gems/']);
   });
+
+  it('Conda: a channel with Basic credentials, pixi auth, curl and rattler-build uploads', () => {
+    const s = clientSetup({ format: 'conda', repository: 'conda-local', url: 'https://h/repository/conda-local/', type: 'hosted', publishes: true, username: 'ci' });
+    expect(text(s.setup)).toContain('conda config --add channels https://ci:<token>@h/repository/conda-local/');
+    expect(text(s.setup)).toContain('pixi auth login h --username ci --password <token>');
+    expect(text(s.publish)).toContain('rattler-build upload artifactory --url https://h/repository/ --channel conda-local --username ci --password <token> <package>.conda');
+    const open = clientSetup({ format: 'conda', repository: 'forge', url: 'https://h/repository/forge/', type: 'proxy', anonymousRead: true });
+    expect(text(open.setup)).toContain('conda config --add channels https://h/repository/forge/');
+    expect(open.publish).toEqual([]);
+    const [condaCmd, pixi] = installCommands({ format: 'conda', url: 'https://h/repository/forge' }, { name: 'pyarrow', version: '18.1.0' });
+    expect(text(condaCmd!.lines)).toEqual(['conda install -c https://h/repository/forge/ pyarrow=18.1.0']);
+    expect(text(pixi!.lines)).toEqual(['pixi add pyarrow==18.1.0']);
+  });
 });
 
 describe('Scala and Spark commands for a Maven artifact', () => {

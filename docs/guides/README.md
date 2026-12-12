@@ -16,6 +16,7 @@ Practical, copy-paste guides for running Hangar and connecting package clients t
 | [Cargo](cargo.md) | Sparse registry: `.cargo/config.toml`, `cargo login`, publish, yank, crates.io proxy |
 | [Composer](composer.md) | PHP: Packagist proxy, hosted packages uploaded with curl, one group URL in composer.json, auth.json |
 | [RubyGems](rubygems.md) | Ruby: rubygems.org proxy, gem push and yank, Bundler and gem install through one group URL |
+| [Conda](conda.md) | conda, mamba, micromamba and pixi: hosted channels, conda-forge proxy, rattler-build and curl uploads |
 | [Ansible](ansible.md) | Collections: `ansible.cfg` Galaxy servers, `ansible-galaxy collection install` and `publish`, galaxy.ansible.com proxy |
 | [Terraform](terraform.md) | Terraform and OpenTofu: providers through the network mirror, modules with version constraints, registry.terraform.io and registry.opentofu.org proxies, signed checksums |
 | [MCP registry](mcp.md) | Catalogs of MCP servers: your own, the official registry filtered to approved servers, one URL for GitHub Copilot and VS Code, publishing with mcp-publisher |
@@ -43,7 +44,7 @@ Operators also need [docs/security.md](../security.md) (secret key, hardening,
 rate limits) and [docs/operations/monitoring.md](../operations/monitoring.md)
 (metrics, logs, tracing).
 
-Formats compiled into the server today: `ansible`, `apt`, `cargo`, `composer`, `docker`, `go`, `helm`, `huggingface`, `maven`, `mcp`, `npm`, `nuget`, `pypi`, `raw`, `rpm`, `rubygems` and `terraform`
+Formats compiled into the server today: `ansible`, `apt`, `cargo`, `composer`, `conda`, `docker`, `go`, `helm`, `huggingface`, `maven`, `mcp`, `npm`, `nuget`, `pypi`, `raw`, `rpm`, `rubygems` and `terraform`
 (`GET /api/v1/formats` lists them). Other formats are not supported yet.
 
 ## Concepts in one minute
@@ -130,6 +131,7 @@ folder in client paths:
 | Cargo | crate, version, `.crate` |
 | Composer | `dists`, vendor, package, version, archive |
 | RubyGems | `gems`, the gem files |
+| Conda | subdir (`noarch`, `linux-64`...), the package files |
 | Ansible | `collections`, namespace, collection, `.tar.gz` |
 | Terraform | `providers`, hostname, namespace, type, version, `.zip`; `v1/modules`, namespace, name, system, `.tar.gz` |
 | Docker | image path, then `manifests` (tags and digests) and `blobs` |

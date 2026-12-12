@@ -16,8 +16,8 @@ describe('FormatIcon', () => {
   });
 
   it('falls back to a neutral icon for formats without a mark', () => {
-    const { container } = render(<FormatIcon format="conda" />);
-    const icon = screen.getByRole('img', { name: 'conda' });
+    const { container } = render(<FormatIcon format="bower" />);
+    const icon = screen.getByRole('img', { name: 'bower' });
     expect(icon).toHaveClass('format-icon--generic');
     expect(container.querySelectorAll('path').length).toBeGreaterThan(0);
   });
