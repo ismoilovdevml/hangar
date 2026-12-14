@@ -44,6 +44,7 @@ func TestSearchComponents(t *testing.T) {
 	pub(r, "acme.core", "1.0.0", map[string]any{"nuget": map[string]any{"description": "Core library of ACME"}})
 	pub(r, "acme.web", "2.0.0", map[string]any{"nuget": map[string]any{"title": "ACME web helpers"}})
 	pub(other, "acme.other", "1.0.0", nil)
+	pub(r, "hangar-e2e-tiny-12e40b", "0.1.0", nil) // PostgreSQL parses 12e40b as a number and a word
 
 	names := func(cs []*core.Component) []string {
 		var out []string
@@ -65,8 +66,10 @@ func TestSearchComponents(t *testing.T) {
 		{"acme", 0, []string{"acme.core@1.0.0", "acme.web@2.0.0"}, false},                  // not the other repository
 		{"acme helpers", 0, []string{"acme.web@2.0.0"}, false},                             // all words must match
 		{"acme", 1, []string{"acme.core@1.0.0"}, true},
-		{"", 0, []string{"acme.core@1.0.0", "acme.web@2.0.0", "newtonsoft.json@13.0.1", "newtonsoft.json@13.0.3"}, false},
+		{"", 0, []string{"acme.core@1.0.0", "acme.web@2.0.0", "hangar-e2e-tiny-12e40b@0.1.0", "newtonsoft.json@13.0.1", "newtonsoft.json@13.0.3"}, false},
 		{"nomatch", 0, nil, false},
+		{"hangar-e2e-tiny-12e40b", 0, []string{"hangar-e2e-tiny-12e40b@0.1.0"}, false},
+		{"tiny-12e4", 0, []string{"hangar-e2e-tiny-12e40b@0.1.0"}, false},
 	} {
 		got, more, err := f.svc.SearchComponents(f.ctx, core.ComponentTextQuery{RepositoryID: r.ID, Namespace: &empty, Text: tc.text, MaxNames: tc.max})
 		if err != nil {

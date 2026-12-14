@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **Search misses names with a number-like part.** Format search (Cargo,
+  NuGet and others) missed packages whose name holds a part such as
+  `12e40b` or `3e7`, which PostgreSQL reads as a number: the query now goes
+  through the same parser as the stored text.
+
 ## v0.11.0 (2026-12-12)
 
 For larger organisations: projects that give each team its repositories,

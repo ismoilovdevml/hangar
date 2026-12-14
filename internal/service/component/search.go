@@ -39,7 +39,10 @@ func (s *Service) SearchComponents(ctx context.Context, q core.ComponentTextQuer
 	}
 	if tsq := TextQuery(q.Text); tsq != "" {
 		args = append(args, tsq)
-		sql += fmt.Sprintf(` AND hangar_component_document(c.namespace, c.name, c.attributes) @@ $%d::tsquery`, len(args))
+		// to_tsquery, not a cast: the query's tokens go through the parser that
+		// built the document, which reads "12e40b" as the number 12e40 and
+		// the word b. A cast would keep '12e40b' whole and miss the name.
+		sql += fmt.Sprintf(` AND hangar_component_document(c.namespace, c.name, c.attributes) @@ to_tsquery('simple', $%d)`, len(args))
 	}
 	args = append(args, limit+1)
 	sql += fmt.Sprintf(` ORDER BY c.name LIMIT $%d`, len(args))
