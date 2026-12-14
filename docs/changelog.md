@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.12.0 (2026-12-14)
+
+Hugging Face uploads through Xet, so `hf upload` works with no setting;
+cosign 3 signatures made with a key in signature policies; and a fix for
+format search, which missed some package names.
+
+**Upgrade notes.** No migration. Hosted Hugging Face repositories gain the
+`/repository/{repo}/_xet/` endpoints, which keep the chunks of Xet uploads
+under `_xet/` in the repository (counted in its size).
 
 ### Features
 
