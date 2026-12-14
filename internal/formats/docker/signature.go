@@ -426,10 +426,10 @@ func (h *handler) parentIndexes(ctx context.Context, repo *core.Repository, imag
 // attached to d as referrers.
 func (h *handler) verifyDigest(ctx context.Context, repo *core.Repository, image string, d core.Digest, keys []crypto.PublicKey, kv *keylessVerifier) (bool, error) {
 	ok, err := h.verifySigTag(ctx, repo, image, d, keys, kv)
-	if err != nil || ok || kv == nil {
+	if err != nil || ok || (kv == nil && len(keys) == 0) {
 		return ok, err
 	}
-	return h.keylessReferrerSigned(ctx, repo, image, d, kv)
+	return h.referrerSigned(ctx, repo, image, d, keys, kv)
 }
 
 func (h *handler) verifySigTag(ctx context.Context, repo *core.Repository, image string, d core.Digest, keys []crypto.PublicKey, kv *keylessVerifier) (bool, error) {

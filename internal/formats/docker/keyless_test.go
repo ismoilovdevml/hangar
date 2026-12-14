@@ -1,10 +1,15 @@
 package docker_test
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -139,6 +144,36 @@ func (tr *testReg) bundleSign(ca *sigca.VirtualSigstore, image string, d core.Di
 		},
 		Content: &protobundle.Bundle_DsseEnvelope{DsseEnvelope: &protodsse.Envelope{Payload: payload, PayloadType: env.PayloadType, Signatures: sigs}},
 	}
+	tr.pushBundle(image, d, pb)
+}
+
+// keyedBundleSign attaches to image manifest d a cosign 3 signature made
+// with a key (cosign sign --key): a DSSE statement about named signed by k,
+// its public key as a hint.
+func (tr *testReg) keyedBundleSign(k *ecdsa.PrivateKey, image string, d, named core.Digest, predicate string) {
+	tr.t.Helper()
+	statement, _ := json.Marshal(map[string]any{"_type": "https://in-toto.io/Statement/v1",
+		"subject": []any{map[string]any{"digest": map[string]string{"sha256": named.Hex()}}}, "predicateType": predicate, "predicate": map[string]any{}})
+	const payloadType = "application/vnd.in-toto+json"
+	pae := fmt.Sprintf("DSSEv1 %d %s %d %s", len(payloadType), payloadType, len(statement), statement)
+	sum := sha256.Sum256([]byte(pae))
+	sig, err := ecdsa.SignASN1(rand.Reader, k, sum[:])
+	if err != nil {
+		tr.t.Fatal(err)
+	}
+	tr.pushBundle(image, d, &protobundle.Bundle{
+		MediaType: "application/vnd.dev.sigstore.bundle.v0.3+json",
+		VerificationMaterial: &protobundle.VerificationMaterial{
+			Content: &protobundle.VerificationMaterial_PublicKey{PublicKey: &protocommon.PublicKeyIdentifier{Hint: "cosign.pub"}},
+		},
+		Content: &protobundle.Bundle_DsseEnvelope{DsseEnvelope: &protodsse.Envelope{Payload: statement, PayloadType: payloadType,
+			Signatures: []*protodsse.Signature{{Sig: sig}}}},
+	})
+}
+
+// pushBundle pushes bundle pb as a referrer of image manifest d.
+func (tr *testReg) pushBundle(image string, d core.Digest, pb *protobundle.Bundle) {
+	tr.t.Helper()
 	bj, err := protojson.Marshal(pb)
 	if err != nil {
 		tr.t.Fatal(err)
@@ -226,5 +261,49 @@ func TestKeylessSignaturePolicy(t *testing.T) {
 	tr.legacySign(ca, "docker-other/app", v5.digest, ghWorkflow)
 	if resp, _ := tr.do(http.MethodGet, "/v2/docker-other/app/manifests/1.0", nil, bob); resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("signature from another Sigstore = %d, want 403", resp.StatusCode)
+	}
+}
+
+// cosign 3 signs with a key into a bundle referrer too: it counts for the
+// policy's keys, for cosign's signing predicate and the image's digest only.
+func TestKeyedBundleSignature(t *testing.T) {
+	trusted, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	other, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	tr := newTestReg(t)
+	tr.env.AddRepo(t, &core.Repository{Name: "docker-prod", Format: "docker", Type: core.RepoHosted,
+		Config: core.RepoConfig{Format: map[string]any{"signature_policy": map[string]any{
+			"enforce": true, "keys": []any{pemPublic(t, &trusted.PublicKey)}}}}})
+	tr.env.AuthZ.Grant("bob", "repo:docker-prod:read")
+	bob := basic("bob", "secret")
+	get := func(ref string) int {
+		resp, _ := tr.do(http.MethodGet, "/v2/docker-prod/app/manifests/"+ref, nil, bob)
+		return resp.StatusCode
+	}
+	const sign = "https://sigstore.dev/cosign/sign/v1"
+	for _, tc := range []struct {
+		tag       string
+		key       *ecdsa.PrivateKey
+		predicate string
+		other     bool // the statement names another image
+		want      int
+	}{
+		{"1.0", trusted, sign, false, http.StatusOK},
+		{"2.0", other, sign, false, http.StatusForbidden},
+		{"3.0", trusted, "https://slsa.dev/provenance/v1", false, http.StatusForbidden},
+		{"4.0", trusted, sign, true, http.StatusForbidden},
+	} {
+		img := newImage("keyed-" + tc.tag)
+		tr.pushImage("docker-prod/app", tc.tag, img, alice)
+		if code := get(tc.tag); code != http.StatusForbidden {
+			t.Fatalf("%s unsigned = %d", tc.tag, code)
+		}
+		named := img.digest
+		if tc.other {
+			named = newImage("elsewhere").digest
+		}
+		tr.keyedBundleSign(tc.key, "docker-prod/app", img.digest, named, tc.predicate)
+		if code := get(tc.tag); code != tc.want {
+			t.Errorf("%s = %d, want %d", tc.tag, code, tc.want)
+		}
 	}
 }

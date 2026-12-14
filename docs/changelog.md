@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Features
+
+- **cosign 3 signatures with a key.** Signature policies read the Sigstore
+  bundle referrers `cosign sign --key` writes in cosign 3, as they did for
+  keyless ones: cosign's signing statement for the image's digest, signed
+  by one of the policy's keys. A new signature counts at once on the node
+  that took it, instead of after the short "unsigned" cache.
+
 ### Fixes
 
 - **Search misses names with a number-like part.** Format search (Cargo,

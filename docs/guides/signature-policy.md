@@ -90,8 +90,8 @@ cosign sign registry.example.com/docker-prod/team/app@sha256:...
   image's manifest digest and whose signature must verify with a listed key
   (or, keyless, with its certificate and Rekor entry). A signature copied from
   another image does not count.
-- cosign 3 signing keyless stores a Sigstore bundle as a referrer of the
-  image: its DSSE
+- cosign 3 stores a Sigstore bundle as a referrer of the image, with a key
+  or keyless: its DSSE
   statement must be cosign's signing predicate
   (`https://sigstore.dev/cosign/sign/v1`) for the image's digest. Other
   attestations (SLSA provenance, SBOMs) do not count as signatures.
@@ -123,9 +123,6 @@ resolve its tag with a HEAD request and use their local copy.
 
 ## Limits
 
-- With keys, sign in cosign 2's tag format: cosign 3 needs
-  `--new-bundle-format=false --use-signing-config=false`. Keyed bundles are
-  not read yet.
 - Keyed signatures are not looked up in Rekor: a key's signature counts
   whether or not it was logged.
 - Keyless signatures need the public-good TUF repository to be reachable the

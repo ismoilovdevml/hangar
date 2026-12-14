@@ -438,6 +438,12 @@ func (h *handler) storeManifest(ctx context.Context, repo *core.Repository, imag
 	if err != nil {
 		return nil, err
 	}
+	if m.Subject != nil {
+		// A referrer may be a signature (a cosign 3 bundle), pushed by digest
+		// with no tag: no component event drops this node's verdicts. Other
+		// nodes keep an "unsigned" verdict for its short lifetime.
+		h.signatures.forget(repo.Name)
+	}
 	if tag == "" {
 		return served[0], nil
 	}

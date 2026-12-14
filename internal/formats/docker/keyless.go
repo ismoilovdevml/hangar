@@ -3,6 +3,7 @@ package docker
 import (
 	"bytes"
 	"context"
+	"crypto"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
@@ -26,6 +27,7 @@ import (
 	"github.com/sigstore/sigstore-go/pkg/tlog"
 	"github.com/sigstore/sigstore-go/pkg/tuf"
 	"github.com/sigstore/sigstore-go/pkg/verify"
+	sigsig "github.com/sigstore/sigstore/pkg/signature"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 )
@@ -206,6 +208,37 @@ func (kv *keylessVerifier) verifyStatement(e verify.SignedEntity, d core.Digest)
 	return false
 }
 
+// keyedStatement reports whether bundle b, signed with a key (cosign 3
+// sign --key), is cosign's signature of image manifest d by one of keys.
+// Rekor entries in it are not required: keyed .sig signatures are not
+// checked against Rekor either.
+func keyedStatement(b *bundle.Bundle, d core.Digest, keys []crypto.PublicKey) bool {
+	if len(keys) == 0 || b.GetVerificationMaterial().GetPublicKey() == nil {
+		return false
+	}
+	sum, err := hex.DecodeString(d.Hex())
+	if err != nil || d.Algorithm() != "sha256" {
+		return false
+	}
+	for _, k := range keys {
+		sv, err := sigsig.LoadDefaultVerifier(k)
+		if err != nil {
+			continue
+		}
+		key := root.NewExpiringKey(sv, time.Time{}, time.Time{})
+		m := root.NewTrustedPublicKeyMaterial(func(string) (root.TimeConstrainedVerifier, error) { return key, nil })
+		v, err := verify.NewVerifier(m, verify.WithNoObserverTimestamps())
+		if err != nil {
+			continue
+		}
+		res, err := v.Verify(b, verify.NewPolicy(verify.WithArtifactDigest("sha256", sum), verify.WithKey()))
+		if err == nil && res.Statement != nil && res.Statement.GetPredicateType() == cosignSignPredicate {
+			return true
+		}
+	}
+	return false
+}
+
 // verifyPayload reports whether e signs payload (a simplesigning payload
 // naming d) by one of the identities.
 func (kv *keylessVerifier) verifyPayload(e verify.SignedEntity, payload []byte, d core.Digest) bool {
@@ -323,7 +356,10 @@ func parseBundle(b []byte) (*bundle.Bundle, error) {
 // keylessSigned reports whether image manifest d of repo has a keyless
 // signature (cosign 3 referrer bundle) by one of the policy's identities.
 // The cosign 2 form is checked with the key signatures (verifyDigest).
-func (h *handler) keylessReferrerSigned(ctx context.Context, repo *core.Repository, image string, d core.Digest, kv *keylessVerifier) (bool, error) {
+// referrerSigned reports whether a Sigstore bundle referrer of image
+// manifest d (cosign 3) signs it, keyless by an identity of kv or with one
+// of keys.
+func (h *handler) referrerSigned(ctx context.Context, repo *core.Repository, image string, d core.Digest, keys []crypto.PublicKey, kv *keylessVerifier) (bool, error) {
 	refs, err := h.localReferrers(ctx, repo, image, d)
 	if err != nil && !errors.Is(err, core.ErrNotFound) {
 		return false, err
@@ -367,7 +403,10 @@ func (h *handler) keylessReferrerSigned(ctx context.Context, repo *core.Reposito
 			if err != nil {
 				continue
 			}
-			if kv.verifyStatement(b, d) {
+			if kv != nil && kv.verifyStatement(b, d) {
+				return true, nil
+			}
+			if keyedStatement(b, d, keys) {
 				return true, nil
 			}
 		}
