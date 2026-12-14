@@ -25,8 +25,9 @@ package huggingface
 // leaves a small marker) or already in the parent commit: knowing a
 // sha256 does not copy a file from another repository.
 //
-// Clients with hf_xet installed upload through Xet, which Hangar does not
-// offer: set HF_HUB_DISABLE_XET=1 for uploads.
+// Clients with hf_xet installed upload through Xet instead of LFS (xet.go):
+// the files they describe are rebuilt, checked and recorded as uploaded,
+// and the commit is the same.
 
 import (
 	"bufio"

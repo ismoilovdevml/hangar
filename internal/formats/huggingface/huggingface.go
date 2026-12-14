@@ -162,6 +162,12 @@ func (f *Format) Mount(r chi.Router, deps core.Deps) {
 	r.Get("/api/{kind}/*", h.apiInfo)
 	r.Post("/api/{kind}/*", h.apiPost)
 	r.Put("/_lfs/{oid}", h.lfsPut)
+	r.Post("/_xet/v1/xorbs/{prefix}/{hash}", h.xetXorb)
+	r.Head("/_xet/v1/xorbs/{prefix}/{hash}", h.xetHeadXorb)
+	r.Post("/_xet/v1/shards", h.xetShard)
+	r.Post("/_xet/v1/telemetry", h.xetTelemetry)
+	r.Get("/_xet/*", h.xetNotFound)
+	r.Post("/_xet/*", h.xetNotFound)
 	r.Post("/*", h.lfsBatch)
 	r.Get("/*", h.resolve)
 	r.Head("/*", h.resolve)
@@ -255,9 +261,14 @@ func (h *handler) apiInfo(w http.ResponseWriter, r *http.Request) {
 	}
 	kind := chi.URLParam(r, "kind")
 	rest := chi.URLParam(r, "*")
-	if strings.Contains(rest, "/xet-write-token/") || strings.Contains(rest, "/xet-read-token/") {
-		// huggingface_hub with hf_xet installed uploads through Xet only.
-		h.writeError(w, r, fmt.Errorf("xet storage is not offered here: set HF_HUB_DISABLE_XET=1 to upload over HTTP: %w", core.ErrNotImplemented))
+	if strings.Contains(rest, "/xet-write-token/") {
+		// huggingface_hub with hf_xet installed uploads through Xet only (xet.go).
+		h.xetToken(w, r)
+		return
+	}
+	if strings.Contains(rest, "/xet-read-token/") {
+		// resolve/ never names a Xet hash, so downloads stay plain HTTP.
+		h.writeError(w, r, fmt.Errorf("files are downloaded over HTTP here, not Xet: %w", core.ErrNotImplemented))
 		return
 	}
 	t := target{kind: kind, revision: "main"}

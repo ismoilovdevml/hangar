@@ -181,7 +181,10 @@ proxy and group repositories.
   `api/{kind}/{id}/preupload/{rev}`, the LFS batch API with signed upload URLs, NDJSON
   `api/{kind}/{id}/commit/{rev}` with `file`, `lfsFile`, `deletedFile`, `deletedFolder`); a commit is a
   version holding all its files, refused on a stale parent; content must be uploaded to the repository
-  or be in the parent. Xet is not offered: uploads need `HF_HUB_DISABLE_XET=1`. No groups.
+  or be in the parent. Xet uploads (hf_xet, the default): `xet-write-token` gives a repository-scoped
+  CAS endpoint (`_xet/v1/xorbs`, `_xet/v1/shards`; upload grants, `/v2/shards` and global dedup answer
+  404); each file of a shard is rebuilt from its chunks (none, LZ4, byte grouping + LZ4) and checked
+  against its sha256. Downloads stay HTTP. No groups.
 - Proxy: revisions resolved to commits (branch or tag for `metadata_ttl`, commits forever, stale
   served when the Hub is down); files cached per commit, checked against the listed size and the LFS
   sha256; downloads from the Hub's CDN hosts. Xet is not offered, so clients download over HTTP.

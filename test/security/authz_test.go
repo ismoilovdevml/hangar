@@ -687,6 +687,14 @@ var formatRequests = map[string][]formatRequest{
 		{Method: "POST", Path: "/repository/R/api/models/acme/model/commit/main", Body: `{"key":"header","value":{"summary":"x"}}`, Write: true},
 		{Method: "POST", Path: "/repository/R/acme/model.git/info/lfs/objects/batch", Body: `{"operation":"upload","objects":[]}`, Write: true},
 		{Method: "PUT", Path: "/repository/R/_lfs/0000000000000000000000000000000000000000000000000000000000000000?sig=forged", Body: "x", Write: true},
+		// Xet uploads: the token and the CAS endpoints need write.
+		{Method: "GET", Path: "/repository/R/api/models/acme/model/xet-write-token/main", Write: true},
+		{Method: "POST", Path: "/repository/R/_xet/v1/xorbs/default/0000000000000000000000000000000000000000000000000000000000000000", Body: "x", Write: true},
+		{Method: "HEAD", Path: "/repository/R/_xet/v1/xorbs/default/0000000000000000000000000000000000000000000000000000000000000000", Write: true},
+		{Method: "POST", Path: "/repository/R/_xet/v1/shards", Body: "x", Write: true},
+		{Method: "POST", Path: "/repository/R/_xet/v1/telemetry", Body: "{}", Write: true},
+		{Method: "GET", Path: "/repository/R/_xet/v1/chunks/default-merkledb/0000000000000000000000000000000000000000000000000000000000000000", Write: true},
+		{Method: "POST", Path: "/repository/R/_xet/v2/shards", Body: "x", Write: true},
 	},
 	"ansible": {
 		// Discovery answers anonymous clients of private repositories 401, so

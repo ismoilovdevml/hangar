@@ -4,6 +4,12 @@
 
 ### Features
 
+- **Hugging Face uploads through Xet.** huggingface_hub with hf_xet (its
+  default) uploads to hosted repositories without `HF_HUB_DISABLE_XET=1`:
+  Hangar serves the Xet storage protocol for uploads, rebuilds each file
+  from its chunks, checks it against its sha256 and commits it as an LFS
+  upload. Tested with hf_xet 1.8.2 and huggingface_hub 2.7.
+
 - **cosign 3 signatures with a key.** Signature policies read the Sigstore
   bundle referrers `cosign sign --key` writes in cosign 3, as they did for
   keyless ones: cosign's signing statement for the image's digest, signed

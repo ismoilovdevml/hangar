@@ -6,12 +6,13 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
+	"math"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -84,8 +85,9 @@ func TestHuggingFace(t *testing.T) {
 }
 
 // Hosted Hugging Face repositories (docs/guides/ai-models.md) with the real
-// hf CLI and huggingface_hub: hf upload creates a model and commits files,
-// upload_folder commits a second revision, and hf download and
+// hf CLI and huggingface_hub: hf upload creates a model and commits files
+// through Xet (hf_xet, the default), upload_folder commits a second
+// revision over LFS (HF_HUB_DISABLE_XET=1), and hf download and
 // snapshot_download get exactly the uploaded bytes back, by branch and by
 // commit.
 //
@@ -102,7 +104,7 @@ func TestHuggingFaceHosted(t *testing.T) {
 		t.Fatalf("create %s: %d %s", repo, code, b)
 	}
 	env := append(os.Environ(), "HF_ENDPOINT="+base+"/repository/"+repo, "HF_TOKEN="+token, "HF_HOME="+t.TempDir(),
-		"HF_HUB_DISABLE_XET=1", "HF_HUB_DISABLE_TELEMETRY=1")
+		"HF_XET_CACHE="+t.TempDir(), "HF_HUB_DISABLE_TELEMETRY=1")
 	run := func(name string, args ...string) string {
 		t.Helper()
 		cmd := exec.Command(name, args...)
@@ -122,31 +124,34 @@ func TestHuggingFaceHosted(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(src, "config.json"), []byte(`{"model_type":"gpt2"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	const id = "acme/tiny-hosted"
-	// With hf_xet installed and not disabled, uploads go through Xet only,
-	// which Hangar refuses (501 on the Xet token endpoint): clients set
-	// HF_HUB_DISABLE_XET=1.
-	xet := exec.Command(hf, "upload", id, src, ".")
-	xet.Env = slices.DeleteFunc(slices.Clone(env), func(s string) bool { return s == "HF_HUB_DISABLE_XET=1" })
-	if out, err := xet.CombinedOutput(); err == nil {
-		t.Log("hf upload without HF_HUB_DISABLE_XET worked (hf_xet not installed)")
-	} else if !strings.Contains(string(out), "501") || !strings.Contains(string(out), "xet-write-token") {
-		t.Fatalf("hf upload through Xet: %v\n%s", err, out)
+	// Compressible weights: Xet stores their chunks LZ4 or byte-grouped.
+	floats := make([]byte, 2<<20)
+	for i := 0; i+4 <= len(floats); i += 4 {
+		binary.LittleEndian.PutUint32(floats[i:], math.Float32bits(float32(i%977)/977))
 	}
-	run(hf, "upload", id, src, ".", "--commit-message", "first")
-
-	got := t.TempDir()
-	run(hf, "download", id, "--local-dir", got)
-	if b, err := os.ReadFile(filepath.Join(got, "model.safetensors")); err != nil || !bytes.Equal(b, weights) {
-		t.Fatalf("downloaded weights: %v, %d bytes", err, len(b))
+	if err := os.WriteFile(filepath.Join(src, "adapter.safetensors"), floats, 0o600); err != nil {
+		t.Fatal(err)
 	}
-
-	// A second revision with huggingface_hub; the first commit stays as it was.
 	real, err := filepath.EvalSymlinks(hf)
 	if err != nil {
 		t.Fatal(err)
 	}
 	py := filepath.Join(filepath.Dir(real), "python")
+	// The first upload goes through Xet: hf_xet is installed, as by default.
+	run(py, "-c", "import hf_xet")
+	const id = "acme/tiny-hosted"
+	run(hf, "upload", id, src, ".", "--commit-message", "first")
+
+	got := t.TempDir()
+	run(hf, "download", id, "--local-dir", got)
+	for name, want := range map[string][]byte{"model.safetensors": weights, "adapter.safetensors": floats} {
+		if b, err := os.ReadFile(filepath.Join(got, name)); err != nil || !bytes.Equal(b, want) {
+			t.Fatalf("downloaded %s: %v, %d bytes", name, err, len(b))
+		}
+	}
+
+	// A second revision over LFS; the first commit stays as it was.
+	env = append(env, "HF_HUB_DISABLE_XET=1")
 	if err := os.WriteFile(filepath.Join(src, "README.md"), []byte("---\nlicense: apache-2.0\n---\n# tiny\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +162,7 @@ first = api.model_info(sys.argv[1]).sha
 api.upload_folder(repo_id=sys.argv[1], folder_path=sys.argv[2], commit_message="second", delete_patterns=["config.json"])
 info = api.model_info(sys.argv[1], files_metadata=True)
 names = sorted(s.rfilename for s in info.siblings)
-assert names == [".gitattributes", "README.md", "model.safetensors"], names
+assert names == [".gitattributes", "README.md", "adapter.safetensors", "model.safetensors"], names
 old = snapshot_download(sys.argv[1], revision=first, local_dir=sys.argv[3])
 print(first, info.sha, open(old + "/config.json").read())
 `
@@ -167,7 +172,7 @@ print(first, info.sha, open(old + "/config.json").read())
 		t.Fatalf("upload_folder and the first commit's snapshot: %s", out)
 	}
 	code, b := npmE2EAPI(t, base, token, http.MethodGet, "/api/v1/components?repository="+repo, nil)
-	if code != http.StatusOK || strings.Count(string(b), `"tiny-hosted"`) < 3 { // create, (a refused Xet try,) first, second
+	if code != http.StatusOK || strings.Count(string(b), `"tiny-hosted"`) < 3 { // create, first, second
 		t.Fatalf("versions: %d %s", code, b)
 	}
 }

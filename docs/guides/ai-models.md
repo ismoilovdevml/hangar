@@ -89,7 +89,6 @@ curl -X POST https://hangar.example.com/api/v1/repositories \
 
 export HF_ENDPOINT=https://hangar.example.com/repository/models
 export HF_TOKEN=<token>          # write access on the repository
-export HF_HUB_DISABLE_XET=1      # upload over HTTP: Hangar does not offer Xet
 
 hf upload acme/support-bot ./checkpoint . --commit-message "fine-tuned on tickets"
 hf upload acme/tickets ./data . --repo-type dataset
@@ -106,9 +105,14 @@ and `HF_TOKEN` as from a proxy (`hf download`, `from_pretrained`,
 `snapshot_download`, by branch or by commit).
 
 - **Xet.** huggingface_hub uploads through Xet whenever `hf_xet` is
-  installed (it is, by default). Hangar answers the Xet token request with
-  501, so without `HF_HUB_DISABLE_XET=1` an upload fails with
-  `501 Not Implemented ... xet-write-token`.
+  installed (it is, by default), and Hangar takes it: the client gets a
+  storage endpoint of the repository and a one-hour token limited to it,
+  uploads its chunks (xorbs) and describes the files (a shard); Hangar
+  rebuilds every file from its chunks, checks it against its sha256 and
+  stores it as for an LFS upload, so the commit, downloads and policies are
+  the same. Without `hf_xet`, or with `HF_HUB_DISABLE_XET=1`, uploads use
+  LFS. The chunks are kept too (under `_xet/`, counted in the repository's
+  size) so later uploads can reuse them; downloads are plain HTTP.
 - **Commits.** `hf upload` creates the model (`organization/name`; the
   namespace defaults to your user name) with a first commit holding
   `.gitattributes`, then commits your files. Every commit is a version of
