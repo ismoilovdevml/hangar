@@ -61,8 +61,8 @@ function ScimEditor({ data, canEdit }: { data: SCIMSettings; canEdit: boolean })
             </span>
           </div>
           <p className="meta">
-            Secret token: an access token of a service account with the Admin role (Access → Service accounts → New token). Group names are matched by the
-            group → role mapping of the sign-in below.
+            Secret token: an access token of a service account that holds system:users:admin and every role the provisioned groups map to (Access →
+            Service accounts → New token). Group names are matched by the group → role mapping of the sign-in chosen here.
           </p>
         </div>
         <div className="form-grid">

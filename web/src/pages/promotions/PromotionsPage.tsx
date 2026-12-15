@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useDecidePromotion, usePromotionRequests } from '../../api/catalog';
 import { useSession } from '../../api/hooks';
+import { allows } from '../../lib/privileges';
 import type { PendingPromotion } from '../../api/types';
 import { DataTable, type Column } from '../../components/DataTable';
 import { ErrorNote } from '../../components/ErrorNote';
@@ -31,7 +32,11 @@ export function PromotionsPage() {
   const [tab, setTab] = useState<'pending' | 'all'>('pending');
   const list = usePromotionRequests(tab);
   const decide = useDecidePromotion();
-  const me = useSession().data?.user.username;
+  const session = useSession().data;
+  const me = session?.user.username;
+  // Deciding needs write on the target, as the server checks; a reader sees
+  // the requests without buttons that would answer 403.
+  const canDecide = (p: PendingPromotion) => allows(session?.privileges, 'repo', p.to, 'write');
   const run = (p: PendingPromotion, approve: boolean) =>
     decide.mutate(
       { id: p.id, approve },
@@ -88,17 +93,20 @@ export function PromotionsPage() {
       header: <span className="visually-hidden">Actions</span>,
       className: 'col-last nowrap',
       cell: (p) =>
-        p.status === 'pending' && (
+        p.status === 'pending' &&
+        (canDecide(p) || p.requested_by === me) && (
           <span className="promo-actions">
-            <button
-              type="button"
-              className="button button--primary button--sm"
-              disabled={decide.isPending || p.requested_by === me}
-              title={p.requested_by === me ? 'Someone else approves what you asked for' : undefined}
-              onClick={() => run(p, true)}
-            >
-              Approve
-            </button>
+            {canDecide(p) && (
+              <button
+                type="button"
+                className="button button--primary button--sm"
+                disabled={decide.isPending || p.requested_by === me}
+                title={p.requested_by === me ? 'Someone else approves what you asked for' : undefined}
+                onClick={() => run(p, true)}
+              >
+                Approve
+              </button>
+            )}
             <button type="button" className="button button--secondary button--sm" disabled={decide.isPending} onClick={() => run(p, false)}>
               {p.requested_by === me ? 'Withdraw' : 'Reject'}
             </button>

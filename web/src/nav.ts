@@ -128,8 +128,8 @@ export const NAV: NavSection[] = [
   {
     title: 'Operations',
     items: [
-      { to: '/tasks', label: 'Scheduled tasks', icon: IconClock, keywords: 'jobs cron', requires: GATES.tasks },
-      { to: '/system', label: 'System', icon: IconPulse, keywords: 'status health cluster nodes logs version about installation' },
+      { to: '/tasks', label: 'Scheduled tasks', icon: IconClock, keywords: 'jobs cron database backup import migration', requires: GATES.tasks },
+      { to: '/system', label: 'System', icon: IconPulse, keywords: 'status health cluster nodes replication edge disaster recovery dr logs version about installation' },
     ],
   },
   {
@@ -139,7 +139,7 @@ export const NAV: NavSection[] = [
         to: '/settings/authentication',
         label: 'Authentication',
         icon: IconLock,
-        keywords: 'sign-in sso oidc ldap active directory keycloak login groups roles',
+        keywords: 'sign-in sso oidc ldap saml scim kerberos spnego entra okta adfs active directory keycloak provisioning login groups roles',
         requires: GATES.settings,
       },
       {

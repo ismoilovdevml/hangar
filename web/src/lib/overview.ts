@@ -284,14 +284,14 @@ export function todoItems(input: TodoInput): TodoItem[] {
     const scheduled = backups.filter((t) => t.enabled && t.schedule);
     const failed = backups.find((t) => t.last_run?.status === 'failed');
     if (backups.length === 0) {
-      // The server has no backup task to schedule: backups run outside it (deploy/scripts/backup.sh),
-      // so the reminder points at how, and can be dismissed once they are set up.
+      // No backup task yet: the built-in one (Scheduled tasks → Database backup)
+      // or the scripts. Dismissible once backups run another way.
       out.push({
         id: 'backup-outside',
         tone: 'info',
         tag: 'RECOMMENDED',
         title: 'Back up the database',
-        detail: 'Hangar does not back itself up: schedule the backup script',
+        detail: 'No database backup is scheduled: add a Database backup task, or run the backup script',
         link: { kind: 'docs', href: DOCS.backups },
         dismissible: true,
       });

@@ -131,14 +131,14 @@ export function toRepositoryUpdate(f: RepoForm, r: Repository, online: boolean =
     if (op?.circuit_open_for) p.circuit_open_for = op.circuit_open_for;
     if (op?.offline !== undefined) p.offline = op.offline;
     if (op?.max_concurrent_requests !== undefined) p.max_concurrent_requests = op.max_concurrent_requests;
+    // The form edits the outbound proxy and the CA bundle; every other HTTP
+    // setting stored (timeouts, connection limits, HTTP/2, TLS checks) stays
+    // as it is, also those this form has no field for.
     const oh = op?.http;
-    if (oh && (oh.insecure_skip_verify !== undefined || oh.connect_timeout || oh.read_timeout)) {
-      p.http = {
-        ...(p.http ?? {}),
-        ...(oh.insecure_skip_verify !== undefined ? { insecure_skip_verify: oh.insecure_skip_verify } : {}),
-        ...(oh.connect_timeout ? { connect_timeout: oh.connect_timeout } : {}),
-        ...(oh.read_timeout ? { read_timeout: oh.read_timeout } : {}),
-      };
+    if (oh) {
+      const formOwned = new Set(['proxy', 'proxy_name', 'ca_bundle']);
+      const kept = Object.fromEntries(Object.entries(oh).filter(([k]) => !formOwned.has(k)));
+      if (Object.keys(kept).length) p.http = { ...kept, ...(p.http ?? {}) };
     }
     if (p.auth) {
       const a = { ...p.auth };

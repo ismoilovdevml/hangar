@@ -5659,7 +5659,7 @@ components:
       maxProperties: 0
     HuggingfaceFormatConfig:
       type: object
-      description: "`config.format` of huggingface repositories. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, with `HF_HUB_DISABLE_XET=1`); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups."
+      description: "`config.format` of huggingface repositories. A hosted repository takes models and datasets uploaded with huggingface_hub (`hf upload`, through Xet or LFS); a proxy's `proxy.remote_url` is `https://huggingface.co` (or a mirror), `proxy.auth` a bearer Hub token for gated or private models. No groups."
       x-format: huggingface
       additionalProperties: true
       properties:
@@ -8515,5 +8515,15 @@ components:
                 url: { type: string }
                 state: { $ref: "#/components/schemas/UpstreamState" }
                 previous: { $ref: "#/components/schemas/UpstreamState" }
+        - type: object
+          required: [type, data]
+          properties:
+            type: { const: promotion.requested }
+            data: { $ref: "#/components/schemas/PromotionRequest" }
+        - type: object
+          required: [type, data]
+          properties:
+            type: { const: promotion.decided }
+            data: { $ref: "#/components/schemas/PromotionRequest" }
       discriminator:
         propertyName: type

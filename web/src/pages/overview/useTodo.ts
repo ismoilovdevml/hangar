@@ -6,6 +6,7 @@ import { useBlobStores, useOverview, useSession, useUpstreamHealth } from '../..
 import { fetchTaskList, opsKeys, useCanSystem } from '../../api/ops';
 import type { OverviewRange } from '../../api/types';
 import { useDismissed } from '../../lib/dismissed';
+import { allows } from '../../lib/privileges';
 import { todoItems, type TodoItem } from '../../lib/overview';
 import { toast } from '../../lib/toast';
 import { useNow } from '../../lib/useNow';
@@ -66,7 +67,10 @@ export function useTodo(range: OverviewRange): Todo {
         tasks: tasks.data?.items,
         canAdminBlobStores,
         blobStores: stores,
-        promotionsToApprove: (promotions.data?.items ?? []).filter((p) => p.requested_by !== me),
+        // Only those this user may decide: write on the target, not asked by them.
+        promotionsToApprove: (promotions.data?.items ?? []).filter(
+          (p) => p.requested_by !== me && allows(session.data?.privileges, 'repo', p.to, 'write'),
+        ),
         now,
       }),
     [m, upstreams.data, sys, session.data, tasks.data, canAdminBlobStores, stores, promotions.data, me, now],

@@ -38,7 +38,7 @@ const (
 )
 
 // ErrProjectRole is returned when a project's role is changed as a role.
-var ErrProjectRole = fmt.Errorf("the roles of a project change with the project (Settings → Projects): %w", core.ErrInvalid)
+var ErrProjectRole = fmt.Errorf("the roles of a project change with the project (Security → Projects): %w", core.ErrInvalid)
 
 const (
 	maxProjectPatterns = 20

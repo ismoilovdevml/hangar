@@ -309,10 +309,8 @@ export function clientSetup(t: ClientTarget): ClientSetup {
       return {
         shell: [],
         setup: [l(`export HF_ENDPOINT=${url.replace(/\/$/, '')}`), l(`export HF_TOKEN="${tok}"`)],
-        // Hangar does not offer Xet: hf_xet would take every upload.
-        publish: t.publishes
-          ? [l('export HF_HUB_DISABLE_XET=1'), l('hf upload <org>/<model> ./model-dir . --commit-message "Upload"'), c('# datasets: add --repo-type dataset')]
-          : [],
+        // Uploads go through Xet (hf_xet) or LFS: Hangar takes both.
+        publish: t.publishes ? [l('hf upload <org>/<model> ./model-dir . --commit-message "Upload"'), c('# datasets: add --repo-type dataset')] : [],
       };
     }
     case 'terraform': {

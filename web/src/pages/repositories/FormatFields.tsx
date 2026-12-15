@@ -41,6 +41,13 @@ const PICKLE: { value: PicklePolicy; label: string; hint: string }[] = [
 
 const describedBy = (field: RepoFormField, errors: RepoFormErrors, hint: string) => (errors[field] ? errorId(field) : hint);
 
+/** What the related hosts of a proxy are for, per format. */
+const RELATED_HOSTS_COPY = {
+  helm: { label: 'Chart hosts', what: 'chart archives', placeholder: 'charts.example.com or .example.com' },
+  composer: { label: 'Archive hosts', what: 'package archives (dist URLs)', placeholder: 'codeload.example.com or .example.com' },
+  rubygems: { label: 'Gem hosts', what: 'gem files', placeholder: 'gems.example.com or .example.com' },
+} as const;
+
 export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; set: Setter; errors: RepoFormErrors; blur: (f: RepoFormField) => () => void }) {
   const keys = formatSettingKeys(form.format, form.type);
   const relatedHosts = form.type === 'proxy' && !!form.format && RELATED_HOSTS_FORMATS.includes(form.format);
@@ -430,7 +437,7 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
       {relatedHosts && (
         <div className="field field--wide">
           <label htmlFor={fieldId('relatedHosts')} className="field__label">
-            Chart hosts <span className="field__optional">optional</span>
+            {RELATED_HOSTS_COPY[form.format as keyof typeof RELATED_HOSTS_COPY]?.label ?? 'Related hosts'} <span className="field__optional">optional</span>
           </label>
           <ListInput
             id={fieldId('relatedHosts')}
@@ -439,14 +446,15 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
               set('relatedHosts', v);
               blur('relatedHosts')();
             }}
-            placeholder="charts.example.com or .example.com"
+            placeholder={RELATED_HOSTS_COPY[form.format as keyof typeof RELATED_HOSTS_COPY]?.placeholder ?? 'files.example.com or .example.com'}
             itemLabel="host"
             invalid={!!errors.relatedHosts}
             describedBy={describedBy('relatedHosts', errors, 'repo-relatedHosts-hint')}
           />
           {!errors.relatedHosts && (
             <span id="repo-relatedHosts-hint" className="field__hint">
-              Other hosts the index links chart archives to. The remote&apos;s own host and github.com are always allowed; credentials are never sent here
+              Other hosts the index links {RELATED_HOSTS_COPY[form.format as keyof typeof RELATED_HOSTS_COPY]?.what ?? 'files'} to. The remote&apos;s own host
+              and github.com are always allowed; credentials are never sent here
             </span>
           )}
           <FieldError field="relatedHosts" errors={errors} />

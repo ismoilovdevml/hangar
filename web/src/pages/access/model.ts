@@ -22,6 +22,7 @@ export const SYSTEM_AREAS: { id: string; label: string; hint: string }[] = [
   { id: 'blobstores', label: 'Blob stores', hint: 'Storage configuration' },
   { id: 'tasks', label: 'Tasks', hint: 'Scheduled tasks, run and stop' },
   { id: 'cleanup', label: 'Cleanup', hint: 'Cleanup policies' },
+  { id: 'webhooks', label: 'Webhooks', hint: 'Webhooks and their deliveries' },
   { id: 'security', label: 'Security', hint: 'Findings, waivers, scan policy' },
   { id: 'audit', label: 'Audit log', hint: 'Read and export the audit log' },
   { id: 'cluster', label: 'Cluster', hint: 'Nodes and replication' },

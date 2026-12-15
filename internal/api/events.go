@@ -18,7 +18,7 @@ import (
 )
 
 // liveSubjects are the EventBus patterns forwarded to /api/v1/events.
-var liveSubjects = []string{"component.*", "task.*", core.EventUpstreamStatus}
+var liveSubjects = []string{"component.*", "task.*", "promotion.*", core.EventUpstreamStatus}
 
 const (
 	replaySize   = 256 // events kept for Last-Event-ID resume

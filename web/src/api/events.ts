@@ -17,6 +17,8 @@ const EVENT_TYPES: readonly LiveEventType[] = [
   'task.progress',
   'task.finished',
   'upstream.status',
+  'promotion.requested',
+  'promotion.decided',
 ];
 
 const isLiveType = (t: string): t is LiveEventType => (EVENT_TYPES as readonly string[]).includes(t);
@@ -58,6 +60,12 @@ export function applyLiveEvent(qc: QueryClient, event: LiveEvent, invalidate: In
       break;
     case 'task.finished':
       invalidate(['tasks']);
+      break;
+    case 'promotion.requested':
+    case 'promotion.decided':
+      // The Promotions page and the bell's "waits for your approval".
+      invalidate(['promotion-requests']);
+      if (event.type === 'promotion.decided') invalidate(catalogKeys.components);
       break;
     case 'upstream.status': {
       // The event carries the new state only: keep each row's recorded latency.

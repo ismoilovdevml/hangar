@@ -20,7 +20,15 @@ const proxy: Repository = {
       content_ttl: '0s',
       negative_cache_ttl: '10m0s',
       auth: { kind: 'bearer' },
-      http: { proxy: 'http://xxxxx:xxxxx@proxy:3128', insecure_skip_verify: true, read_timeout: '30s' },
+      http: {
+        proxy: 'http://xxxxx:xxxxx@proxy:3128',
+        insecure_skip_verify: true,
+        read_timeout: '30s',
+        body_timeout: '10m',
+        max_conns_per_host: 64,
+        max_idle_conns_per_host: 16,
+        disable_http2: true,
+      },
       circuit_failures: 5,
     },
     cleanup_policies: ['keep-20', 'snapshots'],
@@ -50,6 +58,8 @@ describe('repository settings round-trip', () => {
     expect(body.config.proxy).toMatchObject({ circuit_failures: 5, auth: { kind: 'bearer' } });
     expect(body.config.proxy?.auth).not.toHaveProperty('token');
     expect(body.config.proxy?.http).toMatchObject({ proxy: 'http://xxxxx:xxxxx@proxy:3128', insecure_skip_verify: true, read_timeout: '30s' });
+    // Settings the form has no field for survive a save.
+    expect(body.config.proxy?.http).toMatchObject({ body_timeout: '10m', max_conns_per_host: 64, max_idle_conns_per_host: 16, disable_http2: true });
     expect(body.blob_store).toBe('default');
   });
 

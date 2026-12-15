@@ -39,6 +39,8 @@ describe('format settings in the repository form', () => {
     ['cargo', 'hosted', []],
     ['helm', 'proxy', ['Chart hosts']],
     ['helm', 'hosted', []],
+    ['composer', 'proxy', ['Archive hosts']],
+    ['rubygems', 'proxy', ['Gem hosts']],
     ['ansible', 'proxy', []],
     ['ansible', 'hosted', []],
     ['npm', 'proxy', []],
@@ -48,7 +50,7 @@ describe('format settings in the repository form', () => {
   ])('%s %s shows %j', async (format, type, labels) => {
     renderApp(`/repositories/new?format=${format}&type=${type}`);
     const step = await screen.findByRole('region', { name: /Settings/ });
-    const all = ['Architectures', 'Sign with', 'Repodata depth', 'Checksum databases', 'Checksum requests go', 'Crate download URL', 'Chart hosts', 'Remote signing keys', 'Cosign public keys', 'Mirrors'];
+    const all = ['Architectures', 'Sign with', 'Repodata depth', 'Checksum databases', 'Checksum requests go', 'Crate download URL', 'Chart hosts', 'Archive hosts', 'Gem hosts', 'Remote signing keys', 'Cosign public keys', 'Mirrors'];
     for (const l of all) {
       const re = new RegExp(`^${l}`);
       if (labels.includes(l)) expect(within(step).getByLabelText(re)).toBeInTheDocument();

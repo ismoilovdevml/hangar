@@ -56,6 +56,7 @@ function Usage({ p }: { p: Project }) {
  */
 export function ProjectsPage() {
   const canWrite = useCanSystem('users', 'write');
+  const canDelete = useCanSystem('users', 'delete');
   const q = useProjects();
   const [editing, setEditing] = useState<Project | 'new' | null>(null);
   const [members, setMembers] = useState<Project | null>(null);
@@ -110,7 +111,7 @@ export function ProjectsPage() {
               Edit
             </button>
           )}
-          {canWrite && (
+          {canDelete && (
             <button type="button" className="button button--ghost-danger button--sm" aria-label={`Delete ${p.name}`} onClick={() => setDeleting(p)}>
               Delete
             </button>

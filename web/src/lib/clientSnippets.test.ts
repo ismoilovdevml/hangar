@@ -136,10 +136,11 @@ describe('client snippets follow the repository type', () => {
     expect(installCommands(path, { name: 'app', version: '1' }).map((x) => x.id)).toEqual(['docker', 'podman']);
   });
 
-  it('Hugging Face: HF_ENDPOINT and HF_TOKEN; hosted repositories upload with Xet off', () => {
+  it('Hugging Face: HF_ENDPOINT and HF_TOKEN; hosted repositories take hf upload as it is (Xet or LFS)', () => {
     const hosted = clientSetup({ format: 'huggingface', repository: 'models', url: 'https://h/repository/models/', type: 'hosted', publishes: true });
     expect(text(hosted.setup)).toEqual(['export HF_ENDPOINT=https://h/repository/models', 'export HF_TOKEN="<token>"']);
-    expect(text(hosted.publish)[0]).toBe('export HF_HUB_DISABLE_XET=1');
+    expect(text(hosted.publish)[0]).toMatch(/^hf upload /);
+    expect(text(hosted.publish).join('\n')).not.toContain('HF_HUB_DISABLE_XET');
     expect(clientSetup({ format: 'huggingface', repository: 'hf', url: 'https://h/repository/hf/', type: 'proxy' }).publish).toEqual([]);
   });
 

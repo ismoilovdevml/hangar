@@ -101,6 +101,18 @@ Replication and bundle imports into a repository with
   planned as Docker ones. Harbor projects are read until an empty page (a
   server answering fewer than 100 per page stopped the listing early), and
   names made unique stay within 63 characters.
+- **Web UI.** Saving a proxy repository's settings dropped HTTP settings
+  the form has no field for (`body_timeout`, `max_conns_per_host`,
+  `max_idle_conns_per_host`, `disable_http2`); they are kept now. Roles and
+  tokens can grant `system:webhooks`. Promotions show Approve and Reject,
+  and the bell counts them, only for those who may decide (write on the
+  target); deleting a project needs `system:users:delete`, as the server
+  says. The Promotions page and the bell update live (`promotion.requested`
+  and `promotion.decided` on the event stream). Outdated texts are gone:
+  the Hugging Face snippet no longer turns Xet off, the backup reminder
+  points at the built-in backup task, Composer and RubyGems proxies ask
+  for archive and gem hosts (not chart hosts), and the command palette
+  finds SAML, SCIM, Kerberos, replication and backups.
 - **Helm chart.** `config.docker.challenge` and
   `config.bootstrap.require_password_change` reached the ConfigMap only as
   empty sections: the chart dropped all of `docker` and `bootstrap`, not
