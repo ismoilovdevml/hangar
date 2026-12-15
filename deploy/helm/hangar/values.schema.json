@@ -80,6 +80,10 @@
       "type": "integer",
       "minimum": 0
     },
+    "tmpSizeLimit": {
+      "type": "string",
+      "pattern": "^[0-9]+(Ki|Mi|Gi|Ti)$"
+    },
     "config": {
       "type": "object",
       "description": "hangar.yaml (see hangar.example.yaml). Hangar rejects unknown keys at start.",

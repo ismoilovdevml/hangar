@@ -34,7 +34,8 @@ replicaCount: 2
 # hangar.example.yaml at the repository root. The chart manages these keys
 # itself and overrides them: server.addr, database.url,
 # database.migrate_on_start, storage.kind/fs/s3, docker.token_key,
-# bootstrap.* and the metrics credentials (metrics.auth, bearer_token*,
+# bootstrap.admin_user, admin_password and initial_password_file, and the
+# metrics credentials (metrics.auth, bearer_token*,
 # username, password*; see the sections below). Secrets never go here.
 # server.node_url defaults to each pod's own address (http://<pod IP>:8080),
 # which the other pods use to read its System logs; set it only for a single
@@ -134,6 +135,11 @@ database:
   existingSecretKey: database-url
 
 # Default blob store.
+# Size of the pod's /tmp (an emptyDir): database backups, uploads being
+# checked (conda, Hugging Face Xet chunks, imports) are spooled there. Above
+# it the kubelet evicts the pod; raise it for large databases or models.
+tmpSizeLimit: 4Gi
+
 storage:
   # s3 (any S3-compatible service) or fs (a volume; ReadWriteMany for more
   # than one replica).

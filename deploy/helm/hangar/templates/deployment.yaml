@@ -237,7 +237,7 @@ spec:
           {{- end }}
         - name: tmp
           emptyDir:
-            sizeLimit: 1Gi
+            sizeLimit: {{ .Values.tmpSizeLimit }}
         {{- if and (eq .Values.storage.kind "s3") (gt (int .Values.storage.cache.maxSizeGiB) 0) }}
         - name: blob-cache
           emptyDir:

@@ -3,7 +3,8 @@
 ## Unreleased
 
 **Upgrade notes.** Migrations 530 and 540 add columns to
-`promotion_requests`, `components` and `replication_targets`.
+`promotion_requests`, `components` and `replication_targets`. The chart's
+`/tmp` grows from 1Gi to 4Gi (`tmpSizeLimit`).
 Replication and bundle imports into a repository with
 `hosted.promotion_approval` need a token with admin on it.
 
@@ -84,6 +85,13 @@ Replication and bundle imports into a repository with
   and `license` tags were added after its own tags and dropped past 40
   (a multilingual model lists a tag per language), losing its lineage and
   license. They come first now.
+- **Helm chart.** `config.docker.challenge` and
+  `config.bootstrap.require_password_change` reached the ConfigMap only as
+  empty sections: the chart dropped all of `docker` and `bootstrap`, not
+  just their secrets. `/tmp` is sized by `tmpSizeLimit` (4Gi, was a fixed
+  1Gi that a database backup or a large upload outgrew, evicting the pod).
+  The PodDisruptionBudget is rendered only when at least two pods always
+  run: with autoscaling from `minReplicas: 1` it blocked node drains.
 - **RPM uploads by write-only deployers.** Rebuilding repodata after an
   upload ran as the uploader and removed superseded repodata files (after
   their hour of grace) with the uploader's rights: a deployer without delete

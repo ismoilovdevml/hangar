@@ -1,4 +1,7 @@
-{{- if and .Values.podDisruptionBudget.enabled (include "hangar.multiReplica" .) }}
+{{- /* Only when at least two pods always run: with one (autoscaling from
+     minReplicas 1), minAvailable 1 would block every node drain. */ -}}
+{{- $floor := ternary (int .Values.autoscaling.minReplicas) (int .Values.replicaCount) .Values.autoscaling.enabled -}}
+{{- if and .Values.podDisruptionBudget.enabled (gt $floor 1) }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:

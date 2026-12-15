@@ -176,8 +176,14 @@ offline render.
 {{- range $k := list "bearer_token" "bearer_token_file" "username" "password" "password_file" -}}{{- $_ := unset $metrics $k -}}{{- end -}}
 {{- $_ := set $metrics "auth" .Values.metrics.auth.mode -}}
 {{- $_ := set $cfg "metrics" $metrics -}}
-{{- $_ := unset $cfg "docker" -}}
-{{- $_ := unset $cfg "bootstrap" -}}
+{{- /* The secrets of docker and bootstrap come from Secrets; their other
+     keys (docker.challenge, bootstrap.require_password_change) stay. */ -}}
+{{- $docker := (get $cfg "docker") | default (dict) -}}
+{{- $_ := unset $docker "token_key" -}}
+{{- if $docker -}}{{- $_ := set $cfg "docker" $docker -}}{{- else -}}{{- $_ := unset $cfg "docker" -}}{{- end -}}
+{{- $bootstrap := (get $cfg "bootstrap") | default (dict) -}}
+{{- range $k := list "admin_user" "admin_password" "initial_password_file" -}}{{- $_ := unset $bootstrap $k -}}{{- end -}}
+{{- if $bootstrap -}}{{- $_ := set $cfg "bootstrap" $bootstrap -}}{{- else -}}{{- $_ := unset $cfg "bootstrap" -}}{{- end -}}
 {{- $security := (get $cfg "security") | default (dict) -}}
 {{- $_ := unset $security "secret_key" -}}
 {{- $_ := unset $security "previous_secret_keys" -}}
