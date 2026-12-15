@@ -69,6 +69,18 @@ config:
 In the web UI, write one signer per line in **Keyless signers**: the issuer,
 a space, then the identity; start either with `~` for a regular expression.
 
+A regular expression matches anywhere in the value, as cosign's
+`--certificate-identity-regexp` does, unless it is anchored: without `^`
+and `$`, `https://github\.com/acme/` also matches
+`https://github.com/evil/fork-of-https://github.com/acme/...`. Anchor both
+ends, as above.
+
+Hangar reads at most 32 signature referrers of an image, and 4 bundles in
+each. A certificate of the public-good Sigstore must carry a signed certificate
+timestamp (SCT), as cosign requires; with your own `trusted_root` (a
+private Sigstore that may run without certificate transparency) none is
+required.
+
 ```sh
 cosign sign registry.example.com/docker-prod/team/app@sha256:...
 ```

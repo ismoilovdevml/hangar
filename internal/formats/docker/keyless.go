@@ -61,6 +61,11 @@ const (
 	cosignSignPredicate   = "https://sigstore.dev/cosign/sign/v1"
 	maxBundleSize         = 256 << 10
 	maxIdentities         = 50
+	// maxBundleReferrers and maxBundleLayers bound the signatures read for
+	// one image: anyone who may push referrers could otherwise make every
+	// pull check thousands of them.
+	maxBundleReferrers = 32
+	maxBundleLayers    = 4
 )
 
 // Identity is a signer a policy trusts: the certificate's OIDC issuer and
@@ -87,6 +92,8 @@ func (id Identity) certificateIdentity() (verify.CertificateIdentity, error) {
 			}
 		}
 	}
+	// Like cosign's --certificate-identity-regexp, a pattern matches anywhere
+	// in the value unless it is anchored (^...$); the guide says so.
 	return verify.NewShortCertificateIdentity(id.Issuer, id.IssuerRegexp, id.Subject, id.SubjectRegexp)
 }
 
@@ -164,8 +171,24 @@ func (t *trustRoots) material(p *SignaturePolicy) (root.TrustedMaterial, error) 
 // refreshed every 24 hours, cached under the temporary directory.
 func publicGoodRoot() (root.TrustedMaterial, error) {
 	opts := tuf.DefaultOptions()
-	opts.CachePath = filepath.Join(os.TempDir(), "hangar-sigstore-tuf")
+	opts.CachePath = tufCacheDir()
 	return root.NewLiveTrustedRoot(opts)
+}
+
+// tufCacheDir is the TUF cache: under the user's cache directory, or a
+// directory of this process's own under the temporary one (0700, made
+// here), never a fixed shared path another local user could prepare.
+func tufCacheDir() string {
+	if d, err := os.UserCacheDir(); err == nil {
+		dir := filepath.Join(d, "hangar", "sigstore-tuf")
+		if os.MkdirAll(dir, 0o700) == nil {
+			return dir
+		}
+	}
+	if dir, err := os.MkdirTemp("", "hangar-sigstore-tuf-*"); err == nil {
+		return dir
+	}
+	return filepath.Join(os.TempDir(), "hangar-sigstore-tuf")
 }
 
 // keylessVerifier checks signed entities against a policy's identities.
@@ -177,7 +200,15 @@ type keylessVerifier struct {
 func newKeylessVerifier(m root.TrustedMaterial, p *SignaturePolicy) (*keylessVerifier, error) {
 	// The certificate must have been valid when the signature was logged
 	// (Rekor's integrated time) or timestamped (a TSA).
-	v, err := verify.NewVerifier(m, verify.WithTransparencyLog(1), verify.WithObserverTimestamps(1))
+	opts := []verify.VerifierOption{verify.WithTransparencyLog(1), verify.WithObserverTimestamps(1)}
+	// A certificate of the public-good Fulcio carries the certificate
+	// transparency log's promise (SCT) that it is logged, as cosign
+	// requires. A private Sigstore given as trusted_root may run without
+	// CT; its certificates are taken without one.
+	if strings.TrimSpace(p.TrustedRoot) == "" && len(m.CTLogs()) > 0 {
+		opts = append(opts, verify.WithSignedCertificateTimestamps(1))
+	}
+	v, err := verify.NewVerifier(m, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -367,9 +398,13 @@ func (h *handler) referrerSigned(ctx context.Context, repo *core.Repository, ima
 	if repo.Type == core.RepoProxy {
 		refs = append(refs, h.proxyReferrers(ctx, repo, image, d)...)
 	}
+	seen := 0
 	for _, ref := range refs {
 		if ref.ArtifactType != mediaSigstoreBundle {
 			continue
+		}
+		if seen++; seen > maxBundleReferrers {
+			break
 		}
 		md, ok := parseOCIDigest(ref.Digest)
 		if !ok {
@@ -387,7 +422,10 @@ func (h *handler) referrerSigned(ctx context.Context, repo *core.Repository, ima
 		if json.Unmarshal(body, &m) != nil {
 			continue
 		}
-		for _, l := range m.Layers {
+		for i, l := range m.Layers {
+			if i == maxBundleLayers {
+				break
+			}
 			if !strings.HasPrefix(l.MediaType, "application/vnd.dev.sigstore.bundle") || l.Size > maxBundleSize {
 				continue
 			}

@@ -44,6 +44,14 @@ Replication and bundle imports into a repository with
   response with its state cookie could start new sessions until the cookie
   expired, and a Kerberos token refused on one node could be replayed on
   another. SAML artifacts (`SAMLart`) are refused: only HTTP-POST is offered.
+- **Keyless signatures.** A certificate of the public-good Fulcio must
+  carry a signed certificate timestamp, as cosign requires (a private
+  `trusted_root` may run without certificate transparency). At most 32 bundle
+  referrers of an image and 4 bundles in each are read, so pushed
+  referrers cannot make each pull check thousands. The TUF cache moved from
+  a fixed shared path under `/tmp` to the user's cache directory. The guide
+  warns that regular expressions match anywhere unless anchored, as in
+  cosign.
 - **Data previews and conda uploads are bounded.** A Parquet preview checks
   every row group it reads (not only the first; 64 MiB uncompressed at
   most, 64 row groups) and reads at most 128 MiB of the file. Reading a
