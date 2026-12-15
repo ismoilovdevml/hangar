@@ -21,8 +21,8 @@ import (
 // them (for hangar apply) and the import tasks of their hosted content.
 func planMigrationCmd(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	fs := cliFlagSet("plan-migration", stderr)
-	from := fs.String("from", "nexus", "the source: nexus (Nexus Repository 3), artifactory (JFrog Artifactory) or harbor")
-	src := fs.String("url", "", "the source's base URL, e.g. https://nexus.example.com, https://acme.jfrog.io/artifactory, https://harbor.example.com (required)")
+	from := fs.String("from", "nexus", "the source: nexus (Nexus Repository 3), artifactory (JFrog Artifactory), harbor or gitlab (the package and container registries of GitLab projects)")
+	src := fs.String("url", "", "the source's base URL, e.g. https://nexus.example.com, https://acme.jfrog.io/artifactory, https://harbor.example.com, https://gitlab.example.com (required)")
 	user := fs.String("username", "", "a source user that may read the repository settings")
 	passStdin := fs.Bool("password-stdin", false, "read the source password from standard input")
 	out := fs.String("o", "hangar-migration", "directory to write repositories.yaml and import-tasks.json to")
@@ -33,9 +33,9 @@ func planMigrationCmd(ctx context.Context, args []string, stdin io.Reader, stdou
 		return errors.New("--url is required")
 	}
 	read := map[string]func(context.Context, *migrate.Client) (*migrate.Plan, error){
-		"nexus": migrate.Nexus, "artifactory": migrate.Artifactory, "harbor": migrate.Harbor}[*from]
+		"nexus": migrate.Nexus, "artifactory": migrate.Artifactory, "harbor": migrate.Harbor, "gitlab": migrate.GitLab}[*from]
 	if read == nil {
-		return fmt.Errorf("--from %q: give nexus, artifactory or harbor", *from)
+		return fmt.Errorf("--from %q: give nexus, artifactory, harbor or gitlab", *from)
 	}
 	c := &migrate.Client{BaseURL: *src, Username: *user}
 	if *passStdin {

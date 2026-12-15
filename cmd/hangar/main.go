@@ -57,7 +57,7 @@ Usage:
   hangar bundle  export --repository NAME [--component ID]... -o FILE
                                                     write versions to an offline bundle
   hangar bundle  import --repository NAME FILE      publish a bundle into a hosted repository
-  hangar plan-migration --from nexus --url URL [--username U --password-stdin] [-o DIR]
+  hangar plan-migration --from nexus|artifactory|harbor|gitlab --url URL [--username U --password-stdin] [-o DIR]
                                                     write the Hangar repositories and import tasks that
                                                     replace another repository manager's
   hangar version [--json]                           print build information

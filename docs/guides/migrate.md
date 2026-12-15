@@ -73,6 +73,12 @@ echo "$ARTIFACTORY_TOKEN" | hangar plan-migration --from artifactory \
   manage the repository; the repositories it cannot read, and remotes whose
   URL it does not show, are skipped with the reason (never proxied to
   Artifactory itself).
+- The free editions (Artifactory OSS, JFrog Container Registry) answer that
+  API only in Pro: remotes are planned from the repository list, which shows
+  their remote URL there, and virtual repositories are skipped (create those
+  groups by hand).
+- Local Maven repositories are imported whole, artifact by artifact, from
+  Artifactory's directory listings.
 - The import tasks read each local repository at the URL its clients use
   (`/api/npm/<key>`, `/api/docker/<key>`, ...). The password may be an
   access token; without `--username` it is sent as a bearer token.
@@ -94,6 +100,39 @@ the filter `<project>/*` and `strip_prefix: <project>/`, so
 `app`). The filter needs the registry's catalog (`/v2/_catalog`), which
 Harbor serves to administrators: run the import as one, or list the images
 instead of the pattern.
+
+## From GitLab
+
+```sh
+echo "$GITLAB_TOKEN" | hangar plan-migration --from gitlab \
+  --url https://gitlab.example.com --username mover --password-stdin -o gitlab-move
+```
+
+GitLab keeps packages and images per project. The plan reads the projects
+the token may see (every project for an administrator, otherwise the
+projects its user is a member of) and makes, per project:
+
+- one hosted repository per package format it holds, named after the
+  project: `acme/backend`'s npm packages go to `acme-backend-npm`, its Maven
+  packages to `acme-backend-maven`. Formats: Maven, npm, PyPI, NuGet, Helm
+  (the `stable` channel), generic (raw), Go, Composer, RubyGems, Terraform
+  modules, Debian and RPM; Conan and ML model packages are listed as skipped.
+- one hosted Docker repository for its container images
+  (`acme-backend-docker`), with the namespace removed from image names:
+  `registry.gitlab.example.com/acme/backend/worker:5` becomes
+  `hangar.example.com/acme-backend-docker/backend/worker:5`.
+
+GitLab's registries cannot list their packages, so each import task names
+them exactly, as the API lists them (generic packages by file). Maven, npm,
+PyPI, NuGet, Helm, generic, Go and container images are imported;
+Composer, RubyGems, Terraform, Debian and RPM repositories are created
+without an import task. Packages GitLab is still processing are left out.
+
+The token needs `read_api` (and `read_registry` for images). The import
+tasks take it as the password with any user name, except npm's, which take
+it as `token`: GitLab's npm registry accepts a bearer token only. Maven
+packages are found by their `maven-metadata.xml`, which `mvn deploy` and
+Gradle upload.
 
 ## Before you start
 

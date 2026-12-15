@@ -29,6 +29,10 @@ type Repository struct {
 	// Import is added to the config of the repository's import task (a
 	// package filter and strip_prefix for a registry project).
 	Import map[string]any
+	// TokenAuth: the source takes its credentials as a bearer token only
+	// (GitLab's npm registry), so the task asks for a token, not a user
+	// name and password.
+	TokenAuth bool
 }
 
 // Skipped is a source repository the plan leaves out.
@@ -39,7 +43,7 @@ type Skipped struct {
 // Plan is the outcome of reading a source.
 type Plan struct {
 	Source string
-	// Kind is the source product: nexus, artifactory or harbor.
+	// Kind is the source product: nexus, artifactory, harbor or gitlab.
 	Kind         string
 	Repositories []Repository
 	Skipped      []Skipped
@@ -363,10 +367,11 @@ func (p *Plan) ImportTasks() []ImportTask {
 			// The importer reads an OCI registry root; Nexus serves each docker
 			// repository on its own connector port or under /repository/<name>/.
 		}
-		cfg := map[string]any{
-			"repository": r.Name,
-			"source":     map[string]any{"url": u, "username": "", "password": ""},
+		src := map[string]any{"url": u, "username": "", "password": ""}
+		if r.TokenAuth {
+			src = map[string]any{"url": u, "token": ""}
 		}
+		cfg := map[string]any{"repository": r.Name, "source": src}
 		for k, v := range r.Import {
 			cfg[k] = v
 		}

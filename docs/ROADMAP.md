@@ -90,4 +90,4 @@ describes what actually ships.
 | Dark theme | Done (0.3.1) | Account menu → Appearance. |
 | AI models | Done (0.4.0) | Hugging Face Hub proxy and hosted repositories, Ollama and Docker Model Runner models ([guide](guides/ai-models.md)). |
 | Artifact promotion, offline bundles, storage quotas | Done (0.4.0) | [promotion](guides/promotion.md), [offline bundles](guides/offline-bundles.md). |
-| Moving from Nexus, Artifactory and Harbor | Done (0.4.0, 0.11.0) | `hangar plan-migration --from nexus\|artifactory\|harbor` ([guide](guides/migrate.md)). |
+| Moving from Nexus, Artifactory, Harbor and GitLab | Done (0.4.0, 0.11.0, unreleased) | `hangar plan-migration --from nexus\|artifactory\|harbor\|gitlab` ([guide](guides/migrate.md)), tested against the real products. |

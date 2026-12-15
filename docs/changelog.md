@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- **Moving from GitLab.** `hangar plan-migration --from gitlab` reads the
+  package and container registries of the projects a token may see and
+  plans one hosted repository per project and format
+  (`acme-backend-npm`, `acme-backend-docker`, ...), with import tasks that
+  name every package, file and image GitLab lists: its registries cannot
+  list themselves. Maven, npm, PyPI, NuGet, Helm, generic, Go and container
+  images are imported ([guide](guides/migrate.md#from-gitlab)).
+- **Migration tested against the real products.** End-to-end tests publish
+  to GitLab CE, Nexus 3, Artifactory OSS, JFrog Container Registry and
+  Harbor with their own clients, plan, apply and import, and read the
+  content back from Hangar (`test/e2e/migration_test.go`).
+
+### Fixes
+
+- **Maven imports of a whole repository imported nothing.** With no
+  package named (what the Nexus and Artifactory plans write), the crawl's
+  start at the repository root was dropped, so the import found no
+  artifact. It now crawls from the root.
+- **Artifactory OSS and JFrog Container Registry plans.** Their repository
+  details API is Pro only, so every remote and virtual repository was
+  skipped. Remotes are planned from the repository list, which shows their
+  remote URL there; virtual repositories are skipped with the reason.
+- **Registries with a plain-http token service beside them.** An import
+  from a registry whose token service is plain http on the same host name,
+  another port (GitLab's registry next to GitLab on an internal network)
+  refused to send the credentials; only another host is refused now.
+
 ## v0.13.0 (2026-12-15)
 
 Fixes from a full review of v0.12.0: four-eyes promotion, SCIM, projects
