@@ -156,7 +156,6 @@ gated; the version keeps the Hub's tags and its license.</li>
 
 <span class="hljs-built_in">export</span> HF_ENDPOINT=https://hangar.example.com/repository/models
 <span class="hljs-built_in">export</span> HF_TOKEN=&lt;token&gt;          <span class="hljs-comment"># write access on the repository</span>
-<span class="hljs-built_in">export</span> HF_HUB_DISABLE_XET=1      <span class="hljs-comment"># upload over HTTP: Hangar does not offer Xet</span>
 
 hf upload acme/support-bot ./checkpoint . --commit-message <span class="hljs-string">&quot;fine-tuned on tickets&quot;</span>
 hf upload acme/tickets ./data . --repo-type dataset</code></pre></div>
@@ -168,9 +167,14 @@ and <code>HF_TOKEN</code> as from a proxy (<code>hf download</code>, <code>from_
 <code>snapshot_download</code>, by branch or by commit).</p>
 <ul>
 <li><strong>Xet.</strong> huggingface_hub uploads through Xet whenever <code>hf_xet</code> is
-installed (it is, by default). Hangar answers the Xet token request with
-501, so without <code>HF_HUB_DISABLE_XET=1</code> an upload fails with
-<code>501 Not Implemented ... xet-write-token</code>.</li>
+installed (it is, by default), and Hangar takes it: the client gets a
+storage endpoint of the repository and a one-hour token limited to it,
+uploads its chunks (xorbs) and describes the files (a shard); Hangar
+rebuilds every file from its chunks, checks it against its sha256 and
+stores it as for an LFS upload, so the commit, downloads and policies are
+the same. Without <code>hf_xet</code>, or with <code>HF_HUB_DISABLE_XET=1</code>, uploads use
+LFS. The chunks are kept too (under <code>_xet/</code>, counted in the repository's
+size) so later uploads can reuse them; downloads are plain HTTP.</li>
 <li><strong>Commits.</strong> <code>hf upload</code> creates the model (<code>organization/name</code>; the
 namespace defaults to your user name) with a first commit holding
 <code>.gitattributes</code>, then commits your files. Every commit is a version of

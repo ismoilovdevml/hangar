@@ -132,8 +132,8 @@ without that access, set <code>trusted_root</code> to the contents of a
 image's manifest digest and whose signature must verify with a listed key
 (or, keyless, with its certificate and Rekor entry). A signature copied from
 another image does not count.</li>
-<li>cosign 3 signing keyless stores a Sigstore bundle as a referrer of the
-image: its DSSE
+<li>cosign 3 stores a Sigstore bundle as a referrer of the image, with a key
+or keyless: its DSSE
 statement must be cosign's signing predicate
 (<code>https://sigstore.dev/cosign/sign/v1</code>) for the image's digest. Other
 attestations (SLSA provenance, SBOMs) do not count as signatures.</li>
@@ -160,9 +160,6 @@ without its manifest. Clients that already hold an image's content may
 resolve its tag with a HEAD request and use their local copy.</p>
 <h2 id="limits">Limits<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
 <ul>
-<li>With keys, sign in cosign 2's tag format: cosign 3 needs
-<code>--new-bundle-format=false --use-signing-config=false</code>. Keyed bundles are
-not read yet.</li>
 <li>Keyed signatures are not looked up in Rekor: a key's signature counts
 whether or not it was logged.</li>
 <li>Keyless signatures need the public-good TUF repository to be reachable the
