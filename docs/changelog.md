@@ -42,6 +42,11 @@ Replication and bundle imports into a repository with
   response with its state cookie could start new sessions until the cookie
   expired, and a Kerberos token refused on one node could be replayed on
   another. SAML artifacts (`SAMLart`) are refused: only HTTP-POST is offered.
+- **Data previews and conda uploads are bounded.** A Parquet preview checks
+  every row group it reads (not only the first; 64 MiB uncompressed at
+  most, 64 row groups) and reads at most 128 MiB of the file. Reading a
+  conda package's `info/index.json` stops after 512 MiB of decompressed
+  `.tar.bz2` or 64 MiB of `info-*.tar.zst`.
 
 ### Fixes
 

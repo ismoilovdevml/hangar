@@ -60,6 +60,45 @@ func TestPreviewParquet(t *testing.T) {
 	}
 }
 
+// Every row group read is bounded, not only the first: a small first one
+// does not let a large second one be decoded.
+func TestPreviewParquetBounds(t *testing.T) {
+	var buf bytes.Buffer
+	w := parquet.NewGenericWriter[previewRow](&buf)
+	if _, err := w.Write([]previewRow{{ID: 1, Text: "small"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Flush(); err != nil { // the first row group: one row
+		t.Fatal(err)
+	}
+	big := make([]previewRow, 200)
+	for i := range big {
+		big[i] = previewRow{ID: int64(i), Text: strings.Repeat("y", 1000)}
+	}
+	if _, err := w.Write(big); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	old := previewRowGroupBytes
+	previewRowGroupBytes = 10 << 10
+	t.Cleanup(func() { previewRowGroupBytes = old })
+	p, err := previewParquet(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Rows) != 1 || !p.Truncated || p.TotalRows != 201 {
+		t.Fatalf("preview = %d rows of %d, truncated %v", len(p.Rows), p.TotalRows, p.Truncated)
+	}
+	// A read budget stops a preview instead of reading the whole file.
+	previewRowGroupBytes = old
+	b := &budgetReaderAt{r: bytes.NewReader(buf.Bytes()), left: 64}
+	if _, err := b.ReadAt(make([]byte, 65), 0); !errors.Is(err, errPreviewBudget) {
+		t.Fatalf("read past the budget: %v", err)
+	}
+}
+
 func TestPreviewText(t *testing.T) {
 	p, err := previewCSV(strings.NewReader("name,score\nada,1\n\"b, c\",2\nshort\n"), ',', "csv")
 	if err != nil {

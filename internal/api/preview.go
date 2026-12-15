@@ -18,6 +18,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/parquet-go/parquet-go"
+	"github.com/parquet-go/parquet-go/format"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 )
@@ -30,9 +31,16 @@ const (
 	previewTextBytes = 1 << 20
 	// previewColumns bounds the columns shown.
 	previewColumns = 100
-	// previewRowGroupBytes refuses to decode a first row group this large.
-	previewRowGroupBytes = 512 << 20
+	// previewRowGroups bounds the row groups looked at: a file of many empty
+	// ones would otherwise cost a read each.
+	previewRowGroups = 64
+	// previewReadBytes bounds what is read of a parquet file in all.
+	previewReadBytes = 128 << 20
 )
+
+// previewRowGroupBytes refuses to decode a row group, or a column chunk of
+// one, that says it is this large uncompressed: fifty rows never need it.
+var previewRowGroupBytes int64 = 64 << 20
 
 // PreviewColumn is a column of a preview.
 type PreviewColumn struct {
@@ -115,7 +123,7 @@ func preview(ctx context.Context, bs core.BlobStore, asset *core.Asset, format s
 	defer func() { _ = rc.Close() }()
 	switch format {
 	case "parquet":
-		return previewParquet(&seekReaderAt{r: rc}, asset.Size)
+		return previewParquet(&budgetReaderAt{r: &seekReaderAt{r: rc}, left: previewReadBytes}, asset.Size)
 	case "jsonl":
 		return previewJSONL(io.LimitReader(rc, previewTextBytes))
 	default:
@@ -141,6 +149,27 @@ func (s *seekReaderAt) ReadAt(p []byte, off int64) (int, error) {
 	}
 	return io.ReadFull(s.r, p)
 }
+
+// budgetReaderAt fails reads once left bytes were read: a file whose
+// metadata points far and wide cannot make a preview read it all.
+type budgetReaderAt struct {
+	mu   sync.Mutex
+	r    io.ReaderAt
+	left int64
+}
+
+func (b *budgetReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	b.mu.Lock()
+	if int64(len(p)) > b.left {
+		b.mu.Unlock()
+		return 0, errPreviewBudget
+	}
+	b.left -= int64(len(p))
+	b.mu.Unlock()
+	return b.r.ReadAt(p, off)
+}
+
+var errPreviewBudget = errors.New("the preview read its share of the file")
 
 func cell(s string) string {
 	if len(s) <= previewCell {
@@ -177,14 +206,17 @@ func previewParquet(r io.ReaderAt, size int64) (out *Preview, err error) {
 		}
 		out.Columns = append(out.Columns, PreviewColumn{Name: strings.Join(col, "."), Type: typ})
 	}
-	if md := f.Metadata(); len(md.RowGroups) > 0 && md.RowGroups[0].TotalByteSize > previewRowGroupBytes {
-		out.Truncated = true
-		return out, nil
-	}
+	md := f.Metadata()
 	shown := len(out.Columns)
-	for _, rg := range f.RowGroups() {
+	for i, rg := range f.RowGroups() {
 		if len(out.Rows) >= previewRows {
 			break
+		}
+		// Every row group read is checked, not only the first: an empty
+		// first one must not let a huge second one through.
+		if i == previewRowGroups || i >= len(md.RowGroups) || oversized(md.RowGroups[i]) {
+			out.Truncated = true
+			return out, nil
 		}
 		rows := rg.Rows()
 		buf := make([]parquet.Row, previewRows-len(out.Rows))
@@ -209,12 +241,30 @@ func previewParquet(r io.ReaderAt, size int64) (out *Preview, err error) {
 			}
 			out.Rows = append(out.Rows, line)
 		}
+		if errors.Is(rerr, errPreviewBudget) {
+			out.Truncated = true
+			return out, nil
+		}
 		if rerr != nil && !errors.Is(rerr, io.EOF) {
 			return nil, fmt.Errorf("reading the rows: %w", core.ErrInvalid)
 		}
 	}
 	out.Truncated = out.Truncated || int64(len(out.Rows)) < out.TotalRows
 	return out, nil
+}
+
+// oversized reports a row group, or one of its column chunks, larger
+// uncompressed than a preview decodes.
+func oversized(rg format.RowGroup) bool {
+	if rg.TotalByteSize > previewRowGroupBytes {
+		return true
+	}
+	for _, c := range rg.Columns {
+		if c.MetaData.TotalUncompressedSize > previewRowGroupBytes {
+			return true
+		}
+	}
+	return false
 }
 
 func previewCSV(r io.Reader, comma rune, format string) (*Preview, error) {

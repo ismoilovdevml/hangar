@@ -22,6 +22,12 @@ const (
 	maxInfoEntries = 100000
 	// maxZstdWindow bounds the decoder memory of an info-*.tar.zst.
 	maxZstdWindow = 64 << 20
+	// maxTarBz2Scan bounds the decompressed bytes of a .tar.bz2 read while
+	// looking for info/index.json (conda-build writes info/ first), and
+	// maxInfoTarBytes those of an info-*.tar.zst: a small file that
+	// decompresses to gigabytes of padding cannot keep a CPU busy.
+	maxTarBz2Scan   = 512 << 20
+	maxInfoTarBytes = 64 << 20
 )
 
 // readIndex returns info/index.json of a package: a .tar.bz2 (a bzip2 tar
@@ -33,7 +39,7 @@ func readIndex(r io.ReadSeeker, size int64, ext string) (map[string]any, error) 
 	}
 	switch ext {
 	case ".tar.bz2":
-		return indexFromTar(bzip2.NewReader(r))
+		return indexFromTar(archive.Limit(bzip2.NewReader(r), maxTarBz2Scan, "the package before info/index.json"))
 	case ".conda":
 		zr, err := zip.NewReader(&readerAt{r: r}, size)
 		if err != nil {
@@ -53,7 +59,7 @@ func readIndex(r io.ReadSeeker, size int64, ext string) (map[string]any, error) 
 				return nil, fmt.Errorf("%s: %w: %w", zf.Name, err, core.ErrInvalid)
 			}
 			defer zd.Close()
-			return indexFromTar(zd)
+			return indexFromTar(archive.Limit(zd, maxInfoTarBytes, zf.Name))
 		}
 		return nil, fmt.Errorf("the .conda package has no info-*.tar.zst: %w", core.ErrInvalid)
 	}
