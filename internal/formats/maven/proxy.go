@@ -7,6 +7,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -127,6 +128,13 @@ func (h *handler) fetchRemote(ctx context.Context, repo *core.Repository, mp *ma
 	if mp.kind == kindArtifact {
 		maps.Copy(asset.Attributes, artifactAttributes(mp))
 		req2.Component = &core.Component{Namespace: mp.groupID, Name: mp.artifactID, Version: mp.version}
+		// A cached fat jar lists what it carries, as an uploaded one does,
+		// so the scanner checks the libraries shaded into it.
+		if slices.Contains(archiveExtensions, mp.extension) && mp.classifier != "sources" && mp.classifier != "javadoc" {
+			if list, err := embeddedArtifacts(ctx, bs, d, n, mp.groupID, mp.artifactID); err == nil && len(list) > 0 {
+				req2.Component.Attributes = map[string]any{AttrEmbedded: list}
+			}
+		}
 	}
 	_, stored, err := h.deps.Components.Publish(ctx, repo, req2)
 	if err != nil || len(stored) == 0 {

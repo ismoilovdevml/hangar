@@ -688,7 +688,11 @@ func (s *Service) handleComponentJob(ctx context.Context, j core.Job) error {
 		if !t.ScanOnArrival {
 			return nil
 		}
-		if t.LastOK != nil && time.Since(*t.LastOK) < s.opts.ArrivalDebounce {
+		// A burst of arrivals of one version is scanned once, unless its
+		// files changed after that scan: a Maven fat jar deployed seconds
+		// after its pom carries the libraries the pom scan could not see.
+		if t.LastOK != nil && time.Since(*t.LastOK) < s.opts.ArrivalDebounce &&
+			(t.ContentChanged == nil || !t.ContentChanged.After(*t.LastOK)) {
 			return nil
 		}
 	}

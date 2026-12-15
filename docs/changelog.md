@@ -44,6 +44,12 @@ Replication and bundle imports into a repository with
   response with its state cookie could start new sessions until the cookie
   expired, and a Kerberos token refused on one node could be replayed on
   another. SAML artifacts (`SAMLart`) are refused: only HTTP-POST is offered.
+- **Fat jars are scanned for what they carry, deployed or cached.** A jar
+  deployed seconds after its pom was not scanned again (the pom's scan
+  counted for ten minutes), so the libraries shaded into it waited for the
+  daily rescan; a version whose files changed since its last scan is
+  scanned again now. A fat jar cached by a proxy records its embedded
+  libraries too, as a deployed one does.
 - **Signed-release proxies read a whole KEYS file.** An Apache `KEYS` file
   (one key block per release manager, with comments) given as one
   `remote_keys` entry gave only its first key, so releases signed by the

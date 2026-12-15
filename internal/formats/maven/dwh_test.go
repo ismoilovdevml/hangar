@@ -116,6 +116,22 @@ func TestFatJarRecordsEmbeddedArtifacts(t *testing.T) {
 	}
 }
 
+// A fat jar cached by a proxy records what it carries too.
+func TestProxiedFatJarRecordsEmbeddedArtifacts(t *testing.T) {
+	f := newFixture(t)
+	rm := newRemote()
+	rm.set("com/acme/etl_2.12/1.0.0/etl_2.12-1.0.0.jar", string(fatJar(t)))
+	f.addProxy("upstream", rm, core.ProxyConfig{}, nil)
+	f.getVerified("upstream/com/acme/etl_2.12/1.0.0/etl_2.12-1.0.0.jar", user+":"+pass)
+	c, err := f.env.Components.GetComponent(t.Context(), f.repo["upstream"].ID, "com.acme", "etl_2.12", "1.0.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprint(c.Attributes[maven.AttrEmbedded]); got != "[com.google.guava:guava:33.0.0-jre org.apache.logging.log4j:log4j-core:2.14.1]" {
+		t.Fatalf("embedded = %s", got)
+	}
+}
+
 // snapshot_max_age_days deletes old builds but always keeps the newest.
 func TestSnapshotMaxAge(t *testing.T) {
 	f := newFixture(t)

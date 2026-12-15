@@ -72,6 +72,9 @@ type Target struct {
 	QuarantineCritical bool
 	// LastOK is the last successful scan (nil if none).
 	LastOK *time.Time
+	// ContentChanged is when the version's files last changed after it was
+	// created (a fat jar uploaded after its pom); nil if never.
+	ContentChanged *time.Time
 	// Distro is the repository's scanning.distro setting and Detected the
 	// release detected from its remote (APT and RPM).
 	Distro   string
@@ -116,7 +119,7 @@ func (t *Target) Ecosystem() (string, bool) {
 
 const targetCols = `c.id::text, c.repo_id::text, r.name, r.format, c.namespace, c.name, c.version, c.attributes,
 	COALESCE((r.config->>'scan_on_arrival')::boolean, false), COALESCE((r.config->>'quarantine_critical')::boolean, false),
-	s.ok_at, COALESCE(r.config->'scanning'->>'distro', ''), COALESCE(d.ecosystem, '')`
+	s.ok_at, COALESCE(r.config->'scanning'->>'distro', ''), COALESCE(d.ecosystem, ''), c.content_changed_at`
 
 const targetFrom = ` FROM components c JOIN repositories r ON r.id = c.repo_id
 	LEFT JOIN component_scans s ON s.component_id = c.id
@@ -125,7 +128,7 @@ const targetFrom = ` FROM components c JOIN repositories r ON r.id = c.repo_id
 func scanTarget(row pgx.Row) (*Target, error) {
 	var t Target
 	if err := row.Scan(&t.ComponentID, &t.RepositoryID, &t.Repository, &t.Format, &t.Namespace, &t.Name, &t.Version,
-		&t.Attributes, &t.ScanOnArrival, &t.QuarantineCritical, &t.LastOK, &t.Distro, &t.Detected); err != nil {
+		&t.Attributes, &t.ScanOnArrival, &t.QuarantineCritical, &t.LastOK, &t.Distro, &t.Detected, &t.ContentChanged); err != nil {
 		return nil, err
 	}
 	return &t, nil
