@@ -4,6 +4,22 @@ The `hangar` binary is the server and also a client of a running server's
 REST API. Besides [Config-as-Code](config-as-code.md) (`apply`, `diff`,
 `export`) it has commands for everyday work from a terminal or CI job.
 
+## Install on a workstation
+
+Each release has the binary for Linux (amd64, arm64), macOS (Apple silicon
+`hangar-darwin-arm64`, Intel `hangar-darwin-amd64`) and Windows
+(`hangar-windows-amd64.exe`), signed and listed in `SHA256SUMS`
+([verify a release](../deploy/verify-release.md)):
+
+```sh
+curl -fsSLo hangar https://github.com/ismoilovdevml/hangar/releases/latest/download/hangar-darwin-arm64
+chmod +x hangar && sudo mv hangar /usr/local/bin/
+```
+
+macOS marks a downloaded binary as quarantined; `xattr -d com.apple.quarantine
+/usr/local/bin/hangar` clears it. The macOS and Windows builds are for the
+commands below; the server runs on Linux.
+
 ## Signing in
 
 Create a token in the web UI (**Access → Tokens**) or with

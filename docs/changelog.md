@@ -52,6 +52,11 @@ Replication and bundle imports into a repository with
 
 ### Features
 
+- **macOS and Windows command line.** Releases carry `hangar-darwin-arm64`,
+  `hangar-darwin-amd64` and `hangar-windows-amd64.exe` (signed, with SBOMs)
+  for `hangar login`, `apply`, `export`, `plan-migration` and `promote` on
+  a workstation.
+
 - **Replication follows changes.** A version is sent again when its content
   changes after it was sent (a moved Docker tag, a file added to a Maven
   SNAPSHOT); a version received from the target is not sent back, so two
