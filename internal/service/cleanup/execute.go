@@ -51,6 +51,32 @@ func (executor) Validate(cfg json.RawMessage) error {
 	return nil
 }
 
+// PrepareConfig implements tasks.ConfigHooks. A policy writes its own task
+// (tasks refuses to save one through its API), so the config is kept.
+func (executor) PrepareConfig(_ context.Context, _ string, cfg, _ json.RawMessage) (json.RawMessage, error) {
+	return cfg, nil
+}
+
+// AuthorizeRun implements tasks.ConfigHooks: starting a policy's task by
+// hand takes delete in every repository it cleans, through the tasks API
+// as through the policy's own run.
+func (e executor) AuthorizeRun(ctx context.Context, cfg json.RawMessage) error {
+	var c struct {
+		PolicyID string `json:"policy_id"`
+	}
+	if err := json.Unmarshal(cfg, &c); err != nil || !core.IsUUID(c.PolicyID) {
+		return fmt.Errorf("cleanup task config needs policy_id: %w", core.ErrInvalid)
+	}
+	p, err := e.s.get(ctx, e.s.pool, c.PolicyID, false)
+	if err != nil {
+		return err
+	}
+	return e.s.requireEffective(ctx, "cleanup.policy.run", &Input{Name: p.Name, Format: p.Format, Repositories: p.Repositories})
+}
+
+// RedactConfig implements tasks.ConfigHooks: the config holds no secret.
+func (executor) RedactConfig(cfg json.RawMessage) json.RawMessage { return cfg }
+
 // Execute implements tasks.Executor: it deletes the policy's candidates in
 // batches, checkpointing after every batch of packages.
 func (e executor) Execute(ctx context.Context, x *tasks.Exec) error {

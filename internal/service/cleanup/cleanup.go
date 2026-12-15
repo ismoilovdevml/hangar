@@ -463,6 +463,11 @@ func (s *Service) Update(ctx context.Context, ref string, in Input) (*Policy, er
 	if in.Name != cur.Name {
 		return nil, fmt.Errorf("a cleanup policy cannot be renamed (repositories reference it by name): %w", core.ErrInvalid)
 	}
+	// Changing a policy also changes what it did: the caller must cover the
+	// repositories it cleans now, not only those it will clean.
+	if err := s.requireEffective(ctx, "cleanup.policy.update", &Input{Name: cur.Name, Format: cur.Format, Repositories: cur.Repositories}); err != nil {
+		return nil, err
+	}
 	if _, err := s.validate(&in); err != nil {
 		return nil, err
 	}
@@ -506,6 +511,9 @@ func (s *Service) Update(ctx context.Context, ref string, in Input) (*Policy, er
 func (s *Service) Delete(ctx context.Context, ref string) error {
 	cur, err := s.get(ctx, s.pool, ref, false)
 	if err != nil {
+		return err
+	}
+	if err := s.requireEffective(ctx, "cleanup.policy.delete", &Input{Name: cur.Name, Format: cur.Format, Repositories: cur.Repositories}); err != nil {
 		return err
 	}
 	tag, err := s.pool.Exec(ctx, `DELETE FROM cleanup_policies p WHERE p.id = $1 AND NOT EXISTS (

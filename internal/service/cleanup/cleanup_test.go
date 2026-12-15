@@ -693,10 +693,38 @@ func TestPolicyWithinCallerRights(t *testing.T) {
 	if _, err := guarded.Run(f.ctx, "nightly", "test"); !errors.Is(err, core.ErrForbidden) {
 		t.Fatalf("run reaching team-b: %v", err)
 	}
+	// The policy's task, started through the tasks API, asks the same.
+	pol, err := f.svc.Get(f.ctx, "nightly")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, _ := json.Marshal(map[string]string{"policy_id": pol.ID})
+	hooks, ok := guarded.Executor().(tasks.ConfigHooks)
+	if !ok {
+		t.Fatal("the cleanup executor does not authorize runs")
+	}
+	if err := hooks.AuthorizeRun(f.ctx, cfg); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("task run reaching team-b: %v", err)
+	}
+	// Narrowing or deleting it changes what it cleans in team-b too.
+	narrowed := in
+	narrowed.Repositories = []string{"team-a"}
+	if _, err := guarded.Update(f.ctx, "nightly", narrowed); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("update of a policy reaching team-b: %v", err)
+	}
+	if err := guarded.Delete(f.ctx, "nightly"); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("delete of a policy reaching team-b: %v", err)
+	}
 	// Within its rights it works.
-	ok := cleanup.New(f.pool, cleanup.Options{Repos: f.repos, Components: f.comps, Tasks: f.tasks, Audit: f.audit,
+	within := cleanup.New(f.pool, cleanup.Options{Repos: f.repos, Components: f.comps, Tasks: f.tasks, Audit: f.audit,
 		Coverage: coverage{"team-a": true, "team-b": true}, Now: func() time.Time { return now }})
-	if _, err := ok.Preview(f.ctx, in, 0); err != nil {
+	if _, err := within.Preview(f.ctx, in, 0); err != nil {
 		t.Fatalf("preview within rights: %v", err)
+	}
+	if err := within.Executor().(tasks.ConfigHooks).AuthorizeRun(f.ctx, cfg); err != nil {
+		t.Fatalf("task run within rights: %v", err)
+	}
+	if err := within.Delete(f.ctx, "nightly"); err != nil {
+		t.Fatalf("delete within rights: %v", err)
 	}
 }
