@@ -39,6 +39,7 @@ const TaskType = "replication"
 const (
 	AuditCreate = "replication.target.create"
 	AuditDelete = "replication.target.delete"
+	AuditUpdate = "replication.target.update"
 )
 
 // Target states.
@@ -232,6 +233,70 @@ func (s *Service) Delete(ctx context.Context, name string) error {
 	return nil
 }
 
+// ErrBusy refuses a sync of a target that is being synced.
+var ErrBusy = fmt.Errorf("a sync is running: %w", core.ErrAlreadyExists)
+
+// Get returns a target with its state (system:cluster:read).
+func (s *Service) Get(ctx context.Context, name string) (*Target, error) {
+	if err := s.require(ctx, core.ActionRead); err != nil {
+		return nil, err
+	}
+	return s.get(ctx, name)
+}
+
+// Update changes a target (system:cluster:admin): its address, kind,
+// repositories, whether it is enabled, and its token when one is given.
+// What it was sent stays recorded; a changed address starts afresh.
+func (s *Service) Update(ctx context.Context, name string, in TargetInput) (*Target, error) {
+	if err := s.require(ctx, core.ActionAdmin); err != nil {
+		return nil, err
+	}
+	cur, err := s.get(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+	in.Name = cur.Name
+	keepToken := strings.TrimSpace(in.Token) == ""
+	if keepToken {
+		in.Token = "unchanged" // validate asks for one
+	}
+	if err := s.validate(ctx, &in); err != nil {
+		return nil, err
+	}
+	enabled := cur.Enabled
+	if in.Enabled != nil {
+		enabled = *in.Enabled
+	}
+	err = pgx.BeginFunc(ctx, s.opts.Pool, func(tx pgx.Tx) error {
+		token := cur.token
+		if !keepToken {
+			if s.opts.Keyring == nil {
+				return fmt.Errorf("replication tokens are sealed with security.secret_key; set it: %w", core.ErrInvalid)
+			}
+			if token, err = s.opts.Keyring.SealString(secrets.ReplicationContext(cur.ID), in.Token); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE replication_targets SET url = $2, kind = $3, repositories = $4, enabled = $5, token = $6,
+			failures = 0, last_error = NULL, retry_at = NULL, updated_at = now() WHERE id = $1`,
+			cur.ID, in.URL, in.Kind, in.Repositories, enabled, token); err != nil {
+			return err
+		}
+		if in.URL != cur.URL {
+			// Another server: it holds nothing of what the old one received.
+			_, err := tx.Exec(ctx, `DELETE FROM replication_log WHERE target_id = $1`, cur.ID)
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.record(ctx, AuditUpdate, name, map[string]any{"url": in.URL, "kind": in.Kind, "repositories": in.Repositories,
+		"enabled": enabled, "token_changed": !keepToken})
+	return s.get(ctx, name)
+}
+
 // List returns the targets with their state (system:cluster:read).
 func (s *Service) List(ctx context.Context) ([]*Target, error) {
 	if err := s.require(ctx, core.ActionRead); err != nil {
@@ -285,9 +350,8 @@ func (s *Service) fillState(ctx context.Context, t *Target, now time.Time) error
 		return err
 	}
 	var oldest *time.Time
-	if err := s.opts.Pool.QueryRow(ctx, `SELECT count(*), min(c.created_at) FROM components c
-		WHERE c.repo_id = ANY($1::uuid[]) AND NOT c.quarantined
-		AND NOT EXISTS (SELECT 1 FROM replication_log l WHERE l.target_id = $2 AND l.component_id = c.id)`, ids, t.ID).Scan(&t.Pending, &oldest); err != nil {
+	if err := s.opts.Pool.QueryRow(ctx, `SELECT count(*), min(coalesce(c.content_changed_at, c.created_at)) FROM components c
+		WHERE c.repo_id = ANY($1::uuid[]) AND NOT c.quarantined AND `+lacks("$2", "$3"), ids, t.ID, t.URL).Scan(&t.Pending, &oldest); err != nil {
 		return err
 	}
 	if oldest != nil {
@@ -390,7 +454,22 @@ func (s *Service) Replicate(ctx context.Context, name string) (int, error) {
 
 // replicate sends t's pending versions, repository by repository, in
 // bundles of batch versions, and records the outcome on t.
-func (s *Service) replicate(ctx context.Context, t *Target) (int, error) {
+func (s *Service) replicate(ctx context.Context, t *Target) (n int, err error) {
+	// One sync of a target at a time, cluster-wide: "Sync now" and the
+	// scheduled run would otherwise push the same versions twice.
+	tag, err := s.opts.Pool.Exec(ctx, `UPDATE replication_targets SET running_until = now() + make_interval(secs => $2)
+		WHERE id = $1 AND (running_until IS NULL OR running_until < now())`, t.ID, (runBudget + 5*time.Minute).Seconds())
+	if err != nil {
+		return 0, err
+	}
+	if tag.RowsAffected() == 0 {
+		return 0, fmt.Errorf("replication target %q is being synced already: %w", t.Name, ErrBusy)
+	}
+	defer func() {
+		if _, rerr := s.opts.Pool.Exec(context.WithoutCancel(ctx), `UPDATE replication_targets SET running_until = NULL WHERE id = $1`, t.ID); rerr != nil && err == nil {
+			err = rerr
+		}
+	}()
 	token, err := s.opts.Keyring.Reveal(secrets.ReplicationContext(t.ID), t.token)
 	if err != nil {
 		return 0, s.fail(ctx, t, fmt.Errorf("the token cannot be unsealed: %w", err))
@@ -420,18 +499,25 @@ func (s *Service) replicate(ctx context.Context, t *Target) (int, error) {
 	sent := 0
 	for _, r := range repos {
 		for s.opts.Now().Before(deadline) {
-			ids, err := s.pending(ctx, t.ID, r.id)
+			ids, err := s.pending(ctx, t, r.id)
 			if err != nil {
 				return sent, err
 			}
 			if len(ids) == 0 {
 				break
 			}
+			// The time before the bundle is read: a version changed while it
+			// is on its way is sent again.
+			var planned time.Time
+			if err := s.opts.Pool.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&planned); err != nil {
+				return sent, err
+			}
 			if err := s.push(ctx, client, t, token, r.name, ids); err != nil {
 				return sent, s.fail(ctx, t, fmt.Errorf("%s: %w", r.name, err))
 			}
-			if _, err := s.opts.Pool.Exec(ctx, `INSERT INTO replication_log (target_id, component_id)
-				SELECT $1, unnest($2::uuid[]) ON CONFLICT DO NOTHING`, t.ID, ids); err != nil {
+			if _, err := s.opts.Pool.Exec(ctx, `INSERT INTO replication_log (target_id, component_id, replicated_at)
+				SELECT $1, unnest($2::uuid[]), $3 ON CONFLICT (target_id, component_id) DO UPDATE SET replicated_at = EXCLUDED.replicated_at`,
+				t.ID, ids, planned); err != nil {
 				return sent, err
 			}
 			sent += len(ids)
@@ -442,13 +528,22 @@ func (s *Service) replicate(ctx context.Context, t *Target) (int, error) {
 	return sent, err
 }
 
+// lacks is the SQL condition that the target ($target) lacks version c:
+// never sent, or changed since it was sent (a moved tag, a file added to a
+// SNAPSHOT); and not received from that target itself, so two servers
+// replicating to each other do not send a version back and forth.
+func lacks(target, targetURL string) string {
+	return `NOT EXISTS (SELECT 1 FROM replication_log l WHERE l.target_id = ` + target + ` AND l.component_id = c.id
+			AND (c.content_changed_at IS NULL OR l.replicated_at >= c.content_changed_at))
+		AND split_part(coalesce(c.attributes->>'imported_from', ''), ' ', 1) <> ` + targetURL
+}
+
 // pending are up to batch versions of repository repoID the target lacks,
 // oldest first.
-func (s *Service) pending(ctx context.Context, targetID, repoID string) ([]string, error) {
+func (s *Service) pending(ctx context.Context, t *Target, repoID string) ([]string, error) {
 	rows, err := s.opts.Pool.Query(ctx, `SELECT c.id::text FROM components c
-		WHERE c.repo_id = $2 AND NOT c.quarantined
-		AND NOT EXISTS (SELECT 1 FROM replication_log l WHERE l.target_id = $1 AND l.component_id = c.id)
-		ORDER BY c.created_at, c.id LIMIT $3`, targetID, repoID, batch)
+		WHERE c.repo_id = $2 AND NOT c.quarantined AND `+lacks("$1", "$4")+`
+		ORDER BY c.created_at, c.id LIMIT $3`, t.ID, repoID, batch, t.URL)
 	if err != nil {
 		return nil, err
 	}

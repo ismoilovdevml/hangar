@@ -4257,6 +4257,39 @@ paths:
         in: path
         required: true
         schema: { type: string }
+    get:
+      tags: [cluster]
+      operationId: getReplicationTarget
+      description: The target with its state (system:cluster:read).
+      responses:
+        "200":
+          description: The target
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReplicationTarget" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [cluster]
+      operationId: updateReplicationTarget
+      description: >-
+        Changes the target (system:cluster:admin): its address, kind, repositories and
+        whether it is enabled, and its token when one is given (an empty token keeps the
+        stored one). What it was sent stays recorded, unless the address changes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplicationTargetInput" }
+      responses:
+        "200":
+          description: The changed target
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReplicationTarget" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [cluster]
       operationId: deleteReplicationTarget
@@ -4287,6 +4320,7 @@ paths:
                   sent: { type: integer, description: Versions sent }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: The target is being synced already }
         "502": { description: The target refused or could not be reached; the error says why }
 
   # ---------------------------------------------------------------- events

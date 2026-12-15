@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-**Upgrade notes.** Migration 530 adds two columns to `promotion_requests`.
+**Upgrade notes.** Migrations 530 and 540 add columns to
+`promotion_requests`, `components` and `replication_targets`.
 Replication and bundle imports into a repository with
 `hosted.promotion_approval` need a token with admin on it.
 
@@ -49,6 +50,13 @@ Replication and bundle imports into a repository with
   `.tar.bz2` or 64 MiB of `info-*.tar.zst`.
 
 ### Features
+
+- **Replication follows changes.** A version is sent again when its content
+  changes after it was sent (a moved Docker tag, a file added to a Maven
+  SNAPSHOT); a version received from the target is not sent back, so two
+  sites can replicate to each other; one node syncs a target at a time.
+  `GET` and `PUT /api/v1/replication/targets/{name}` read and change a target
+  (a new token or repositories without losing what it was sent).
 
 - **Composer and RubyGems packages are scanned** against OSV's Packagist and
   RubyGems advisories, like npm or Maven (a platform gem is checked by its

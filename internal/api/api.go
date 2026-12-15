@@ -239,6 +239,8 @@ func (a *API) Mount(r chi.Router) {
 		r.Post("/repositories/{name}/bundle:import", a.importBundle)
 		r.Get("/replication/targets", a.listReplicationTargets)
 		r.Post("/replication/targets", a.createReplicationTarget)
+		r.Get("/replication/targets/{name}", a.getReplicationTarget)
+		r.Put("/replication/targets/{name}", a.updateReplicationTarget)
 		r.Delete("/replication/targets/{name}", a.deleteReplicationTarget)
 		r.Post("/replication/targets/{name}/sync", a.syncReplicationTarget)
 		r.Get("/repositories/{name}/browse", a.browseRepository)

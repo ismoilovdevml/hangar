@@ -3092,8 +3092,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
-        put?: never;
+        /** @description The target with its state (system:cluster:read). */
+        get: operations["getReplicationTarget"];
+        /** @description Changes the target (system:cluster:admin): its address, kind, repositories and whether it is enabled, and its token when one is given (an empty token keeps the stored one). What it was sent stays recorded, unless the address changes. */
+        put: operations["updateReplicationTarget"];
         post?: never;
         /** @description Removes the target (system:cluster:admin); it keeps what it received. */
         delete: operations["deleteReplicationTarget"];
@@ -11805,6 +11807,59 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    getReplicationTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The target */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplicationTarget"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateReplicationTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplicationTargetInput"];
+            };
+        };
+        responses: {
+            /** @description The changed target */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplicationTarget"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     deleteReplicationTarget: {
         parameters: {
             query?: never;
@@ -11852,6 +11907,13 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The target is being synced already */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description The target refused or could not be reached; the error says why */
             502: {
                 headers: {

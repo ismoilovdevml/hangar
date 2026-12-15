@@ -223,4 +223,90 @@ func TestReplication(t *testing.T) {
 	if len(audit.Events(replication.AuditCreate)) != 2 {
 		t.Errorf("audit = %v", audit.Events(replication.AuditCreate))
 	}
+
+	// A version whose content changed after it was sent (a moved tag, a
+	// file added to a SNAPSHOT) is sent again.
+	mutable, _ := src.repos.Get(context.Background(), "raw-apps")
+	mutable.Config.Hosted.WritePolicy = core.WriteAllow
+	if _, err := src.repos.Update(context.Background(), mutable); err != nil {
+		t.Fatal(err)
+	}
+	dstMutable, _ := dst.repos.Get(context.Background(), "raw-apps")
+	dstMutable.Config.Hosted.WritePolicy = core.WriteAllow
+	if _, err := dst.repos.Update(context.Background(), dstMutable); err != nil {
+		t.Fatal(err)
+	}
+	mutable, _ = src.repos.Get(context.Background(), "raw-apps")
+	d, n, _ := src.stores["default"].Put(context.Background(), strings.NewReader("latest, moved"))
+	if _, _, err := src.comps.Publish(dev, mutable, core.PublishRequest{Component: &core.Component{Name: "app", Version: "2.0.0"},
+		Assets: []*core.Asset{{Path: "app/2.0.0/file.bin", BlobDigest: d, Size: n, Kind: core.AssetContent}}}); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ = svc.List(admin); list[0].Pending != 1 {
+		t.Fatalf("pending after a change = %d", list[0].Pending)
+	}
+	if n, err := svc.Replicate(admin, "edge"); err != nil || n != 1 {
+		t.Fatalf("resend after a change = %d, %v", n, err)
+	}
+	a, err := dst.comps.GetAsset(context.Background(), dstApps.ID, "app/2.0.0/file.bin")
+	if err != nil || a.BlobDigest != d {
+		t.Fatalf("the target holds %v, %v; want the changed file", a, err)
+	}
+	// Publishing the same bytes again changes nothing to send.
+	if _, _, err := src.comps.Publish(dev, mutable, core.PublishRequest{Component: &core.Component{Name: "app", Version: "2.0.0"},
+		Assets: []*core.Asset{{Path: "app/2.0.0/file.bin", BlobDigest: d, Size: n, Kind: core.AssetContent}}}); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ = svc.List(admin); list[0].Pending != 0 {
+		t.Fatalf("pending after an identical publish = %d", list[0].Pending)
+	}
+
+	// A version received from the target is not sent back to it.
+	if _, err := src.pool.Exec(context.Background(), `UPDATE components SET attributes = attributes || jsonb_build_object('imported_from', $1::text || ' raw-apps')
+		WHERE name = 'app' AND version = '1.0.0'`, target.URL); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := src.pool.Exec(context.Background(), `DELETE FROM replication_log`); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ = svc.List(admin); list[0].Pending != 3 {
+		t.Fatalf("pending with one version from the target = %d, want 3 of 4", list[0].Pending)
+	}
+
+	// One sync of a target at a time.
+	if _, err := src.pool.Exec(context.Background(), `UPDATE replication_targets SET running_until = now() + interval '1 minute' WHERE name = 'edge'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Replicate(admin, "edge"); !errors.Is(err, replication.ErrBusy) {
+		t.Fatalf("a second sync at once = %v", err)
+	}
+	if _, err := src.pool.Exec(context.Background(), `UPDATE replication_targets SET running_until = NULL`); err != nil {
+		t.Fatal(err)
+	}
+
+	// Get and Update: a new token and repositories, the log kept; a new
+	// address starts afresh.
+	if g, err := svc.Get(admin, "edge"); err != nil || g.Name != "edge" {
+		t.Fatalf("get = %+v, %v", g, err)
+	}
+	if _, err := svc.Update(dev, "edge", replication.TargetInput{URL: target.URL, Repositories: []string{"raw-apps"}}); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("update without system:cluster:admin = %v", err)
+	}
+	if n, err := svc.Replicate(admin, "edge"); err != nil || n != 3 {
+		t.Fatalf("sync = %d, %v", n, err)
+	}
+	up, err := svc.Update(admin, "edge", replication.TargetInput{URL: target.URL, Repositories: []string{"raw-apps"}, Enabled: ptr(false)})
+	if err != nil || up.Enabled || up.Pending != 0 {
+		t.Fatalf("update = %+v, %v", up, err)
+	}
+	up, err = svc.Update(admin, "edge", replication.TargetInput{URL: target.URL + "/other", Repositories: []string{"raw-apps"}, Token: "new"})
+	// All four: the version received from the old address is not from this one.
+	if err != nil || up.Pending != 4 || up.Enabled {
+		t.Fatalf("update to another address = %+v, %v", up, err)
+	}
+	if len(audit.Events(replication.AuditUpdate)) != 2 {
+		t.Errorf("update audit = %v", audit.Events(replication.AuditUpdate))
+	}
 }
+
+func ptr[T any](v T) *T { return &v }

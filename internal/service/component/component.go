@@ -279,6 +279,12 @@ func (s *Service) publish(ctx context.Context, repo *core.Repository, req core.P
 			}
 			out[order[i]] = stored
 		}
+		if comp != nil && len(refs) > 0 {
+			// New or other bytes in a version: replication sends it again.
+			if _, err := tx.Exec(ctx, `UPDATE components SET content_changed_at = clock_timestamp() WHERE id = $1`, comp.ID); err != nil {
+				return fmt.Errorf("publish: %w", err)
+			}
+		}
 		if quota > 0 {
 			after, err := usage(ctx, tx, repo.ID)
 			if err != nil {

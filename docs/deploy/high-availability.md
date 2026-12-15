@@ -288,8 +288,15 @@ curl -X POST https://hangar.example.com/api/v1/replication/targets \
   as [offline bundles](../guides/offline-bundles.md) to the target's
   `POST /api/v1/repositories/{name}/bundle:import`: every blob is checked
   against its digest there, versions keep their attributes, and the target's
-  license policies apply. A version is sent once; **Sync now** does not wait
-  for the task.
+  license policies apply. A version is sent once, and again when its content
+  changes after it was sent (a tag moved to another image, a file added to
+  a SNAPSHOT); a version the target itself sent is not sent back, so two
+  sites can replicate to each other. **Sync now** does not wait for the
+  task; a target is synced by one node at a time (a second sync answers
+  409).
+- `GET` and `PUT /api/v1/replication/targets/{name}` read and change a
+  target (its address, repositories, enabled, and its token when one is
+  given) without losing what it was sent; a new address starts afresh.
 - The panel shows each target's state (in sync, catching up, failing),
   versions waiting and the age of the oldest, versions sent today and the
   last error. A failing target is retried after 1, 2, 4 ... minutes, up to an
