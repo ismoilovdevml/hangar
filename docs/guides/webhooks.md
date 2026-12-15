@@ -17,6 +17,8 @@ Slack, Microsoft Teams, Discord, Mattermost or Telegram.
 | `repository.created` | A repository was created |
 | `repository.deleted` | A repository was deleted |
 | `scan.finding` | A scan found vulnerabilities that are new to a component |
+| `promotion.requested` | A promotion into a repository whose promotions need approval waits for a second person ([four eyes](promotion.md#four-eyes-promotions-that-need-approval)) |
+| `promotion.decided` | Such a request was approved (and carried out), rejected or withdrawn, or failed at approval |
 
 A webhook names the events it wants (at least one) and, optionally, the
 repositories whose events it gets: names or globs such as `npm-*`. No

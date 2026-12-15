@@ -1,6 +1,6 @@
 # Hangar
 
-A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, Helm charts, Cargo crates, Composer (PHP) packages, Ruby gems, Ansible collections, Terraform providers and modules, APT and RPM packages, raw files and AI models (Hugging Face, Ollama, Docker Model Runner), in one Go binary backed by PostgreSQL.
+A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, Helm charts, Cargo crates, Composer (PHP) packages, Ruby gems, Conda packages, Ansible collections, Terraform providers and modules, MCP servers, APT and RPM packages, raw files and AI models (Hugging Face, Ollama, Docker Model Runner), in one Go binary backed by PostgreSQL.
 
 [![Release](https://img.shields.io/github/v/release/ismoilovdevml/hangar)](https://github.com/ismoilovdevml/hangar/releases/latest)
 [![Go version](https://img.shields.io/github/go-mod/go-version/ismoilovdevml/hangar)](go.mod)

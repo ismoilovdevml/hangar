@@ -467,9 +467,9 @@ budget refills. A misconfigured CI job with a revoked token can therefore block
 the other jobs on the same runner address for a short while. `per_minute: 0`
 disables a limit. Details in [docs/security.md](../security.md).
 
-## Not implemented yet
+## Unknown paths
 
-`openapi.yaml` also describes endpoints that currently answer
-`501 not_implemented`: component SBOMs and dependents, moving repositories
-between blob stores, and replication. Check the status code before relying on one of them. A
-path the document does not describe at all answers `404 not_found`.
+Every operation `openapi.yaml` describes is implemented. A server built
+without an optional part (the image scanner, the database for promotion
+approval) answers `501 not_implemented` for it, and a path the document
+does not describe at all answers `404 not_found`.

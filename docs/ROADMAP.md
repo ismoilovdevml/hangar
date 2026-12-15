@@ -57,7 +57,7 @@ describes what actually ships.
 | M0 | Skeleton | Repo layout, Makefile, docker-compose (postgres, minio, trivy), config loading, migrations, `/healthz`, CI pipeline, ADRs for stack choices. | Done: CI runs on every push and pull request; the release workflow runs the full test suite before it publishes (unless the `RELEASE_SKIP_TESTS` repository variable is `true`). |
 | M1 | Core + first formats | Blob stores (fs, s3) with dedup, repositories (hosted/proxy/group), local auth + tokens + RBAC, audit log; Docker, npm, Maven, Raw pass their e2e checklists. | Done. The S3 driver's conformance tests run against a fake S3 server everywhere and against MinIO in the CI workflow. |
 | M2 | UI v1 | Login, Overview, Repositories, New repository, Package detail, Search, Blob stores match the approved design; live feed via SSE. | Done. The Overview has no recent-publications list, so it fits one screen; live updates arrive over `GET /api/v1/events`. |
-| M3 | Policies & jobs | Scheduler, cleanup policies with preview, compaction, Docker GC, reindex, backup; Tasks and Cleanup screens. | Partial: reindex is planned; backups are the `deploy/scripts/backup.sh` script, not a scheduled task. |
+| M3 | Policies & jobs | Scheduler, cleanup policies with preview, compaction, Docker GC, reindex, backup; Tasks and Cleanup screens. | Partial: reindex is planned; database backups are a scheduled task since 0.10.0. |
 | M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Done: cosign signature policies and licence policies (v0.4.0); SAML 2.0 sign-in. |
 | M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, Composer, RubyGems, APT, RPM, Ansible collections, Terraform/OpenTofu, Hugging Face, MCP registries and Conda, 18 formats in all. |
 | M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done, and replication of hosted repositories to edge and disaster recovery sites (v0.11.0); the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
@@ -83,10 +83,10 @@ describes what actually ships.
 | Component dependents | Done (0.4.0) | Images whose SBOM or findings contain a version, and who downloaded it. |
 | Moving repositories between blob stores | Done (0.8.0) | Online: copy, then switch each repository in one transaction ([guide](guides/move-blob-store.md)). |
 | Search reindex task | Planned | `reindex` is a reserved task type. |
-| Scheduled database backup | Planned | Use `deploy/scripts/backup.sh` ([backup and restore](deploy/backup-restore.md)). |
+| Scheduled database backup | Done (0.10.0) | The `db_backup` task, encrypted with `security.secret_key`, kept in a raw hosted repository; `hangar db backup` and `db restore` ([backup and restore](deploy/backup-restore.md)). |
 | Config as code (`hangar apply -f`, `hangar diff`, `hangar export`) | Done (0.2.0) | [guides/config-as-code.md](guides/config-as-code.md). Users, tokens, tasks and sign-in providers are not managed yet. |
 | Terraform provider | Partial | [terraform-provider-hangar](https://github.com/ismoilovdevml/terraform-provider-hangar) manages repositories and their routing, blob stores, cleanup policies, roles and role bindings, service accounts, outbound proxies, CI trust policies, webhooks, signing keys and the OIDC and LDAP settings; it is not yet published on the Terraform Registry. |
 | Dark theme | Done (0.3.1) | Account menu → Appearance. |
 | AI models | Done (0.4.0) | Hugging Face Hub proxy and hosted repositories, Ollama and Docker Model Runner models ([guide](guides/ai-models.md)). |
 | Artifact promotion, offline bundles, storage quotas | Done (0.4.0) | [promotion](guides/promotion.md), [offline bundles](guides/offline-bundles.md). |
-| Moving from Nexus | Done (0.4.0) | `hangar plan-migration --from nexus` ([guide](guides/migrate.md)); Artifactory and Harbor are planned. |
+| Moving from Nexus, Artifactory and Harbor | Done (0.4.0, 0.11.0) | `hangar plan-migration --from nexus\|artifactory\|harbor` ([guide](guides/migrate.md)). |

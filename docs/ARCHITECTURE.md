@@ -27,8 +27,10 @@
   travel through PostgreSQL LISTEN/NOTIFY; a node whose listener connection
   was lost drops its caches when it is back. Background work is a jobs table
   claimed with `FOR UPDATE SKIP LOCKED` under a lease the running node
-  renews ([ADR 0011](adr/0011-postgresql-events-and-jobs.md)). A per-node
-  on-disk blob cache and edge replication are planned ([roadmap](ROADMAP.md)).
+  renews ([ADR 0011](adr/0011-postgresql-events-and-jobs.md)). Each node may
+  keep a disk cache of blobs in front of S3, and hosted repositories
+  replicate to edge and disaster recovery sites as offline bundles
+  ([high availability](deploy/high-availability.md)).
 - Leader (via PostgreSQL advisory lock) starts scheduled task runs (cron schedules in `tasks`); any node executes runs, heart-beating progress, and takes over runs whose node went silent (resuming from checkpoints).
 - Single-node mode: filesystem blobs and one PostgreSQL, nothing else — `docker compose up` works.
 
@@ -41,7 +43,7 @@
 6. Stream blob from the blob store; record download (batched, async) for "last downloaded" and stats.
 
 ## Upload path
-Handler validates format rules → streams to temp blob while hashing → dedup by sha256 → transaction: component/asset rows, write policy check → emits `component.published` → scanner job, live feed (SSE). Search reads PostgreSQL directly; replication is planned.
+Handler validates format rules → streams to temp blob while hashing → dedup by sha256 → transaction: component/asset rows, write policy check → emits `component.published` → scanner job, live feed (SSE). Search reads PostgreSQL directly; the replication task sends new and changed versions to its targets.
 
 ## Core interfaces (Go, `internal/core`)
 
@@ -105,8 +107,9 @@ blobs(store_id, digest, size, created_at, ref_count, soft_deleted_at, pk(store_i
 repositories(id, name unique, format, type, blob_store_id, config jsonb, online)
 group_members(group_id, member_id, position)
 components(id, repo_id, namespace, name, version, created_at, published_by,
-           last_downloaded_at, download_count, quarantined bool, attributes jsonb,
+           quarantined bool, attributes jsonb, content_changed_at,
            unique(repo_id, namespace, name, version))
+component_downloads(component_id, download_count, last_downloaded_at)  -- also asset_downloads
 assets(id, component_id null, repo_id, path, blob_digest, content_type, size,
        checksums jsonb, created_at, unique(repo_id, path))
 findings(id, component_id, advisory_id, severity, cvss, package, installed, fixed_in,
@@ -124,9 +127,9 @@ system_nodes(id, hostname, url, version, role, status, heartbeat_at, subsystems 
 - `GET/POST /api/v1/...` JSON REST for UI and automation, described in `api/openapi.yaml`.
   Resources: repositories, blob-stores, components, assets, search, findings, waivers,
   cleanup-policies (+ `/preview`, `/{name}/run`, `/{name}/stop`, `/{name}/runs`), tasks (+ `/{id}/run`, `/{id}/stop`, `/{id}/runs`), users, roles, tokens,
-  audit, nodes, system/status, metrics/overview. Operations marked `x-status: planned`
-  (replication targets) answer 501 until they are implemented.
-- `GET /api/v1/events` — Server-Sent Events: publishes, quarantines, task progress.
+  audit, nodes, system/status, metrics/overview, projects, promotion-requests,
+  replication/targets, webhooks, trust-policies.
+- `GET /api/v1/events` — Server-Sent Events: publishes, quarantines, task progress, upstream state, promotion requests and decisions.
 - Config as code: `hangar apply -f` / `hangar diff` / `hangar export` manage
   repositories, blob stores, cleanup policies, roles, outbound proxies, CI
   trust policies and webhooks from YAML over the REST API; ownership for
@@ -143,9 +146,9 @@ system_nodes(id, hostname, url, version, role, status, heartbeat_at, subsystems 
 - CSRF protection for cookie sessions; tokens for CLI/CI.
 - Rate limiting per client address; lockout on failed logins.
 - Proxy SSRF guard: loopback, private, link-local and other internal ranges are refused unless listed in `http.allow_private_networks` ([security](security.md)).
-- Cosign signatures are stored and served; verifying them by policy is planned.
+- Cosign signatures are stored and served, and signature policies verify them (keyed, keyless and cosign 3 bundles) before an image is served ([signature policies](guides/signature-policy.md)).
 
 ## Integrations (no hard dependency)
 - CI systems (GitLab CI, Gitea Actions, GitHub Actions, Jenkins, Drone) authenticate with service-account tokens; docs show snippets for each.
-- Planned: OIDC token exchange so CI jobs use their own JWT (GitLab `id_tokens`, GitHub OIDC) instead of long-lived secrets.
-- Planned: webhooks on events (Slack/Teams via webhook). Today, follow `GET /api/v1/events` (SSE) or the audit log.
+- CI trust policies exchange a job's OIDC token (GitLab `id_tokens`, GitHub Actions) for a short-lived Hangar token: no long-lived secret in CI ([CI trusted publishing](guides/ci-oidc.md)).
+- Webhooks send events to Slack, Teams, Discord, Mattermost, Telegram, PagerDuty or any URL, signed and retried ([webhooks](guides/webhooks.md)); `GET /api/v1/events` (SSE) and the audit log remain.

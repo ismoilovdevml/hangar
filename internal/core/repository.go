@@ -396,7 +396,9 @@ type GroupConfig struct {
 	// Members are repository names, resolved in this order.
 	Members []string `json:"members" yaml:"members"`
 	// WriteMember is the hosted member that receives writes sent to the group
-	// (formats that support group publishing: docker, npm). Empty = read-only.
+	// (formats that publish through a group: docker, npm, maven, pypi, nuget,
+	// go, cargo, helm, composer, rubygems, ansible, mcp, apt, rpm). Empty =
+	// read-only.
 	WriteMember string `json:"write_member,omitempty" yaml:"write_member,omitempty"`
 }
 

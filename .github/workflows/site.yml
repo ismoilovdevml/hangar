@@ -65,7 +65,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           DOCS_DIR=../../src/docs node sync.mjs
-          node build.mjs
+          STRICT=1 node build.mjs
           node release.mjs "$TAG"
       - name: Check the website
         working-directory: site/site

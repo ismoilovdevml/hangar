@@ -6,6 +6,12 @@ number below with `test/load/run.sh <scenario>`.
 
 ## Test setup
 
+These numbers were measured on v0.1, on a laptop, with the embedded NATS
+bus that 0.2.0 replaced by PostgreSQL `LISTEN/NOTIFY`. They have not been
+measured again since; until they are (on Linux server hardware), read them
+as an order of magnitude, and run `test/load/run.sh` on your own hardware
+before sizing a deployment.
+
 | | |
 |---|---|
 | Machine | Apple M4 Pro, 12 cores, 24 GiB RAM, internal SSD, macOS 26 (Darwin 25.6) |

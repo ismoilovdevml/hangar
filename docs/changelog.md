@@ -113,6 +113,15 @@ Replication and bundle imports into a repository with
   points at the built-in backup task, Composer and RubyGems proxies ask
   for archive and gem hosts (not chart hosts), and the command palette
   finds SAML, SCIM, Kerberos, replication and backups.
+- **Group write members in the UI** can be set for every format that
+  publishes through a group (PyPI, NuGet, Go, Helm, APT and RPM too, not
+  only Docker, npm, Maven, Cargo, Composer, RubyGems, Ansible and MCP).
+- **Docs.** The roadmap lists scheduled database backups and moves from
+  Artifactory and Harbor as done; the architecture page, the API guide
+  (no endpoint answers 501 for being unbuilt), the guides index (which
+  groups take writes) and the webhook events (`promotion.requested`,
+  `promotion.decided`) are current; the performance page says its numbers
+  are from v0.1.
 - **Helm chart.** `config.docker.challenge` and
   `config.bootstrap.require_password_change` reached the ConfigMap only as
   empty sections: the chart dropped all of `docker` and `bootstrap`, not

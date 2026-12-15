@@ -56,8 +56,9 @@ Formats compiled into the server today: `ansible`, `apt`, `cargo`, `composer`, `
   - `hosted`: clients publish into it.
   - `proxy`: fetches from a remote registry on demand and caches what it fetched.
   - `group`: an ordered list of repositories of the same format behind one URL.
-    Reads try the members in order. Docker, npm, NuGet, PyPI, Go, Cargo, APT and RPM groups can forward
-    writes to one hosted member (`write_member`). Maven and raw groups are read-only.
+    Reads try the members in order. Docker, npm, Maven, PyPI, NuGet, Go, Cargo, Helm, Composer,
+    RubyGems, Ansible, MCP, APT and RPM groups can forward writes to one hosted member
+    (`write_member`); raw, Conda, Terraform and Hugging Face groups are read-only.
 - **URLs**: every format except Docker is served at
   `<base_url>/repository/<repo>/...`. Docker/OCI is served at `<base_url>/v2/`,
   and the first path segment of the image name selects the repository; a Docker
