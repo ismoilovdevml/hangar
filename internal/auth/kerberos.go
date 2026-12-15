@@ -89,11 +89,13 @@ func newKerberosWith(cfg KerberosConfig, kt *keytab.Keytab) *kerberos {
 var errNegotiate = fmt.Errorf("kerberos: the Negotiate token was not accepted: %w", core.ErrUnauthenticated)
 
 // verify checks a Negotiate token (SPNEGO, or a bare Kerberos AP-REQ) and
-// returns the client's name and realm.
-func (k *kerberos) verify(token string) (string, string, error) {
+// returns the client's name and realm, and the replay key of the AP-REQ: a
+// digest of its encrypted authenticator, which is the same however the
+// token wraps it and cannot be changed without failing verification.
+func (k *kerberos) verify(token string) (string, string, string, error) {
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(token))
 	if err != nil {
-		return "", "", errNegotiate
+		return "", "", "", errNegotiate
 	}
 	var mech []byte
 	var st spnego.SPNEGOToken
@@ -104,17 +106,18 @@ func (k *kerberos) verify(token string) (string, string, error) {
 	}
 	var k5 spnego.KRB5Token
 	if err := k5.Unmarshal(mech); err != nil || !k5.IsAPReq() {
-		return "", "", errNegotiate
+		return "", "", "", errNegotiate
 	}
 	ok, creds, err := service.VerifyAPREQ(&k5.APReq, k.settings)
 	if err != nil || !ok || creds == nil {
-		return "", "", errNegotiate
+		return "", "", "", errNegotiate
 	}
 	realm := creds.Domain()
 	if len(k.cfg.Realms) > 0 && !slices.ContainsFunc(k.cfg.Realms, func(r string) bool { return strings.EqualFold(r, realm) }) {
-		return "", "", fmt.Errorf("kerberos: realm %s is not accepted: %w", realm, core.ErrUnauthenticated)
+		return "", "", "", fmt.Errorf("kerberos: realm %s is not accepted: %w", realm, core.ErrUnauthenticated)
 	}
-	return creds.UserName(), realm, nil
+	sum := sha256.Sum256(k5.APReq.EncryptedAuthenticator.Cipher)
+	return creds.UserName(), realm, hex.EncodeToString(sum[:]), nil
 }
 
 // Kerberos reports whether Kerberos sign-in is on.
@@ -133,15 +136,14 @@ func (s *Service) authenticateKerberos(ctx context.Context, token string) (*core
 	if s.krb == nil {
 		return nil, fmt.Errorf("kerberos sign-in is not enabled: %w", core.ErrUnauthenticated)
 	}
-	name, realm, err := s.krb.verify(token)
+	name, realm, replayKey, err := s.krb.verify(token)
 	if err != nil {
 		s.RecordLoginFailure(ctx, "", MethodKerberos, "invalid_token")
 		return nil, err
 	}
 	// gokrb5 refuses a replayed token on the node that saw it; this refuses
 	// it on every node, for as long as its timestamp would be accepted.
-	sum := sha256.Sum256([]byte(strings.TrimSpace(token)))
-	if err := s.ClaimOnce(ctx, ReplayKerberos, hex.EncodeToString(sum[:]), 2*s.krb.cfg.MaxClockSkew); err != nil {
+	if err := s.ClaimOnce(ctx, ReplayKerberos, replayKey, 2*s.krb.cfg.MaxClockSkew); err != nil {
 		s.RecordLoginFailure(ctx, "", MethodKerberos, "replayed_token")
 		return nil, fmt.Errorf("kerberos: %w: %w", err, core.ErrUnauthenticated)
 	}

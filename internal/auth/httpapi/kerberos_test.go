@@ -2,7 +2,9 @@ package httpapi_test
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -123,6 +125,21 @@ func TestKerberos(t *testing.T) {
 	var used int
 	if err := env.Pool.QueryRow(ctx, `SELECT count(*) FROM oidc_exchanged_ids WHERE issuer = $1`, auth.ReplayKerberos).Scan(&used); err != nil || used < 3 {
 		t.Fatalf("recorded kerberos tokens = %d, %v", used, err)
+	}
+	// The record names the AP-REQ, not the header: the same ticket sent
+	// bare instead of in SPNEGO (or re-encoded) is the same record.
+	raw, _ := base64.StdEncoding.DecodeString(strings.TrimPrefix(tok, "Negotiate "))
+	var st spnego.SPNEGOToken
+	var k5 spnego.KRB5Token
+	if err := st.Unmarshal(raw); err != nil {
+		t.Fatal(err)
+	}
+	if err := k5.Unmarshal(st.NegTokenInit.MechTokenBytes); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(k5.APReq.EncryptedAuthenticator.Cipher)
+	if err := env.Svc.ClaimOnce(ctx, auth.ReplayKerberos, hex.EncodeToString(sum[:]), time.Minute); !errors.Is(err, auth.ErrReplayed) {
+		t.Errorf("the AP-REQ of a used token was not recorded: %v", err)
 	}
 	if err := env.Svc.ClaimOnce(ctx, auth.ReplayKerberos, "same-token", time.Minute); err != nil {
 		t.Fatal(err)
