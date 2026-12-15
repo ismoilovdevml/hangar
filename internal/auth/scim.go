@@ -347,7 +347,8 @@ type SCIMGroupChange struct {
 
 // SCIMCreateGroup creates a group with members.
 func (s *Service) SCIMCreateGroup(ctx context.Context, displayName, externalID string, members []string) (*SCIMGroup, error) {
-	if _, err := s.requireSCIM(ctx, AuditSCIMGroupCreate); err != nil {
+	c, err := s.requireSCIM(ctx, AuditSCIMGroupCreate)
+	if err != nil {
 		return nil, err
 	}
 	displayName = strings.TrimSpace(displayName)
@@ -355,12 +356,12 @@ func (s *Service) SCIMCreateGroup(ctx context.Context, displayName, externalID s
 		return nil, fmt.Errorf("displayName: 1 to 256 characters: %w", core.ErrInvalid)
 	}
 	var id string
-	err := s.inTx(ctx, func(tx pgx.Tx) error {
+	err = s.inTx(ctx, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `INSERT INTO scim_groups (display_name, external_id) VALUES ($1, $2) RETURNING id::text`,
 			displayName, nullIfEmpty(&externalID)).Scan(&id); err != nil {
 			return dbErr(err, fmt.Sprintf("create group %q", displayName))
 		}
-		return s.changeMembers(ctx, tx, id, &members, nil, nil)
+		return s.changeMembers(ctx, tx, c.Source, id, &members, nil, nil)
 	})
 	if err != nil {
 		return nil, err
@@ -371,11 +372,12 @@ func (s *Service) SCIMCreateGroup(ctx context.Context, displayName, externalID s
 
 // SCIMUpdateGroup applies a change to a group.
 func (s *Service) SCIMUpdateGroup(ctx context.Context, id string, ch SCIMGroupChange) (*SCIMGroup, error) {
-	if _, err := s.requireSCIM(ctx, AuditSCIMGroupUpdate); err != nil {
+	c, err := s.requireSCIM(ctx, AuditSCIMGroupUpdate)
+	if err != nil {
 		return nil, err
 	}
 	var name string
-	err := s.inTx(ctx, func(tx pgx.Tx) error {
+	err = s.inTx(ctx, func(tx pgx.Tx) error {
 		g, err := s.scimGroup(ctx, tx, id, false)
 		if err != nil {
 			return err
@@ -393,7 +395,7 @@ func (s *Service) SCIMUpdateGroup(ctx context.Context, id string, ch SCIMGroupCh
 			updated_at = now() WHERE id = $1`, id, name, ch.ExternalID != nil, nullIfEmpty(ch.ExternalID)); err != nil {
 			return dbErr(err, "update group")
 		}
-		if err := s.changeMembers(ctx, tx, id, ch.SetMembers, ch.Add, ch.Remove); err != nil {
+		if err := s.changeMembers(ctx, tx, c.Source, id, ch.SetMembers, ch.Add, ch.Remove); err != nil {
 			return err
 		}
 		if renamed {
@@ -440,8 +442,9 @@ func (s *Service) SCIMDeleteGroup(ctx context.Context, id string) error {
 }
 
 // changeMembers sets or edits the members of group id and re-syncs the
-// roles of every user whose membership changed.
-func (s *Service) changeMembers(ctx context.Context, tx pgx.Tx, id string, set *[]string, add, remove []string) error {
+// roles of every user whose membership changed. Members are users of the
+// provisioned source: SCIM does not reach accounts of other sources.
+func (s *Service) changeMembers(ctx context.Context, tx pgx.Tx, source, id string, set *[]string, add, remove []string) error {
 	var changed []string
 	if set != nil {
 		rows, err := tx.Query(ctx, `DELETE FROM scim_group_members WHERE group_id = $1 AND NOT (user_id::text = ANY($2)) RETURNING user_id::text`, id, *set)
@@ -459,12 +462,17 @@ func (s *Service) changeMembers(ctx context.Context, tx pgx.Tx, id string, set *
 		if !core.IsUUID(uid) {
 			return fmt.Errorf("member %q is not a user id: %w", uid, core.ErrInvalid)
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO scim_group_members (group_id, user_id)
-			SELECT $1, id FROM users WHERE id = $2 AND kind = 'user' ON CONFLICT DO NOTHING`, id, uid)
-		if err != nil {
+		var ok, added bool
+		if err := tx.QueryRow(ctx, `
+			WITH u AS (SELECT id FROM users WHERE id = $2 AND kind = 'user' AND source = $3),
+			     ins AS (INSERT INTO scim_group_members (group_id, user_id) SELECT $1, id FROM u ON CONFLICT DO NOTHING RETURNING 1)
+			SELECT EXISTS (SELECT 1 FROM u), EXISTS (SELECT 1 FROM ins)`, id, uid, source).Scan(&ok, &added); err != nil {
 			return dbErr(err, "add member")
 		}
-		if tag.RowsAffected() > 0 {
+		if !ok {
+			return fmt.Errorf("member %s is not a %s user: %w", uid, source, core.ErrInvalid)
+		}
+		if added {
 			changed = append(changed, uid)
 		}
 	}
@@ -543,6 +551,60 @@ func (s *Service) resyncSCIMRoles(ctx context.Context, tx pgx.Tx, uid string) er
 		}
 		want = append(want, dbRoles...)
 	}
-	_, _, err = s.syncMappedRoles(ctx, tx, uid, source, slices.Compact(slices.Sorted(slices.Values(want))))
+	want = slices.Compact(slices.Sorted(slices.Values(want)))
+	if err := s.requireCoversRoleChange(ctx, tx, uid, source, want); err != nil {
+		return err
+	}
+	_, _, err = s.syncMappedRoles(ctx, tx, uid, source, want)
 	return err
+}
+
+// requireCoversRoleChange: a group change through SCIM grants or takes away
+// only roles the caller could bind or unbind directly, and never takes
+// Admin from the last administrator.
+func (s *Service) requireCoversRoleChange(ctx context.Context, tx pgx.Tx, uid, source string, want []string) error {
+	rows, err := tx.Query(ctx, `
+		SELECT r.name, b.mapped_from IS NOT DISTINCT FROM $2 FROM role_bindings b JOIN roles r ON r.id = b.role_id
+		WHERE b.user_id = $1 AND b.subject_kind = 'user'`, uid, source)
+	if err != nil {
+		return dbErr(err, "load role bindings")
+	}
+	current := map[string]bool{}
+	for rows.Next() {
+		var name string
+		var mapped bool
+		if err := rows.Scan(&name, &mapped); err != nil {
+			rows.Close()
+			return err
+		}
+		current[name] = current[name] || mapped
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	var changed []string
+	dropsAdmin := false
+	for _, r := range want {
+		if _, ok := current[r]; !ok {
+			changed = append(changed, r)
+		}
+	}
+	for r, mapped := range current {
+		if mapped && !slices.Contains(want, r) {
+			changed = append(changed, r)
+			dropsAdmin = dropsAdmin || r == AdminRole
+		}
+	}
+	if len(changed) == 0 {
+		return nil
+	}
+	slices.Sort(changed)
+	if err := s.requireCoversRoles(ctx, AuditSCIMGroupUpdate, "user:"+uid, changed); err != nil {
+		return err
+	}
+	if dropsAdmin {
+		return ensureOtherAdmin(ctx, tx, uid)
+	}
+	return nil
 }

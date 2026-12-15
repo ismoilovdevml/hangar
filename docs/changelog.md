@@ -10,6 +10,11 @@
   restores your own plain backup. Partition bounds in the manifest must be
   ranges of literals, so a manifest cannot carry DDL. Scheduled backups
   refuse a repository open to anonymous reads.
+- **SCIM cannot reach roles its token does not hold.** A SCIM group change
+  grants or takes away only roles the SCIM token could bind directly, and
+  never takes `Admin` from the last administrator; before, a token with
+  `system:users:admin` could gain `Admin` through a group mapped to it.
+  Group members must be users of the provisioned source.
 
 ## v0.12.0 (2026-12-14)
 

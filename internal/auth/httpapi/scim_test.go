@@ -17,6 +17,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/auth/httpapi"
 	"github.com/ismoilovdevml/hangar/internal/auth/saml"
 	"github.com/ismoilovdevml/hangar/internal/auth/saml/samltest"
+	"github.com/ismoilovdevml/hangar/internal/core"
 )
 
 // The provisioning an identity provider such as Entra ID runs: find, create
@@ -28,7 +29,7 @@ func TestSCIMProvisioning(t *testing.T) {
 	env := authtest.New(t, auth.Config{})
 	idp := samltest.New(t, "idp.acme.example")
 	cfg := auth.SAMLConfig{Enabled: true, IDPMetadataXML: idp.Metadata(), EmailAttribute: samltest.EmailAttribute,
-		GroupRoles: map[string][]string{"hangar-devops": {"Publisher"}}, DefaultRoles: []string{"Reader"}}
+		GroupRoles: map[string][]string{"hangar-devops": {"Publisher"}, "hangar-admins": {"Admin"}}, DefaultRoles: []string{"Reader"}}
 	if err := env.Svc.SetSAML(ctx, cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -157,6 +158,44 @@ func TestSCIMProvisioning(t *testing.T) {
 	reader.login("reader", pw, false)
 	if resp, _ := reader.do(http.MethodGet, "/scim/v2/Users", nil); resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("reader listed users: %d", resp.StatusCode)
+	}
+
+	// An administrator of users only cannot reach Admin through a group that
+	// maps to it, nor put an account of another source in a group.
+	if _, err := env.Svc.CreateRole(env.Admin(t), auth.RoleInput{Name: "User admins",
+		Privileges: []core.Privilege{core.MustParsePrivilege("system:users:admin")}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.Svc.CreateUser(env.Admin(t), auth.UserInput{Username: "useradmin", Kind: auth.KindUser, Password: &pw, Roles: []string{"User admins"}}); err != nil {
+		t.Fatal(err)
+	}
+	ua := s.client(t)
+	ua.login("useradmin", pw, false)
+	local, err := env.Svc.GetUserByName(ctx, "useradmin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, body = ua.do(http.MethodPost, "/scim/v2/Groups", map[string]any{"displayName": "hangar-devops-2", "members": []map[string]string{{"value": local.ID}}})
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("local account in a SCIM group: %d %v", resp.StatusCode, body)
+	}
+	resp, body = ua.do(http.MethodPost, "/scim/v2/Groups", map[string]any{"displayName": "hangar-admins", "members": []map[string]string{{"value": uid}}})
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("group mapped to Admin by an administrator of users: %d %v", resp.StatusCode, body)
+	}
+	if got := roles(); slices.Contains(got, "Admin") {
+		t.Fatalf("roles after the refused group = %v", got)
+	}
+	// Admin, who covers it, can.
+	resp, body = admin.do(http.MethodPost, "/scim/v2/Groups", map[string]any{"displayName": "hangar-admins", "members": []map[string]string{{"value": uid}}})
+	if resp.StatusCode != http.StatusCreated || !slices.Contains(roles(), "Admin") {
+		t.Fatalf("group mapped to Admin by Admin: %d %v %v", resp.StatusCode, body, roles())
+	}
+	adminsGroup := body["id"].(string)
+	resp, body = ua.do(http.MethodPatch, "/scim/v2/Groups/"+adminsGroup, map[string]any{
+		"Operations": []map[string]any{{"op": "Remove", "path": `members[value eq "` + uid + `"]`}}})
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("administrator of users took Admin away: %d %v", resp.StatusCode, body)
 	}
 
 	if resp, _ := admin.do(http.MethodDelete, "/scim/v2/Users/"+uid, nil); resp.StatusCode != http.StatusNoContent {

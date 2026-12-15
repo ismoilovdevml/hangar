@@ -345,8 +345,11 @@ not at the next sign-in attempt.
    sign-in the provisioned users use (SAML, OIDC or LDAP; they sign in only
    that way). Save. The panel shows the tenant URL,
    `https://hangar.example.com/api/v1/scim/v2`.
-2. Create a service account with the `Admin` role (or a role holding
-   `system:users:admin`) and a token for it.
+2. Create a service account and a token for it. It needs
+   `system:users:admin`, and it must hold every role the groups it
+   provisions map to: a group change grants or takes away only roles its
+   token could bind directly. With a group mapped to `Admin`, give it the
+   `Admin` role.
 3. At the provider, turn on automatic provisioning with that tenant URL and
    the token as the secret token. Entra ID: the enterprise application →
    Provisioning → Automatic; Okta: the app → Provisioning → SCIM 2.0 with
@@ -363,7 +366,8 @@ What happens:
   the group → role mapping of the chosen sign-in (and the database group
   mappings): members get the mapped roles at once, and again at every sign-in
   together with the groups the sign-in itself carries. Leaving a group, or
-  the group's deletion, takes its roles away.
+  the group's deletion, takes its roles away. Members are users of the
+  chosen sign-in: SCIM does not reach local accounts or other sources.
 - **Deactivation** (`active: false`) disables the account and ends its
   sessions; **deletion** deletes it.
 
