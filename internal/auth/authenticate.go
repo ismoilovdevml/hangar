@@ -135,21 +135,30 @@ func (s *Service) checkPassword(ctx context.Context, username, password, method 
 		}
 		s.basic.del(key) // stale; fall through to a full check
 	}
-	ldap, err := s.useLDAP(ctx, username)
+	v, err, _ := s.basicFlight.Do(string(key[:]), func() (any, error) {
+		// The first caller's check serves those waiting on it, so its end
+		// must not cancel theirs.
+		ctx := context.WithoutCancel(ctx)
+		ldap, err := s.useLDAP(ctx, username)
+		if err != nil {
+			return nil, err
+		}
+		var u *User
+		if ldap {
+			u, err = s.verifyLDAP(ctx, username, password, method)
+		} else {
+			u, err = s.verifyPassword(ctx, username, password, method)
+		}
+		if err != nil {
+			return nil, err
+		}
+		s.basic.set(key, basicEntry{userID: u.ID, passwordHash: u.passwordHash})
+		return u, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	var u *User
-	if ldap {
-		u, err = s.verifyLDAP(ctx, username, password, method)
-	} else {
-		u, err = s.verifyPassword(ctx, username, password, method)
-	}
-	if err != nil {
-		return nil, err
-	}
-	s.basic.set(key, basicEntry{userID: u.ID, passwordHash: u.passwordHash})
-	return u, nil
+	return v.(*User), nil
 }
 
 // verifyPassword checks a local user's password with lockout accounting.

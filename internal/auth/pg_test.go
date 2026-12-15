@@ -5,6 +5,8 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -249,6 +251,36 @@ func TestBasicCacheDroppedOnPasswordChange(t *testing.T) {
 	}
 	if p, _ := e.Svc.Authenticate(ctx, core.Credentials{}); !p.IsAnonymous() {
 		t.Fatal("empty credentials must be anonymous")
+	}
+}
+
+// Many requests at once with the same Basic credentials, before any is
+// cached (a fleet of build agents starting), all pass: one check serves
+// them, and a wrong password fails them all.
+func TestBasicAuthConcurrentColdStart(t *testing.T) {
+	e := authtest.New(t, auth.Config{})
+	mustCreateUser(t, e, e.Admin(t), "agent", "Reader")
+	ctx := context.Background()
+	var wg sync.WaitGroup
+	var ok, bad atomic.Int32
+	for range 40 {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			if p, err := e.Svc.Authenticate(ctx, core.Credentials{Username: "agent", Password: pw}); err == nil && p.Name == "agent" {
+				ok.Add(1)
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			if _, err := e.Svc.Authenticate(ctx, core.Credentials{Username: "agent", Password: "not the password"}); errors.Is(err, core.ErrUnauthenticated) {
+				bad.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	if ok.Load() != 40 || bad.Load() != 40 {
+		t.Fatalf("%d of 40 good and %d of 40 wrong answered as expected", ok.Load(), bad.Load())
 	}
 }
 

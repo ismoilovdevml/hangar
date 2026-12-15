@@ -26,6 +26,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jcmturner/gokrb5/v8/keytab"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 )
@@ -119,6 +120,10 @@ type Service struct {
 
 	basicKey []byte
 	basic    *ttlCache[[32]byte, basicEntry] // HMAC(username, password) -> user
+	// basicFlight runs one password check per credentials at a time: a
+	// thousand build agents starting with the same Basic credentials cost
+	// one Argon2id hash, not a thousand.
+	basicFlight singleflight.Group
 
 	// loginLimiter is auth.login_rate, shared by every node (PostgreSQL).
 	loginLimiter *SharedLimiter
