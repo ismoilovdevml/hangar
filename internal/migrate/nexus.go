@@ -103,8 +103,13 @@ func (c *Client) get(ctx context.Context, path string, out any) (int, error) {
 		return 0, err
 	}
 	req.Header.Set("Accept", "application/json")
-	if c.Username != "" {
+	switch {
+	case c.Username != "":
 		req.SetBasicAuth(c.Username, c.Password)
+	case c.Password != "":
+		// A password without a user name is an access token (Artifactory,
+		// Harbor robot secrets go with their name).
+		req.Header.Set("Authorization", "Bearer "+c.Password)
 	}
 	hc := c.HTTP
 	if hc == nil {
@@ -155,6 +160,22 @@ func hangarName(s string) string {
 	return n
 }
 
+// uniqueName is hangarName(s), with -2, -3 ... when used has it already,
+// within the 63 characters a name may have; it records the name in used.
+func uniqueName(s string, used map[string]bool) string {
+	n := hangarName(s)
+	for i := 2; used[n]; i++ {
+		suffix := fmt.Sprintf("-%d", i)
+		base := hangarName(s)
+		if len(base)+len(suffix) > 63 {
+			base = strings.TrimRight(base[:63-len(suffix)], "-")
+		}
+		n = base + suffix
+	}
+	used[n] = true
+	return n
+}
+
 func planNexus(base string, repos []nexusRepo) *Plan {
 	p := &Plan{Source: base, Kind: "nexus"}
 	names := map[string]string{} // source name -> hangar name
@@ -166,17 +187,7 @@ func planNexus(base string, repos []nexusRepo) *Plan {
 			p.Skipped = append(p.Skipped, Skipped{Name: r.Name, Format: r.Format, Reason: "Hangar has no " + r.Format + " format"})
 			continue
 		}
-		n := hangarName(r.Name)
-		for i := 2; used[n]; i++ {
-			suffix := fmt.Sprintf("-%d", i)
-			base := hangarName(r.Name)
-			if len(base)+len(suffix) > 63 {
-				base = strings.TrimRight(base[:63-len(suffix)], "-")
-			}
-			n = base + suffix
-		}
-		used[n] = true
-		names[r.Name] = n
+		names[r.Name] = uniqueName(r.Name, used)
 	}
 	// Repositories that will be skipped are no group's members: proxies
 	// without a remote URL, then groups left without members (nested

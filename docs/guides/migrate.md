@@ -64,16 +64,18 @@ echo "$ARTIFACTORY_TOKEN" | hangar plan-migration --from artifactory \
 - Package types: Maven, Gradle, Ivy and sbt (Maven repositories; Ivy and sbt
   with `layout_policy: permissive`), npm, PyPI, NuGet, Docker, Helm, Go,
   Cargo, Debian (apt), RPM, generic (raw), Composer, Gems (rubygems), Conda,
-  Terraform, Hugging Face and Ansible; others are listed as skipped, and so
+  Terraform, Hugging Face, Ansible and OCI (also Helm OCI: Docker
+  repositories); others are listed as skipped, and so
   are Conda and Hugging Face virtual repositories (Hangar has no groups for
   them).
 - A remote's URL and a virtual's members come from
   `/api/repositories/<key>`, which needs an administrator or a user who may
-  manage the repository; the repositories it cannot read are skipped with
-  the reason.
+  manage the repository; the repositories it cannot read, and remotes whose
+  URL it does not show, are skipped with the reason (never proxied to
+  Artifactory itself).
 - The import tasks read each local repository at the URL its clients use
   (`/api/npm/<key>`, `/api/docker/<key>`, ...). The password may be an
-  access token.
+  access token; without `--username` it is sent as a bearer token.
 
 ## From Harbor
 

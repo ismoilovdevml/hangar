@@ -46,20 +46,18 @@ func Harbor(ctx context.Context, c *Client) (*Plan, error) {
 			}
 			return nil, err
 		}
-		projects = append(projects, batch...)
-		if len(batch) < 100 {
+		// Until an empty page: a server may answer fewer than page_size
+		// per page (its own maximum) before the last.
+		if len(batch) == 0 {
 			break
 		}
+		projects = append(projects, batch...)
 	}
 	sort.Slice(projects, func(i, j int) bool { return projects[i].Name < projects[j].Name })
 	p := &Plan{Source: c.BaseURL, Kind: "harbor"}
 	used := map[string]bool{}
 	for _, pr := range projects {
-		name := hangarName(pr.Name)
-		for i := 2; used[name]; i++ {
-			name = fmt.Sprintf("%s-%d", hangarName(pr.Name), i)
-		}
-		used[name] = true
+		name := uniqueName(pr.Name, used)
 		spec := map[string]any{"format": "docker", "description": "Moved from Harbor project " + pr.Name + " (" + c.BaseURL + ")"}
 		cfg := map[string]any{}
 		if pr.Metadata.Public == "true" {

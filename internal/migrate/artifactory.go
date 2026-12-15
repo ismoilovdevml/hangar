@@ -23,6 +23,8 @@ var artifactoryFormats = map[string]string{
 	"npm": "npm", "pypi": "pypi", "nuget": "nuget", "docker": "docker", "helm": "helm", "go": "go",
 	"cargo": "cargo", "debian": "apt", "rpm": "yum", "generic": "raw", "composer": "composer",
 	"gems": "rubygems", "conda": "conda", "terraform": "terraform", "huggingfaceml": "huggingface", "ansible": "ansible",
+	// OCI repositories (images, Helm charts pushed as OCI) are registries.
+	"oci": "docker", "helmoci": "docker",
 }
 
 type artifactoryRepo struct {
@@ -43,6 +45,8 @@ func artifactoryClientURL(base, key, packageType string) string {
 	switch packageType {
 	case "npm", "pypi", "go", "gems", "composer", "conda", "docker", "terraform", "ansible", "huggingfaceml":
 		return base + "/api/" + packageType + "/" + key
+	case "oci", "helmoci":
+		return base + "/api/docker/" + key
 	case "nuget":
 		return base + "/api/nuget/v3/" + key
 	case "cargo":
@@ -59,7 +63,7 @@ func Artifactory(ctx context.Context, c *Client) (*Plan, error) {
 	code, err := c.get(ctx, "/api/repositories", &list)
 	if err != nil {
 		if code == http.StatusUnauthorized || code == http.StatusForbidden {
-			return nil, fmt.Errorf("%w (give a user that may read the repositories, or an access token as the password)", err)
+			return nil, fmt.Errorf("%w (give a user that may read the repositories, or an access token as the password with no user name)", err)
 		}
 		return nil, err
 	}
@@ -83,9 +87,14 @@ func Artifactory(ctx context.Context, c *Client) (*Plan, error) {
 			}
 			if strings.ToUpper(r.Type) == "REMOTE" {
 				nr.Type = "proxy"
+				// The list's url is the repository's address on Artifactory
+				// itself, not its remote: a proxy of that would proxy the
+				// server being left.
 				remote := d.URL
 				if remote == "" {
-					remote = r.URL
+					p.Skipped = append(p.Skipped, Skipped{Name: r.Key, Format: r.PackageType,
+						Reason: "its remote URL is not readable with these credentials (it needs an administrator's)"})
+					continue
 				}
 				nr.Proxy = &struct {
 					RemoteURL      string `json:"remoteUrl"`

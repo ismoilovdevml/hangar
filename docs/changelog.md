@@ -94,6 +94,13 @@ Replication and bundle imports into a repository with
   were exported as ordinary roles, and `hangar apply` of the export failed
   on them. Roles now carry their `project`, and export and apply leave
   them out (they come and go with their project).
+- **`hangar plan-migration`.** An Artifactory access token given without
+  `--username` was not sent at all; it goes as a bearer token now. A remote
+  whose URL Artifactory does not show is skipped instead of becoming a
+  proxy of Artifactory itself, and OCI and Helm OCI repositories are
+  planned as Docker ones. Harbor projects are read until an empty page (a
+  server answering fewer than 100 per page stopped the listing early), and
+  names made unique stay within 63 characters.
 - **Helm chart.** `config.docker.challenge` and
   `config.bootstrap.require_password_change` reached the ConfigMap only as
   empty sections: the chart dropped all of `docker` and `bootstrap`, not
