@@ -120,6 +120,8 @@ func TestRemoteKeysSetting(t *testing.T) {
 	}{
 		{core.RepoProxy, []any{key}, true},
 		{core.RepoProxy, []any{"not a key"}, false},
+		// A private block beside the public one would be stored and shown.
+		{core.RepoProxy, []any{key + "\n-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQdGBGSECRET\n-----END PGP PRIVATE KEY BLOCK-----\n"}, false},
 		{core.RepoHosted, []any{key}, false},
 	} {
 		r := &core.Repository{Name: "m", Format: maven.Name, Type: c.typ, Config: core.RepoConfig{Format: map[string]any{"remote_keys": c.keys}}}

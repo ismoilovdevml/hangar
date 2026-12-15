@@ -48,6 +48,11 @@ func ParseRemoteKeys(armored []string) (*RemoteKeys, error) {
 		// An entry may be an Apache KEYS file: several armored blocks, one
 		// per release manager, between "pub" lines and comments. Every
 		// block counts; reading only the first would drop the other keys.
+		// The entry is stored and returned whole, so a private key beside
+		// the public ones would leak, though only the public blocks are read.
+		if strings.Contains(a, "-----BEGIN PGP PRIVATE KEY BLOCK-----") {
+			return nil, fmt.Errorf("%s[%d] holds a private key; give the public key only: %w", RemoteKeysSetting, i, core.ErrInvalid)
+		}
 		blocks := armoredBlock.FindAllString(a, -1)
 		if len(blocks) == 0 {
 			return nil, fmt.Errorf("%s[%d]: not an ASCII-armored OpenPGP public key: %w", RemoteKeysSetting, i, core.ErrInvalid)
