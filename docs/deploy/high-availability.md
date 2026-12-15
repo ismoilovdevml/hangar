@@ -112,6 +112,8 @@ and `redirectMinBytes`. An S3 store added in the web UI (Blob stores, its
 connection settings) or the API (`s3.redirect_downloads`,
 `s3.redirect_endpoint`, `s3.redirect_min_bytes`) takes them too.
 
+- A blob this node's [blob cache](#blob-cache-on-each-node-s3) holds is
+  served from its disk instead of redirected: no bucket read at all.
 - Each download is authorized, and quarantine and model policies are
   applied, before the redirect; only then is a URL signed. Whoever holds
   the URL can read that one blob until it expires, as with the Hub's and

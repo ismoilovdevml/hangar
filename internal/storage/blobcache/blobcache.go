@@ -443,22 +443,29 @@ type fill struct {
 func (f *fill) Read(p []byte) (int, error) {
 	n, err := f.ReadSeekCloser.Read(p)
 	if n > 0 {
-		if f.teeing && f.pos == f.copied && f.copied+int64(n) > f.c.maxBlob() {
+		end := f.pos + int64(n)
+		switch {
+		case !f.teeing || end <= f.copied:
+			// Not copying, or bytes copied already (a reader that went back,
+			// as http.ServeContent does after sniffing the type).
+		case f.pos > f.copied:
+			f.abandon() // a gap: the copy cannot be completed in order
+		case end > f.c.maxBlob():
 			f.abandon() // larger than the cache keeps
-		}
-		if f.teeing && f.pos == f.copied {
-			if _, werr := f.tmp.Write(p[:n]); werr != nil {
+		default:
+			tail := p[f.copied-f.pos : n]
+			if _, werr := f.tmp.Write(tail); werr != nil {
 				f.abandon()
 			} else {
-				f.h.Write(p[:n])
-				f.copied += int64(n)
+				f.h.Write(tail)
+				f.copied = end
 			}
-		} else if f.teeing && f.pos > f.copied {
-			f.abandon() // a gap: the copy cannot be completed in order
 		}
-		f.pos += int64(n)
+		f.pos = end
 	}
-	if errors.Is(err, io.EOF) && f.teeing && f.pos == f.copied {
+	// Whole once every byte is copied: a reader that knows the size (io.CopyN,
+	// as http.ServeContent uses) stops there and never sees io.EOF.
+	if f.teeing && f.pos == f.copied && (f.copied == f.size || errors.Is(err, io.EOF)) {
 		f.finish()
 	}
 	return n, err

@@ -61,6 +61,11 @@ Replication and bundle imports into a repository with
   the assets in the new store, where the bytes were not (404s, and lost
   content after blob GC). The bytes are now checked in the store the
   repository is on; such an upload fails and is retried.
+- **The per-node blob cache keeps downloads.** A download served with
+  `http.ServeContent` (most of them) read the blob's type first and went
+  back, and stopped at the blob's size without reading the end of the
+  stream, so the copy was dropped and every download read the bucket
+  again. Both cases now complete the copy.
 - **Blob store moves.** The mover records a blob's row before it asks the
   target for the bytes, so blob GC cannot delete bytes it just saw; copies
   count at the switch for 12 hours (was one), and a long move refreshes

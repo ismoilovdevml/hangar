@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -111,6 +113,31 @@ func TestMissFillsThenHits(t *testing.T) {
 	}
 	if _, err := s.Get(context.Background(), d); !errors.Is(err, core.ErrNotFound) || c.Size() != 0 {
 		t.Fatalf("after delete: %v, cache bytes %d", err, c.Size())
+	}
+}
+
+// http.ServeContent copies exactly the blob's size (io.CopyN) and never
+// reads the io.EOF after it: the blob is still kept, small or large.
+func TestServeContentFills(t *testing.T) {
+	for _, size := range []int{10, 64 << 10, 300 << 10} {
+		inner := &memStore{blobs: map[string][]byte{}}
+		body := bytes.Repeat([]byte("j"), size)
+		d, _, _ := inner.Put(context.Background(), bytes.NewReader(body))
+		c := newCache(t, t.TempDir())
+		s := c.Wrap(inner)
+		rc, err := s.Get(context.Background(), d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := httptest.NewRecorder()
+		http.ServeContent(rec, httptest.NewRequest(http.MethodGet, "/blob", nil), "", time.Time{}, rc)
+		_ = rc.Close()
+		if rec.Body.Len() != size {
+			t.Fatalf("size %d: served %d bytes", size, rec.Body.Len())
+		}
+		if c.Size() != int64(size) {
+			t.Errorf("size %d: cache holds %d bytes after a whole download", size, c.Size())
+		}
 	}
 }
 
