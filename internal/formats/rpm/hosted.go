@@ -207,6 +207,17 @@ func sameOpen(a, b map[string]string) bool {
 	return true
 }
 
+// reindexAsServer rebuilds the repodata of root after an authorized change.
+// Repodata is the server's own metadata: rebuilding it needs neither the
+// caller's write privilege (a delete-only caller would leave it listing a
+// deleted package) nor delete (a write-only deployer would be refused when
+// the rebuild removes repodata files past their grace period, and fail
+// every upload coalesced with it: reindex runs concurrent callers once,
+// with the first one's context).
+func (h *handler) reindexAsServer(ctx context.Context, repo *core.Repository, root string) error {
+	return h.reindex(core.WithPrincipal(ctx, systemPrincipal()), repo, root)
+}
+
 // reindexAll regenerates every repodata root of a hosted repository.
 func (h *handler) reindexAll(ctx context.Context, repo *core.Repository) error {
 	depth := formatConfig(repo).RepodataDepth
@@ -320,7 +331,7 @@ func (h *handler) receive(w http.ResponseWriter, r *http.Request, target, mode s
 		h.Fail(w, r, err)
 		return
 	}
-	if err := h.reindex(ctx, dest, root); err != nil {
+	if err := h.reindexAsServer(ctx, dest, root); err != nil {
 		h.Fail(w, r, fmt.Errorf("package stored, but regenerating repodata failed: %w", err))
 		return
 	}
@@ -389,10 +400,7 @@ func (h *handler) delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	root, _ := rootOf(p, formatConfig(target).RepodataDepth)
-	// Repodata is the server's own metadata: regenerating it after an
-	// authorized delete must not need the caller's write privilege (a
-	// delete-only caller would otherwise leave it listing the package).
-	if err := h.reindex(core.WithPrincipal(ctx, systemPrincipal()), target, root); err != nil {
+	if err := h.reindexAsServer(ctx, target, root); err != nil {
 		h.Fail(w, r, fmt.Errorf("package deleted, but regenerating repodata failed: %w", err))
 		return
 	}

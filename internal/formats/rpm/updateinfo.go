@@ -71,7 +71,7 @@ func (h *handler) receiveUpdateinfo(w http.ResponseWriter, r *http.Request, targ
 		h.Fail(w, r, err)
 		return
 	}
-	if err := h.reindex(ctx, dest, root); err != nil {
+	if err := h.reindexAsServer(ctx, dest, root); err != nil {
 		h.Fail(w, r, fmt.Errorf("updateinfo stored, but regenerating repodata failed: %w", err))
 		return
 	}

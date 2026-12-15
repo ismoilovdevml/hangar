@@ -74,6 +74,11 @@ Replication and bundle imports into a repository with
   back, and stopped at the blob's size without reading the end of the
   stream, so the copy was dropped and every download read the bucket
   again. Both cases now complete the copy.
+- **RPM uploads by write-only deployers.** Rebuilding repodata after an
+  upload ran as the uploader and removed superseded repodata files (after
+  their hour of grace) with the uploader's rights: a deployer without delete
+  got 403, and so did every upload coalesced into the same rebuild. The
+  rebuild runs as the server, as it already did after a delete.
 - **Scheduler and job queue.** The leader checks its database connection
   with a 5-second bound (a dropped connection hung the check for minutes),
   and a connection whose lock state is unknown after an error is closed, not
