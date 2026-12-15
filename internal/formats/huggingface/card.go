@@ -90,9 +90,8 @@ func (c modelCard) apply(i *revisionInfo) {
 			tags = append(tags, t)
 		}
 	}
-	for _, t := range strs(c.Tags) {
-		add(t)
-	}
+	// Lineage and license first: a card with many tags of its own (one per
+	// language) must not push them past maxTags.
 	var bases []core.ModelBase
 	for _, b := range strs(c.BaseModel) {
 		bases = append(bases, core.ModelBase{Name: b, Relation: strings.TrimSpace(c.BaseModelRelation)})
@@ -105,6 +104,9 @@ func (c modelCard) apply(i *revisionInfo) {
 	}
 	for _, l := range strs(c.License) {
 		add("license:" + l)
+	}
+	for _, t := range strs(c.Tags) {
+		add(t)
 	}
 	i.Tags = tags
 }
