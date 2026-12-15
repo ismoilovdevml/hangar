@@ -433,6 +433,11 @@ func (s *Service) SetProjectMember(ctx context.Context, name, username, role str
 	if err := s.requireProjectAdmin(ctx, AuditProjectMemberSet, name); err != nil {
 		return nil, err
 	}
+	// A users writer who is not in the project hands out its roles only as
+	// far as binding them directly would allow: no wider than the caller.
+	if err := s.requireCoversRoles(ctx, AuditProjectMemberSet, "project:"+name, []string{ProjectRoleName(name, role)}); err != nil {
+		return nil, err
+	}
 	var m ProjectMember
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		var projectID string
@@ -466,6 +471,18 @@ func (s *Service) SetProjectMember(ctx context.Context, name, username, role str
 // admin or users writer).
 func (s *Service) RemoveProjectMember(ctx context.Context, name, username string) error {
 	if err := s.requireProjectAdmin(ctx, AuditProjectMemberRemove, name); err != nil {
+		return err
+	}
+	rows, err := s.pool.Query(ctx, `SELECT r.name FROM role_bindings b JOIN roles r ON r.id = b.role_id JOIN projects p ON p.id = r.project_id
+		JOIN users u ON u.id = b.user_id WHERE b.subject_kind = 'user' AND p.name = $1 AND u.username = $2`, name, username)
+	if err != nil {
+		return dbErr(err, "project member")
+	}
+	held, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return dbErr(err, "project member")
+	}
+	if err := s.requireCoversRoles(ctx, AuditProjectMemberRemove, "project:"+name, held); err != nil {
 		return err
 	}
 	tag, err := s.pool.Exec(ctx, `DELETE FROM role_bindings b USING roles r, projects p, users u

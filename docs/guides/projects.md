@@ -35,7 +35,8 @@ role grants (`repo:payments-*:admin`, `repo:ledger:admin`): nobody hands out
 rights they do not have. `*` alone is refused: a project of every
 repository is the Admin role.
 
-Then add the first admin:
+Then add the first admin. Adding or removing members outside your own
+project follows the same rule: you must hold what the role grants.
 
 ```sh
 curl -X PUT https://hangar.example.com/api/v1/projects/payments/members/j.karimov \

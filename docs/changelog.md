@@ -15,6 +15,10 @@
   never takes `Admin` from the last administrator; before, a token with
   `system:users:admin` could gain `Admin` through a group mapped to it.
   Group members must be users of the provisioned source.
+- **Project members.** Adding or removing a project member needs the
+  caller to hold what the member's role grants, as creating the project
+  does: a `system:users:write` holder outside a project could make itself
+  its admin and reach its repositories.
 
 ## v0.12.0 (2026-12-14)
 
