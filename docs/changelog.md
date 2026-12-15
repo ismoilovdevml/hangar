@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## v0.13.0 (2026-12-15)
+
+Fixes from a full review of v0.12.0: four-eyes promotion, SCIM, projects
+and cleanup policies hold their rights everywhere; backups, SAML and
+Kerberos refuse forgeries and replays; blob store moves, the blob cache
+and Xet storage keep and drop the right bytes. Replication follows
+changed versions and can be edited; macOS and Windows get the command
+line; the web UI covers what the server added since v0.10.
 
 **Upgrade notes.** Migrations 530, 540 and 550 add columns to
 `promotion_requests`, `components` and `replication_targets`. The chart's
@@ -112,9 +119,7 @@ Replication, bundle imports and import tasks into a repository with
   still named the old store checked an upload's bytes there and recorded
   the assets in the new store, where the bytes were not (404s, and lost
   content after blob GC). The bytes are now checked in the store the
-  repository is on; such an upload fails and is retried. A move whose
-  copy fails leaves no record of the blob in the target store, where
-  another repository's move could have counted on it.
+  repository is on; such an upload fails and is retried.
 - **The per-node blob cache keeps downloads.** A download served with
   `http.ServeContent` (most of them) read the blob's type first and went
   back, and stopped at the blob's size without reading the end of the
@@ -201,11 +206,12 @@ Replication, bundle imports and import tasks into a repository with
   returned to the pool, where it could hold the leader lock forever. A run
   job a busy node hands back no longer uses up its attempts, so a busy
   cluster does not mark scheduled runs dead.
-- **Blob store moves.** The mover records a blob's row before it asks the
-  target for the bytes, so blob GC cannot delete bytes it just saw; copies
-  count at the switch for 12 hours (was one), and a long move refreshes
-  them, so moving a large repository need not finish within an hour.
-
+- **Blob store moves.** The mover pins a blob's row in the target before
+  it asks for the bytes, so blob GC cannot delete bytes it just saw, and
+  records a new row only once the bytes are there, so a failed copy
+  leaves nothing another move could count on. Copies count at the switch
+  for 12 hours (was one), and a long move refreshes them, so moving a
+  large repository need not finish within an hour.
 - **Maven snapshot retention** reads the deployed version's directory, not
   the whole repository: each timestamped deploy listed up to 50,000 assets,
   and in a larger repository older builds could be missed.

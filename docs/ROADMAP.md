@@ -3,7 +3,7 @@
 Each milestone ends with: green `make test lint e2e`, updated `api/openapi.yaml`,
 a short `docs/changelog.md` entry, and a ticked demo checklist.
 
-Status as of v0.12.0 (2026-12-14) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
+Status as of v0.13.0 (2026-12-15) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
 **partial** (shipped with the gaps named), **in progress** (being built for
 the next release, not shipped) or **planned** (not implemented; API
 operations for it are marked `x-status: planned` in `api/openapi.yaml` and
@@ -36,6 +36,7 @@ answer 501).
 | v0.10.0 | 2026-12-12 | Conda (eighteen formats); SAML 2.0 sign-in; scheduled database backups and `hangar db backup/restore`; signed-release Maven proxies; snapshot rules, sbt plugins, Scala builds, Mill; promotion webhooks. |
 | v0.11.0 | 2026-12-12 | Projects for teams; replication to edge and DR sites; SCIM 2.0 and Kerberos sign-in; keyless cosign; Artifactory and Harbor migration plans and lazy migration; model lineage and dataset previews; encrypted database backups. |
 | v0.12.0 | 2026-12-14 | Hugging Face uploads through Xet (no `HF_HUB_DISABLE_XET`); cosign 3 keyed signatures; format search fix. |
+| v0.13.0 | 2026-12-15 | Security and reliability fixes from a full review of v0.12.0; replication of changed versions; macOS and Windows CLI; the web UI catches up with the server. |
 
 ## v0.2.0 (2026-11-21)
 
