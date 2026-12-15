@@ -329,9 +329,12 @@ func (s *source) realmMayGetCredentials(resp *http.Response, realm *url.URL) err
 		return fmt.Errorf("a host other than the source asked for a token from %s; the source credentials are only sent "+
 			"for challenges of %s: %w", core.RedactURL(realm.Host), s.base.Host, core.ErrUnauthenticated)
 	}
-	if realm.Scheme != "https" && !s.sameHost(realm) {
+	// A plain http token service on the source's own host name (another
+	// port: GitLab's registry beside GitLab) exposes nothing new: the
+	// credentials go to that host in the clear already.
+	if realm.Scheme != "https" && !strings.EqualFold(realm.Hostname(), s.base.Hostname()) {
 		return fmt.Errorf("the source's token service %s is plain http on another host; the source credentials are only sent "+
-			"to an https token service or to the source itself: %w", core.RedactURL(realm.Scheme+"://"+realm.Host), core.ErrUnauthenticated)
+			"to an https token service or to the source's own host: %w", core.RedactURL(realm.Scheme+"://"+realm.Host), core.ErrUnauthenticated)
 	}
 	return nil
 }

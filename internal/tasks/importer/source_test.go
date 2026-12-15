@@ -117,7 +117,9 @@ func TestChallengeCredentialsOrigin(t *testing.T) {
 		wantAuth bool
 	}{
 		{"https realm on another host", tlsRealm.URL + "/token", "/v2/", false, &tlsTS, true},
-		{"plain http realm on another host", plainRealm.URL + "/token", "/v2/", true, &plainTS, false},
+		// The test servers share 127.0.0.1: "localhost" is another host name.
+		{"plain http realm on another host", strings.Replace(plainRealm.URL, "127.0.0.1", "localhost", 1) + "/token", "/v2/", true, &plainTS, false},
+		{"plain http realm on the source's host, another port", plainRealm.URL + "/token", "/v2/", false, &plainTS, true},
 		{"challenge from a redirect target", "", "/redirect", true, &tlsTS, false},
 	}
 	for _, tc := range tests {
