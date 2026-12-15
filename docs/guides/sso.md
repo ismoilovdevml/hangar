@@ -370,8 +370,9 @@ What happens:
   together with the groups the sign-in itself carries. Leaving a group, or
   the group's deletion, takes its roles away. Members are users of the
   chosen sign-in: SCIM does not reach local accounts or other sources.
-- **Deactivation** (`active: false`) disables the account and ends its
-  sessions; **deletion** deletes it.
+- **Deactivation** (`active: false`) disables the account, ends its
+  sessions and revokes its tokens (they do not come back if the account is
+  activated again); **deletion** deletes it.
 
 Filters (`userName`, `externalId`, `displayName`, `id` with `eq`), paging
 and the PATCH forms of Entra ID and Okta are supported; bulk operations,

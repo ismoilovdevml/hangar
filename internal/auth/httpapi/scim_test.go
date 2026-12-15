@@ -98,11 +98,20 @@ func TestSCIMProvisioning(t *testing.T) {
 		t.Fatalf("user groups: %v", body)
 	}
 
+	// A token the user made survives neither deactivation nor reactivation.
+	if _, err := env.Pool.Exec(ctx, `INSERT INTO tokens (user_id, name, hash, prefix, expires_at)
+		VALUES ($1, 'laptop', decode(repeat('0a', 32), 'hex'), 'hgr_x', now() + interval '1 day')`, uid); err != nil {
+		t.Fatal(err)
+	}
 	// Entra ID deactivates with a string boolean.
 	resp, body = admin.do(http.MethodPatch, "/scim/v2/Users/"+uid, map[string]any{"schemas": []string{"urn:ietf:params:scim:api:messages:2.0:PatchOp"},
 		"Operations": []map[string]any{{"op": "Replace", "path": "active", "value": "False"}}})
 	if resp.StatusCode != http.StatusOK || body["active"] != false {
 		t.Fatalf("deactivate: %d %v", resp.StatusCode, body)
+	}
+	var live int
+	if err := env.Pool.QueryRow(ctx, `SELECT count(*) FROM tokens WHERE user_id = $1 AND revoked_at IS NULL`, uid).Scan(&live); err != nil || live != 0 {
+		t.Fatalf("tokens alive after deactivation: %d, %v", live, err)
 	}
 	browser := s.client(t)
 	signIn := func() string {

@@ -256,6 +256,15 @@ func (s *Service) SCIMPatchUser(ctx context.Context, id string, username, displa
 		if _, err := s.SetUserDisabled(ctx, id, !*active); err != nil {
 			return nil, err
 		}
+		if !*active {
+			// The directory deactivated a leaver: their tokens end for good,
+			// not until the account is turned on again (as when an
+			// administrator disables someone for a while).
+			if _, err := s.pool.Exec(ctx, `UPDATE tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, id); err != nil {
+				return nil, dbErr(err, "revoke the tokens of a deactivated user")
+			}
+			s.credentialsChanged()
+		}
 	}
 	return s.scimUser(ctx, s.pool, id)
 }
