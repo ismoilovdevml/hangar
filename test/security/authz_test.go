@@ -104,6 +104,7 @@ var apiPolicy = map[string]policy{
 	"GET /components/{id}/readme-images/{sig}":     repoRead,
 	"GET /repositories/{name}/browse":              repoRead,
 	"GET /assets/{id}":                             repoRead,
+	"GET /assets/{id}/preview":                     repoRead,
 	"POST /repositories":                           privileged,
 	"PUT /repositories/{name}":                     privileged,
 	"DELETE /repositories/{name}":                  privileged,
@@ -230,6 +231,8 @@ var apiPolicy = map[string]policy{
 	"GET /system/logs":                             privileged,
 	"GET /replication/targets":                     privileged,
 	"POST /replication/targets":                    privileged,
+	"GET /replication/targets/{name}":              privileged,
+	"PUT /replication/targets/{name}":              privileged,
 	"DELETE /replication/targets/{name}":           privileged,
 	"POST /replication/targets/{name}/sync":        privileged,
 
