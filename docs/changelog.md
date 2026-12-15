@@ -74,6 +74,12 @@ Replication and bundle imports into a repository with
   back, and stopped at the blob's size without reading the end of the
   stream, so the copy was dropped and every download read the bucket
   again. Both cases now complete the copy.
+- **Scheduler and job queue.** The leader checks its database connection
+  with a 5-second bound (a dropped connection hung the check for minutes),
+  and a connection whose lock state is unknown after an error is closed, not
+  returned to the pool, where it could hold the leader lock forever. A run
+  job a busy node hands back no longer uses up its attempts, so a busy
+  cluster does not mark scheduled runs dead.
 - **Blob store moves.** The mover records a blob's row before it asks the
   target for the bytes, so blob GC cannot delete bytes it just saw; copies
   count at the switch for 12 hours (was one), and a long move refreshes

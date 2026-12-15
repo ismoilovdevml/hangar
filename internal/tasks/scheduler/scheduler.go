@@ -19,6 +19,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// pingTimeout bounds the leader's check of its connection.
+const pingTimeout = 5 * time.Second
+
 // lockKeySQL is the default advisory lock id of the scheduler leader. It
 // includes the schema: two Hangar installations in schemas of one database
 // each elect their own leader (one fixed id let only one of them schedule).
@@ -111,6 +114,12 @@ func (s *Scheduler) lead(ctx context.Context) error {
 	}
 	var got bool
 	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, key).Scan(&got); err != nil {
+		// Whether the lock was taken is unknown: a session that holds it
+		// must not go back to the pool, where it would keep every node from
+		// leading. Closing it releases the lock if it was taken.
+		cctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_ = conn.Conn().Close(cctx)
+		cancel()
 		return err
 	}
 	if !got {
@@ -155,7 +164,13 @@ func (s *Scheduler) lead(ctx context.Context) error {
 			return nil
 		case <-check.C:
 			timer.Stop()
-			if err := conn.Ping(ctx); err != nil {
+			// Bounded: a connection dropped without a reset would otherwise
+			// hang here until TCP gives up, minutes after the database let
+			// another node lead.
+			pctx, cancel := context.WithTimeout(ctx, pingTimeout)
+			err := conn.Ping(pctx)
+			cancel()
+			if err != nil {
 				return fmt.Errorf("%w: leader connection: %w", errNotLeader, err)
 			}
 		case <-timer.C:

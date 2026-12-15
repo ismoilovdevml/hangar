@@ -41,6 +41,10 @@ var (
 	ErrQuotaExceeded = errors.New("repository quota exceeded")
 	// ErrNotImplemented: the feature exists in the contract but not yet in this build.
 	ErrNotImplemented = errors.New("not implemented")
+	// ErrRetryLater is returned by a job handler that cannot take a job now
+	// (this node is busy): the queue hands it back after a short wait
+	// without counting an attempt, so a busy cluster does not kill it.
+	ErrRetryLater = errors.New("retry later")
 )
 
 // Message is the text of err for an API client. Validation errors end in

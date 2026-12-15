@@ -95,6 +95,31 @@ func TestQueueDeadAfterMaxAttempts(t *testing.T) {
 	}
 }
 
+// A handler that cannot take a job now (core.ErrRetryLater: its node is
+// busy) hands it back without using up its attempts.
+func TestQueueRetryLaterKeepsAttempts(t *testing.T) {
+	pool := pgtest.Pool(t)
+	opts := fast("n1")
+	opts.Queue.MaxAttempts = 2
+	rt := node(t, pool, opts)
+	var calls atomic.Int32
+	if err := rt.Queue.Handle("test.busy", func(context.Context, core.Job) error {
+		if calls.Add(1) <= 4 {
+			return fmt.Errorf("node busy: %w", core.ErrRetryLater)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rt.Queue.Enqueue(context.Background(), core.Job{Type: "test.busy"}); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the job done after being handed back", func() bool { return calls.Load() >= 5 && len(jobRows(t, pool, "test.busy")) == 0 })
+	if rows := jobRows(t, pool, "test.busy"); rows["dead"] != 0 {
+		t.Fatalf("jobs = %v", rows)
+	}
+}
+
 // A key stores a job once while it waits and within the dedup window after.
 func TestQueueDedupByKey(t *testing.T) {
 	pool := pgtest.Pool(t)

@@ -21,7 +21,7 @@ var (
 	errStopRequested = errors.New("stop requested")
 	errShutdown      = errors.New("node shutting down")
 	errLostRun       = errors.New("run was taken over by another node")
-	errBusy          = errors.New("node is executing its maximum number of runs")
+	errBusy          = fmt.Errorf("node is executing its maximum number of runs: %w", core.ErrRetryLater)
 )
 
 // ErrLostRun is returned by Exec.SaveState when another node took the run over.

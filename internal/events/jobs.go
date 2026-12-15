@@ -440,6 +440,10 @@ func (q *Queue) run(w *worker, c *claimed) {
 		q.log.Warn("job lease lost: another node took it over; this run's outcome is discarded", "job_id", j.ID, "type", j.Type)
 	case err == nil:
 		q.finish(c, "done", "", 0)
+	case errors.Is(err, core.ErrRetryLater):
+		// The handler could not take it now (its node is busy): back to the
+		// queue, for any node, without counting the attempt.
+		q.finish(c, "returned", err.Error(), q.opts.RetryBase)
 	case q.runCtx.Err() != nil:
 		// Interrupted by Close: hand it back without counting the attempt.
 		q.log.Info("job interrupted by shutdown, returned to the queue", "job_id", j.ID, "type", j.Type, "error", err)
