@@ -21,6 +21,8 @@ type Components struct {
 	Blobs  core.BlobStores
 	Audit  core.AuditLog
 	Events core.EventBus
+	// Clock, when set, dates what is published (tests of age-based rules).
+	Clock func() time.Time
 
 	mu         sync.RWMutex
 	components map[string]*core.Component // by id
@@ -98,7 +100,7 @@ func (s *Components) Publish(ctx context.Context, repo *core.Repository, req cor
 	}
 
 	principal := core.PrincipalFrom(ctx).Name
-	now := time.Now().UTC()
+	now := s.now()
 	s.mu.Lock()
 	// Check the write policy for every asset before changing anything (atomicity).
 	if repo.Type == core.RepoHosted && repo.WritePolicy() == core.WriteAllowOnce && !req.Replace {
@@ -340,7 +342,7 @@ func (s *Components) DeleteAsset(ctx context.Context, repo *core.Repository, pat
 
 // RecordDownload implements core.ComponentService (synchronously, for test determinism).
 func (s *Components) RecordDownload(_ context.Context, asset *core.Asset) {
-	now := time.Now().UTC()
+	now := s.now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.downloads++
@@ -388,4 +390,11 @@ func (s *Components) QuotaRoom(_ context.Context, repo *core.Repository) (int64,
 		}
 	}
 	return max(quota-used, 0), nil
+}
+
+func (s *Components) now() time.Time {
+	if s.Clock != nil {
+		return s.Clock().UTC()
+	}
+	return time.Now().UTC()
 }

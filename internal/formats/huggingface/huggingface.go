@@ -42,6 +42,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -143,6 +144,9 @@ type handler struct {
 	flight singleflight.Group
 	// pickles are the pickle scans of files served (pickle.go).
 	pickles verdicts
+	// xetCollected is when each repository's unused xorbs were last
+	// looked for (repository id -> time.Time).
+	xetCollected sync.Map
 }
 
 func (f *Format) handler(deps core.Deps) *handler {

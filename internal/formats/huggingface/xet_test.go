@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pierrec/lz4/v4"
 
@@ -291,5 +292,76 @@ func TestXetUpload(t *testing.T) {
 	// A read token is not offered: downloads are plain HTTP.
 	if rec := alice.do(http.MethodGet, "/repository/models/api/models/acme/tiny/xet-read-token/main", "", nil); rec.Code != http.StatusNotImplemented {
 		t.Errorf("read token = %d", rec.Code)
+	}
+}
+
+// Xorbs stay while clients may count on them (hf_xet remembers what it
+// uploaded for three weeks): a xorb a shard used is kept, one unused for
+// 30 days goes. A shard cannot ask for more bytes than its chunks hold.
+func TestXetXorbsKeptWhileUsed(t *testing.T) {
+	env := coretest.NewEnv(t)
+	env.BaseURL = "https://hangar.example.com"
+	repo := env.AddRepo(t, &core.Repository{Name: "models", Format: huggingface.Name, Type: core.RepoHosted})
+	env.Auth.AddUser("alice", "secret")
+	env.AuthZ.Grant("alice", "repo:models:write", "repo:models:read")
+	env.AuthZ.Grant("system", "repo:*:read", "repo:*:delete")
+	now := time.Now()
+	clock := func() time.Time { return now }
+	env.Components.Clock = clock
+	h := formats.NewHandler(env.Deps(), huggingface.NewWithOptions(huggingface.Options{Now: clock}))
+	alice := &hubClient{t: t, h: h, repo: "models", user: "alice"}
+	alice.json(http.MethodPost, "api/repos/create", map[string]any{"name": "tiny", "organization": "acme"}, http.StatusOK)
+	rec := alice.do(http.MethodGet, "/repository/models/api/models/acme/tiny/xet-write-token/main", "", nil)
+	var tok struct {
+		AccessToken string `json:"accessToken"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &tok); err != nil {
+		t.Fatal(err)
+	}
+	cas := func(method, path string, body []byte) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, "/repository/models/_xet"+path, bytes.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	upload := func(hash, content string) {
+		t.Helper()
+		if rec := cas(http.MethodPost, "/v1/xorbs/default/"+hash, xorbOf(t, [][]byte{[]byte(content)}, []byte{0})); rec.Code != http.StatusOK {
+			t.Fatalf("xorb %s = %d %s", hash, rec.Code, rec.Body)
+		}
+	}
+	shard := func(hash, content string) {
+		t.Helper()
+		s := shardOf([]shardFile{{hash: hexHash("file-" + content), sha256: hexHash(content), ranges: []shardRange{{hash, len(content), 0, 1}}}})
+		if rec := cas(http.MethodPost, "/v1/shards", s); rec.Code != http.StatusOK {
+			t.Fatalf("shard of %s = %d %s", hash, rec.Code, rec.Body)
+		}
+	}
+	held := func(hash string) bool {
+		_, err := env.Components.GetAsset(t.Context(), repo.ID, "_xet/xorbs/"+hash)
+		return err == nil
+	}
+	used, unused, later := strings.Repeat("1a", 32), strings.Repeat("2b", 32), strings.Repeat("3c", 32)
+	upload(used, "kept weights")
+	upload(unused, "forgotten")
+	shard(used, "kept weights")
+
+	// 25 days on, the client uploads the same content again: its shard
+	// names the xorb without uploading it (hf_xet's own cache).
+	now = now.Add(25 * 24 * time.Hour)
+	shard(used, "kept weights")
+	// 35 days after the start: the unused xorb goes, the one used on day 25 stays.
+	now = now.Add(10 * 24 * time.Hour)
+	upload(later, "new weights")
+	shard(later, "new weights")
+	if held(unused) || !held(used) || !held(later) {
+		t.Fatalf("after 35 days: unused %v, used %v, new %v", held(unused), held(used), held(later))
+	}
+
+	// A range claiming more bytes than its chunks can hold is refused.
+	big := shardOf([]shardFile{{hash: hexHash("big"), ranges: []shardRange{{later, 200 << 10, 0, 1}}}})
+	if rec := cas(http.MethodPost, "/v1/shards", big); rec.Code != http.StatusBadRequest {
+		t.Fatalf("an oversized range = %d %s", rec.Code, rec.Body)
 	}
 }

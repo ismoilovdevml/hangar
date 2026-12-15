@@ -57,6 +57,21 @@ const (
 	maxXorbBytes = 80 << 20
 	// maxShardBytes bounds a shard.
 	maxShardBytes = 64 << 20
+	// maxShardFiles and maxShardRebuild bound what one shard makes the
+	// server rebuild: its records can point at the same chunks again and
+	// again, so a small shard could otherwise ask for terabytes.
+	maxShardFiles   = 100000
+	maxShardRebuild = 1 << 40
+	// xorbKeep is how long a chunk store (xorb) no shard used is kept.
+	// hf_xet remembers the xorbs it uploaded for three weeks and leaves them
+	// out of later uploads of the same content, so they must outlive that.
+	xorbKeep = 30 * 24 * time.Hour
+	// xorbTouchAfter: a xorb a shard uses is marked used again at most
+	// this often.
+	xorbTouchAfter = 24 * time.Hour
+	// xetCollectEvery bounds how often a repository's unused xorbs are
+	// looked for, after a shard.
+	xetCollectEvery = time.Hour
 	// maxXetChunk is the largest uncompressed chunk (2 x 64 KiB).
 	maxXetChunk = 128 << 10
 	// maxXorbChunks bounds the chunks of a xorb.
@@ -203,6 +218,7 @@ func (h *handler) xetXorb(w http.ResponseWriter, r *http.Request) {
 	}
 	if a, err := h.deps.Components.GetAsset(ctx, repo.ID, xorbPrefix+hash); err == nil && a != nil {
 		_, _ = io.Copy(io.Discard, io.LimitReader(r.Body, maxXorbBytes))
+		h.touchXorb(ctx, repo, a)
 		writeJSON(w, http.StatusOK, map[string]any{"was_inserted": false})
 		return
 	}
@@ -371,6 +387,24 @@ func (h *handler) xetShard(w http.ResponseWriter, r *http.Request) {
 		h.writeError(w, r, err)
 		return
 	}
+	if len(files) > maxShardFiles {
+		h.writeError(w, r, fmt.Errorf("shard: more than %d files: %w", maxShardFiles, core.ErrInvalid))
+		return
+	}
+	var total int64
+	for _, f := range files {
+		total += f.size
+		for _, rg := range f.ranges {
+			if rg.bytes > int64(rg.end-rg.start)*maxXetChunk {
+				h.writeError(w, r, fmt.Errorf("file %s: %d bytes from %d chunks: %w", f.hash, rg.bytes, rg.end-rg.start, core.ErrInvalid))
+				return
+			}
+		}
+	}
+	if total > maxShardRebuild {
+		h.writeError(w, r, fmt.Errorf("shard: its files hold more than %d bytes: %w", int64(maxShardRebuild), core.ErrInvalid))
+		return
+	}
 	p := core.PrincipalFrom(ctx)
 	xorbs := map[string]*xorbRef{}
 	for _, f := range files {
@@ -403,14 +437,86 @@ func (h *handler) xetShard(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// Every xorb the shard names is in use, also those of files uploaded
+	// before (not rebuilt now): the client counts on them.
+	for _, f := range files {
+		for _, rg := range f.ranges {
+			if _, seen := xorbs[rg.xorb]; !seen {
+				if x, err := h.xorb(ctx, repo, rg.xorb, xorbs); err == nil {
+					xorbs[rg.xorb] = x
+				}
+			}
+		}
+	}
+	for _, x := range xorbs {
+		h.touchXorb(ctx, repo, x.asset)
+	}
+	h.collectXorbs(ctx, repo, xorbs)
 	writeJSON(w, http.StatusOK, map[string]any{"result": 1})
 }
+
+// touchXorb marks a xorb used now (its updated_at), at most daily: a
+// client may leave it out of uploads for weeks yet.
+func (h *handler) touchXorb(ctx context.Context, repo *core.Repository, a *core.Asset) {
+	if a == nil || h.now().Sub(a.UpdatedAt) < xorbTouchAfter {
+		return
+	}
+	if _, _, err := h.deps.Components.Publish(ctx, repo, core.PublishRequest{Assets: []*core.Asset{{
+		Path: a.Path, Kind: core.AssetMetadata, BlobDigest: a.BlobDigest, Size: a.Size, ContentType: a.ContentType,
+		Attributes: a.Attributes,
+	}}, Replace: true}); err != nil {
+		h.log.WarnContext(ctx, "xet: marking a xorb used", "repository", repo.Name, "path", a.Path, "error", err)
+	}
+}
+
+// collectXorbs deletes the xorbs of repo no upload used for xorbKeep: the
+// files they were uploaded for were rebuilt long ago, and no client still
+// counts on them. At most hourly per repository.
+func (h *handler) collectXorbs(ctx context.Context, repo *core.Repository, inUse map[string]*xorbRef) {
+	now := h.now()
+	if last, ok := h.xetCollected.Load(repo.ID); ok && now.Sub(last.(time.Time)) < xetCollectEvery {
+		return
+	}
+	h.xetCollected.Store(repo.ID, now)
+	sys := core.WithPrincipal(context.WithoutCancel(ctx), xetCollector)
+	q := core.AssetQuery{RepositoryID: repo.ID, PathPrefix: xorbPrefix, Limit: core.MaxPageSize}
+	deleted := 0
+	for {
+		page, err := h.deps.Components.ListAssets(sys, q)
+		if err != nil {
+			h.log.WarnContext(ctx, "xet: listing xorbs", "repository", repo.Name, "error", err)
+			return
+		}
+		for _, a := range page.Items {
+			if now.Sub(a.UpdatedAt) <= xorbKeep || inUse[strings.TrimPrefix(a.Path, xorbPrefix)] != nil {
+				continue
+			}
+			if err := h.deps.Components.DeleteAsset(sys, repo, a.Path); err != nil && !errors.Is(err, core.ErrNotFound) {
+				h.log.WarnContext(ctx, "xet: deleting an unused xorb", "repository", repo.Name, "path", a.Path, "error", err)
+				continue
+			}
+			deleted++
+		}
+		if page.NextCursor == "" {
+			break
+		}
+		q.Cursor = page.NextCursor
+	}
+	if deleted > 0 {
+		h.log.InfoContext(ctx, "xet: unused xorbs deleted", "repository", repo.Name, "deleted", deleted)
+	}
+}
+
+// xetCollector deletes unused xorbs: the repository's own housekeeping,
+// not the uploader's delete.
+var xetCollector = &core.Principal{Name: "system", Kind: core.PrincipalServiceAccount, Source: "system", Roles: []string{"Admin"}}
 
 // xorbRef is a stored xorb: its blob and chunk offsets.
 type xorbRef struct {
 	blob    core.Digest
 	size    int64
 	offsets []uint32
+	asset   *core.Asset
 }
 
 func (h *handler) xorb(ctx context.Context, repo *core.Repository, hash string, cache map[string]*xorbRef) (*xorbRef, error) {
@@ -426,7 +532,7 @@ func (h *handler) xorb(ctx context.Context, repo *core.Repository, hash string, 
 	if err != nil || len(packed) == 0 || len(packed)%4 != 0 {
 		return nil, fmt.Errorf("xorb %s: chunk index unreadable: %w", hash, core.ErrInvalid)
 	}
-	x := &xorbRef{blob: a.BlobDigest, size: a.Size, offsets: make([]uint32, len(packed)/4)}
+	x := &xorbRef{blob: a.BlobDigest, size: a.Size, offsets: make([]uint32, len(packed)/4), asset: a}
 	for i := range x.offsets {
 		x.offsets[i] = binary.LittleEndian.Uint32(packed[4*i:])
 	}

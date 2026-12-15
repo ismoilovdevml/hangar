@@ -74,6 +74,16 @@ Replication and bundle imports into a repository with
   back, and stopped at the blob's size without reading the end of the
   stream, so the copy was dropped and every download read the bucket
   again. Both cases now complete the copy.
+- **Xet chunks no longer pile up.** The chunks (xorbs) of Xet uploads were
+  kept forever, doubling a model's storage. A xorb no upload used for 30
+  days is now deleted (hf_xet counts on its own uploads for three weeks, so
+  a used one is marked again whenever a shard names it). A shard asking for
+  more than 1 TiB or 100,000 files, or a range larger than its chunks, is
+  refused.
+- **Model lineage with many tags.** A model card's `base_model`, `datasets`
+  and `license` tags were added after its own tags and dropped past 40
+  (a multilingual model lists a tag per language), losing its lineage and
+  license. They come first now.
 - **RPM uploads by write-only deployers.** Rebuilding repodata after an
   upload ran as the uploader and removed superseded repodata files (after
   their hour of grace) with the uploader's rights: a deployer without delete

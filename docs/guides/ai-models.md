@@ -112,7 +112,13 @@ and `HF_TOKEN` as from a proxy (`hf download`, `from_pretrained`,
   stores it as for an LFS upload, so the commit, downloads and policies are
   the same. Without `hf_xet`, or with `HF_HUB_DISABLE_XET=1`, uploads use
   LFS. The chunks are kept too (under `_xet/`, counted in the repository's
-  size) so later uploads can reuse them; downloads are plain HTTP.
+  size) so later uploads can reuse them: hf_xet remembers the chunks it
+  uploaded for three weeks and leaves them out of later uploads of the same
+  content. Chunks no upload used for 30 days are deleted (looked for at
+  most hourly, after an upload), so a repository holds its files plus the
+  chunks of its last month of uploads. A shard is refused when its files
+  add up to more than 1 TiB or 100,000 files, or a range claims more bytes
+  than its chunks can hold. Downloads are plain HTTP.
 - **Commits.** `hf upload` creates the model (`organization/name`; the
   namespace defaults to your user name) with a first commit holding
   `.gitattributes`, then commits your files. Every commit is a version of
