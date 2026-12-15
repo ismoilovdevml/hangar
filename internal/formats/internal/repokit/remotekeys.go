@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
@@ -33,6 +34,9 @@ type RemoteKeys struct {
 	ID   string
 }
 
+// armoredBlock is one ASCII-armored OpenPGP public key block.
+var armoredBlock = regexp.MustCompile(`(?s)-----BEGIN PGP PUBLIC KEY BLOCK-----.*?-----END PGP PUBLIC KEY BLOCK-----`)
+
 // ParseRemoteKeys parses the remote_keys setting, nil when it is empty.
 func ParseRemoteKeys(armored []string) (*RemoteKeys, error) {
 	if len(armored) == 0 {
@@ -41,9 +45,20 @@ func ParseRemoteKeys(armored []string) (*RemoteKeys, error) {
 	var out RemoteKeys
 	h := sha256.New()
 	for i, a := range armored {
-		el, err := openpgp.ReadArmoredKeyRing(strings.NewReader(a))
-		if err != nil {
-			return nil, fmt.Errorf("%s[%d]: not an ASCII-armored OpenPGP public key: %w: %w", RemoteKeysSetting, i, err, core.ErrInvalid)
+		// An entry may be an Apache KEYS file: several armored blocks, one
+		// per release manager, between "pub" lines and comments. Every
+		// block counts; reading only the first would drop the other keys.
+		blocks := armoredBlock.FindAllString(a, -1)
+		if len(blocks) == 0 {
+			return nil, fmt.Errorf("%s[%d]: not an ASCII-armored OpenPGP public key: %w", RemoteKeysSetting, i, core.ErrInvalid)
+		}
+		var el openpgp.EntityList
+		for _, blk := range blocks {
+			keys, err := openpgp.ReadArmoredKeyRing(strings.NewReader(blk))
+			if err != nil {
+				return nil, fmt.Errorf("%s[%d]: not an ASCII-armored OpenPGP public key: %w: %w", RemoteKeysSetting, i, err, core.ErrInvalid)
+			}
+			el = append(el, keys...)
 		}
 		if len(el) == 0 {
 			return nil, fmt.Errorf("%s[%d]: no key in the block: %w", RemoteKeysSetting, i, core.ErrInvalid)

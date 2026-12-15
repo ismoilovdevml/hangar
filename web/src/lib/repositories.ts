@@ -728,12 +728,17 @@ export function armoredKeyBlocks(text: string): { blocks: string[]; stray: boole
   return { blocks, stray };
 }
 
-/** What is wrong with pasted remote keys; null when they are empty or look like armored public keys. */
+/**
+ * What is wrong with pasted remote keys; null when they are empty or hold
+ * armored public keys. Text around the blocks is allowed: an Apache KEYS
+ * file has "pub" lines and comments between its keys.
+ */
 export function remoteKeysError(text: string): string | null {
   if (!text.trim()) return null;
   if (/-----BEGIN PGP PRIVATE KEY BLOCK-----/.test(text)) return 'This is a private key. Paste the remote’s public keys only.';
-  const { blocks, stray } = armoredKeyBlocks(text);
-  if (blocks.length === 0 || stray) return 'Paste ASCII-armored public keys (-----BEGIN PGP PUBLIC KEY BLOCK----- … -----END PGP PUBLIC KEY BLOCK-----), as gpg --export --armor writes them.';
+  const { blocks } = armoredKeyBlocks(text);
+  if (blocks.length === 0)
+    return 'Paste ASCII-armored public keys (-----BEGIN PGP PUBLIC KEY BLOCK----- … -----END PGP PUBLIC KEY BLOCK-----), as gpg --export --armor writes them, or a project’s KEYS file.';
   return null;
 }
 

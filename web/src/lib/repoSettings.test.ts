@@ -181,7 +181,8 @@ describe('format settings round-trip', () => {
     expect(toRepositoryUpdate(f, aptProxy).config.format).toEqual({ remote_keys: [key('a'), key('b')] });
     expect(toRepositoryUpdate({ ...f, remoteKeys: '' }, aptProxy).config.format).toBeUndefined();
     expect(validateRepoForm({ ...f, remoteKeys: 'junk' }).remoteKeys).toMatch(/ASCII-armored/);
-    expect(validateRepoForm({ ...f, remoteKeys: `${key('a')}\njunk` }).remoteKeys).toBeDefined();
+    // Text around the blocks is a KEYS file's comments and pub lines: accepted.
+    expect(validateRepoForm({ ...f, remoteKeys: `pub rsa4096\n${key('a')}\nuid someone` }).remoteKeys).toBeUndefined();
     expect(validateRepoForm({ ...f, remoteKeys: '-----BEGIN PGP PRIVATE KEY BLOCK-----\nx\n-----END PGP PRIVATE KEY BLOCK-----' }).remoteKeys).toMatch(/private key/);
     // Hosted repositories have no remote to verify.
     expect(validateRepoForm({ ...repoToForm(apt), remoteKeys: 'junk' }).remoteKeys).toBeUndefined();

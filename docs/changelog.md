@@ -44,6 +44,11 @@ Replication and bundle imports into a repository with
   response with its state cookie could start new sessions until the cookie
   expired, and a Kerberos token refused on one node could be replayed on
   another. SAML artifacts (`SAMLart`) are refused: only HTTP-POST is offered.
+- **Signed-release proxies read a whole KEYS file.** An Apache `KEYS` file
+  (one key block per release manager, with comments) given as one
+  `remote_keys` entry gave only its first key, so releases signed by the
+  others were refused; every block is read now, and the UI accepts the
+  file as projects publish it.
 - **Keyless signatures.** A certificate of the public-good Fulcio must
   carry a signed certificate timestamp, as cosign requires (a private
   `trusted_root` may run without certificate transparency). At most 32 bundle

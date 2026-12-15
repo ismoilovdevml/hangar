@@ -92,6 +92,24 @@ func TestProxyVerifiesSignatures(t *testing.T) {
 	}
 }
 
+// An Apache KEYS file, as projects publish it: comments and "pub" lines
+// around one block per release manager. A release signed by the second
+// manager verifies: every block is read, not only the first.
+func TestProxyRemoteKeysFromKEYSFile(t *testing.T) {
+	f := newFixture(t)
+	rm := newRemote()
+	first, second := newSigner(t, "first"), newSigner(t, "second")
+	keys := "This file contains the PGP keys of various developers.\n\n" +
+		"pub   rsa4096 2019-01-01 [SC]\nuid   First RM <first@apache.example>\n\n" + first.public +
+		"\npub   rsa4096 2021-06-01 [SC]\nuid   Second RM <second@apache.example>\n\n" + second.public
+	rm.set("org/apache/spark/3.5.4/spark-3.5.4.jar", "spark bytes")
+	rm.set("org/apache/spark/3.5.4/spark-3.5.4.jar.asc", second.sign(t, "spark bytes"))
+	f.addProxy("apache", rm, core.ProxyConfig{}, map[string]any{"remote_keys": []any{keys}})
+	if got := f.getVerified("apache/org/apache/spark/3.5.4/spark-3.5.4.jar", user+":"+pass); got != "spark bytes" {
+		t.Fatalf("jar signed by the second release manager = %q", got)
+	}
+}
+
 func TestRemoteKeysSetting(t *testing.T) {
 	fm := maven.New()
 	key := newSigner(t, "k").public

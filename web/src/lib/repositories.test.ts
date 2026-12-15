@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialRepoForm, repoStatusMeta, repositoryYaml, toRepositoryInput, validateRepoForm, type RepoForm } from './repositories';
+import { armoredKeyBlocks, initialRepoForm, remoteKeysError, repoStatusMeta, repositoryYaml, toRepositoryInput, validateRepoForm, type RepoForm } from './repositories';
 import { toYaml, YamlComment } from './yaml';
 
 const form = (patch: Partial<RepoForm>): RepoForm => ({ ...initialRepoForm('npm', 'hosted'), name: 'npm-internal', blobStore: 'fs-local', ...patch });
@@ -33,8 +33,10 @@ describe('repository form rules', () => {
   });
 
   it('only sends a write member for formats that publish through groups', () => {
-    const f = form({ format: 'pypi', type: 'group', name: 'pypi-all', members: ['a'], writeMember: 'a' });
+    const f = form({ format: 'raw', type: 'group', name: 'raw-all', members: ['a'], writeMember: 'a' });
     expect(toRepositoryInput(f).config.group).toEqual({ members: ['a'] });
+    const pypi = form({ format: 'pypi', type: 'group', name: 'pypi-all', members: ['a'], writeMember: 'a' });
+    expect(toRepositoryInput(pypi).config.group).toEqual({ members: ['a'], write_member: 'a' });
     const maven = form({ format: 'maven', type: 'group', name: 'maven-all', members: ['a'], writeMember: 'a' });
     expect(toRepositoryInput(maven).config.group).toEqual({ members: ['a'], write_member: 'a' });
   });
@@ -130,5 +132,18 @@ describe('Maven settings', () => {
     expect(toRepositoryInput(form({ format: 'maven', type: 'hosted', name: 'm' })).config.format).toBeUndefined();
     const proxy = form({ format: 'maven', type: 'proxy', name: 'p', remoteUrl: 'https://repo.scala-sbt.org/', mavenLayout: 'permissive', mavenSnapshotBuilds: '5' });
     expect(toRepositoryInput(proxy).config.format).toEqual({ layout_policy: 'permissive' });
+  });
+});
+
+describe('remote keys', () => {
+  const block = (n: string) => `-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmQ${n}\n-----END PGP PUBLIC KEY BLOCK-----`;
+  it('accepts an Apache KEYS file: every block, with its comments and pub lines', () => {
+    const keys = `This file contains the PGP keys of various developers.\n\npub rsa4096 2019\nuid First\n${block('A')}\n\npub rsa4096 2021\nuid Second\n${block('B')}\n`;
+    expect(remoteKeysError(keys)).toBeNull();
+    expect(armoredKeyBlocks(keys).blocks).toHaveLength(2);
+  });
+  it('refuses private keys and text without a block', () => {
+    expect(remoteKeysError('-----BEGIN PGP PRIVATE KEY BLOCK-----\nx\n-----END PGP PRIVATE KEY BLOCK-----')).toMatch(/private key/);
+    expect(remoteKeysError('just a fingerprint 0xABCD')).toMatch(/ASCII-armored/);
   });
 });
