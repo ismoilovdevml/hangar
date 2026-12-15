@@ -81,9 +81,23 @@ func Artifactory(ctx context.Context, c *Client) (*Plan, error) {
 			nr.Type = "hosted"
 		case "REMOTE", "VIRTUAL":
 			var d artifactoryRepo
-			if _, err := c.get(ctx, "/api/repositories/"+url.PathEscape(r.Key), &d); err != nil {
-				p.Skipped = append(p.Skipped, Skipped{Name: r.Key, Format: r.PackageType, Reason: "its settings cannot be read: " + err.Error()})
-				continue
+			code, err := c.get(ctx, "/api/repositories/"+url.PathEscape(r.Key), &d)
+			if err != nil {
+				// The free editions (OSS, JFrog Container Registry) answer 400
+				// for the repository details: the list's url of a remote is its
+				// remote there, unless it names Artifactory itself.
+				external := r.URL != "" && !strings.HasPrefix(strings.ToLower(r.URL), strings.ToLower(c.BaseURL))
+				switch {
+				case strings.ToUpper(r.Type) == "REMOTE" && external:
+					d = artifactoryRepo{URL: r.URL}
+				case code == http.StatusBadRequest && strings.ToUpper(r.Type) == "VIRTUAL":
+					p.Skipped = append(p.Skipped, Skipped{Name: r.Key, Format: r.PackageType,
+						Reason: "its members cannot be read (the repository details API needs Artifactory Pro): create the group in Hangar by hand"})
+					continue
+				default:
+					p.Skipped = append(p.Skipped, Skipped{Name: r.Key, Format: r.PackageType, Reason: "its settings cannot be read: " + err.Error()})
+					continue
+				}
 			}
 			if strings.ToUpper(r.Type) == "REMOTE" {
 				nr.Type = "proxy"

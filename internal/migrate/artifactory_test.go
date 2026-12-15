@@ -30,7 +30,12 @@ func TestArtifactoryPlan(t *testing.T) {
 			 {"key":"secret-remote","type":"REMOTE","packageType":"pypi"},
 			 {"key":"cocoapods-local","type":"LOCAL","packageType":"cocoapods"},
 			 {"key":"charts-oci","type":"LOCAL","packageType":"helmoci"},
-			 {"key":"hidden-remote","type":"REMOTE","packageType":"npm","url":"http://artifactory.example/artifactory/hidden-remote"}]`))
+			 {"key":"hidden-remote","type":"REMOTE","packageType":"npm","url":"http://artifactory.example/artifactory/hidden-remote"},
+			 {"key":"oss-remote","type":"REMOTE","packageType":"maven","url":"https://repo.example/maven2/"},
+			 {"key":"oss-virtual","type":"VIRTUAL","packageType":"maven"}]`))
+		case "/artifactory/api/repositories/oss-remote", "/artifactory/api/repositories/oss-virtual":
+			// The free editions: the details API is Pro only.
+			w.WriteHeader(http.StatusBadRequest)
 		case "/artifactory/api/repositories/hidden-remote":
 			// Details without the remote URL (a user who may not read it).
 			_, _ = w.Write([]byte(`{"key":"hidden-remote","rclass":"remote","packageType":"npm"}`))
@@ -62,12 +67,20 @@ func TestArtifactoryPlan(t *testing.T) {
 	for _, s := range p.Skipped {
 		skipped[s.Name] = s.Reason
 	}
-	if p.Kind != "artifactory" || len(by) != 9 || len(skipped) != 4 || skipped["cocoapods-local"] == "" || skipped["secret-remote"] == "" || skipped["conda-all"] == "" {
+	if p.Kind != "artifactory" || len(by) != 10 || len(skipped) != 5 || skipped["cocoapods-local"] == "" || skipped["secret-remote"] == "" || skipped["conda-all"] == "" {
 		t.Fatalf("repositories %v, skipped %v", by, skipped)
 	}
 	// A remote whose URL cannot be read is not proxied to Artifactory itself.
 	if !strings.Contains(skipped["hidden-remote"], "remote URL is not readable") {
 		t.Errorf("hidden remote: %v", skipped["hidden-remote"])
+	}
+	// Artifactory OSS and JCR: a remote's list url is its remote; a virtual's
+	// members are not readable.
+	if px := by["oss-remote"].Spec["config"].(map[string]any)["proxy"].(map[string]any); px["remote_url"] != "https://repo.example/maven2/" {
+		t.Errorf("free-edition remote: %v", px)
+	}
+	if !strings.Contains(skipped["oss-virtual"], "Artifactory Pro") {
+		t.Errorf("free-edition virtual: %v", skipped["oss-virtual"])
 	}
 	if by["charts-oci"].Format != "docker" {
 		t.Errorf("helm OCI = %+v", by["charts-oci"])
