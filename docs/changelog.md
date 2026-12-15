@@ -85,6 +85,11 @@ Replication and bundle imports into a repository with
   and `license` tags were added after its own tags and dropped past 40
   (a multilingual model lists a tag per language), losing its lineage and
   license. They come first now.
+- **`hangar promote` into a repository that needs approval** printed
+  "Promoted … 0 files, 0 bytes copied" and exited 0. It now says the
+  request waits and nothing was copied; `--wait 30m` waits for the decision
+  (exit 0 when approved, non-zero when rejected, failed or not decided), and
+  `--note` explains the request to the approver.
 - **Helm chart.** `config.docker.challenge` and
   `config.bootstrap.require_password_change` reached the ConfigMap only as
   empty sections: the chart dropped all of `docker` and `bootstrap`, not

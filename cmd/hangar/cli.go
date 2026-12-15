@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/ismoilovdevml/hangar/internal/cac"
 )
@@ -203,6 +204,9 @@ func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	maxSev := fs.String("max-severity", "", "refuse versions with open findings this severe or worse: critical, high, medium, low")
 	requireScan := fs.Bool("require-scan", false, "with --max-severity, refuse versions not scanned yet")
 	asJSON := fs.Bool("json", false, "print the API answer as JSON")
+	note := fs.String("note", "", "for a target whose promotions need approval: a note for the approver")
+	wait := fs.Duration("wait", 0, "for a target whose promotions need approval: wait this long for the decision; "+
+		"exit 0 when approved, non-zero when rejected, failed or not decided in time")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -224,6 +228,9 @@ func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	if *requireScan {
 		body["require_scan"] = true
 	}
+	if *note != "" {
+		body["note"] = *note
+	}
 	var raw json.RawMessage
 	if err := c.Do(ctx, http.MethodPost, "/components/"+url.PathEscape(id)+":promote", body, &raw); err != nil {
 		return err
@@ -238,9 +245,29 @@ func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) er
 		Assets      int    `json:"assets"`
 		BytesCopied int64  `json:"bytes_copied"`
 		Moved       bool   `json:"moved"`
+		Pending     bool   `json:"pending"`
+		Request     *struct {
+			ID string `json:"id"`
+		} `json:"request"`
 	}
 	if err := json.Unmarshal(raw, &res); err != nil {
 		return err
+	}
+	coords := strings.Trim(*namespace+"/"+*name, "/") + " " + *ver
+	if res.Pending {
+		// The target's promotions need approval (four eyes): nothing was
+		// copied yet, and saying "promoted" would mislead a pipeline.
+		id := ""
+		if res.Request != nil {
+			id = res.Request.ID
+		}
+		if _, err := fmt.Fprintf(stdout, "Promotion of %s to %s waits for approval (request %s); nothing copied yet.\n", coords, *to, id); err != nil {
+			return err
+		}
+		if *wait <= 0 {
+			return nil
+		}
+		return waitForDecision(ctx, c, id, *wait, stdout)
 	}
 	verb := "Promoted"
 	if res.Moved {
@@ -249,6 +276,49 @@ func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	_, err = fmt.Fprintf(stdout, "%s %s %s from %s to %s: %d files, %d bytes copied.\n", verb, strings.Trim(*namespace+"/"+*name, "/"), *ver,
 		res.From, res.To, res.Assets, res.BytesCopied)
 	return err
+}
+
+// waitForDecision polls promotion request id until it is decided or wait
+// passes: nil when approved (and carried out), an error otherwise.
+func waitForDecision(ctx context.Context, c *cac.Client, id string, wait time.Duration, stdout io.Writer) error {
+	ctx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	for {
+		var page struct {
+			Items []struct {
+				ID        string `json:"id"`
+				Status    string `json:"status"`
+				DecidedBy string `json:"decided_by"`
+				Decision  string `json:"decision_note"`
+				Error     string `json:"error"`
+			} `json:"items"`
+		}
+		if err := c.Do(ctx, http.MethodGet, "/promotion-requests?status=all&limit=500", nil, &page); err != nil {
+			if ctx.Err() != nil {
+				return fmt.Errorf("promotion request %s: not decided within %s", id, wait)
+			}
+			return err
+		}
+		for _, r := range page.Items {
+			if r.ID != id {
+				continue
+			}
+			switch r.Status {
+			case "approved":
+				_, err := fmt.Fprintf(stdout, "Approved by %s and promoted.\n", r.DecidedBy)
+				return err
+			case "rejected":
+				return fmt.Errorf("promotion request %s was rejected by %s: %s", id, r.DecidedBy, r.Decision)
+			case "failed":
+				return fmt.Errorf("promotion request %s was approved but failed: %s", id, r.Error)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("promotion request %s: not decided within %s", id, wait)
+		case <-time.After(5 * time.Second):
+		}
+	}
 }
 
 // findComponent returns the id of a version in a repository.

@@ -39,6 +39,12 @@ func fakeAPI(t *testing.T, state string) (*httptest.Server, *[]string) {
 				return
 			}
 			_, _ = io.WriteString(w, `{"from":"npm-dev","to":"npm-prod","assets":2,"bytes_copied":0,"moved":false}`)
+		case r.URL.Path == "/api/v1/components/c1:promote":
+			// A target whose promotions need approval: 202 and a request.
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = io.WriteString(w, `{"from":"npm-dev","to":"npm-prod","assets":0,"bytes_copied":0,"moved":false,"pending":true,"request":{"id":"r1","status":"pending"}}`)
+		case r.URL.Path == "/api/v1/promotion-requests":
+			_, _ = io.WriteString(w, `{"items":[{"id":"r0","status":"pending"},{"id":"r1","status":"approved","decided_by":"lead"}]}`)
 		case r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/repository/raw-hosted/"):
 			b, _ := io.ReadAll(r.Body)
 			calls[len(calls)-1] += " " + string(b)
@@ -95,6 +101,16 @@ func TestClientCommands(t *testing.T) {
 	if code, out, stderr := exec("", "promote", "--repository", "npm-dev", "--namespace", "@acme", "--name", "ui", "--version", "1.2.0",
 		"--to", "npm-prod", "--max-severity", "high"); code != 0 || !strings.Contains(out, "Promoted @acme/ui 1.2.0 from npm-dev to npm-prod: 2 files, 0 bytes copied") {
 		t.Fatalf("promote: %d %s %s", code, out, stderr)
+	}
+	// Into a repository whose promotions need approval: nothing is copied
+	// and the output says so; --wait waits for the decision.
+	if code, out, stderr := exec("", "promote", "--repository", "npm-dev", "--namespace", "@acme", "--name", "ui", "--version", "1.1.0",
+		"--to", "npm-prod"); code != 0 || !strings.Contains(out, "waits for approval (request r1); nothing copied yet") || strings.Contains(out, "Promoted") {
+		t.Fatalf("promote awaiting approval: %d %s %s", code, out, stderr)
+	}
+	if code, out, stderr := exec("", "promote", "--repository", "npm-dev", "--namespace", "@acme", "--name", "ui", "--version", "1.1.0",
+		"--to", "npm-prod", "--wait", "1m"); code != 0 || !strings.Contains(out, "Approved by lead and promoted") {
+		t.Fatalf("promote --wait: %d %s %s", code, out, stderr)
 	}
 	if code, _, stderr := exec("", "promote", "--repository", "npm-dev", "--name", "ui", "--version", "9.9.9", "--to", "npm-prod"); code != 1 || !strings.Contains(stderr, "no version 9.9.9") {
 		t.Fatalf("promote of a missing version: %d %s", code, stderr)
