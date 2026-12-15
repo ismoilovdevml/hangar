@@ -46,7 +46,7 @@
     "jsdom": "^31.2.0",
     "msw": "^3.0.10",
     "openapi-typescript": "^7.13.0",
-    "typescript": "~5.9",
+    "typescript": "~7.0",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2",
     "vitest": "^5.1.1"
