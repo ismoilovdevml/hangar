@@ -221,3 +221,24 @@ func TestSourceCredentialsSealed(t *testing.T) {
 		t.Fatalf("create without a key: %v", err)
 	}
 }
+
+// An import into a repository whose promotions need approval takes its
+// administration: the run publishes as the system, so write alone would
+// let a task administrator skip the second person.
+func TestImportIntoApprovalRepoNeedsAdmin(t *testing.T) {
+	h := newHangar(t)
+	r := &core.Repository{Name: "npm-prod", Format: "npm", Type: core.RepoHosted,
+		Config: core.RepoConfig{Hosted: &core.HostedConfig{WritePolicy: core.WriteAllow, PromotionApproval: true}}}
+	h.env.AddRepo(t, r)
+	h.env.AuthZ.Grant("writer", "repo:*:write")
+	h.env.AuthZ.Grant("owner", "repo:npm-prod:admin")
+	as := func(name string) context.Context {
+		return core.WithPrincipal(context.Background(), &core.Principal{Name: name, Kind: core.PrincipalUser})
+	}
+	if _, err := h.svc.authorizeTarget(as("writer"), "npm-prod", false); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("import with write only: %v", err)
+	}
+	if _, err := h.svc.authorizeTarget(as("owner"), "npm-prod", false); err != nil {
+		t.Fatalf("import as the repository's administrator: %v", err)
+	}
+}

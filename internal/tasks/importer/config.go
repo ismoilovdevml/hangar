@@ -369,7 +369,9 @@ func redactSource(src *Source) {
 // authorizeTarget checks that the caller may write to repo and that the
 // repository suits the task type. Pre-warming needs write as well, although
 // a cache fill itself only needs read: the task acts for its creator long
-// after they saved it.
+// after they saved it. An import into a repository whose promotions need
+// approval takes its administration, as publishing there directly does:
+// the run publishes as the system, which would skip the second person.
 func (s *Service) authorizeTarget(ctx context.Context, name string, prewarm bool) (*core.Repository, error) {
 	repo, err := s.opts.Repos.Get(ctx, name)
 	if err != nil {
@@ -385,8 +387,12 @@ func (s *Service) authorizeTarget(ctx context.Context, name string, prewarm bool
 	if _, ok := adapters[repo.Format]; !ok {
 		return nil, fmt.Errorf("repository %q: format %q cannot be imported: %w", name, repo.Format, core.ErrInvalid)
 	}
+	need := core.ActionWrite
+	if !prewarm && repo.Config.Hosted != nil && repo.Config.Hosted.PromotionApproval {
+		need = core.ActionAdmin
+	}
 	if s.opts.AuthZ != nil {
-		if err := s.opts.AuthZ.Authorize(ctx, core.PrincipalFrom(ctx), core.ActionWrite, core.RepoResource(repo.Name)); err != nil {
+		if err := s.opts.AuthZ.Authorize(ctx, core.PrincipalFrom(ctx), need, core.RepoResource(repo.Name)); err != nil {
 			return nil, fmt.Errorf("repository %q: %w", name, err)
 		}
 	}
