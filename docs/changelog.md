@@ -56,6 +56,16 @@ Replication and bundle imports into a repository with
 
 ### Fixes
 
+- **Publishing during a blob store move.** A node whose cached repository
+  still named the old store checked an upload's bytes there and recorded
+  the assets in the new store, where the bytes were not (404s, and lost
+  content after blob GC). The bytes are now checked in the store the
+  repository is on; such an upload fails and is retried.
+- **Blob store moves.** The mover records a blob's row before it asks the
+  target for the bytes, so blob GC cannot delete bytes it just saw; copies
+  count at the switch for 12 hours (was one), and a long move refreshes
+  them, so moving a large repository need not finish within an hour.
+
 - **Maven snapshot retention** reads the deployed version's directory, not
   the whole repository: each timestamped deploy listed up to 50,000 assets,
   and in a larger repository older builds could be missed.

@@ -227,6 +227,31 @@ func TestSwitchNeedsEveryBlob(t *testing.T) {
 	}
 }
 
+// A copy recorded hours ago (a long move) still counts at the switch, within
+// MovePinWindow; one recorded longer ago is checked again.
+func TestSwitchAfterLongCopy(t *testing.T) {
+	f := newFixture(t)
+	f.repo("raw-move")
+	d := f.publish("raw-move", "a.bin", "alpha")
+	record := func(age string) {
+		t.Helper()
+		if _, err := f.pool.Exec(f.ctx, `
+INSERT INTO blobs AS b (store_id, digest, size, ref_count, soft_deleted_at)
+SELECT s.id, $1, 5, 0, now() - $2::interval FROM blob_stores s WHERE s.name = 'new'
+ON CONFLICT (store_id, digest) DO UPDATE SET soft_deleted_at = now() - $2::interval`, string(d), age); err != nil {
+			t.Fatal(err)
+		}
+	}
+	record("13 hours")
+	if _, ok := repository.IsMissingBlobs(f.repos.MoveBlobStore(f.ctx, "raw-move", "new")); !ok {
+		t.Fatal("a copy recorded beyond the window was taken as safe")
+	}
+	record("3 hours")
+	if err := f.repos.MoveBlobStore(f.ctx, "raw-move", "new"); err != nil {
+		t.Fatalf("switch after a three-hour copy: %v", err)
+	}
+}
+
 func TestParse(t *testing.T) {
 	for _, bad := range []string{`{}`, `{"store":"s"}`, `{"store":"s","repositories":["Bad Name"]}`, `[]`} {
 		if _, err := blobmove.Parse(json.RawMessage(bad)); !errors.Is(err, core.ErrInvalid) {

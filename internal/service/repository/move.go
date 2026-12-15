@@ -4,11 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
 )
+
+// MovePinWindow is how long an unreferenced blob row the mover recorded
+// keeps its bytes safe from blob GC for a move: half the shortest grace
+// period GC accepts (storage.gc.grace_period, at least a day), so a move
+// of a large repository does not have to finish within an hour.
+const MovePinWindow = 12 * time.Hour
 
 // moveLock serializes blob store moves: a move locks blob rows of two
 // stores, and two moves in opposite directions could otherwise wait on each
@@ -105,9 +112,9 @@ SELECT r.id::text, r.type, r.blob_store_id::text, bs.name
 		}
 		// The target's rows, locked in digest order like publishes lock
 		// theirs; a row blob GC is deleting is waited for and then missing.
-		// An unreferenced row recorded longer ago than a publish may pin a
-		// blob (an hour) counts as missing too: blob GC may have taken its
-		// bytes. The mover checks the bytes again and records it anew.
+		// An unreferenced row recorded longer ago than MovePinWindow counts
+		// as missing too: blob GC may come for its bytes. The mover checks
+		// the bytes again and records it anew.
 		held := map[string]bool{}
 		rows, err := tx.Query(ctx, `
 SELECT b.digest FROM blobs b
@@ -122,7 +129,7 @@ SELECT b.digest FROM blobs b
 		rows, err = tx.Query(ctx, `
 SELECT digest FROM blobs
  WHERE store_id = $2 AND digest IN (SELECT DISTINCT blob_digest FROM assets WHERE repo_id = $1)
-   AND (ref_count > 0 OR coalesce(soft_deleted_at, created_at) > now() - interval '1 hour')`, id, toID)
+   AND (ref_count > 0 OR coalesce(soft_deleted_at, created_at) > now() - make_interval(secs => $3))`, id, toID, MovePinWindow.Seconds())
 		if err != nil {
 			return fmt.Errorf("move repository %q: %w", name, err)
 		}

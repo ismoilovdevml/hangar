@@ -26,6 +26,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -224,6 +225,7 @@ func (m *Mover) moveOne(ctx context.Context, x *tasks.Exec, name, store string, 
 	x.Logf("%s: copying from %s to %s", name, repo.BlobStore, store)
 	var done int
 	var after core.Digest
+	refreshed := time.Now()
 	for {
 		refs, err := m.repos.RepositoryBlobs(ctx, repo.ID, after, page)
 		if err != nil {
@@ -245,6 +247,15 @@ func (m *Mover) moveOne(ctx context.Context, x *tasks.Exec, name, store string, 
 			}
 		}
 		after = refs[len(refs)-1].Digest
+		if time.Since(refreshed) > time.Hour {
+			if err := m.refreshPins(ctx, repo.ID, store); err != nil {
+				return false, err
+			}
+			refreshed = time.Now()
+		}
+	}
+	if err := m.refreshPins(ctx, repo.ID, store); err != nil {
+		return false, err
 	}
 	for attempt := 1; ; attempt++ {
 		err := m.repos.MoveBlobStore(ctx, name, store)
@@ -276,6 +287,18 @@ func (m *Mover) moveOne(ctx context.Context, x *tasks.Exec, name, store string, 
 // unreferenced row is recorded (its grace period restarted if it exists),
 // which MoveBlobStore turns into references.
 func (m *Mover) copyBlob(ctx context.Context, src, dst core.BlobStore, store string, b repository.BlobRef, res *Result) error {
+	// The row first, then the bytes: a row pinned (soft_deleted_at = now())
+	// before dst is asked cannot have its bytes taken by blob GC, which
+	// deletes only rows older than its grace period, under their lock. The
+	// other order let GC delete bytes dst had just reported.
+	_, err := m.pool.Exec(ctx, `
+INSERT INTO blobs AS b (store_id, digest, size, ref_count, soft_deleted_at)
+SELECT s.id, $2, $3, 0, now() FROM blob_stores s WHERE s.name = $1
+ON CONFLICT (store_id, digest) DO UPDATE SET soft_deleted_at = now() WHERE b.ref_count = 0`,
+		store, string(b.Digest), b.Size)
+	if err != nil {
+		return fmt.Errorf("record blob %s in %s: %w", b.Digest, store, err)
+	}
 	if _, err := dst.Stat(ctx, b.Digest); err != nil {
 		if !errors.Is(err, core.ErrNotFound) {
 			return fmt.Errorf("blob %s in %s: %w", b.Digest, store, err)
@@ -295,13 +318,23 @@ func (m *Mover) copyBlob(ctx context.Context, src, dst core.BlobStore, store str
 		res.BlobsCopied++
 		res.BytesCopied += n
 	}
+	return nil
+}
+
+// refreshPins restarts the window of the unreferenced rows the mover
+// recorded in store for repository repoID within the last MovePinWindow:
+// their bytes were checked after the pin, and GC has not reached them, so
+// a move that runs for many hours keeps them without checking them again.
+func (m *Mover) refreshPins(ctx context.Context, repoID, store string) error {
 	_, err := m.pool.Exec(ctx, `
-INSERT INTO blobs AS b (store_id, digest, size, ref_count, soft_deleted_at)
-SELECT s.id, $2, $3, 0, now() FROM blob_stores s WHERE s.name = $1
-ON CONFLICT (store_id, digest) DO UPDATE SET soft_deleted_at = now() WHERE b.ref_count = 0`,
-		store, string(b.Digest), b.Size)
+UPDATE blobs b SET soft_deleted_at = now()
+  FROM blob_stores s
+ WHERE s.name = $2 AND b.store_id = s.id AND b.ref_count = 0
+   AND b.soft_deleted_at > now() - make_interval(secs => $3)
+   AND b.digest IN (SELECT DISTINCT blob_digest FROM assets WHERE repo_id = $1)`,
+		repoID, store, repository.MovePinWindow.Seconds())
 	if err != nil {
-		return fmt.Errorf("record blob %s in %s: %w", b.Digest, store, err)
+		return fmt.Errorf("refresh the copied blobs of %s: %w", store, err)
 	}
 	return nil
 }

@@ -394,9 +394,12 @@ const pinValidity = time.Hour
 // blobPin records that a publish restarted the grace period of the blobs it
 // is about to reference (see checkBlobs).
 type blobPin struct {
-	storeID  string
-	at       time.Time // database clock
-	validity time.Duration
+	storeID string
+	// storeName is the store the repository is on now, which a node's
+	// cached repository may not know yet.
+	storeName string
+	at        time.Time // database clock
+	validity  time.Duration
 }
 
 // checkBlobs verifies each blob exists in the repository's store and fills
@@ -440,13 +443,23 @@ func (s *Service) checkBlobs(ctx context.Context, repo *core.Repository, assets 
 	if err != nil {
 		return nil, err
 	}
+	if pin.storeName != "" && pin.storeName != repo.BlobStore {
+		// This node's copy of the repository is older than a move to another
+		// store: the bytes must be in the store the publish will record, or
+		// the assets would point where their bytes are not.
+		cur := *repo
+		cur.BlobStore = pin.storeName
+		if bs, err = s.opts.Blobs.ForRepository(ctx, &cur); err != nil {
+			return nil, fmt.Errorf("repository %q blob store: %w", repo.Name, err)
+		}
+	}
 	sizes := map[core.Digest]int64{}
 	for _, a := range assets {
 		size, ok := sizes[a.BlobDigest]
 		if !ok {
 			info, err := bs.Stat(ctx, a.BlobDigest)
 			if errors.Is(err, core.ErrNotFound) {
-				return nil, fmt.Errorf("asset %q blob %s: %w (if blob garbage collection reclaimed it, upload it again)",
+				return nil, fmt.Errorf("asset %q blob %s: %w (if blob garbage collection reclaimed it, or the repository moved to another blob store meanwhile, upload it again)",
 					a.Path, a.BlobDigest, err)
 			}
 			if err != nil {
@@ -469,8 +482,8 @@ func (s *Service) checkBlobs(ctx context.Context, repo *core.Repository, assets 
 // locked in digest order, the order publishes and blob GC lock them in.
 func (s *Service) pinBlobs(ctx context.Context, repo *core.Repository, digests []string) (*blobPin, error) {
 	var (
-		storeID *string
-		at      time.Time
+		storeID, storeName *string
+		at                 time.Time
 	)
 	err := s.pool.QueryRow(ctx, `
 WITH r AS (SELECT blob_store_id FROM repositories WHERE id = $1),
@@ -479,7 +492,8 @@ WITH r AS (SELECT blob_store_id FROM repositories WHERE id = $1),
             ORDER BY digest FOR UPDATE),
      p AS (UPDATE blobs b SET soft_deleted_at = now() FROM l
             WHERE b.store_id = l.store_id AND b.digest = l.digest AND b.ref_count = 0)
-SELECT (SELECT blob_store_id::text FROM r), now()`, repo.ID, digests).Scan(&storeID, &at)
+SELECT (SELECT blob_store_id::text FROM r), (SELECT name FROM blob_stores WHERE id = (SELECT blob_store_id FROM r)), now()`,
+		repo.ID, digests).Scan(&storeID, &storeName, &at)
 	if err != nil {
 		return nil, fmt.Errorf("repository %q: pin blobs: %w", repo.Name, err)
 	}
@@ -487,7 +501,11 @@ SELECT (SELECT blob_store_id::text FROM r), now()`, repo.ID, digests).Scan(&stor
 		// No such repository, or no store: the transaction reports it.
 		return &blobPin{at: at}, nil
 	}
-	return &blobPin{storeID: *storeID, at: at}, nil
+	pin := &blobPin{storeID: *storeID, at: at}
+	if storeName != nil {
+		pin.storeName = *storeName
+	}
+	return pin, nil
 }
 
 // confirm runs inside the publish transaction after the blob rows are
