@@ -95,6 +95,12 @@ func TestImportMaven(t *testing.T) {
 	if _, res, err = h.runImport(t, cfg); err != nil || res.Skipped != 3 {
 		t.Fatalf("second run: %+v %v", res, err)
 	}
+	// No packages named: everything the listings show, from the root (what a
+	// migration plan asks for). The root start was dropped once, importing nothing.
+	h.repo(t, "maven-all", "maven", core.RepoHosted, "")
+	if rep, res, err := h.runImport(t, ImportConfig{Repository: "maven-all", Source: Source{URL: src.URL()}}); err != nil || res.Packages != 3 || res.Imported != 4 {
+		t.Fatalf("import of everything: %+v %v\n%s", res, err, rep.log())
+	}
 
 	// Without listings: patterns fail, exact coordinates work from the POM.
 	plain := mavenSource(t, false, map[string][]string{"org.plain:lib": {"3.0"}})

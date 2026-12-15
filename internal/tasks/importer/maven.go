@@ -125,7 +125,13 @@ func (a *mavenAdapter) list(ctx context.Context) ([]string, error) {
 		path  string
 		depth int
 	}
-	for _, s := range dedupe(starts) {
+	// The repository root ("") covers every other start; dedupe drops it.
+	if slices.Contains(starts, "") {
+		starts = []string{""}
+	} else {
+		starts = dedupe(starts)
+	}
+	for _, s := range starts {
 		queue := []dir{{s, 0}}
 		for len(queue) > 0 {
 			d := queue[0]
