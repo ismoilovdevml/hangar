@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -116,6 +117,26 @@ func TestKerberos(t *testing.T) {
 	}
 	if resp := get("/api/v1/me", tok); resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("replayed token = %d", resp.StatusCode)
+	}
+	// Each accepted token is recorded in the database, so another node
+	// (whose gokrb5 replay cache is its own) refuses it too.
+	var used int
+	if err := env.Pool.QueryRow(ctx, `SELECT count(*) FROM oidc_exchanged_ids WHERE issuer = $1`, auth.ReplayKerberos).Scan(&used); err != nil || used < 3 {
+		t.Fatalf("recorded kerberos tokens = %d, %v", used, err)
+	}
+	if err := env.Svc.ClaimOnce(ctx, auth.ReplayKerberos, "same-token", time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	node2 := authtest.NewOnPool(t, env.Pool, auth.Config{}, env.Clock)
+	if err := node2.Svc.ClaimOnce(ctx, auth.ReplayKerberos, "same-token", time.Minute); !errors.Is(err, auth.ErrReplayed) {
+		t.Errorf("claimed twice across nodes: %v", err)
+	}
+	// Once expired, the record no longer blocks (purged with the others).
+	if _, err := env.Pool.Exec(ctx, `UPDATE oidc_exchanged_ids SET expires_at = now() - interval '1 second' WHERE jti = 'same-token'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := node2.Svc.ClaimOnce(ctx, auth.ReplayKerberos, "same-token", time.Minute); err != nil {
+		t.Errorf("expired record still blocks: %v", err)
 	}
 	for name, h := range map[string]string{
 		"local account":       negotiate(t, kt, "localuser", krbRealm),

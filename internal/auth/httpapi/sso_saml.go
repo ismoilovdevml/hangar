@@ -77,6 +77,15 @@ func (h *handler) samlACS(w http.ResponseWriter, r *http.Request) {
 		h.loginFailed(w, r, code)
 		return
 	}
+	// The state cookie is cleared on the way out, but a copy of it and the
+	// response would work again until it expires: each request ID is
+	// accepted once, on every node.
+	if err := h.svc.ClaimOnce(ctx, auth.ReplaySAML, res.RequestID, saml.StateTTL); err != nil {
+		h.log.WarnContext(ctx, "auth: saml sign-in failed", "reason", "replayed_response", "error", err)
+		h.svc.RecordLoginFailure(ctx, res.Identity.Username, auth.MethodSAML, "replayed_response")
+		h.loginFailed(w, r, saml.CodeState)
+		return
+	}
 	p, err := h.svc.SignInExternal(ctx, *res.Identity, auth.MethodSAML)
 	if err != nil {
 		code := saml.CodeFailed

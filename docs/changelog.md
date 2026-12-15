@@ -37,6 +37,11 @@ Replication and bundle imports into a repository with
   deployer of the release may write to. Before, a POM deployed into any
   sandbox removed that version's SNAPSHOT from every repository with
   `snapshot_remove_on_release`.
+- **SAML responses and Kerberos tokens are single use on every node.**
+  Each is recorded in the database when accepted; before, a captured SAML
+  response with its state cookie could start new sessions until the cookie
+  expired, and a Kerberos token refused on one node could be replayed on
+  another. SAML artifacts (`SAMLart`) are refused: only HTTP-POST is offered.
 
 ### Fixes
 

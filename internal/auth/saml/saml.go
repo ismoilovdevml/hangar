@@ -321,6 +321,8 @@ func (p *Provider) Begin(ctx context.Context, redirect string) (authURL, cookie 
 // Result is a finished sign-in.
 type Result struct {
 	Identity *auth.ExternalIdentity
+	// RequestID is the sign-in request the response answered: used once.
+	RequestID string
 	// Redirect is the same-origin path given to Begin.
 	Redirect string
 }
@@ -337,6 +339,11 @@ func (p *Provider) Complete(ctx context.Context, r *http.Request, cookie string)
 	}
 	if err := r.ParseForm(); err != nil {
 		return nil, fail(CodeFailed, "bad_form", err)
+	}
+	if r.PostForm.Get("SAMLart") != "" {
+		// Only the HTTP-POST binding is offered; an artifact would make
+		// Hangar call out to resolve it.
+		return nil, fail(CodeFailed, "artifact_binding", errors.New("the provider sent an artifact; set it to post the response (HTTP-POST binding)"))
 	}
 	if r.PostForm.Get("RelayState") != st.Relay {
 		return nil, fail(CodeState, "relay_state_mismatch", errors.New("RelayState does not match the sign-in this browser started"))
@@ -397,7 +404,8 @@ func (p *Provider) Complete(ctx context.Context, r *http.Request, cookie string)
 			DisplayName: first(p.cfg.NameAttribute),
 			Groups:      attrs[p.cfg.GroupsAttribute],
 		},
-		Redirect: st.Redirect,
+		Redirect:  st.Redirect,
+		RequestID: st.RequestID,
 	}, nil
 }
 

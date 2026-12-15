@@ -2,7 +2,9 @@ package auth
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -136,6 +138,13 @@ func (s *Service) authenticateKerberos(ctx context.Context, token string) (*core
 		s.RecordLoginFailure(ctx, "", MethodKerberos, "invalid_token")
 		return nil, err
 	}
+	// gokrb5 refuses a replayed token on the node that saw it; this refuses
+	// it on every node, for as long as its timestamp would be accepted.
+	sum := sha256.Sum256([]byte(strings.TrimSpace(token)))
+	if err := s.ClaimOnce(ctx, ReplayKerberos, hex.EncodeToString(sum[:]), 2*s.krb.cfg.MaxClockSkew); err != nil {
+		s.RecordLoginFailure(ctx, "", MethodKerberos, "replayed_token")
+		return nil, fmt.Errorf("kerberos: %w: %w", err, core.ErrUnauthenticated)
+	}
 	username := strings.ToLower(name)
 	u, err := s.userByName(ctx, s.pool, username)
 	if err == nil && !slices.Contains(s.krb.cfg.Sources, u.Source) {
@@ -151,4 +160,30 @@ func (s *Service) authenticateKerberos(ctx context.Context, token string) (*core
 	p := u.principal(SourceKerberos)
 	p.PasswordChangeRequired = false
 	return p, nil
+}
+
+// Issuers of one-time identifiers outside OIDC token exchange.
+const (
+	ReplayKerberos = "hangar:kerberos"
+	ReplaySAML     = "hangar:saml"
+)
+
+// ErrReplayed refuses a sign-in token or response used before, on any node.
+var ErrReplayed = errors.New("this sign-in was already used")
+
+// ClaimOnce records id of issuer as used for ttl, cluster-wide, and fails
+// with ErrReplayed if it was used before. The database's clock decides, so
+// nodes agree. Expired records are purged with the exchanged OIDC IDs.
+func (s *Service) ClaimOnce(ctx context.Context, issuer, id string, ttl time.Duration) error {
+	tag, err := s.pool.Exec(ctx, `
+		INSERT INTO oidc_exchanged_ids (issuer, jti, expires_at) VALUES ($1, $2, now() + make_interval(secs => $3))
+		ON CONFLICT (issuer, jti) DO UPDATE SET expires_at = EXCLUDED.expires_at
+		WHERE oidc_exchanged_ids.expires_at < now()`, issuer, id, ttl.Seconds())
+	if err != nil {
+		return dbErr(err, "record a used sign-in")
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrReplayed
+	}
+	return nil
 }

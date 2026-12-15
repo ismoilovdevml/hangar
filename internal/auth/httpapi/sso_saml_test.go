@@ -100,6 +100,43 @@ func TestSAMLSignIn(t *testing.T) {
 	if resp := signIn("eve", "contractors"); resp.Header.Get("Location") != "/login?error="+auth.CodeGroupDenied {
 		t.Fatalf("denied group: %s", resp.Header.Get("Location"))
 	}
+	// A captured response and state cookie work once: a replay, on this or
+	// any other node, is refused.
+	{
+		c := s.client(t)
+		noFollow := &http.Client{Transport: c.hc.Transport, Jar: c.hc.Jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		resp, err := noFollow.Get(s.URL + "/api/v1/auth/saml/start")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		var state string
+		for _, ck := range resp.Cookies() {
+			if ck.Name == saml.CookieName {
+				state = ck.Value
+			}
+		}
+		acs, form := idp.Respond(resp.Header.Get("Location"), samltest.User("jdoe", "staff"))
+		post := func() string {
+			t.Helper()
+			req, _ := http.NewRequest(http.MethodPost, acs, strings.NewReader(form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.AddCookie(&http.Cookie{Name: saml.CookieName, Value: state})
+			resp, err := (&http.Client{Transport: c.hc.Transport, CheckRedirect: noFollow.CheckRedirect}).Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = resp.Body.Close()
+			return resp.Header.Get("Location")
+		}
+		if loc := post(); loc != "/" {
+			t.Fatalf("first use landed on %s", loc)
+		}
+		if loc := post(); loc != "/login?error="+saml.CodeState {
+			t.Fatalf("replayed response landed on %s", loc)
+		}
+	}
+
 	// A response replayed without its browser's state cookie is refused.
 	resp, err = c.hc.PostForm(s.URL+"/api/v1/auth/saml/acs", url.Values{"SAMLResponse": {"x"}, "RelayState": {"y"}})
 	if err != nil {

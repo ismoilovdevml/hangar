@@ -320,8 +320,10 @@ curl -X PUT https://hangar.example.com/api/v1/identity-providers/saml \
 What Hangar checks on every response: it answers the request this browser
 started (the request ID travels in an encrypted cookie; unsolicited,
 IdP-initiated responses are refused), it is signed by a certificate of the
-provider's metadata, it is addressed to Hangar's ACS and entity ID, and it
-is within its validity window. Checked end to end against Keycloak 26.4
+provider's metadata, it is addressed to Hangar's ACS and entity ID, it
+is within its validity window, and its request was not answered before (on
+any node: a captured response and cookie work once). Responses come by the
+HTTP-POST binding; an artifact (`SAMLart`) is refused. Checked end to end against Keycloak 26.4
 (a signed response, the email and group attributes, roles from the group
 mapping). The metadata is read when the settings are
 saved and again once a day; while the provider is unreachable the last copy
@@ -478,7 +480,7 @@ by a ticket of the same name.
    Firefox `network.negotiate-auth.trusted-uris`.
 
 Hangar's clock must be within five minutes of the domain controllers'
-(`max_clock_skew`). Each token is accepted once; a replayed one is refused.
+(`max_clock_skew`). Each token is accepted once, on every node (recorded in the database); a replayed one is refused.
 A refused ticket sends the browser back to the sign-in page with the
 reason, and the audit log records `login.failed` with method `kerberos`.
 
