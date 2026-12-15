@@ -32,7 +32,7 @@ Open **Blob stores**. The totals show **Total used**, **Saved by deduplication**
 
 5. **Test and save**
 
-    **Test connection** checks the bucket (write, read, delete) without saving and names the S3 error if one step fails. **Add blob store** runs the same test first; **Add anyway** saves a store that failed it. Pick the store as the **Blob store** when you create a repository; a repository cannot move to another store later.
+    **Test connection** checks the bucket (write, read, delete) without saving and names the S3 error if one step fails. **Add blob store** runs the same test first; **Add anyway** saves a store that failed it. Pick the store as the **Blob store** when you create a repository. A repository can move to another store later, while it keeps serving: **Move repositories** on the target store copies their blobs and switches them over ([Move to another blob store](/docs/guides/move-blob-store/)).
 
 [Try it in the demo](/demo/#/blob-stores?add=true)
 

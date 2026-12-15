@@ -24,7 +24,11 @@ PostgreSQL 16 or newer. Hangar applies its own schema migrations. Other database
 
 ## What is not done yet?
 
-SAML sign-in and SCIM, keyless signature verification, projects, live blob store migration and edge replication are planned; license and signature policies and SBOMs are done. The [roadmap](/docs/roadmap/) lists what is done, partial and planned.
+A search reindex task, and publishing the Terraform provider on the Terraform Registry (the provider itself works from its repository). Everything the enterprise tier of other registries charges for is in: SAML, SCIM and Kerberos sign-in, projects with quotas, four-eyes promotions, signature (cosign, keyless and keyed) and license policies, SBOMs, live blob store moves, edge and disaster recovery replication, and encrypted scheduled database backups. The [roadmap](/docs/roadmap/) lists what is done, partial and planned.
+
+## Can it move from Artifactory, Nexus or Harbor?
+
+Yes. `hangar plan-migration --from artifactory|nexus|harbor` reads the old server's repositories and writes the Hangar ones (hosted, proxies, groups) and import tasks that copy the packages. See [Move to Hangar](/docs/guides/migrate/).
 
 ## How do I report a security issue?
 

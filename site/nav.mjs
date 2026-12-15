@@ -53,6 +53,7 @@ export const SECTIONS = [
     ['docs/guides/ansible.md', 'Ansible'],
     ['docs/guides/terraform.md', 'Terraform & OpenTofu'],
     ['docs/guides/ai-models.md', 'AI models'],
+    ['docs/guides/conda.md', 'Conda'],
     ['docs/guides/apt.md', 'APT'],
     ['docs/guides/rpm.md', 'RPM'],
     ['docs/guides/raw.md', 'Raw files'],
@@ -64,6 +65,7 @@ export const SECTIONS = [
     ['docs/guides/config-as-code.md', 'Configuration as code'],
     ['docs/guides/webhooks.md', 'Webhooks'],
     ['docs/guides/access.md', 'Access management'],
+    ['docs/guides/projects.md', 'Projects and teams'],
     ['docs/guides/sso.md', 'Single sign-on'],
     ['docs/guides/routing-rules.md', 'Routing rules'],
     ['docs/guides/vulnerabilities.md', 'Vulnerability scanning'],
@@ -79,6 +81,7 @@ export const SECTIONS = [
     ['docs/operations/monitoring.md', 'Monitoring'],
     ['docs/operations/runbooks.md', 'Alert runbooks'],
     ['docs/operations/performance.md', 'Performance'],
+    ['docs/guides/move-blob-store.md', 'Move to another blob store'],
   ]],
   ['Project', [
     ['docs/ARCHITECTURE.md', 'Architecture'],

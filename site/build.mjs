@@ -305,7 +305,7 @@ function describe(page) {
 function sidebar(page) {
   const current = page.parent || page;
   return nav.map((s) => `<p class="side-h">${esc(s.title)}</p><ul>` + s.items.map((p) =>
-    `<li><a href="${rel(page.dir, p.dir)}"${p === current ? ' aria-current="page"' : ''}>${esc(p.label)}</a></li>`).join('') + '</ul>').join('\n');
+    `<li><a href="${rel(page.dir, p.dir)}"${p === current ? ' aria-current="page"' : ''}>${esc(p.label || p.title)}</a></li>`).join('') + '</ul>').join('\n');
 }
 
 function toc(page) {

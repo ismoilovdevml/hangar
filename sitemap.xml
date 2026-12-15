@@ -42,6 +42,7 @@
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/ansible/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/terraform/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/ai-models/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/conda/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/apt/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/rpm/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/raw/</loc></url>
@@ -51,6 +52,7 @@
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/config-as-code/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/webhooks/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/access/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/projects/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/sso/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/routing-rules/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/vulnerabilities/</loc></url>
@@ -64,6 +66,7 @@
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/operations/monitoring/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/operations/runbooks/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/operations/performance/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/move-blob-store/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/architecture/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/formats/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/adr/</loc></url>
@@ -82,7 +85,4 @@
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/design-system/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/roadmap/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/changelog/</loc></url>
-  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/conda/</loc></url>
-  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/move-blob-store/</loc></url>
-  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/projects/</loc></url>
 </urlset>
