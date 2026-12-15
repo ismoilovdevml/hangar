@@ -435,11 +435,17 @@ func (s *Service) SetProjectMember(ctx context.Context, name, username, role str
 	}
 	// A users writer who is not in the project hands out its roles only as
 	// far as binding them directly would allow: no wider than the caller.
-	if err := s.requireCoversRoles(ctx, AuditProjectMemberSet, "project:"+name, []string{ProjectRoleName(name, role)}); err != nil {
+	// The roles the member holds there now are replaced, so they count as
+	// well, as for RemoveProjectMember: no demoting a wider member.
+	held, err := s.projectRolesOf(ctx, name, username)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.requireCoversRoles(ctx, AuditProjectMemberSet, "project:"+name, append(held, ProjectRoleName(name, role))); err != nil {
 		return nil, err
 	}
 	var m ProjectMember
-	err := s.inTx(ctx, func(tx pgx.Tx) error {
+	err = s.inTx(ctx, func(tx pgx.Tx) error {
 		var projectID string
 		if err := tx.QueryRow(ctx, `SELECT id::text FROM projects WHERE name = $1 FOR UPDATE`, name).Scan(&projectID); err != nil {
 			return dbErr(err, fmt.Sprintf("project %q", name))
@@ -473,14 +479,9 @@ func (s *Service) RemoveProjectMember(ctx context.Context, name, username string
 	if err := s.requireProjectAdmin(ctx, AuditProjectMemberRemove, name); err != nil {
 		return err
 	}
-	rows, err := s.pool.Query(ctx, `SELECT r.name FROM role_bindings b JOIN roles r ON r.id = b.role_id JOIN projects p ON p.id = r.project_id
-		JOIN users u ON u.id = b.user_id WHERE b.subject_kind = 'user' AND p.name = $1 AND u.username = $2`, name, username)
+	held, err := s.projectRolesOf(ctx, name, username)
 	if err != nil {
-		return dbErr(err, "project member")
-	}
-	held, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return dbErr(err, "project member")
+		return err
 	}
 	if err := s.requireCoversRoles(ctx, AuditProjectMemberRemove, "project:"+name, held); err != nil {
 		return err
@@ -496,4 +497,19 @@ func (s *Service) RemoveProjectMember(ctx context.Context, name, username string
 	s.rolesChanged(ctx)
 	s.record(ctx, core.AuditEvent{Action: AuditProjectMemberRemove, Target: "project:" + name, Details: map[string]any{"user": username}})
 	return nil
+}
+
+// projectRolesOf returns the roles user username is bound to directly in
+// project name.
+func (s *Service) projectRolesOf(ctx context.Context, name, username string) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT r.name FROM role_bindings b JOIN roles r ON r.id = b.role_id JOIN projects p ON p.id = r.project_id
+		JOIN users u ON u.id = b.user_id WHERE b.subject_kind = 'user' AND p.name = $1 AND u.username = $2`, name, username)
+	if err != nil {
+		return nil, dbErr(err, "project member")
+	}
+	held, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, dbErr(err, "project member")
+	}
+	return held, nil
 }

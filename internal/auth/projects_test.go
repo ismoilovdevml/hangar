@@ -87,7 +87,7 @@ func TestProjects(t *testing.T) {
 	// A users writer outside the project cannot make itself or anyone a
 	// member: that would hand out repository rights it does not hold.
 	if _, err := e.Svc.CreateRole(admin, auth.RoleInput{Name: "User writers",
-		Privileges: []core.Privilege{core.MustParsePrivilege("system:users:write")}}); err != nil {
+		Privileges: []core.Privilege{core.MustParsePrivilege("system:users:write"), core.MustParsePrivilege("repo:*:read")}}); err != nil {
 		t.Fatal(err)
 	}
 	mustCreateUser(t, e, admin, "hr-admin", "User writers")
@@ -99,6 +99,11 @@ func TestProjects(t *testing.T) {
 	}
 	if err := e.Svc.RemoveProjectMember(hr, "payments", "lead"); !errors.Is(err, core.ErrForbidden) {
 		t.Errorf("users writer removes the project admin: %v", err)
+	}
+	// Reading every repository covers the viewer role, not the admin role
+	// it would take away.
+	if _, err := e.Svc.SetProjectMember(hr, "payments", "lead", auth.ProjectViewer); !errors.Is(err, core.ErrForbidden) {
+		t.Errorf("users writer demotes the project admin: %v", err)
 	}
 	if _, err := e.Svc.GetProject(outsider, "payments"); !errors.Is(err, core.ErrNotFound) {
 		t.Errorf("outsider sees the project: %v", err)
@@ -150,7 +155,7 @@ func TestProjects(t *testing.T) {
 			denied++
 		}
 	}
-	if set != 4 || denied != 3 {
+	if set != 4 || denied != 4 {
 		t.Errorf("audit: %d set, %d denied", set, denied)
 	}
 }
