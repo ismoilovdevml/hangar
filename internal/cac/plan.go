@@ -195,6 +195,8 @@ func protected(k *kind, obj map[string]any) string {
 	switch {
 	case k.Name == KindRole && obj["builtin"] == true:
 		return "built-in roles cannot be changed"
+	case k.Name == KindRole && obj["project"] != nil && obj["project"] != "":
+		return fmt.Sprintf("it is a role of project %v; it comes and goes with the project", obj["project"])
 	case k.Name == KindOutboundProxy && obj["source"] == "file":
 		return "it is defined in the server configuration file (http.proxy); change it there"
 	case k.Name == KindBlobStore && obj["from_config"] == true:

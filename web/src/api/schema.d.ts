@@ -5584,6 +5584,8 @@ export interface components {
             id: string;
             builtin: boolean;
             member_count: number;
+            /** @description The project a role belongs to (project-<name>-viewer, -developer, -admin): managed with the project, not as a role */
+            project?: string;
         };
         IdentityProvider: {
             name: string;

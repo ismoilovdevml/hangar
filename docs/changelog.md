@@ -90,6 +90,10 @@ Replication and bundle imports into a repository with
   request waits and nothing was copied; `--wait 30m` waits for the decision
   (exit 0 when approved, non-zero when rejected, failed or not decided), and
   `--note` explains the request to the approver.
+- **`hangar export` on a server with projects.** The projects' roles
+  were exported as ordinary roles, and `hangar apply` of the export failed
+  on them. Roles now carry their `project`, and export and apply leave
+  them out (they come and go with their project).
 - **Helm chart.** `config.docker.challenge` and
   `config.bootstrap.require_password_change` reached the ConfigMap only as
   empty sections: the chart dropped all of `docker` and `bootstrap`, not

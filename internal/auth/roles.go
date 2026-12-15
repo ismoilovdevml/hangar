@@ -40,6 +40,9 @@ type Role struct {
 	GroupMappings []GroupMapping   `json:"group_mappings"`
 	Builtin       bool             `json:"builtin"`
 	MemberCount   int              `json:"member_count"`
+	// Project names the project a role belongs to (its viewer, developer
+	// or admin role): managed with the project, not as a role.
+	Project string `json:"project,omitempty"`
 }
 
 func (in *RoleInput) validate() error {
@@ -101,7 +104,8 @@ func (s *Service) roles(ctx context.Context, q querier, name string) ([]*Role, e
 			          WHERE b.role_id = r.id AND b.subject_kind = 'group'), '{}'),
 			coalesce((SELECT array_agg(b.group_name ORDER BY ip.name, b.group_name) FROM role_bindings b JOIN identity_providers ip ON ip.id = b.provider_id
 			          WHERE b.role_id = r.id AND b.subject_kind = 'group'), '{}'),
-			(SELECT count(*) FROM role_bindings b WHERE b.role_id = r.id AND b.subject_kind = 'user')
+			(SELECT count(*) FROM role_bindings b WHERE b.role_id = r.id AND b.subject_kind = 'user'),
+			coalesce((SELECT p.name FROM projects p WHERE p.id = r.project_id), '')
 		FROM roles r
 		WHERE $1 = '' OR r.name = $1
 		ORDER BY r.builtin DESC, r.name`, name)
@@ -111,7 +115,7 @@ func (s *Service) roles(ctx context.Context, q querier, name string) ([]*Role, e
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (*Role, error) {
 		r := &Role{}
 		var privs, providers, groups []string
-		if err := row.Scan(&r.ID, &r.Name, &r.Description, &r.Builtin, &privs, &providers, &groups, &r.MemberCount); err != nil {
+		if err := row.Scan(&r.ID, &r.Name, &r.Description, &r.Builtin, &privs, &providers, &groups, &r.MemberCount, &r.Project); err != nil {
 			return nil, err
 		}
 		r.Privileges = parsePrivileges(privs)

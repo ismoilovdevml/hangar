@@ -420,6 +420,7 @@ func TestExportWritesReferences(t *testing.T) {
 	f.put(KindBlobStore, "default", map[string]any{"kind": "fs", "from_config": true}, nil)
 	f.put(KindOutboundProxy, "corp", map[string]any{"host": "p", "password_configured": true, "source": "database"}, nil)
 	f.put(KindRole, "Admin", map[string]any{"builtin": true}, nil)
+	f.put(KindRole, "project-payments-admin", map[string]any{"project": "payments", "privileges": []any{"repo:payments-*:admin"}}, nil)
 	var out bytes.Buffer
 	notes, err := Export(context.Background(), f, ExportOptions{}, &out)
 	if err != nil {
@@ -439,12 +440,16 @@ func TestExportWritesReferences(t *testing.T) {
 			t.Fatalf("export lacks %q:\n%s", want, s)
 		}
 	}
-	for _, bad := range []string{"REDACTED", "feed-key", "status:", "id: x", "Admin", "hangar/managed-by", "hangar/apply-set", "from_config"} {
+	// A project's roles come and go with the project: apply could not create them.
+	if !slices.ContainsFunc(notes, func(n string) bool { return strings.Contains(n, "Role/project-payments-admin left out") }) {
+		t.Errorf("notes = %v", notes)
+	}
+	for _, bad := range []string{"REDACTED", "feed-key", "status:", "id: x", "Admin", "project-payments", "hangar/managed-by", "hangar/apply-set", "from_config"} {
 		if strings.Contains(s, bad) {
 			t.Fatalf("export contains %q:\n%s", bad, s)
 		}
 	}
-	if len(notes) != 2 {
+	if len(notes) != 3 {
 		t.Fatalf("notes = %v", notes)
 	}
 	// Every exported document parses back.

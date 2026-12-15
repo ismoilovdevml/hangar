@@ -7576,6 +7576,7 @@ components:
             id: { type: string }
             builtin: { type: boolean }
             member_count: { type: integer }
+            project: { type: string, description: "The project a role belongs to (project-<name>-viewer, -developer, -admin): managed with the project, not as a role" }
     IdentityProvider:
       type: object
       required: [name, kind, enabled, state]
