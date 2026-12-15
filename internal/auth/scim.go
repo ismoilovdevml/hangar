@@ -375,6 +375,7 @@ func (s *Service) SCIMCreateGroup(ctx context.Context, displayName, externalID s
 	if err != nil {
 		return nil, err
 	}
+	s.groupRolesChanged(ctx)
 	s.record(ctx, core.AuditEvent{Action: AuditSCIMGroupCreate, Target: "scim-group:" + displayName, Details: map[string]any{"id": id, "members": len(members)}})
 	return s.scimGroup(ctx, s.pool, id, true)
 }
@@ -416,6 +417,7 @@ func (s *Service) SCIMUpdateGroup(ctx context.Context, id string, ch SCIMGroupCh
 	if err != nil {
 		return nil, err
 	}
+	s.groupRolesChanged(ctx)
 	s.record(ctx, core.AuditEvent{Action: AuditSCIMGroupUpdate, Target: "scim-group:" + name,
 		Details: map[string]any{"id": id, "added": len(ch.Add), "removed": len(ch.Remove), "replaced": ch.SetMembers != nil}})
 	return s.scimGroup(ctx, s.pool, id, true)
@@ -446,8 +448,17 @@ func (s *Service) SCIMDeleteGroup(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	s.groupRolesChanged(ctx)
 	s.record(ctx, core.AuditEvent{Action: AuditSCIMGroupDelete, Target: "scim-group:" + name, Details: map[string]any{"id": id}})
 	return nil
+}
+
+// groupRolesChanged follows a committed change of SCIM groups, whose
+// members' roles it may have changed: cached credentials and rights are
+// dropped here and, through rolesChanged, on the other nodes.
+func (s *Service) groupRolesChanged(ctx context.Context) {
+	s.credentialsChanged()
+	s.rolesChanged(ctx)
 }
 
 // changeMembers sets or edits the members of group id and re-syncs the
