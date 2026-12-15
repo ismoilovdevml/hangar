@@ -23,13 +23,20 @@ import (
 
 // byName resolves a repository to the store its row names, as the blob
 // store registry does.
-type byName map[string]*coretest.MemBlobStore
+type byName map[string]core.BlobStore
 
 func (s byName) ForRepository(_ context.Context, repo *core.Repository) (core.BlobStore, error) {
 	if st := s[repo.BlobStore]; st != nil {
 		return st, nil
 	}
 	return nil, fmt.Errorf("store %q: %w", repo.BlobStore, core.ErrNotFound)
+}
+
+// failingPut is a store whose writes fail, as a full disk or a lost bucket.
+type failingPut struct{ core.BlobStore }
+
+func (failingPut) Put(context.Context, io.Reader) (core.Digest, int64, error) {
+	return "", 0, errors.New("disk full")
 }
 
 func (s byName) open(_ context.Context, name string) (core.BlobStore, error) {
@@ -249,6 +256,26 @@ ON CONFLICT (store_id, digest) DO UPDATE SET soft_deleted_at = now() - $2::inter
 	record("3 hours")
 	if err := f.repos.MoveBlobStore(f.ctx, "raw-move", "new"); err != nil {
 		t.Fatalf("switch after a three-hour copy: %v", err)
+	}
+}
+
+// A copy that fails leaves no row in the target: MoveBlobStore trusts rows,
+// so one would let another repository's move switch to bytes never written.
+func TestFailedCopyRecordsNothing(t *testing.T) {
+	f := newFixture(t)
+	f.repo("raw-move")
+	d := f.publish("raw-move", "a.bin", "alpha")
+	f.stores["new"] = failingPut{f.stores["new"]}
+	if run := f.move("new", "raw-move"); run.Status != tasks.StatusFailed || !strings.Contains(run.Message, "disk full") {
+		t.Fatalf("run: %s %q", run.Status, run.Message)
+	}
+	var rows int
+	if err := f.pool.QueryRow(context.Background(), `SELECT count(*) FROM blobs b JOIN blob_stores s ON s.id = b.store_id
+WHERE s.name = 'new' AND b.digest = $1`, string(d)).Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 0 {
+		t.Fatalf("a failed copy left %d rows in the target", rows)
 	}
 }
 

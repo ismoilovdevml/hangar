@@ -287,11 +287,25 @@ func (m *Mover) moveOne(ctx context.Context, x *tasks.Exec, name, store string, 
 // unreferenced row is recorded (its grace period restarted if it exists),
 // which MoveBlobStore turns into references.
 func (m *Mover) copyBlob(ctx context.Context, src, dst core.BlobStore, store string, b repository.BlobRef, res *Result) error {
-	// The row first, then the bytes: a row pinned (soft_deleted_at = now())
-	// before dst is asked cannot have its bytes taken by blob GC, which
-	// deletes only rows older than its grace period, under their lock. The
-	// other order let GC delete bytes dst had just reported.
+	// An existing unreferenced row is pinned (soft_deleted_at = now())
+	// before dst is asked, so blob GC, which deletes only rows older than
+	// its grace period, under their lock, cannot take the bytes dst then
+	// reports. A missing row is recorded only once the bytes are there:
+	// MoveBlobStore trusts rows, so a row for bytes a failed copy never
+	// wrote would let another repository's move switch without them. Bytes
+	// without a row are safe from GC, which deletes only through rows.
 	_, err := m.pool.Exec(ctx, `
+UPDATE blobs b SET soft_deleted_at = now()
+  FROM blob_stores s
+ WHERE s.name = $1 AND b.store_id = s.id AND b.digest = $2 AND b.ref_count = 0`,
+		store, string(b.Digest))
+	if err != nil {
+		return fmt.Errorf("pin blob %s in %s: %w", b.Digest, store, err)
+	}
+	if err := m.copyBytes(ctx, src, dst, store, b, res); err != nil {
+		return err
+	}
+	_, err = m.pool.Exec(ctx, `
 INSERT INTO blobs AS b (store_id, digest, size, ref_count, soft_deleted_at)
 SELECT s.id, $2, $3, 0, now() FROM blob_stores s WHERE s.name = $1
 ON CONFLICT (store_id, digest) DO UPDATE SET soft_deleted_at = now() WHERE b.ref_count = 0`,
@@ -299,6 +313,12 @@ ON CONFLICT (store_id, digest) DO UPDATE SET soft_deleted_at = now() WHERE b.ref
 	if err != nil {
 		return fmt.Errorf("record blob %s in %s: %w", b.Digest, store, err)
 	}
+	return nil
+}
+
+// copyBytes copies blob b from src to dst unless dst has it, verifying the
+// digest and size of what it wrote.
+func (m *Mover) copyBytes(ctx context.Context, src, dst core.BlobStore, store string, b repository.BlobRef, res *Result) error {
 	if _, err := dst.Stat(ctx, b.Digest); err != nil {
 		if !errors.Is(err, core.ErrNotFound) {
 			return fmt.Errorf("blob %s in %s: %w", b.Digest, store, err)
