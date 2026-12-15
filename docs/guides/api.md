@@ -352,7 +352,9 @@ curl -H "$H" "$API/users/<id>/permissions"      # what this user may do, and why
 ### Cleanup policies and tasks
 
 Cleanup policies delete components by age, download recency, pre-release status
-or a keep-newest count (needs `system:cleanup:*`). New or changed selection rules
+or a keep-newest count (needs `system:cleanup:*`, plus `repo:<name>:read` on
+every repository a preview covers and `repo:<name>:delete` on every one a
+saved or started policy cleans). New or changed selection rules
 must be previewed first; the preview returns a `preview_token` (valid one hour)
 to send with the save:
 

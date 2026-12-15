@@ -232,6 +232,19 @@ const (
 )
 
 // plan validates in and resolves the repositories it cleans.
+// planForCaller is plan for a preview: it lists what the policy would
+// delete, package names the caller must be able to read.
+func (s *Service) planForCaller(ctx context.Context, in *Input) (*rules, []*core.Repository, error) {
+	r, repos, err := s.plan(ctx, in)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := s.requireCoverage(ctx, "cleanup.policy.preview", in.Name, core.ActionRead, repos); err != nil {
+		return nil, nil, err
+	}
+	return r, repos, nil
+}
+
 func (s *Service) plan(ctx context.Context, in *Input) (*rules, []*core.Repository, error) {
 	r, err := s.validate(in)
 	if err != nil {
@@ -248,7 +261,7 @@ func (s *Service) plan(ctx context.Context, in *Input) (*rules, []*core.Reposito
 // anything and issues a preview token for saving exactly these rules.
 // sample bounds Preview.Sample (0 = DefaultSample). The caller authorizes.
 func (s *Service) Preview(ctx context.Context, in Input, sample int) (*Preview, error) {
-	r, repos, err := s.plan(ctx, &in)
+	r, repos, err := s.planForCaller(ctx, &in)
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +320,7 @@ var CSVHeader = []string{"repository", "format", "namespace", "name", "version",
 // WriteCSV writes every candidate of in as CSV. Cells that a spreadsheet
 // would evaluate as formulas are prefixed with an apostrophe.
 func (s *Service) WriteCSV(ctx context.Context, in Input, w io.Writer) error {
-	r, repos, err := s.plan(ctx, &in)
+	r, repos, err := s.planForCaller(ctx, &in)
 	if err != nil {
 		return err
 	}

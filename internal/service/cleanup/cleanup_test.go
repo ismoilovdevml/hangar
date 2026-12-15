@@ -652,3 +652,51 @@ func TestPreviewStopsAtItsBudget(t *testing.T) {
 		t.Fatalf("preview within its budget: partial %v, count %d, %v", full.Partial, full.ComponentCount, err)
 	}
 }
+
+// coverage grants the repositories it lists and nothing else.
+type coverage map[string]bool
+
+func (c coverage) RequireCovers(_ context.Context, _, _, what string, want []core.Privilege) error {
+	for _, p := range want {
+		if !c[p.Pattern] {
+			return fmt.Errorf("you cannot manage %s: %w", what, core.ErrForbidden)
+		}
+	}
+	return nil
+}
+
+// A policy reaches only repositories its author may delete in: previewing
+// one needs read there, saving and running it delete.
+func TestPolicyWithinCallerRights(t *testing.T) {
+	f := newFixture(t)
+	f.repo("team-a", "raw", core.RepoHosted)
+	f.repo("team-b", "raw", core.RepoHosted, "nightly")
+	guarded := cleanup.New(f.pool, cleanup.Options{Repos: f.repos, Components: f.comps, Tasks: f.tasks, Audit: f.audit,
+		Coverage: coverage{"team-a": true}, Now: func() time.Time { return now }})
+	in := cleanup.Input{Name: "nightly", Format: ptr("raw"), Criteria: cleanup.Criteria{OlderThanDays: ptr(30)},
+		Repositories: []string{"team-a"}}
+	// team-b names the policy itself: it is cleaned too, so it counts.
+	if _, err := guarded.Preview(f.ctx, in, 0); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("preview reaching team-b: %v", err)
+	}
+	prev, err := f.svc.Preview(f.ctx, in, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.PreviewToken = prev.PreviewToken
+	if _, err := guarded.Create(f.ctx, in); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("create reaching team-b: %v", err)
+	}
+	if _, err := f.svc.Create(f.ctx, in); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := guarded.Run(f.ctx, "nightly", "test"); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("run reaching team-b: %v", err)
+	}
+	// Within its rights it works.
+	ok := cleanup.New(f.pool, cleanup.Options{Repos: f.repos, Components: f.comps, Tasks: f.tasks, Audit: f.audit,
+		Coverage: coverage{"team-a": true, "team-b": true}, Now: func() time.Time { return now }})
+	if _, err := ok.Preview(f.ctx, in, 0); err != nil {
+		t.Fatalf("preview within rights: %v", err)
+	}
+}

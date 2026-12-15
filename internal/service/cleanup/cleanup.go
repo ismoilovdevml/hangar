@@ -79,13 +79,35 @@ type Input struct {
 	PreviewToken string `json:"preview_token"`
 }
 
+// Coverage checks that the caller holds privileges (auth.Service).
+type Coverage interface {
+	RequireCovers(ctx context.Context, auditAction, target, what string, want []core.Privilege) error
+}
+
+// requireCoverage: the caller holds action on every repository of repos,
+// so that a policy deletes nothing its author could not delete directly.
+func (s *Service) requireCoverage(ctx context.Context, auditAction, name string, action core.Action, repos []*core.Repository) error {
+	if s.opts.Coverage == nil || len(repos) == 0 {
+		return nil
+	}
+	want := make([]core.Privilege, 0, len(repos))
+	for _, r := range repos {
+		want = append(want, core.RepoPrivilege(r.Name, action))
+	}
+	return s.opts.Coverage.RequireCovers(ctx, auditAction, "cleanup-policy:"+name, "the repositories of cleanup policy "+name, want)
+}
+
 // Options configure the service. Repos, Components and Tasks are required.
 type Options struct {
 	Repos      core.RepositoryService
 	Components core.ComponentService
 	Tasks      *tasks.Service
 	Audit      core.AuditLog
-	Logger     *slog.Logger
+	// Coverage, when set, keeps a policy within its author's rights: saving
+	// or running one needs delete on every repository it cleans, and a
+	// preview needs read (the auth service).
+	Coverage Coverage
+	Logger   *slog.Logger
 	// Now overrides the clock (tests).
 	Now        func() time.Time
 	PreviewTTL time.Duration
@@ -383,6 +405,9 @@ func (s *Service) Create(ctx context.Context, in Input) (*Policy, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := s.requireEffective(ctx, "cleanup.policy.create", &in); err != nil {
+		return nil, err
+	}
 	var id string
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := s.checkPreview(ctx, tx, &in); err != nil {
@@ -445,6 +470,9 @@ func (s *Service) Update(ctx context.Context, ref string, in Input) (*Policy, er
 	if err != nil {
 		return nil, err
 	}
+	if err := s.requireEffective(ctx, "cleanup.policy.update", &in); err != nil {
+		return nil, err
+	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		locked, err := s.get(ctx, tx, cur.ID, true)
 		if err != nil {
@@ -502,6 +530,10 @@ func (s *Service) Run(ctx context.Context, ref, triggeredBy string) (*tasks.Run,
 	if p.TaskID == "" {
 		return nil, fmt.Errorf("cleanup policy %q has no task: %w", p.Name, core.ErrNotFound)
 	}
+	in := Input{Name: p.Name, Format: p.Format, Repositories: p.Repositories}
+	if err := s.requireEffective(ctx, "cleanup.policy.run", &in); err != nil {
+		return nil, err
+	}
 	return s.opts.Tasks.Trigger(ctx, p.TaskID, triggeredBy)
 }
 
@@ -558,4 +590,17 @@ func mapErr(what string, err error) error {
 		return fmt.Errorf("%s: %s: %w", what, pg.Message, core.ErrInvalid)
 	}
 	return fmt.Errorf("%s: %w", what, err)
+}
+
+// requireEffective: the caller may delete in every repository the policy
+// cleans (those attached and those that name it).
+func (s *Service) requireEffective(ctx context.Context, auditAction string, in *Input) error {
+	if s.opts.Coverage == nil {
+		return nil
+	}
+	repos, err := s.effective(ctx, in)
+	if err != nil {
+		return err
+	}
+	return s.requireCoverage(ctx, auditAction, in.Name, core.ActionDelete, repos)
 }

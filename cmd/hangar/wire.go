@@ -940,7 +940,7 @@ func buildTasks(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, queu
 	nodeID, _ := nodeIdentity(cfg)
 	taskSvc := tasks.New(pool, tasks.Options{Jobs: queue, Events: deps.Events, Audit: deps.Audit, Logger: log, Node: nodeID})
 	cleanupSvc := cleanup.New(pool, cleanup.Options{Repos: deps.Repos, Components: deps.Components, Tasks: taskSvc,
-		Audit: deps.Audit, Logger: log})
+		Audit: deps.Audit, Coverage: authSvc, Logger: log})
 	dockerGC := dockergc.New(deps.Repos, deps.Components, deps.Blobs, log)
 	taskSvc.Register(tasks.TypeCleanup, cleanupSvc.Executor(), tasks.TypeOptions{})
 	taskSvc.Register(tasks.TypeBlobCompaction, collector.Executor(), tasks.TypeOptions{Creatable: true})

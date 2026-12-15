@@ -19,6 +19,10 @@
   caller to hold what the member's role grants, as creating the project
   does: a `system:users:write` holder outside a project could make itself
   its admin and reach its repositories.
+- **Cleanup policies stay within their author's rights.** Previewing a
+  policy needs read on every repository it covers; saving or starting one
+  needs delete there (scheduled runs are unchanged). Before, any holder of
+  `system:cleanup:write` could list and delete packages of any repository.
 
 ## v0.12.0 (2026-12-14)
 
