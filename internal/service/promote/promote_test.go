@@ -85,7 +85,7 @@ func newFixture(t *testing.T) *fixture {
 				return f.hook, true
 			}
 			return nil, false
-		}})
+		}, Pool: f.pool})
 	f.dev = coretest.AsUser(context.Background(), "dev")
 	return f
 }

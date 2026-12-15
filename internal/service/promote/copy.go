@@ -72,6 +72,13 @@ func (s *Service) Copy(ctx context.Context, req CopyRequest, progress func(check
 		if err != nil {
 			return res, err
 		}
+		// Which versions of the page the target holds, in one query: a copy
+		// that runs every night over a large proxy otherwise asks once per
+		// version it already copied.
+		present, err := s.presentIn(ctx, dst.ID, page.Items)
+		if err != nil {
+			return res, err
+		}
 		for _, c := range page.Items {
 			if err := ctx.Err(); err != nil {
 				return res, err
@@ -84,12 +91,15 @@ func (s *Service) Copy(ctx context.Context, req CopyRequest, progress func(check
 				res.Refused++
 				continue
 			}
-			_, err := s.opts.Components.GetComponent(ctx, dst.ID, c.Namespace, c.Name, c.Version)
-			if err == nil {
+			if present != nil {
+				if present[coordKey(c)] {
+					res.Present++
+					continue
+				}
+			} else if _, err := s.opts.Components.GetComponent(ctx, dst.ID, c.Namespace, c.Name, c.Version); err == nil {
 				res.Present++
 				continue
-			}
-			if !errors.Is(err, core.ErrNotFound) {
+			} else if !errors.Is(err, core.ErrNotFound) {
 				return res, err
 			}
 			if req.Limit > 0 && res.Copied+res.Pending >= req.Limit {
@@ -119,6 +129,37 @@ func (s *Service) Copy(ctx context.Context, req CopyRequest, progress func(check
 		}
 		cursor = page.NextCursor
 	}
+}
+
+func coordKey(c *core.Component) string { return c.Namespace + "\x00" + c.Name + "\x00" + c.Version }
+
+// presentIn reports which of comps repository repoID holds, by
+// coordinates; nil without a database (the caller asks one by one).
+func (s *Service) presentIn(ctx context.Context, repoID string, comps []*core.Component) (map[string]bool, error) {
+	if s.opts.Pool == nil {
+		return nil, nil
+	}
+	ns, names, vers := make([]string, len(comps)), make([]string, len(comps)), make([]string, len(comps))
+	for i, c := range comps {
+		ns[i], names[i], vers[i] = c.Namespace, c.Name, c.Version
+	}
+	rows, err := s.opts.Pool.Query(ctx, `SELECT c.namespace, c.name, c.version FROM components c
+		JOIN unnest($2::text[], $3::text[], $4::text[]) AS w(namespace, name, version)
+		  ON c.namespace = w.namespace AND c.name = w.name AND c.version = w.version
+		WHERE c.repo_id = $1`, repoID, ns, names, vers)
+	if err != nil {
+		return nil, fmt.Errorf("versions held by the target: %w", err)
+	}
+	defer rows.Close()
+	out := make(map[string]bool, len(comps))
+	for rows.Next() {
+		var c core.Component
+		if err := rows.Scan(&c.Namespace, &c.Name, &c.Version); err != nil {
+			return nil, err
+		}
+		out[coordKey(&c)] = true
+	}
+	return out, rows.Err()
 }
 
 func (r *CopyResult) note(line string) {

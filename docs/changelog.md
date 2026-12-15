@@ -140,6 +140,9 @@ Replication and bundle imports into a repository with
 - **Group write members in the UI** can be set for every format that
   publishes through a group (PyPI, NuGet, Go, Helm, APT and RPM too, not
   only Docker, npm, Maven, Cargo, Composer, RubyGems, Ansible and MCP).
+- **`proxy_copy` asks once per page.** Whether the target already holds a
+  version was one query per version on every run; it is one query per page
+  of 1,000 now.
 - **Basic authentication under a burst.** Requests arriving together with
   the same user name and password before any was cached each ran an
   Argon2id hash (a fleet of build agents starting at once kept the CPUs
