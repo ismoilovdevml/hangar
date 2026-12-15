@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hangar, the self-hosted registry for seventeen package formats, AI models and MCP servers">
+<meta property="og:image:alt" content="Hangar, the self-hosted registry for eighteen package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hangar — architecture">
 <meta name="twitter:description" content="Hangar — architecture: Handler validates format rules → streams to temp blob while hashing → dedup by sha256 → transaction: component/asset rows, write…">
@@ -45,7 +45,7 @@
 <div class="layout">
   <nav class="side" id="side" aria-label="Documentation">
 <p class="side-h">Start here</p><ul><li><a href="../">Introduction</a></li><li><a href="../guides/getting-started/">Getting started</a></li><li><a href="../guides/">Concepts and guides</a></li><li><a href="../faq/">FAQ</a></li></ul>
-<p class="side-h">Install and run</p><ul><li><a href="../deploy/">Deploying Hangar</a></li><li><a href="../deploy/requirements/">Requirements and sizing</a></li><li><a href="../deploy/install-compose/">Docker Compose</a></li><li><a href="../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../deploy/install-binary/">Binary and systemd</a></li><li><a href="../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../deploy/first-admin/">First administrator</a></li><li><a href="../deploy/backup-restore/">Backup and restore</a></li><li><a href="../deploy/upgrade/">Upgrades</a></li><li><a href="../deploy/verify-release/">Verify a release</a></li><li><a href="../deploy/high-availability/">High availability</a></li><li><a href="../deploy/troubleshooting/">Troubleshooting</a></li></ul>
+<p class="side-h">Install and run</p><ul><li><a href="../deploy/">Deploying Hangar</a></li><li><a href="../deploy/requirements/">Requirements and sizing</a></li><li><a href="../deploy/install-compose/">Docker Compose</a></li><li><a href="../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../deploy/install-binary/">Binary and systemd</a></li><li><a href="../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../deploy/first-admin/">First administrator</a></li><li><a href="../deploy/backup-restore/">Backup and restore</a></li><li><a href="../deploy/upgrade/">Upgrades</a></li><li><a href="../deploy/verify-release/">Verify a release</a></li><li><a href="../deploy/high-availability/">High availability</a></li><li><a href="../deploy/disaster-recovery/">Disaster recovery</a></li><li><a href="../deploy/troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../ui/">The web UI</a></li><li><a href="../ui/repositories/">Repositories</a></li><li><a href="../ui/packages/">Packages &amp; search</a></li><li><a href="../ui/connect/">Connect a client</a></li><li><a href="../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../ui/access/">Access &amp; tokens</a></li><li><a href="../ui/tasks/">Scheduled tasks</a></li><li><a href="../ui/blob-stores/">Blob stores</a></li><li><a href="../ui/system/">Status, logs &amp; audit</a></li><li><a href="../ui/settings/">Settings</a></li></ul>
 <p class="side-h">Package formats</p><ul><li><a href="../guides/docker/">Docker &amp; OCI</a></li><li><a href="../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../guides/pypi/">PyPI</a></li><li><a href="../guides/nuget/">NuGet</a></li><li><a href="../guides/go/">Go modules</a></li><li><a href="../guides/helm/">Helm charts</a></li><li><a href="../guides/cargo/">Cargo</a></li><li><a href="../guides/composer/">Composer (PHP)</a></li><li><a href="../guides/rubygems/">RubyGems</a></li><li><a href="../guides/mcp/">MCP registry</a></li><li><a href="../guides/ansible/">Ansible</a></li><li><a href="../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../guides/ai-models/">AI models</a></li><li><a href="../guides/conda/">Conda</a></li><li><a href="../guides/apt/">APT</a></li><li><a href="../guides/rpm/">RPM</a></li><li><a href="../guides/raw/">Raw files</a></li></ul>
 <p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/projects/">Projects and teams</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/promotion/">Promotion</a></li><li><a href="../guides/signature-policy/">Signature policies</a></li><li><a href="../guides/license-policy/">License policies</a></li><li><a href="../guides/offline-bundles/">Offline bundles</a></li><li><a href="../guides/cli/">Command line</a></li><li><a href="../guides/api/">REST API</a></li></ul>
@@ -83,8 +83,10 @@ authorization decisions, generated metadata) that events invalidate. Events
 travel through PostgreSQL LISTEN/NOTIFY; a node whose listener connection
 was lost drops its caches when it is back. Background work is a jobs table
 claimed with <code>FOR UPDATE SKIP LOCKED</code> under a lease the running node
-renews (<a href="../adr/0011-postgresql-events-and-jobs/">ADR 0011</a>). A per-node
-on-disk blob cache and edge replication are planned (<a href="../roadmap/">roadmap</a>).</p>
+renews (<a href="../adr/0011-postgresql-events-and-jobs/">ADR 0011</a>). Each node may
+keep a disk cache of blobs in front of S3, and hosted repositories
+replicate to edge and disaster recovery sites as offline bundles
+(<a href="../deploy/high-availability/">high availability</a>).</p>
 </li>
 <li>
 <p>Leader (via PostgreSQL advisory lock) starts scheduled task runs (cron schedules in <code>tasks</code>); any node executes runs, heart-beating progress, and takes over runs whose node went silent (resuming from checkpoints).</p>
@@ -103,7 +105,7 @@ on-disk blob cache and edge replication are planned (<a href="../roadmap/">roadm
 <li>Stream blob from the blob store; record download (batched, async) for &quot;last downloaded&quot; and stats.</li>
 </ol>
 <h2 id="upload-path">Upload path<a class="anchor" href="#upload-path" aria-label="Link to this section">#</a></h2>
-<p>Handler validates format rules → streams to temp blob while hashing → dedup by sha256 → transaction: component/asset rows, write policy check → emits <code>component.published</code> → scanner job, live feed (SSE). Search reads PostgreSQL directly; replication is planned.</p>
+<p>Handler validates format rules → streams to temp blob while hashing → dedup by sha256 → transaction: component/asset rows, write policy check → emits <code>component.published</code> → scanner job, live feed (SSE). Search reads PostgreSQL directly; the replication task sends new and changed versions to its targets.</p>
 <h2 id="core-interfaces-go-internalcore">Core interfaces (Go, <code>internal/core</code>)<a class="anchor" href="#core-interfaces-go-internalcore" aria-label="Link to this section">#</a></h2>
 <div class="code"><div class="code-head"><span>go</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="go"><code><span class="hljs-keyword">type</span> BlobStore <span class="hljs-keyword">interface</span> {
     Put(ctx context.Context, r io.Reader) (Digest, <span class="hljs-type">int64</span>, <span class="hljs-type">error</span>) <span class="hljs-comment">// streams, hashes, dedups</span>
@@ -180,8 +182,9 @@ blobs(store_id, digest, size, created_at, ref_count, soft_deleted_at, pk(store_i
 repositories(id, name unique, format, type, blob_store_id, config jsonb, online)
 group_members(group_id, member_id, position)
 components(id, repo_id, namespace, name, version, created_at, published_by,
-           last_downloaded_at, download_count, quarantined bool, attributes jsonb,
+           quarantined bool, attributes jsonb, content_changed_at,
            unique(repo_id, namespace, name, version))
+component_downloads(component_id, download_count, last_downloaded_at)  -- also asset_downloads
 assets(id, component_id null, repo_id, path, blob_digest, content_type, size,
        checksums jsonb, created_at, unique(repo_id, path))
 findings(id, component_id, advisory_id, severity, cvss, package, installed, fixed_in,
@@ -197,9 +200,9 @@ system_nodes(id, hostname, url, version, role, status, heartbeat_at, subsystems 
 <li><code>GET/POST /api/v1/...</code> JSON REST for UI and automation, described in <code>api/openapi.yaml</code>.
 Resources: repositories, blob-stores, components, assets, search, findings, waivers,
 cleanup-policies (+ <code>/preview</code>, <code>/{name}/run</code>, <code>/{name}/stop</code>, <code>/{name}/runs</code>), tasks (+ <code>/{id}/run</code>, <code>/{id}/stop</code>, <code>/{id}/runs</code>), users, roles, tokens,
-audit, nodes, system/status, metrics/overview. Operations marked <code>x-status: planned</code>
-(replication targets) answer 501 until they are implemented.</li>
-<li><code>GET /api/v1/events</code> — Server-Sent Events: publishes, quarantines, task progress.</li>
+audit, nodes, system/status, metrics/overview, projects, promotion-requests,
+replication/targets, webhooks, trust-policies.</li>
+<li><code>GET /api/v1/events</code> — Server-Sent Events: publishes, quarantines, task progress, upstream state, promotion requests and decisions.</li>
 <li>Config as code: <code>hangar apply -f</code> / <code>hangar diff</code> / <code>hangar export</code> manage
 repositories, blob stores, cleanup policies, roles, outbound proxies, CI
 trust policies and webhooks from YAML over the REST API; ownership for
@@ -217,13 +220,13 @@ keys and the OIDC and LDAP settings over the same API.</li>
 <li>CSRF protection for cookie sessions; tokens for CLI/CI.</li>
 <li>Rate limiting per client address; lockout on failed logins.</li>
 <li>Proxy SSRF guard: loopback, private, link-local and other internal ranges are refused unless listed in <code>http.allow_private_networks</code> (<a href="../security/">security</a>).</li>
-<li>Cosign signatures are stored and served; verifying them by policy is planned.</li>
+<li>Cosign signatures are stored and served, and signature policies verify them (keyed, keyless and cosign 3 bundles) before an image is served (<a href="../guides/signature-policy/">signature policies</a>).</li>
 </ul>
 <h2 id="integrations-no-hard-dependency">Integrations (no hard dependency)<a class="anchor" href="#integrations-no-hard-dependency" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>CI systems (GitLab CI, Gitea Actions, GitHub Actions, Jenkins, Drone) authenticate with service-account tokens; docs show snippets for each.</li>
-<li>Planned: OIDC token exchange so CI jobs use their own JWT (GitLab <code>id_tokens</code>, GitHub OIDC) instead of long-lived secrets.</li>
-<li>Planned: webhooks on events (Slack/Teams via webhook). Today, follow <code>GET /api/v1/events</code> (SSE) or the audit log.</li>
+<li>CI trust policies exchange a job's OIDC token (GitLab <code>id_tokens</code>, GitHub Actions) for a short-lived Hangar token: no long-lived secret in CI (<a href="../guides/ci-oidc/">CI trusted publishing</a>).</li>
+<li>Webhooks send events to Slack, Teams, Discord, Mattermost, Telegram, PagerDuty or any URL, signed and retried (<a href="../guides/webhooks/">webhooks</a>); <code>GET /api/v1/events</code> (SSE) and the audit log remain.</li>
 </ul>
 
       <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/ARCHITECTURE.md"><code>docs/ARCHITECTURE.md</code></a> on main · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/ARCHITECTURE.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>

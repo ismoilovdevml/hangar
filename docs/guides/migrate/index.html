@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hangar, the self-hosted registry for seventeen package formats, AI models and MCP servers">
+<meta property="og:image:alt" content="Hangar, the self-hosted registry for eighteen package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Move to Hangar">
 <meta name="twitter:description" content="Move to Hangar: Moving a team from another package registry takes four steps: Steps 1 and 2 are two task types of the task runtime (Scheduled tasks)…">
@@ -45,7 +45,7 @@
 <div class="layout">
   <nav class="side" id="side" aria-label="Documentation">
 <p class="side-h">Start here</p><ul><li><a href="../../">Introduction</a></li><li><a href="../getting-started/">Getting started</a></li><li><a href="../">Concepts and guides</a></li><li><a href="../../faq/">FAQ</a></li></ul>
-<p class="side-h">Install and run</p><ul><li><a href="../../deploy/">Deploying Hangar</a></li><li><a href="../../deploy/requirements/">Requirements and sizing</a></li><li><a href="../../deploy/install-compose/">Docker Compose</a></li><li><a href="../../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../../deploy/install-binary/">Binary and systemd</a></li><li><a href="../../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../../deploy/first-admin/">First administrator</a></li><li><a href="../../deploy/backup-restore/">Backup and restore</a></li><li><a href="../../deploy/upgrade/">Upgrades</a></li><li><a href="../../deploy/verify-release/">Verify a release</a></li><li><a href="../../deploy/high-availability/">High availability</a></li><li><a href="../../deploy/troubleshooting/">Troubleshooting</a></li></ul>
+<p class="side-h">Install and run</p><ul><li><a href="../../deploy/">Deploying Hangar</a></li><li><a href="../../deploy/requirements/">Requirements and sizing</a></li><li><a href="../../deploy/install-compose/">Docker Compose</a></li><li><a href="../../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../../deploy/install-binary/">Binary and systemd</a></li><li><a href="../../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../../deploy/first-admin/">First administrator</a></li><li><a href="../../deploy/backup-restore/">Backup and restore</a></li><li><a href="../../deploy/upgrade/">Upgrades</a></li><li><a href="../../deploy/verify-release/">Verify a release</a></li><li><a href="../../deploy/high-availability/">High availability</a></li><li><a href="../../deploy/disaster-recovery/">Disaster recovery</a></li><li><a href="../../deploy/troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../../ui/">The web UI</a></li><li><a href="../../ui/repositories/">Repositories</a></li><li><a href="../../ui/packages/">Packages &amp; search</a></li><li><a href="../../ui/connect/">Connect a client</a></li><li><a href="../../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../../ui/access/">Access &amp; tokens</a></li><li><a href="../../ui/tasks/">Scheduled tasks</a></li><li><a href="../../ui/blob-stores/">Blob stores</a></li><li><a href="../../ui/system/">Status, logs &amp; audit</a></li><li><a href="../../ui/settings/">Settings</a></li></ul>
 <p class="side-h">Package formats</p><ul><li><a href="../docker/">Docker &amp; OCI</a></li><li><a href="../npm/">npm, pnpm, yarn</a></li><li><a href="../maven/">Maven &amp; Gradle</a></li><li><a href="../pypi/">PyPI</a></li><li><a href="../nuget/">NuGet</a></li><li><a href="../go/">Go modules</a></li><li><a href="../helm/">Helm charts</a></li><li><a href="../cargo/">Cargo</a></li><li><a href="../composer/">Composer (PHP)</a></li><li><a href="../rubygems/">RubyGems</a></li><li><a href="../mcp/">MCP registry</a></li><li><a href="../ansible/">Ansible</a></li><li><a href="../terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../ai-models/">AI models</a></li><li><a href="../conda/">Conda</a></li><li><a href="../apt/">APT</a></li><li><a href="../rpm/">RPM</a></li><li><a href="../raw/">Raw files</a></li></ul>
 <p class="side-h">Guides</p><ul><li><a href="./" aria-current="page">Move to Hangar</a></li><li><a href="../ci/">CI integration</a></li><li><a href="../ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../config-as-code/">Configuration as code</a></li><li><a href="../webhooks/">Webhooks</a></li><li><a href="../access/">Access management</a></li><li><a href="../projects/">Projects and teams</a></li><li><a href="../sso/">Single sign-on</a></li><li><a href="../routing-rules/">Routing rules</a></li><li><a href="../vulnerabilities/">Vulnerability scanning</a></li><li><a href="../promotion/">Promotion</a></li><li><a href="../signature-policy/">Signature policies</a></li><li><a href="../license-policy/">License policies</a></li><li><a href="../offline-bundles/">Offline bundles</a></li><li><a href="../cli/">Command line</a></li><li><a href="../api/">REST API</a></li></ul>
@@ -111,16 +111,18 @@ default deployment repository as the write member.</li>
 <li>Package types: Maven, Gradle, Ivy and sbt (Maven repositories; Ivy and sbt
 with <code>layout_policy: permissive</code>), npm, PyPI, NuGet, Docker, Helm, Go,
 Cargo, Debian (apt), RPM, generic (raw), Composer, Gems (rubygems), Conda,
-Terraform, Hugging Face and Ansible; others are listed as skipped, and so
+Terraform, Hugging Face, Ansible and OCI (also Helm OCI: Docker
+repositories); others are listed as skipped, and so
 are Conda and Hugging Face virtual repositories (Hangar has no groups for
 them).</li>
 <li>A remote's URL and a virtual's members come from
 <code>/api/repositories/&lt;key&gt;</code>, which needs an administrator or a user who may
-manage the repository; the repositories it cannot read are skipped with
-the reason.</li>
+manage the repository; the repositories it cannot read, and remotes whose
+URL it does not show, are skipped with the reason (never proxied to
+Artifactory itself).</li>
 <li>The import tasks read each local repository at the URL its clients use
 (<code>/api/npm/&lt;key&gt;</code>, <code>/api/docker/&lt;key&gt;</code>, ...). The password may be an
-access token.</li>
+access token; without <code>--username</code> it is sent as a bearer token.</li>
 </ul>
 <h2 id="from-harbor">From Harbor<a class="anchor" href="#from-harbor" aria-label="Link to this section">#</a></h2>
 <div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code><span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;<span class="hljs-variable">$HARBOR_PASSWORD</span>&quot;</span> | hangar plan-migration --from harbor \
