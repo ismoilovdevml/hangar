@@ -24,6 +24,7 @@ export const SECTIONS = [
     ['docs/deploy/upgrade.md', 'Upgrades'],
     ['docs/deploy/verify-release.md', 'Verify a release'],
     ['docs/deploy/high-availability.md', 'High availability'],
+    ['docs/deploy/disaster-recovery.md', 'Disaster recovery'],
     ['docs/deploy/troubleshooting.md', 'Troubleshooting'],
   ]],
   ['Using the UI', [
