@@ -451,7 +451,7 @@ func (h *handler) xetShard(w http.ResponseWriter, r *http.Request) {
 	for _, x := range xorbs {
 		h.touchXorb(ctx, repo, x.asset)
 	}
-	h.collectXorbs(ctx, repo, xorbs)
+	h.startCollect(ctx, repo, xorbs)
 	writeJSON(w, http.StatusOK, map[string]any{"result": 1})
 }
 
@@ -469,16 +469,28 @@ func (h *handler) touchXorb(ctx context.Context, repo *core.Repository, a *core.
 	}
 }
 
+// startCollect runs collectXorbs for repo in the background, at most once
+// per xetCollectEvery on this node: it lists every xorb of the repository,
+// which the upload that happened to come due should not wait for.
+func (h *handler) startCollect(ctx context.Context, repo *core.Repository, xorbs map[string]*xorbRef) {
+	now := h.now()
+	if last, loaded := h.xetCollected.LoadOrStore(repo.ID, now); loaded {
+		if now.Sub(last.(time.Time)) < xetCollectEvery || !h.xetCollected.CompareAndSwap(repo.ID, last, now) {
+			return // not due, or another upload started it
+		}
+	}
+	inUse := make(map[string]bool, len(xorbs))
+	for hash := range xorbs {
+		inUse[hash] = true
+	}
+	go h.collectXorbs(context.WithoutCancel(ctx), repo, inUse, now)
+}
+
 // collectXorbs deletes the xorbs of repo no upload used for xorbKeep: the
 // files they were uploaded for were rebuilt long ago, and no client still
 // counts on them. At most hourly per repository.
-func (h *handler) collectXorbs(ctx context.Context, repo *core.Repository, inUse map[string]*xorbRef) {
-	now := h.now()
-	if last, ok := h.xetCollected.Load(repo.ID); ok && now.Sub(last.(time.Time)) < xetCollectEvery {
-		return
-	}
-	h.xetCollected.Store(repo.ID, now)
-	sys := core.WithPrincipal(context.WithoutCancel(ctx), xetCollector)
+func (h *handler) collectXorbs(ctx context.Context, repo *core.Repository, inUse map[string]bool, now time.Time) {
+	sys := core.WithPrincipal(ctx, xetCollector)
 	q := core.AssetQuery{RepositoryID: repo.ID, PathPrefix: xorbPrefix, Limit: core.MaxPageSize}
 	deleted := 0
 	for {
@@ -488,7 +500,7 @@ func (h *handler) collectXorbs(ctx context.Context, repo *core.Repository, inUse
 			return
 		}
 		for _, a := range page.Items {
-			if now.Sub(a.UpdatedAt) <= xorbKeep || inUse[strings.TrimPrefix(a.Path, xorbPrefix)] != nil {
+			if now.Sub(a.UpdatedAt) <= xorbKeep || inUse[strings.TrimPrefix(a.Path, xorbPrefix)] {
 				continue
 			}
 			if err := h.deps.Components.DeleteAsset(sys, repo, a.Path); err != nil && !errors.Is(err, core.ErrNotFound) {

@@ -355,6 +355,10 @@ func TestXetXorbsKeptWhileUsed(t *testing.T) {
 	now = now.Add(10 * 24 * time.Hour)
 	upload(later, "new weights")
 	shard(later, "new weights")
+	// The collection runs after the shard's answer.
+	for deadline := time.Now().Add(10 * time.Second); held(unused) && time.Now().Before(deadline); {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if held(unused) || !held(used) || !held(later) {
 		t.Fatalf("after 35 days: unused %v, used %v, new %v", held(unused), held(used), held(later))
 	}
