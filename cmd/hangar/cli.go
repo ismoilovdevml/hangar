@@ -235,10 +235,6 @@ func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	if err := c.Do(ctx, http.MethodPost, "/components/"+url.PathEscape(id)+":promote", body, &raw); err != nil {
 		return err
 	}
-	if *asJSON {
-		_, err := fmt.Fprintln(stdout, string(raw))
-		return err
-	}
 	var res struct {
 		From        string `json:"from"`
 		To          string `json:"to"`
@@ -252,6 +248,17 @@ func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	}
 	if err := json.Unmarshal(raw, &res); err != nil {
 		return err
+	}
+	if *asJSON {
+		// The answer is the output; --wait still waits, its outcome in the
+		// exit code and its messages on stderr.
+		if _, err := fmt.Fprintln(stdout, string(raw)); err != nil {
+			return err
+		}
+		if !res.Pending || *wait <= 0 || res.Request == nil {
+			return nil
+		}
+		return waitForDecision(ctx, c, res.Request.ID, *wait, stderr)
 	}
 	coords := strings.Trim(*namespace+"/"+*name, "/") + " " + *ver
 	if res.Pending {
@@ -278,8 +285,13 @@ func promoteCmd(ctx context.Context, args []string, stdout, stderr io.Writer) er
 	return err
 }
 
+// decisionPoll is how often waitForDecision asks.
+var decisionPoll = 5 * time.Second
+
 // waitForDecision polls promotion request id until it is decided or wait
-// passes: nil when approved (and carried out), an error otherwise.
+// passes: nil when approved and copied, an error otherwise. The status
+// turns approved when the copy starts; promoted_at says it finished (a
+// server without the field is taken at its status).
 func waitForDecision(ctx context.Context, c *cac.Client, id string, wait time.Duration, stdout io.Writer) error {
 	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
@@ -291,6 +303,8 @@ func waitForDecision(ctx context.Context, c *cac.Client, id string, wait time.Du
 				DecidedBy string `json:"decided_by"`
 				Decision  string `json:"decision_note"`
 				Error     string `json:"error"`
+				// Absent from servers before 0.13; null until the copy ends.
+				PromotedAt json.RawMessage `json:"promoted_at"`
 			} `json:"items"`
 		}
 		if err := c.Do(ctx, http.MethodGet, "/promotion-requests?status=all&limit=500", nil, &page); err != nil {
@@ -305,6 +319,9 @@ func waitForDecision(ctx context.Context, c *cac.Client, id string, wait time.Du
 			}
 			switch r.Status {
 			case "approved":
+				if string(r.PromotedAt) == "null" {
+					break // approved, still copying
+				}
 				_, err := fmt.Fprintf(stdout, "Approved by %s and promoted.\n", r.DecidedBy)
 				return err
 			case "rejected":
@@ -316,7 +333,7 @@ func waitForDecision(ctx context.Context, c *cac.Client, id string, wait time.Du
 		select {
 		case <-ctx.Done():
 			return fmt.Errorf("promotion request %s: not decided within %s", id, wait)
-		case <-time.After(5 * time.Second):
+		case <-time.After(decisionPoll):
 		}
 	}
 }

@@ -63,13 +63,16 @@ type PendingRequest struct {
 	// ContentDigest fingerprints the version's files when it was asked for:
 	// an approval of a version changed since fails.
 	ContentDigest string `json:"content_digest,omitempty"`
+	// PromotedAt is when an approved promotion finished copying (null until
+	// then: the status turns approved when the copy starts).
+	PromotedAt *time.Time `json:"promoted_at"`
 
 	requestedByID string
 }
 
 const requestCols = `p.id::text, p.component_id::text, c.namespace, c.name, c.version, t.format, s.name, t.name, p.move,
 	p.max_severity, p.require_scan, p.status, p.note, p.requested_by, p.requested_at, coalesce(p.decided_by, ''),
-	p.decided_at, p.decision_note, p.error, p.content_digest, coalesce(p.requested_by_id::text, '')`
+	p.decided_at, p.decision_note, p.error, p.content_digest, coalesce(p.requested_by_id::text, ''), p.promoted_at`
 
 const requestFrom = ` FROM promotion_requests p
 	JOIN components c ON c.id = p.component_id
@@ -80,7 +83,7 @@ func scanRequest(row pgx.Row) (*PendingRequest, error) {
 	var r PendingRequest
 	err := row.Scan(&r.ID, &r.ComponentID, &r.Namespace, &r.Name, &r.Version, &r.Format, &r.From, &r.To, &r.Move,
 		&r.MaxSeverity, &r.RequireScan, &r.Status, &r.Note, &r.RequestedBy, &r.RequestedAt, &r.DecidedBy,
-		&r.DecidedAt, &r.Decision, &r.Error, &r.ContentDigest, &r.requestedByID)
+		&r.DecidedAt, &r.Decision, &r.Error, &r.ContentDigest, &r.requestedByID, &r.PromotedAt)
 	return &r, err
 }
 
@@ -220,6 +223,9 @@ func (s *Service) Approve(ctx context.Context, id, note string) (*Result, error)
 			id, core.Message(err))
 		s.recordAs(ctx, AuditApprove, "promotion:"+id, core.OutcomeError, map[string]any{"error": core.Message(err)})
 		return nil, err
+	}
+	if _, err := s.opts.Pool.Exec(context.WithoutCancel(ctx), `UPDATE promotion_requests SET promoted_at = now() WHERE id = $1`, id); err != nil {
+		return nil, fmt.Errorf("approve promotion: record the copy: %w", err)
 	}
 	s.recordAs(ctx, AuditApprove, "promotion:"+id, core.OutcomeSuccess, map[string]any{"to": pr.To, "requested_by": pr.RequestedBy})
 	if res.Request, err = s.getRequest(ctx, id); err != nil {

@@ -6329,6 +6329,10 @@ components:
         decision_note: { type: string }
         error: { type: string, description: Why an approved promotion failed }
         content_digest: { type: string, description: "Fingerprint of the version's files when it was asked for; an approval of a version changed since fails" }
+        promoted_at:
+          type: [string, "null"]
+          format: date-time
+          description: When an approved promotion finished copying; null until then (the status turns approved when the copy starts)
     PromotionResult:
       type: object
       required: [component, from, to, assets, bytes_copied, moved]

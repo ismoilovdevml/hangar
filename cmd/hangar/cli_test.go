@@ -9,13 +9,16 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // fakeAPI answers the calls of the client commands.
 func fakeAPI(t *testing.T, state string) (*httptest.Server, *[]string) {
 	t.Helper()
 	var calls []string
+	var polls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer hgr_cli_test" {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -44,7 +47,12 @@ func fakeAPI(t *testing.T, state string) (*httptest.Server, *[]string) {
 			w.WriteHeader(http.StatusAccepted)
 			_, _ = io.WriteString(w, `{"from":"npm-dev","to":"npm-prod","assets":0,"bytes_copied":0,"moved":false,"pending":true,"request":{"id":"r1","status":"pending"}}`)
 		case r.URL.Path == "/api/v1/promotion-requests":
-			_, _ = io.WriteString(w, `{"items":[{"id":"r0","status":"pending"},{"id":"r1","status":"approved","decided_by":"lead"}]}`)
+			// Approved, copying on the first look; copied on the next.
+			done := `null`
+			if polls.Add(1)%2 == 0 {
+				done = `"2026-12-15T10:00:00Z"`
+			}
+			_, _ = io.WriteString(w, `{"items":[{"id":"r0","status":"pending"},{"id":"r1","status":"approved","decided_by":"lead","promoted_at":`+done+`}]}`)
 		case r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/repository/raw-hosted/"):
 			b, _ := io.ReadAll(r.Body)
 			calls[len(calls)-1] += " " + string(b)
@@ -108,9 +116,15 @@ func TestClientCommands(t *testing.T) {
 		"--to", "npm-prod"); code != 0 || !strings.Contains(out, "waits for approval (request r1); nothing copied yet") || strings.Contains(out, "Promoted") {
 		t.Fatalf("promote awaiting approval: %d %s %s", code, out, stderr)
 	}
+	decisionPoll = time.Millisecond
 	if code, out, stderr := exec("", "promote", "--repository", "npm-dev", "--namespace", "@acme", "--name", "ui", "--version", "1.1.0",
 		"--to", "npm-prod", "--wait", "1m"); code != 0 || !strings.Contains(out, "Approved by lead and promoted") {
 		t.Fatalf("promote --wait: %d %s %s", code, out, stderr)
+	}
+	// With --json the answer is the output and --wait still waits.
+	if code, out, stderr := exec("", "promote", "--repository", "npm-dev", "--namespace", "@acme", "--name", "ui", "--version", "1.1.0",
+		"--to", "npm-prod", "--json", "--wait", "1m"); code != 0 || !json.Valid([]byte(out)) || !strings.Contains(stderr, "Approved by lead and promoted") {
+		t.Fatalf("promote --json --wait: %d %s %s", code, out, stderr)
 	}
 	if code, _, stderr := exec("", "promote", "--repository", "npm-dev", "--name", "ui", "--version", "9.9.9", "--to", "npm-prod"); code != 1 || !strings.Contains(stderr, "no version 9.9.9") {
 		t.Fatalf("promote of a missing version: %d %s", code, stderr)

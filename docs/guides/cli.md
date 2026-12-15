@@ -41,7 +41,7 @@ are not given. A token from the environment wins over the saved one.
 | Command | What it does |
 |---|---|
 | `hangar search QUERY [--limit N] [--json]` | Finds packages; the query takes the search qualifiers of the web UI: `format:npm`, `repo:npm-hosted`, `sha256:ab12`, `cve:CVE-2024-…` |
-| `hangar promote --repository SRC --name NAME --version V --to DST [--namespace NS] [--move] [--max-severity critical\|high\|medium\|low] [--note TEXT] [--wait DURATION] [--json]` | [Promotes](promotion.md) a version without rebuilding it. Into a repository whose promotions need approval it says the request waits (nothing copied); `--wait 30m` waits for the decision and fails when it is rejected or not made in time |
+| `hangar promote --repository SRC --name NAME --version V --to DST [--namespace NS] [--move] [--max-severity critical\|high\|medium\|low] [--note TEXT] [--wait DURATION] [--json]` | [Promotes](promotion.md) a version without rebuilding it. Into a repository whose promotions need approval it says the request waits (nothing copied); `--wait 30m` waits for the decision and the copy, and fails when it is rejected, fails or is not done in time |
 | `hangar upload --repository RAW [--to DIR] FILE...` | Uploads files to a [raw](raw.md) hosted repository |
 | `hangar doctor [--json]` | Prints the server's health: state, version, nodes, dependency checks and problems |
 | `hangar bundle export --repository NAME [--component ID]... -o FILE` / `hangar bundle import --repository NAME FILE` | Moves versions to a server that cannot reach this one ([Offline bundles](offline-bundles.md)) |

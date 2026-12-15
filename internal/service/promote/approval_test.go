@@ -65,7 +65,8 @@ func TestFourEyesPromotion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if done.Pending || done.Component == nil || done.Request.Status != promote.StatusApproved || done.Request.DecidedBy != "lead" {
+	if done.Pending || done.Component == nil || done.Request.Status != promote.StatusApproved || done.Request.DecidedBy != "lead" ||
+		done.Request.PromotedAt == nil {
 		t.Fatalf("approved = %+v %+v", done, done.Request)
 	}
 	if _, err := f.comps.GetComponent(context.Background(), prod.ID, "", "app", "1.0.0"); err != nil {

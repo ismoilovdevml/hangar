@@ -4514,6 +4514,11 @@ export interface components {
             error?: string;
             /** @description Fingerprint of the version's files when it was asked for; an approval of a version changed since fails */
             content_digest?: string;
+            /**
+             * Format: date-time
+             * @description When an approved promotion finished copying; null until then (the status turns approved when the copy starts)
+             */
+            promoted_at?: string | null;
         };
         PromotionResult: {
             /** @description The version in the target repository */
