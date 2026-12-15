@@ -117,6 +117,8 @@ describe('system status', () => {
     const user = userEvent.setup();
     renderApp('/system/status');
     await screen.findByRole('region', { name: 'Summary' });
+    // The sidebar's cluster status asks too; count from when every first request has answered.
+    await waitFor(() => expect(screen.queryByText(/Checking status/)).not.toBeInTheDocument());
     const controls = screen.getByRole('group', { name: 'Refresh status' });
     const before = systemMockState.nodesRequests;
     await user.click(within(controls).getByRole('button', { name: 'Refresh now' }));

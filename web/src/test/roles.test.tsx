@@ -28,6 +28,8 @@ afterEach(() => server.events.removeAllListeners());
 const sidebarLinks = async () => {
   const nav = await screen.findByRole('navigation', { name: 'Primary' });
   await within(nav).findByRole('link', { name: 'Overview' });
+  // The cluster status link settles into "N nodes" (left out below) once its request answers.
+  await waitFor(() => expect(within(nav).queryByText(/Checking status/)).not.toBeInTheDocument());
   return within(nav)
     .getAllByRole('link')
     .map((a) => a.textContent?.trim())

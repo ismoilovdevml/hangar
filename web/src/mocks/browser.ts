@@ -1,4 +1,5 @@
 import { setupWorker } from 'msw/browser';
+import { HttpNetworkFrame } from 'msw/experimental';
 import { handlers } from './handlers';
 
 export const worker = setupWorker(...handlers);
@@ -9,9 +10,9 @@ export function startMockWorker() {
     serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` },
     // The public demo keeps the console clean; local mock mode logs each request.
     quiet: import.meta.env.VITE_DEMO === 'true',
-    onUnhandledRequest(req, print) {
+    onUnhandledFrame({ frame, defaults }) {
       // Only complain about API calls; assets and fonts pass through silently.
-      if (new URL(req.url).pathname.startsWith('/api/')) print.warning();
+      if (frame instanceof HttpNetworkFrame && new URL(frame.data.request.url).pathname.startsWith('/api/')) defaults.warn();
     },
   });
 }
