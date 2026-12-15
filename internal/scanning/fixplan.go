@@ -632,6 +632,10 @@ func UpgradeCommand(format, pkg, version string) string {
 		return "cargo update -p " + shellWord(pkg) + " --precise " + shellWord(version)
 	case "maven":
 		return "mvn versions:use-dep-version -Dincludes=" + shellWord(pkg) + " -DdepVersion=" + shellWord(version) + " -DforceVersion=true"
+	case "composer":
+		return "composer require " + shellWord(pkg+":"+version)
+	case "rubygems":
+		return "bundle update " + shellWord(pkg) + " --conservative"
 	case "go":
 		if !strings.HasPrefix(version, "v") {
 			version = "v" + version

@@ -113,7 +113,8 @@ curl -fu <user>:<token> --upload-file widget.zip \
 - Composer 1 is not supported (no `provider-includes`).
 - Archives are zip (or tar from a remote); an upload must be a zip.
 - `composer audit` asks Packagist's advisories API, which Hangar does not
-  serve; vulnerability scanning of PHP packages is not available yet.
+  serve; Hangar scans PHP packages against OSV's Packagist advisories
+  instead ([vulnerability scanning](vulnerabilities.md)).
 - Moving a Nexus composer repository: `hangar plan-migration` creates the
   repository, but its content is not imported; proxy the old repository
   from Hangar meanwhile.

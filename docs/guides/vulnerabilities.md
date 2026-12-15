@@ -1,7 +1,7 @@
 # Vulnerability scanning
 
-Hangar checks every npm, Maven, PyPI, NuGet, Go and Cargo package version it
-stores, and the APT and RPM packages of repositories whose distribution
+Hangar checks every npm, Maven, PyPI, NuGet, Go, Cargo, Composer and RubyGems
+package version it stores, and the APT and RPM packages of repositories whose distribution
 release is known, against the public [OSV](https://osv.dev) advisory
 database (or a mirror of it) and lists what it finds on the **Vulnerabilities** screen as a fix plan
 (what to upgrade, and whether builds still pull the vulnerable versions), on

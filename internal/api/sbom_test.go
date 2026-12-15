@@ -91,6 +91,7 @@ func TestPackageURL(t *testing.T) {
 		{"go", core.Component{Name: "github.com/acme/lib", Version: "v1.2.3"}, "pkg:golang/github.com/acme/lib@v1.2.3"},
 		{"cargo", core.Component{Name: "serde", Version: "1.0.200"}, "pkg:cargo/serde@1.0.200"},
 		{"raw", core.Component{Name: "tool", Version: "1.0+build"}, "pkg:generic/tool@1.0%2Bbuild"},
+		{"conda", core.Component{Name: "numpy", Version: "2.1.3"}, "pkg:conda/numpy@2.1.3"},
 		{"huggingface", core.Component{Namespace: "Qwen", Name: "Qwen2.5-0.5B", Version: "060DB6499F32FAF8B98477B0A26969EF7D8B9987"}, "pkg:huggingface/Qwen/Qwen2.5-0.5B@060db6499f32faf8b98477b0a26969ef7d8b9987"},
 	} {
 		if got := core.PackageURL(tc.format, tc.c.Namespace, tc.c.Name, tc.c.Version); got != tc.want {

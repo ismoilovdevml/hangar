@@ -48,6 +48,12 @@ Replication and bundle imports into a repository with
   conda package's `info/index.json` stops after 512 MiB of decompressed
   `.tar.bz2` or 64 MiB of `info-*.tar.zst`.
 
+### Features
+
+- **Composer and RubyGems packages are scanned** against OSV's Packagist and
+  RubyGems advisories, like npm or Maven (a platform gem is checked by its
+  release version). Conda packages get a `pkg:conda` package URL in SBOMs.
+
 ### Fixes
 
 - **Maven snapshot retention** reads the deployed version's directory, not

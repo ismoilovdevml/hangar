@@ -9,12 +9,14 @@ import (
 // OSV has none for Helm charts or Ansible collections: their components are
 // reported unsupported (UnsupportedReason).
 var ecosystems = map[string]string{
-	"npm":   "npm",
-	"maven": "Maven",
-	"pypi":  "PyPI",
-	"nuget": "NuGet",
-	"go":    "Go",
-	"cargo": "crates.io",
+	"npm":      "npm",
+	"maven":    "Maven",
+	"pypi":     "PyPI",
+	"nuget":    "NuGet",
+	"go":       "Go",
+	"cargo":    "crates.io",
+	"composer": "Packagist",
+	"rubygems": "RubyGems",
 }
 
 // FormatDocker is the container image format, scanned by an image
@@ -31,7 +33,9 @@ var imageScanning atomic.Bool
 func SetImageScanning(on bool) { imageScanning.Store(on) }
 
 // packageFormats are the formats checked against the advisory database.
-func packageFormats() []string { return []string{"cargo", "go", "maven", "npm", "nuget", "pypi"} }
+func packageFormats() []string {
+	return []string{"cargo", "composer", "go", "maven", "npm", "nuget", "pypi", "rubygems"}
+}
 
 // SupportedFormats are the formats whose components are scanned: the
 // package formats, and docker when image scanning is configured. APT and
@@ -84,7 +88,8 @@ func UnsupportedReason(format string) string {
 // PackageName renders a component's package name the way its ecosystem's
 // advisories name it: npm "@scope/name", Maven "groupId:artifactId", NuGet
 // the original-case id when known, Go the module path, PyPI and crates.io
-// the published spelling, APT the source package and RPM the source RPM.
+// the published spelling, Packagist "vendor/package", APT the source
+// package and RPM the source RPM.
 func PackageName(format, namespace, name string, attrs map[string]any) string {
 	switch format {
 	case "apt", "rpm":
@@ -113,6 +118,10 @@ func PackageName(format, namespace, name string, attrs map[string]any) string {
 		if d, ok := attrs["display_name"].(string); ok && d != "" {
 			return d
 		}
+	case "composer":
+		if namespace != "" {
+			return namespace + "/" + name
+		}
 	}
 	return name
 }
@@ -124,6 +133,13 @@ func PackageVersion(format, version string, attrs map[string]any) string {
 	if format == "apt" {
 		_, v := distroPackage(format, "", version, attrs)
 		return v
+	}
+	if format == "rubygems" {
+		// A platform gem's version carries its platform (1.16.0-x86_64-linux);
+		// advisories name the release.
+		if p, _ := attrs["platform"].(string); p != "" && p != "ruby" {
+			return strings.TrimSuffix(version, "-"+p)
+		}
 	}
 	return version
 }

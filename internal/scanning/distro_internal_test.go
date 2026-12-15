@@ -57,6 +57,18 @@ func TestDistroPackage(t *testing.T) {
 	if v := PackageVersion("apt", "1.2-3+b1", map[string]any{"source_version": "1.2-3"}); v != "1.2-3" {
 		t.Errorf("apt version = %q", v)
 	}
+	if n := PackageName("composer", "monolog", "monolog", nil); n != "monolog/monolog" {
+		t.Errorf("composer name = %q", n)
+	}
+	if v := PackageVersion("rubygems", "1.16.0-x86_64-linux", map[string]any{"platform": "x86_64-linux"}); v != "1.16.0" {
+		t.Errorf("platform gem version = %q", v)
+	}
+	if v := PackageVersion("rubygems", "7.1.0", map[string]any{"platform": "ruby"}); v != "7.1.0" {
+		t.Errorf("gem version = %q", v)
+	}
+	if e, ok := Ecosystem("composer"); !ok || e != "Packagist" {
+		t.Errorf("composer ecosystem = %q", e)
+	}
 	if v := PackageVersion("rpm", "1:3.0.7-27.el9", nil); v != "1:3.0.7-27.el9" {
 		t.Errorf("rpm version = %q", v)
 	}

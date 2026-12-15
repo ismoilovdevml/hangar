@@ -40,6 +40,8 @@ func PackageURL(format, namespace, name, version string) string {
 		return "pkg:composer/" + esc(namespace) + "/" + esc(name) + v
 	case "rubygems":
 		return "pkg:gem/" + esc(name) + v
+	case "conda":
+		return "pkg:conda/" + esc(name) + v
 	case "huggingface":
 		// The purl type is for models; the version is the commit.
 		if namespace != "" {
