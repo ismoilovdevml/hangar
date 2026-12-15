@@ -3,6 +3,7 @@ package promote_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
@@ -118,4 +119,86 @@ func TestApprovalRechecks(t *testing.T) {
 	if len(failed) != 1 || failed[0].Error == "" {
 		t.Fatalf("failed requests: %+v", failed)
 	}
+}
+
+// Four eyes hold: the requester cannot publish into the target directly,
+// cannot swap the version's files before the approval, cannot approve
+// under another name, and a service account approves nothing.
+func TestFourEyesBypasses(t *testing.T) {
+	f := newFixture(t)
+	svc := promote.New(promote.Options{Repos: f.repos, Components: f.comps, Blobs: f.stores, AuthZ: f.authz, Audit: f.audit,
+		Deps: core.Deps{Repos: f.repos, Components: f.comps, Blobs: f.stores}, Findings: f.findings, Pool: f.pool})
+	dev := f.repo(t, "raw-dev", "raw", core.RepoHosted, "default")
+	prod := f.repo(t, "raw-prod", "raw", core.RepoHosted, "default")
+	prod.Config.Hosted.PromotionApproval = true
+	if _, err := f.repos.Update(context.Background(), prod); err != nil {
+		t.Fatal(err)
+	}
+	prod, _ = f.repos.Get(context.Background(), "raw-prod")
+	dev.Config.Hosted.WritePolicy = core.WriteAllow // a mutable dev repository
+	if _, err := f.repos.Update(context.Background(), dev); err != nil {
+		t.Fatal(err)
+	}
+	f.authz.Grant("lead", "repo:*:read", "repo:*:write")
+
+	// Publishing straight into the approval repository needs its admin.
+	d, _, err := f.stores["default"].Put(context.Background(), strings.NewReader("direct"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	direct := core.PublishRequest{Component: &core.Component{Name: "app", Version: "9.9.9"},
+		Assets: []*core.Asset{{Path: "app/9.9.9/a.bin", BlobDigest: d, Kind: core.AssetContent}}}
+	if _, _, err := f.comps.Publish(f.dev, prod, direct); !errors.Is(err, core.ErrForbidden) {
+		t.Fatalf("direct publish into the approval repository: %v", err)
+	}
+
+	// The version is changed after the request: the approval fails.
+	requester := uuidUser("dev", "8a3d2a52-0f0e-4c55-9a61-3c1a7b0e2f10")
+	f.authz.Grant("dev", "repo:*:read", "repo:*:write")
+	c := f.publish(t, dev, "app", "1.0.0")
+	res, err := svc.Promote(requester, promote.Request{ComponentID: c.ID, Repository: "raw-prod"})
+	if err != nil || !res.Pending || res.Request.ContentDigest == "" {
+		t.Fatalf("request: %+v %v", res, err)
+	}
+	// Renamed, the requester is still the requester.
+	f.authz.Grant("dev-renamed", "repo:*:read", "repo:*:write")
+	if _, err := svc.Approve(uuidUser("dev-renamed", "8a3d2a52-0f0e-4c55-9a61-3c1a7b0e2f10"), res.Request.ID, ""); !errors.Is(err, promote.ErrSameApprover) {
+		t.Fatalf("approval under a new name: %v", err)
+	}
+	f.authz.Grant("ci-bot", "repo:*:read", "repo:*:write")
+	bot := core.WithPrincipal(context.Background(), &core.Principal{ID: "sa-ci-bot", Name: "ci-bot", Kind: core.PrincipalServiceAccount})
+	if _, err := svc.Approve(bot, res.Request.ID, ""); !errors.Is(err, promote.ErrNotAPerson) {
+		t.Fatalf("service account approval: %v", err)
+	}
+	swapped, _, err := f.stores["default"].Put(context.Background(), strings.NewReader("malicious"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.comps.Publish(f.dev, dev, core.PublishRequest{Component: &core.Component{Name: "app", Version: "1.0.0"},
+		Assets: []*core.Asset{{Path: "app/1.0.0/a.bin", BlobDigest: swapped, Kind: core.AssetContent}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Approve(coretest.AsUser(context.Background(), "lead"), res.Request.ID, ""); err == nil || !strings.Contains(err.Error(), "changed") {
+		t.Fatalf("approval of a changed version: %v", err)
+	}
+	if _, err := f.comps.GetComponent(context.Background(), prod.ID, "", "app", "1.0.0"); !errors.Is(err, core.ErrNotFound) {
+		t.Fatalf("changed version reached prod: %v", err)
+	}
+
+	// An unchanged version is approved and lands.
+	c2 := f.publish(t, dev, "app", "2.0.0")
+	r2, err := svc.Promote(requester, promote.Request{ComponentID: c2.ID, Repository: "raw-prod"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Approve(coretest.AsUser(context.Background(), "lead"), r2.Request.ID, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.comps.GetComponent(context.Background(), prod.ID, "", "app", "2.0.0"); err != nil {
+		t.Fatalf("approved version not in prod: %v", err)
+	}
+}
+
+func uuidUser(name, id string) context.Context {
+	return core.WithPrincipal(context.Background(), &core.Principal{ID: id, Name: name, Kind: core.PrincipalUser, Source: "local"})
 }

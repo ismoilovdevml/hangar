@@ -6273,6 +6273,7 @@ components:
         decided_at: { type: string, format: date-time }
         decision_note: { type: string }
         error: { type: string, description: Why an approved promotion failed }
+        content_digest: { type: string, description: "Fingerprint of the version's files when it was asked for; an approval of a version changed since fails" }
     PromotionResult:
       type: object
       required: [component, from, to, assets, bytes_copied, moved]

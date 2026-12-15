@@ -34,6 +34,10 @@ const maxNote = 1000
 // promotion: four eyes need two people.
 var ErrSameApprover = fmt.Errorf("a promotion is approved by someone other than who asked for it: %w", core.ErrForbidden)
 
+// ErrNotAPerson refuses an approval by a service account: the second pair
+// of eyes is a person's, not a token's.
+var ErrNotAPerson = fmt.Errorf("a promotion is approved by a person, not a service account: %w", core.ErrForbidden)
+
 // PendingRequest is a promotion waiting for, or done with, a second
 // person's decision (schema PromotionRequest).
 type PendingRequest struct {
@@ -56,11 +60,16 @@ type PendingRequest struct {
 	DecidedAt   *time.Time `json:"decided_at,omitempty"`
 	Decision    string     `json:"decision_note,omitempty"`
 	Error       string     `json:"error,omitempty"`
+	// ContentDigest fingerprints the version's files when it was asked for:
+	// an approval of a version changed since fails.
+	ContentDigest string `json:"content_digest,omitempty"`
+
+	requestedByID string
 }
 
 const requestCols = `p.id::text, p.component_id::text, c.namespace, c.name, c.version, t.format, s.name, t.name, p.move,
 	p.max_severity, p.require_scan, p.status, p.note, p.requested_by, p.requested_at, coalesce(p.decided_by, ''),
-	p.decided_at, p.decision_note, p.error`
+	p.decided_at, p.decision_note, p.error, p.content_digest, coalesce(p.requested_by_id::text, '')`
 
 const requestFrom = ` FROM promotion_requests p
 	JOIN components c ON c.id = p.component_id
@@ -71,14 +80,14 @@ func scanRequest(row pgx.Row) (*PendingRequest, error) {
 	var r PendingRequest
 	err := row.Scan(&r.ID, &r.ComponentID, &r.Namespace, &r.Name, &r.Version, &r.Format, &r.From, &r.To, &r.Move,
 		&r.MaxSeverity, &r.RequireScan, &r.Status, &r.Note, &r.RequestedBy, &r.RequestedAt, &r.DecidedBy,
-		&r.DecidedAt, &r.Decision, &r.Error)
+		&r.DecidedAt, &r.Decision, &r.Error, &r.ContentDigest, &r.requestedByID)
 	return &r, err
 }
 
 // request records a promotion into a repository with promotion_approval,
 // after every check a promotion makes passed, and returns it. An open
 // request for the same version and target is returned as it is.
-func (s *Service) request(ctx context.Context, c *core.Component, src, dst *core.Repository, req Request) (*Result, error) {
+func (s *Service) request(ctx context.Context, c *core.Component, src, dst *core.Repository, req Request, digest string) (*Result, error) {
 	if s.opts.Pool == nil {
 		return nil, fmt.Errorf("promotion approval is not available on this server: %w", core.ErrNotImplemented)
 	}
@@ -86,13 +95,17 @@ func (s *Service) request(ctx context.Context, c *core.Component, src, dst *core
 	if len(note) > maxNote {
 		return nil, fmt.Errorf("note: at most %d characters: %w", maxNote, core.ErrInvalid)
 	}
-	by := core.PrincipalFrom(ctx).Name
+	p := core.PrincipalFrom(ctx)
+	var byID *string
+	if core.IsUUID(p.ID) {
+		byID = &p.ID
+	}
 	var id string
 	err := s.opts.Pool.QueryRow(ctx, `
-INSERT INTO promotion_requests (component_id, target_repo_id, move, max_severity, require_scan, note, requested_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO promotion_requests (component_id, target_repo_id, move, max_severity, require_scan, note, requested_by, requested_by_id, content_digest)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (component_id, target_repo_id) WHERE status = 'pending' DO NOTHING
-RETURNING id::text`, c.ID, dst.ID, req.Move, req.MaxSeverity, req.RequireScan, note, by).Scan(&id)
+RETURNING id::text`, c.ID, dst.ID, req.Move, req.MaxSeverity, req.RequireScan, note, p.Name, byID, digest).Scan(&id)
 	created := err == nil
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = s.opts.Pool.QueryRow(ctx, `SELECT id::text FROM promotion_requests
@@ -179,9 +192,14 @@ func (s *Service) Approve(ctx context.Context, id, note string) (*Result, error)
 	if err != nil {
 		return nil, err
 	}
-	if core.PrincipalFrom(ctx).Name == pr.RequestedBy {
+	p := core.PrincipalFrom(ctx)
+	if p.Name == pr.RequestedBy || (pr.requestedByID != "" && p.ID == pr.requestedByID) {
 		s.recordAs(ctx, AuditApprove, "promotion:"+id, core.OutcomeDenied, map[string]any{"error": "same person"})
 		return nil, ErrSameApprover
+	}
+	if p.Kind != core.PrincipalUser {
+		s.recordAs(ctx, AuditApprove, "promotion:"+id, core.OutcomeDenied, map[string]any{"error": "not a person"})
+		return nil, ErrNotAPerson
 	}
 	// Claim the request first, so two approvers cannot both carry it out.
 	tag, err := s.opts.Pool.Exec(ctx, `UPDATE promotion_requests SET status = 'approved', decided_by = $2, decided_at = now(),
@@ -193,7 +211,7 @@ func (s *Service) Approve(ctx context.Context, id, note string) (*Result, error)
 		return nil, fmt.Errorf("promotion request %s is no longer pending: %w", id, core.ErrAlreadyExists)
 	}
 	res, err := s.promote(ctx, Request{ComponentID: pr.ComponentID, Repository: pr.To, Move: pr.Move,
-		MaxSeverity: pr.MaxSeverity, RequireScan: pr.RequireScan}, true)
+		MaxSeverity: pr.MaxSeverity, RequireScan: pr.RequireScan, pin: pr.ContentDigest}, true)
 	if err != nil {
 		_, _ = s.opts.Pool.Exec(context.WithoutCancel(ctx), `UPDATE promotion_requests SET status = 'failed', error = $2 WHERE id = $1`,
 			id, core.Message(err))

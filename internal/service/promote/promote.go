@@ -17,11 +17,15 @@ package promote
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -113,6 +117,9 @@ type Request struct {
 	RequireScan bool `json:"require_scan,omitempty"`
 	// Note explains a promotion that needs approval, for the approver.
 	Note string `json:"note,omitempty"`
+
+	// pin, on an approval, is the content digest the request recorded.
+	pin string
 }
 
 // Result describes a promotion.
@@ -200,18 +207,21 @@ func (s *Service) promote(ctx context.Context, req Request, approved bool) (*Res
 		}
 	}
 
+	own, err := s.assets(ctx, src, c.ID)
+	if err != nil {
+		return fail(err)
+	}
 	if !approved && dst.Config.Hosted != nil && dst.Config.Hosted.PromotionApproval {
-		res, err := s.request(ctx, c, src, dst, req)
+		res, err := s.request(ctx, c, src, dst, req, contentDigest(own))
 		if err != nil {
 			return fail(err)
 		}
 		return res, nil
 	}
-
-	own, err := s.assets(ctx, src, c.ID)
-	if err != nil {
-		return fail(err)
+	if approved && req.pin != "" && contentDigest(own) != req.pin {
+		return fail(fmt.Errorf("%s changed in %s since the promotion was asked for; ask again: %w", coordinates(c), src.Name, core.ErrInvalid))
 	}
+	ctx = core.WithPromotion(ctx)
 	var extra []*core.Asset
 	promoter, _ := s.promoter(src.Format)
 	if promoter != nil {
@@ -394,4 +404,15 @@ func (s *Service) record(ctx context.Context, target, outcome string, details ma
 	if err := s.opts.Audit.Record(ctx, core.AuditEvent{Action: AuditPromote, Target: "component:" + target, Outcome: outcome, Details: details}); err != nil {
 		s.log.ErrorContext(ctx, "promote: audit record failed", "error", err)
 	}
+}
+
+// contentDigest fingerprints a version's files: their paths and blobs.
+func contentDigest(assets []*core.Asset) string {
+	lines := make([]string, 0, len(assets))
+	for _, a := range assets {
+		lines = append(lines, a.Path+"\x00"+string(a.BlobDigest))
+	}
+	slices.Sort(lines)
+	sum := sha256.Sum256([]byte(strings.Join(lines, "\n")))
+	return "sha256:" + hex.EncodeToString(sum[:])
 }

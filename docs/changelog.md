@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+**Upgrade notes.** Migration 530 adds two columns to `promotion_requests`.
+Replication and bundle imports into a repository with
+`hosted.promotion_approval` need a token with admin on it.
+
 ### Security
 
 - **Database restore refuses a forged backup.** With `security.secret_key`
@@ -23,6 +27,12 @@
   policy needs read on every repository it covers; saving or starting one
   needs delete there (scheduled runs are unchanged). Before, any holder of
   `system:cleanup:write` could list and delete packages of any repository.
+- **Four eyes hold.** In a repository whose promotions need approval,
+  publishing directly (uploads, bundle imports) needs the repository's
+  admin, so write alone cannot skip the second person. A request pins the
+  version's files: an approval of a version changed since fails. The
+  requester is recognised by account, not name, and service accounts
+  cannot approve.
 
 ## v0.12.0 (2026-12-14)
 

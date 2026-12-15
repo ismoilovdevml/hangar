@@ -4491,6 +4491,8 @@ export interface components {
             decision_note?: string;
             /** @description Why an approved promotion failed */
             error?: string;
+            /** @description Fingerprint of the version's files when it was asked for; an approval of a version changed since fails */
+            content_digest?: string;
         };
         PromotionResult: {
             /** @description The version in the target repository */

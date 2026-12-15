@@ -158,6 +158,12 @@ func (s *Service) Publish(ctx context.Context, repo *core.Repository, req core.P
 		s.recordFailure(ctx, action, target, err)
 		return nil, nil, err
 	}
+	// Versions enter a repository whose promotions need approval through an
+	// approved promotion; publishing there directly would skip the second
+	// person, so it takes the repository's administration.
+	if repo.Type == core.RepoHosted && repo.Config.Hosted != nil && repo.Config.Hosted.PromotionApproval && !core.IsPromotion(ctx) {
+		need = core.ActionAdmin
+	}
 	if err := s.authorize(ctx, need, authRepo, action, target); err != nil {
 		return nil, nil, err
 	}

@@ -278,8 +278,10 @@ curl -X POST https://hangar.example.com/api/v1/replication/targets \
 ```
 
 - On the target, create hosted repositories of the same names and formats,
-  and a service account token with write on them; give that token to the
-  source. It is stored sealed with `security.secret_key`.
+  and a service account token with write on them (admin on those whose
+  promotions need approval: versions enter them only through an approved
+  promotion or their admin); give that token to the source. It is stored
+  sealed with `security.secret_key`.
 - Every minute the built-in `replication` task sends what each target lacks
   as [offline bundles](../guides/offline-bundles.md) to the target's
   `POST /api/v1/repositories/{name}/bundle:import`: every blob is checked

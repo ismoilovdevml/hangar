@@ -12,7 +12,21 @@ const (
 	repositoryKey
 	requestInfoKey
 	accessViaKey
+	promotionKey
 )
+
+// WithPromotion marks ctx as carrying out a promotion, the one way a
+// version enters a repository whose promotions need approval without
+// administering it. Only the promotion service sets it.
+func WithPromotion(ctx context.Context) context.Context {
+	return context.WithValue(ctx, promotionKey, true)
+}
+
+// IsPromotion reports whether ctx carries out a promotion.
+func IsPromotion(ctx context.Context) bool {
+	v, _ := ctx.Value(promotionKey).(bool)
+	return v
+}
 
 // WithPrincipal returns ctx carrying p. Services read it to authorize and to
 // attribute audit events.

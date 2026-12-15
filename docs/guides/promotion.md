@@ -80,7 +80,15 @@ vulnerability gate, the license policy) it becomes a request, and the call
 answers `202` with `"pending": true`. Someone else with write access to the
 target approves it under **Promotions** (or the bell's "A promotion waits
 for your approval"); only then is the version copied. The person who asked
-cannot approve their own request; they can withdraw it.
+cannot approve their own request (under another name either: the account
+is compared, not the name); they can withdraw it. Approvals are made by
+people: a service account token cannot approve.
+
+The request pins the version's files (`content_digest`): if they change in
+the source after the request, the approval fails and the request is marked
+failed, so what was reviewed is what lands. Publishing into the repository
+directly, past promotions, needs its admin (`repo:<name>:admin`): with
+write alone, the only way in is an approved promotion.
 
 A webhook subscribed to `promotion.requested` (and `promotion.decided`)
 tells the approvers in Slack, Teams, Telegram or any other chat.
