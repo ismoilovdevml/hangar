@@ -99,3 +99,23 @@ func TestPublicRoutesMatchSpec(t *testing.T) {
 		}
 	}
 }
+
+// The document's version is the release's: it moves with the chart's
+// appVersion at every release, so clients see which server it describes.
+func TestOpenAPIVersionIsTheRelease(t *testing.T) {
+	spec := loadSpec(t)
+	got, _ := spec["info"].(map[string]any)["version"].(string)
+	b, err := os.ReadFile("../../deploy/helm/hangar/Chart.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var chart struct {
+		AppVersion string `yaml:"appVersion"`
+	}
+	if err := yaml.Unmarshal(b, &chart); err != nil {
+		t.Fatal(err)
+	}
+	if got != chart.AppVersion {
+		t.Errorf("openapi.yaml info.version %q, the chart's appVersion %q: bump both at a release", got, chart.AppVersion)
+	}
+}

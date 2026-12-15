@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Hangar API
-  version: 0.1.0
+  version: 0.12.0
   summary: REST API of the Hangar package registry (web UI and automation).
   description: |
     JSON REST API served under `/api/v1`. Package clients (docker, npm, mvn, ...)
@@ -1689,7 +1689,8 @@ paths:
       operationId: listPromotionRequests
       description: >-
         Promotions into repositories with `hosted.promotion_approval`, in
-        repositories the caller may read, newest first.
+        repositories the caller may read, newest first; at most 500 (a larger
+        `limit` gets 500).
       parameters:
         - name: status
           in: query

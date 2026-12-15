@@ -121,6 +121,9 @@ Replication and bundle imports into a repository with
 - **Group write members in the UI** can be set for every format that
   publishes through a group (PyPI, NuGet, Go, Helm, APT and RPM too, not
   only Docker, npm, Maven, Cargo, Composer, RubyGems, Ansible and MCP).
+- **API.** `GET /promotion-requests?limit=600` answered 100 requests; a
+  limit above 500 now gets 500. `openapi.yaml` gives the release as its
+  version (it said 0.1.0), and a test keeps it equal to the chart's.
 - **Docs.** The roadmap lists scheduled database backups and moves from
   Artifactory and Harbor as done; the architecture page, the API guide
   (no endpoint answers 501 for being unbuilt), the guides index (which

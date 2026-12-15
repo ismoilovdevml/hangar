@@ -157,8 +157,11 @@ func (s *Service) Requests(ctx context.Context, q RequestQuery) ([]*PendingReque
 	default:
 		return nil, fmt.Errorf("status %q: want pending, approved, rejected, failed or all: %w", q.Status, core.ErrInvalid)
 	}
-	if q.Limit <= 0 || q.Limit > 500 {
+	switch {
+	case q.Limit <= 0:
 		q.Limit = 100
+	case q.Limit > 500:
+		q.Limit = 500 // the most a page holds; more was silently cut to 100
 	}
 	rows, err := s.opts.Pool.Query(ctx, `SELECT `+requestCols+requestFrom+`
 WHERE ($1 = 'all' OR p.status = $1) ORDER BY p.requested_at DESC LIMIT 2000`, q.Status)

@@ -1192,7 +1192,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Promotions into repositories with `hosted.promotion_approval`, in repositories the caller may read, newest first. */
+        /** @description Promotions into repositories with `hosted.promotion_approval`, in repositories the caller may read, newest first; at most 500 (a larger `limit` gets 500). */
         get: operations["listPromotionRequests"];
         put?: never;
         post?: never;
