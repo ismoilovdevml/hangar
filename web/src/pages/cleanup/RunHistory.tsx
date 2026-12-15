@@ -1,4 +1,6 @@
-import { CLEANUP_RUNS_LIMIT, isMissingEndpoint, useCleanupRuns } from '../../api/ops';
+import { CLEANUP_RUNS_LIMIT, isMissingEndpoint, useCanSystem, useCleanupRuns, useStopCleanupPolicy } from '../../api/ops';
+import { errorText } from '../../lib/apiError';
+import { toast } from '../../lib/toast';
 import type { CleanupRun } from '../../api/opsTypes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { ErrorNote } from '../../components/ErrorNote';
@@ -14,6 +16,24 @@ import { useNow } from '../../lib/useNow';
 export function RunHistory({ policy }: { policy: string }) {
   const runs = useCleanupRuns(policy);
   const now = useNow(10_000);
+  const canStop = useCanSystem('cleanup', 'write');
+  const stop = useStopCleanupPolicy();
+  const active = runs.data?.items.some((r) => r.status === 'queued' || r.status === 'running');
+  const stopButton = canStop && active && (
+    <button
+      type="button"
+      className="button button--secondary button--sm"
+      disabled={stop.isPending}
+      onClick={() =>
+        stop.mutate(policy, {
+          onSuccess: () => toast('Stopping the cleanup. What it deleted so far stays deleted.'),
+          onError: (e) => toast(errorText(e, { action: 'stop the cleanup' })),
+        })
+      }
+    >
+      {stop.isPending ? 'Stopping…' : 'Stop'}
+    </button>
+  );
 
   const columns: Column<CleanupRun>[] = [
     { key: 'started', header: 'Started', className: 'col-first nowrap', cell: (r) => <Time value={r.started_at ?? r.created_at} /> },
@@ -50,7 +70,7 @@ export function RunHistory({ policy }: { policy: string }) {
   ];
 
   return (
-    <Panel flush title="Run history" titleId="cleanup-runs-title" className="runs-panel">
+    <Panel flush title="Run history" titleId="cleanup-runs-title" className="runs-panel" action={stopButton || undefined}>
       {runs.isError ? (
         isMissingEndpoint(runs.error) ? (
           <p className="meta panel-note">This server does not report cleanup run history yet. Runs also appear under Scheduled tasks.</p>

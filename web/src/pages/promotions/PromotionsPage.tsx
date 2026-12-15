@@ -4,6 +4,7 @@ import { useDecidePromotion, usePromotionRequests } from '../../api/catalog';
 import { useSession } from '../../api/hooks';
 import { allows } from '../../lib/privileges';
 import type { PendingPromotion } from '../../api/types';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DataTable, type Column } from '../../components/DataTable';
 import { ErrorNote } from '../../components/ErrorNote';
 import { PageHeader } from '../../components/PageHeader';
@@ -37,14 +38,27 @@ export function PromotionsPage() {
   // Deciding needs write on the target, as the server checks; a reader sees
   // the requests without buttons that would answer 403.
   const canDecide = (p: PendingPromotion) => allows(session?.privileges, 'repo', p.to, 'write');
-  const run = (p: PendingPromotion, approve: boolean) =>
+  // A decision goes through a dialog with an optional note for the requester.
+  const [deciding, setDeciding] = useState<{ p: PendingPromotion; approve: boolean } | null>(null);
+  const [note, setNote] = useState('');
+  const run = (p: PendingPromotion, approve: boolean) => {
+    setNote('');
+    setDeciding({ p, approve });
+  };
+  const confirmDecision = () => {
+    if (!deciding) return;
+    const { p, approve } = deciding;
     decide.mutate(
-      { id: p.id, approve },
+      { id: p.id, approve, note: note.trim() },
       {
-        onSuccess: () => toast(approve ? `Promoted ${coords(p)} to ${p.to}.` : `Rejected the promotion of ${coords(p)}.`),
+        onSuccess: () => {
+          setDeciding(null);
+          toast(approve ? `Promoted ${coords(p)} to ${p.to}.` : `Rejected the promotion of ${coords(p)}.`);
+        },
         onError: (e) => toast(errorText(e, { action: approve ? 'approve it' : 'reject it' })),
       },
     );
+  };
 
   const columns: Column<PendingPromotion>[] = [
     {
@@ -82,9 +96,12 @@ export function PromotionsPage() {
       key: 'status',
       header: 'Status',
       cell: (p) => (
-        <span title={p.error || p.decision_note || undefined}>
+        <span>
           <Pill tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Pill>
           {p.decided_by && <span className="meta"> by {p.decided_by}</span>}
+          {/* Visible text, not a tooltip: keyboard, touch and screen readers get it too. */}
+          {p.error && <span className="meta promo-note">{p.error}</span>}
+          {!p.error && p.decision_note && <span className="meta promo-note">“{p.decision_note}”</span>}
         </span>
       ),
     },
@@ -144,6 +161,28 @@ export function PromotionsPage() {
           />
         )}
       </Panel>
+      {deciding && (
+        <ConfirmDialog
+          title={deciding.approve ? `Approve ${coords(deciding.p)}?` : deciding.p.requested_by === me ? 'Withdraw your request?' : `Reject ${coords(deciding.p)}?`}
+          confirmLabel={deciding.approve ? 'Approve and promote' : deciding.p.requested_by === me ? 'Withdraw' : 'Reject'}
+          tone={deciding.approve ? 'primary' : 'danger'}
+          busy={decide.isPending}
+          onConfirm={confirmDecision}
+          onClose={() => setDeciding(null)}
+        >
+          <p>
+            {deciding.approve
+              ? `The version is checked again and copied from ${deciding.p.from} to ${deciding.p.to}, if its files are still those that were asked for.`
+              : 'Nothing is copied; the request is closed.'}
+          </p>
+          <div className="field">
+            <label className="field__label" htmlFor="promo-decision-note">
+              Note for {deciding.p.requested_by} <span className="field__optional">optional</span>
+            </label>
+            <textarea id="promo-decision-note" className="input" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

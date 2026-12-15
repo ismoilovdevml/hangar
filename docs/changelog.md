@@ -21,6 +21,9 @@ Replication and bundle imports into a repository with
   never takes `Admin` from the last administrator; before, a token with
   `system:users:admin` could gain `Admin` through a group mapped to it.
   Group members must be users of the provisioned source.
+- **SCIM deactivation revokes tokens.** A user the directory deactivated
+  kept their personal tokens, which worked again if the account was
+  activated later; they are revoked at deactivation now.
 - **Project members.** Adding or removing a project member needs the
   caller to hold what the member's role grants, as creating the project
   does: a `system:users:write` holder outside a project could make itself
@@ -70,6 +73,14 @@ Replication and bundle imports into a repository with
   `.tar.bz2` or 64 MiB of `info-*.tar.zst`.
 
 ### Features
+
+- **Web UI catches up with the server.** Data files outside a version (a
+  Parquet or CSV file in a raw repository) have a Preview on their page
+  (`GET /assets/{id}/preview`); a running cleanup policy has a Stop button;
+  a Proxy copy task takes the vulnerability gate (`max_severity`,
+  `require_scan`); approving or rejecting a promotion asks for an optional
+  note, and the failure reason and decision note show as text, not only as
+  a tooltip.
 
 - **macOS and Windows command line.** Releases carry `hangar-darwin-arm64`,
   `hangar-darwin-amd64` and `hangar-windows-amd64.exe` (signed, with SBOMs)

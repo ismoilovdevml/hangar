@@ -1810,6 +1810,26 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /assets/{id}/preview:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [components]
+      operationId: getAssetPreview
+      description: >-
+        The columns and first 50 rows of a data file by itself (parquet, CSV,
+        TSV or JSON Lines), such as a file in a raw repository, which belongs to
+        no version. Read access to the repository is required; a file of a
+        quarantined version is refused.
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataPreview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /components/{id}/lineage:
     parameters:
       - $ref: "#/components/parameters/Id"

@@ -111,6 +111,19 @@ export function useRunCleanupPolicy() {
   });
 }
 
+/** Stops the policy's run in progress (POST /cleanup-policies/{name}/stop). */
+export function useStopCleanupPolicy() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) =>
+      apiFetch<CleanupRun>(`/cleanup-policies/${encodeURIComponent(name)}/stop`, { method: 'POST' }),
+    onSuccess: (_run, name) => {
+      void qc.invalidateQueries({ queryKey: opsKeys.cleanupRuns(name) });
+      void qc.invalidateQueries({ queryKey: opsKeys.tasks });
+    },
+  });
+}
+
 export const CLEANUP_RUNS_LIMIT = 10;
 
 export function useCleanupRuns(name: string | undefined) {

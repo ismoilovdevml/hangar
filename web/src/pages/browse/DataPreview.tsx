@@ -11,20 +11,34 @@ export function previewable(path: string): boolean {
   return /\.(parquet|csv|tsv|jsonl|ndjson)$/i.test(path);
 }
 
-export function useComponentPreview(id: string, path: string) {
+export function useComponentPreview(id: string, path: string, assetId?: string) {
   return useQuery({
-    queryKey: ['components', 'preview', id, path],
+    queryKey: assetId ? ['assets', 'preview', assetId] : ['components', 'preview', id, path],
     retry: false,
     staleTime: 5 * 60_000,
-    queryFn: ({ signal }) => apiFetch<DataPreview>(`/components/${encodeURIComponent(id)}/preview`, { query: { path }, signal }),
+    queryFn: ({ signal }) =>
+      assetId
+        ? // A file by itself (raw repositories): GET /assets/{id}/preview.
+          apiFetch<DataPreview>(`/assets/${encodeURIComponent(assetId)}/preview`, { signal })
+        : apiFetch<DataPreview>(`/components/${encodeURIComponent(id)}/preview`, { query: { path }, signal }),
   });
 }
 
 const FORMAT: Record<string, string> = { parquet: 'Parquet', csv: 'CSV', tsv: 'TSV', jsonl: 'JSON Lines' };
 
 /** The columns and first rows of a data file, in a dialog. */
-export function DataPreviewDialog({ componentId, path, onClose }: { componentId: string; path: string; onClose: () => void }) {
-  const q = useComponentPreview(componentId, path);
+export function DataPreviewDialog({
+  componentId,
+  assetId,
+  path,
+  onClose,
+}: {
+  componentId?: string;
+  assetId?: string;
+  path: string;
+  onClose: () => void;
+}) {
+  const q = useComponentPreview(componentId ?? '', path, assetId);
   const p = q.data;
   const summary = p
     ? `${FORMAT[p.format] ?? p.format} · ${p.columns.length} column${p.columns.length === 1 ? '' : 's'} · ${

@@ -76,6 +76,46 @@ func previewFormat(p string) string {
 	return ""
 }
 
+// getAssetPreview serves GET /assets/{id}/preview: the columns and first
+// rows of a data file by itself, such as a Parquet or CSV file in a raw
+// repository, which belongs to no version.
+func (a *API) getAssetPreview(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	d, repo, err := a.readableAsset(ctx, chi.URLParam(r, "id"))
+	if err != nil {
+		a.writeErr(w, r, err)
+		return
+	}
+	format := previewFormat(d.Path)
+	if format == "" {
+		a.writeErr(w, r, fmt.Errorf("%s is not a parquet, CSV, TSV or JSON Lines file: %w", d.Path, core.ErrInvalid))
+		return
+	}
+	if d.Component != nil {
+		c, err := a.Deps.Components.GetComponentByID(ctx, d.Component.ID)
+		if err != nil {
+			a.writeErr(w, r, err)
+			return
+		}
+		if c.Quarantined {
+			a.writeErr(w, r, fmt.Errorf("%s is quarantined: %w", c.Name, core.ErrQuarantined))
+			return
+		}
+	}
+	bs, err := a.Deps.Blobs.ForRepository(ctx, repo)
+	if err != nil {
+		a.writeErr(w, r, err)
+		return
+	}
+	out, err := preview(ctx, bs, &core.Asset{Path: d.Path, BlobDigest: core.Digest(d.BlobDigest), Size: d.Size}, format)
+	if err != nil {
+		a.writeErr(w, r, err)
+		return
+	}
+	out.Path = d.Path
+	WriteJSON(w, http.StatusOK, out)
+}
+
 // getComponentPreview serves GET /components/{id}/preview?path=: the
 // columns and first rows of a data file of a version (parquet, CSV, TSV,
 // JSON Lines), such as the splits of a Hugging Face dataset.

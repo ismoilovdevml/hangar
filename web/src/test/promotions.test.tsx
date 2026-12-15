@@ -11,6 +11,10 @@ describe('Promotions (four eyes)', () => {
     expect(within(row).getByText('docker-prod')).toBeInTheDocument();
     expect(within(row).getByText('Waiting')).toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: 'Approve' }));
+    // A dialog asks for an optional note before the decision goes out.
+    const dialog = await screen.findByRole('alertdialog');
+    await user.type(within(dialog).getByLabelText(/^Note for/), 'Checked the changelog');
+    await user.click(within(dialog).getByRole('button', { name: 'Approve and promote' }));
     expect(await screen.findByText(/^Promoted .* to docker-prod\.$/)).toBeInTheDocument();
     expect(await screen.findByText('Nothing waits for approval.')).toBeInTheDocument();
   });

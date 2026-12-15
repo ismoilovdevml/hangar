@@ -63,6 +63,9 @@ interface Draft {
   copySource: string;
   copyTarget: string;
   copyLimit: string;
+  /** proxy_copy: refuse versions with open findings this severe or worse, and those not scanned yet. */
+  copyMaxSeverity: '' | 'critical' | 'high' | 'medium' | 'low';
+  copyRequireScan: boolean;
   olderThanDays: string;
   dryRun: boolean;
 }
@@ -98,6 +101,8 @@ const EMPTY: Draft = {
   copySource: '',
   copyTarget: '',
   copyLimit: '',
+  copyMaxSeverity: '',
+  copyRequireScan: false,
   olderThanDays: '',
   dryRun: false,
 };
@@ -113,7 +118,12 @@ function maintenanceConfig(d: Draft): Record<string, unknown> {
   if (d.maintenance === 'blob_compaction') return d.blobStore ? { blob_store: d.blobStore } : {};
   if (d.maintenance === 'proxy_copy') {
     const limit = num(d.copyLimit);
-    return { source: d.copySource, target: d.copyTarget, ...(limit ? { limit } : {}) };
+    return {
+      source: d.copySource,
+      target: d.copyTarget,
+      ...(limit ? { limit } : {}),
+      ...(d.copyMaxSeverity ? { max_severity: d.copyMaxSeverity, ...(d.copyRequireScan ? { require_scan: true } : {}) } : {}),
+    };
   }
   if (d.maintenance === 'db_backup') {
     const keep = num(d.backupKeep);
@@ -448,6 +458,30 @@ export function NewTaskPage() {
                         />
                         {fieldError('copyLimit')}
                       </div>
+                      <div className="field">
+                        <label className="field__label" htmlFor={f('copysev')}>
+                          Refuse findings at or above <span className="field__optional">optional</span>
+                        </label>
+                        <Select<Draft['copyMaxSeverity']>
+                          id={f('copysev')}
+                          value={draft.copyMaxSeverity}
+                          options={[
+                            { value: '', label: 'No vulnerability gate' },
+                            { value: 'critical', label: 'Critical' },
+                            { value: 'high', label: 'High' },
+                            { value: 'medium', label: 'Medium' },
+                            { value: 'low', label: 'Low' },
+                          ]}
+                          onChange={(v) => set({ copyMaxSeverity: v, ...(v ? {} : { copyRequireScan: false }) })}
+                        />
+                        <span className="field__hint">Versions with open findings this severe or worse stay behind, as in a promotion</span>
+                      </div>
+                      {draft.copyMaxSeverity && (
+                        <label className="checkbox">
+                          <input type="checkbox" checked={draft.copyRequireScan} onChange={(e) => set({ copyRequireScan: e.target.checked })} /> Only
+                          versions already scanned (no findings is not the same as clean)
+                        </label>
+                      )}
                     </>
                   ) : draft.maintenance === 'db_backup' ? (
                     <>

@@ -1278,6 +1278,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** @description The columns and first 50 rows of a data file by itself (parquet, CSV, TSV or JSON Lines), such as a file in a raw repository, which belongs to no version. Read access to the repository is required; a file of a quarantined version is refused. */
+        get: operations["getAssetPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/components/{id}/lineage": {
         parameters: {
             query?: never;
@@ -8505,6 +8524,31 @@ export interface operations {
                 /** @description The asset path, as the version's files list it */
                 path: string;
             };
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAssetPreview: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 id: components["parameters"]["Id"];

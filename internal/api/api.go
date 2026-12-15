@@ -296,6 +296,7 @@ func (a *API) Mount(r chi.Router) {
 		r.Get("/components/{id}/preview", a.getComponentPreview)
 		r.Get("/components/{id}/readme-images/{sig}", a.getReadmeImage)
 		r.Get("/assets/{id}", a.getAsset)
+		r.Get("/assets/{id}/preview", a.getAssetPreview)
 		r.Delete("/assets/{id}", a.deleteAsset)
 		r.Get("/components/{id}/findings", a.listComponentFindings)
 		r.Post("/components/{id}:scan", a.scanComponent)

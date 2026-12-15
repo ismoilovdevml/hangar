@@ -16,6 +16,7 @@ import { isFormat } from '../../lib/repositories';
 import { useNow } from '../../lib/useNow';
 import { dateTime, deleteMessage } from './detailUtil';
 import { FormatIcon } from '../../components/FormatIcon';
+import { DataPreviewDialog, previewable } from './DataPreview';
 import { toast } from '../../lib/toast';
 
 interface AssetDetailProps {
@@ -32,6 +33,7 @@ export function AssetDetail({ id, treeRepo, onDeleted }: AssetDetailProps) {
   const perms = usePermissions();
   const remove = useDeleteAsset();
   const [confirm, setConfirm] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const now = useNow();
 
   if (q.isError) {
@@ -76,6 +78,11 @@ export function AssetDetail({ id, treeRepo, onDeleted }: AssetDetailProps) {
             <p className="pkg-head__meta facts__mono">{a.path}</p>
           </div>
           <div className="pkg-head__actions">
+            {previewable(a.path) && (
+              <button type="button" className="button button--secondary" onClick={() => setPreviewing(true)}>
+                Preview
+              </button>
+            )}
             {a.download_url && (
               <a href={downloadHref(a.download_url)} className="button button--primary" download>
                 <IconDownload size={16} /> Download
@@ -221,6 +228,7 @@ export function AssetDetail({ id, treeRepo, onDeleted }: AssetDetailProps) {
           </p>
         </ConfirmDialog>
       )}
+      {previewing && <DataPreviewDialog assetId={a.id} path={a.path} onClose={() => setPreviewing(false)} />}
     </>
   );
 }
