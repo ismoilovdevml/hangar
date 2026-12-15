@@ -1,10 +1,14 @@
 package backup_test
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
+	"strings"
 	"testing"
 	"time"
 
@@ -82,6 +86,23 @@ func TestDumpRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// A token derived from another, stored before its parent: the rows are
+	// loaded in the order they are read, and the self reference still holds.
+	if _, err := src.Exec(ctx, `
+		WITH u AS (INSERT INTO users (username, email) VALUES ('tok', 'tok@example.com') RETURNING id),
+		     p AS (INSERT INTO tokens (user_id, name, hash, prefix, expires_at)
+		           SELECT id, 'parent', decode(repeat('01', 32), 'hex'), 'p', now() + interval '1 day' FROM u RETURNING id, user_id)
+		INSERT INTO tokens (user_id, name, hash, prefix, expires_at, parent_id)
+		SELECT user_id, 'child', decode(repeat('02', 32), 'hex'), 'c', now() + interval '1 day', id FROM p`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := src.Exec(ctx, `UPDATE tokens SET name = 'parent2' WHERE name = 'parent'`); err != nil {
+		t.Fatal(err)
+	}
+	if got := text(t, src, `SELECT string_agg(name, ',' ORDER BY ctid) FROM tokens WHERE name IN ('child', 'parent2')`); got != "child,parent2" {
+		t.Fatalf("heap order %s, want the child first", got)
+	}
+
 	var buf bytes.Buffer
 	m, err := backup.Dump(ctx, src, &buf, "test")
 	if err != nil {
@@ -126,6 +147,13 @@ func TestDumpRestore(t *testing.T) {
 	if _, err := backup.Restore(ctx, dst, bytes.NewReader(buf.Bytes()), migrateFn(dst)); !errors.Is(err, backup.ErrNotEmpty) {
 		t.Fatalf("restore into a used database: %v", err)
 	}
+	// A manifest that slips DDL into a partition bound is refused.
+	evil := tamperManifest(t, buf.Bytes(), func(m *backup.Manifest) {
+		m.Partitions[0].Bound = "FOR VALUES FROM ('2030-01-01') TO ('2030-02-01'); DROP TABLE users"
+	})
+	if _, err := backup.Restore(ctx, pgtest.EmptyPool(t), bytes.NewReader(evil), migrateFn(dst)); err == nil || !strings.Contains(err.Error(), "not a range of literals") {
+		t.Fatalf("restore with DDL in a bound: %v", err)
+	}
 	if _, err := backup.Restore(ctx, pgtest.EmptyPool(t), bytes.NewReader([]byte("junk")), migrateFn(dst)); err == nil {
 		t.Fatal("junk restored")
 	}
@@ -151,7 +179,7 @@ func TestEncryptedRoundTrip(t *testing.T) {
 		}
 		sealed := buf.Bytes()
 		read := func(b []byte, keys ...[]byte) ([]byte, error) {
-			r, err := backup.OpenArchive(bytes.NewReader(b), keys)
+			r, err := backup.OpenArchive(bytes.NewReader(b), keys, false)
 			if err != nil {
 				return nil, err
 			}
@@ -179,6 +207,76 @@ func TestEncryptedRoundTrip(t *testing.T) {
 			if _, err := read(sealed[:cut], key); err == nil {
 				t.Fatalf("size %d: backup without its last chunk opened", size)
 			}
+		}
+	}
+}
+
+// tamperManifest rewrites the manifest of a plain backup.
+func tamperManifest(t *testing.T, b []byte, change func(*backup.Manifest)) []byte {
+	t.Helper()
+	gr, err := gzip.NewReader(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := tar.NewReader(gr)
+	var out bytes.Buffer
+	gw := gzip.NewWriter(&out)
+	tw := tar.NewWriter(gw)
+	for {
+		hdr, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := io.ReadAll(tr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if hdr.Name == "MANIFEST.json" {
+			var m backup.Manifest
+			if err := json.Unmarshal(body, &m); err != nil {
+				t.Fatal(err)
+			}
+			change(&m)
+			if body, err = json.Marshal(&m); err != nil {
+				t.Fatal(err)
+			}
+			hdr.Size = int64(len(body))
+		}
+		if err := tw.WriteHeader(hdr); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tw.Write(body); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := gw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
+// With a key, a backup that is not encrypted is refused unless allowed.
+func TestPlainRefusedWithKey(t *testing.T) {
+	key := bytes.Repeat([]byte{1}, 32)
+	if _, err := backup.OpenArchive(bytes.NewReader([]byte("plain")), [][]byte{key}, false); !errors.Is(err, backup.ErrPlain) {
+		t.Fatalf("plain with a key: %v", err)
+	}
+	for _, c := range []struct {
+		keys  [][]byte
+		allow bool
+	}{{nil, false}, {[][]byte{key}, true}} {
+		r, err := backup.OpenArchive(bytes.NewReader([]byte("plain")), c.keys, c.allow)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if b, _ := io.ReadAll(r); string(b) != "plain" {
+			t.Fatalf("read %q", b)
 		}
 	}
 }

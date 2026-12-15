@@ -32,6 +32,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -412,6 +413,9 @@ func Restore(ctx context.Context, pool *pgxpool.Pool, r io.Reader, migrate Migra
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	for _, p := range m.Partitions {
+		if !partitionBound.MatchString(p.Bound) {
+			return nil, fmt.Errorf("partition %s: bound %q is not a range of literals", p.Name, p.Bound)
+		}
 		if _, err := tx.Exec(ctx, `CREATE TABLE IF NOT EXISTS `+ident(p.Name)+` PARTITION OF `+ident(p.Parent)+` `+p.Bound); err != nil {
 			return nil, fmt.Errorf("partition %s: %w", p.Name, err)
 		}
@@ -473,6 +477,12 @@ func Restore(ctx context.Context, pool *pgxpool.Pool, r io.Reader, migrate Migra
 	}
 	return &m, tx.Commit(ctx)
 }
+
+// partitionBound is what pg_get_expr writes for the bound of a range
+// partition (Hangar partitions audit_events by month) or a default one.
+// The bound goes into DDL as text, so a manifest that says anything else
+// is refused rather than run.
+var partitionBound = regexp.MustCompile(`^(DEFAULT|FOR VALUES FROM \((MINVALUE|'[0-9A-Za-z :.+\-]*')\) TO \((MAXVALUE|'[0-9A-Za-z :.+\-]*')\))$`)
 
 func ident(name string) string { return pgx.Identifier{name}.Sanitize() }
 

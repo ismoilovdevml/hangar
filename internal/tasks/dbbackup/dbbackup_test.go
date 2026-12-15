@@ -42,6 +42,8 @@ func TestRun(t *testing.T) {
 	for _, r := range []*core.Repository{
 		{Name: "backups", Format: "raw", Type: core.RepoHosted, BlobStore: coretest.DefaultBlobStore, Online: true},
 		{Name: "npm-hosted", Format: "npm", Type: core.RepoHosted, BlobStore: coretest.DefaultBlobStore, Online: true},
+		{Name: "public-raw", Format: "raw", Type: core.RepoHosted, BlobStore: coretest.DefaultBlobStore, Online: true,
+			Config: core.RepoConfig{AnonymousRead: true}},
 	} {
 		if _, err := repos.Create(ctx, r); err != nil {
 			t.Fatal(err)
@@ -52,6 +54,9 @@ func TestRun(t *testing.T) {
 	sys := coretest.AsUser(ctx, "alice")
 
 	plain := false
+	if _, err := b.Run(sys, dbbackup.Config{Repository: "public-raw", Encrypt: &plain}, nil); !errors.Is(err, core.ErrInvalid) {
+		t.Fatalf("backup into an anonymously readable repository: %v", err)
+	}
 	var last *dbbackup.Result
 	for i := range 3 {
 		res, err := b.Run(sys, dbbackup.Config{Repository: "backups", Keep: 2, Encrypt: &plain}, nil)

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- **Database restore refuses a forged backup.** With `security.secret_key`
+  set, `hangar db restore` refuses a backup that is not encrypted (a
+  replaced file could otherwise pass for a sealed one); `--allow-unencrypted`
+  restores your own plain backup. Partition bounds in the manifest must be
+  ranges of literals, so a manifest cannot carry DDL. Scheduled backups
+  refuse a repository open to anonymous reads.
+
 ## v0.12.0 (2026-12-14)
 
 Hugging Face uploads through Xet, so `hf upload` works with no setting;

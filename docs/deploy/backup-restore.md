@@ -157,7 +157,7 @@ from one consistent snapshot (every table as COPY text, the schema version,
 audit partitions and sequence positions) and deletes the backups beyond
 `keep` (7 by default). Creating or running the task needs the administration
 of users and settings (the backup holds every account) and write and delete
-on the repository.
+on the repository. A repository open to anonymous reads is refused.
 
 Backups are encrypted by default (`hangar-db-<time>.tar.gz.enc`): sealed in
 64 KiB chunks with ChaCha20-Poly1305 under a key derived from
@@ -189,6 +189,13 @@ triggers that keep counters turned off: the counters are in the rows),
 recreates audit partitions and sets the sequences. A newer Hangar then
 applies its newer migrations on start. A database that already has
 migrations applied is refused.
+
+With `HANGAR_SECRET_KEY` set, a backup that is not encrypted is refused:
+whoever can replace a file in the bucket could otherwise swap a sealed
+backup for a plain one. Restore your own plain backup with
+`--allow-unencrypted`. Partition bounds in the manifest must be plain
+ranges of literals; anything else is refused before it reaches the
+database.
 
 The blobs stay where they are: a backup younger than
 `storage.gc.grace_period` finds every blob it references in the blob

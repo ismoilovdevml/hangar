@@ -225,11 +225,19 @@ func (o *opener) Read(p []byte) (int, error) {
 	return n, nil
 }
 
-// OpenArchive returns the archive of a backup file read from r: decrypted
-// with secrets when it is encrypted, as it is otherwise.
-func OpenArchive(r io.Reader, secrets [][]byte) (io.Reader, error) {
+// ErrPlain is returned by OpenArchive for a backup that is not encrypted
+// while a key is given: a replaced file must not pass for the server's own.
+var ErrPlain = errors.New("the backup is not encrypted, yet security.secret_key is set: restore it with --allow-unencrypted if it is yours")
+
+// OpenArchive returns the archive of a backup file read from r, decrypted
+// with secrets. A backup that is not encrypted is read as it is only when
+// no secret is given or allowPlain is set.
+func OpenArchive(r io.Reader, secrets [][]byte, allowPlain bool) (io.Reader, error) {
 	br := bufio.NewReader(r)
 	if !IsEncrypted(br) {
+		if len(secrets) > 0 && !allowPlain {
+			return nil, ErrPlain
+		}
 		return br, nil
 	}
 	if len(secrets) == 0 {

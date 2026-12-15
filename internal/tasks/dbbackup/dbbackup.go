@@ -190,6 +190,9 @@ func (b *Backup) Run(ctx context.Context, c Config, progress func(float64, strin
 	if repo.Format != "raw" || repo.Type != core.RepoHosted {
 		return nil, fmt.Errorf("repository %s is a %s %s repository; backups go to a raw hosted one: %w", repo.Name, repo.Format, repo.Type, core.ErrInvalid)
 	}
+	if repo.Config.AnonymousRead {
+		return nil, fmt.Errorf("repository %s can be read anonymously; backups hold every user and token: %w", repo.Name, core.ErrInvalid)
+	}
 	if c.encrypt() && len(b.secret) == 0 {
 		return nil, fmt.Errorf("encrypted backups need security.secret_key; set it, or encrypt: false: %w", core.ErrInvalid)
 	}

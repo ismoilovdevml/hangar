@@ -46,6 +46,7 @@ func dbCmd(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("db "+action, flag.ContinueOnError)
 	out := fs.String("o", "", "backup: the file to write (- for standard output)")
 	encrypt := fs.Bool("encrypt", true, "backup: seal the file with a key derived from security.secret_key")
+	allowPlain := fs.Bool("allow-unencrypted", false, "restore: read a backup that is not encrypted although security.secret_key is set")
 	cfg, log, err := loadConfig(fs, args[1:], stderr)
 	if err != nil {
 		return err
@@ -115,7 +116,7 @@ func dbCmd(args []string, stdout, stderr io.Writer) error {
 			return err
 		}
 		defer f.Close()
-		archive, err := backup.OpenArchive(f, keys)
+		archive, err := backup.OpenArchive(f, keys, *allowPlain)
 		if err != nil {
 			return err
 		}
