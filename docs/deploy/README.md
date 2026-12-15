@@ -16,6 +16,7 @@ how to operate it afterwards.
 | [Upgrades](upgrade.md) | Migrations and the upgrade procedure for each install method |
 | [Verify a release](verify-release.md) | cosign signatures, SBOMs and build provenance of the images, the chart and the release files |
 | [High availability](high-availability.md) | Several nodes: what is shared, what fails over, known limits |
+| [Disaster recovery](disaster-recovery.md) | What must survive, recovery point and time per approach, recovering at another site |
 | [Troubleshooting](troubleshooting.md) | Symptoms, causes and fixes |
 
 Related: [security](../security.md) (secret key, rate limits, hardening),

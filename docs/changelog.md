@@ -150,6 +150,9 @@ Replication and bundle imports into a repository with
 - **API.** `GET /promotion-requests?limit=600` answered 100 requests; a
   limit above 500 now gets 500. `openapi.yaml` gives the release as its
   version (it said 0.1.0), and a test keeps it equal to the chart's.
+- **Disaster recovery runbook** ([deploy/disaster-recovery.md](deploy/disaster-recovery.md)):
+  what must survive, the recovery point and time of each approach, and the
+  steps to recover at another site.
 - **Docs.** The roadmap lists scheduled database backups and moves from
   Artifactory and Harbor as done; the architecture page, the API guide
   (no endpoint answers 501 for being unbuilt), the guides index (which
