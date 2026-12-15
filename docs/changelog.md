@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-**Upgrade notes.** Migrations 530 and 540 add columns to
+**Upgrade notes.** Migrations 530, 540 and 550 add columns to
 `promotion_requests`, `components` and `replication_targets`. The chart's
 `/tmp` grows from 1Gi to 4Gi (`tmpSizeLimit`).
-Replication and bundle imports into a repository with
-`hosted.promotion_approval` need a token with admin on it.
+Replication, bundle imports and import tasks into a repository with
+`hosted.promotion_approval` need admin on it.
 
 ### Security
 
@@ -24,17 +24,19 @@ Replication and bundle imports into a repository with
 - **SCIM deactivation revokes tokens.** A user the directory deactivated
   kept their personal tokens, which worked again if the account was
   activated later; they are revoked at deactivation now.
-- **Project members.** Adding or removing a project member needs the
-  caller to hold what the member's role grants, as creating the project
-  does: a `system:users:write` holder outside a project could make itself
-  its admin and reach its repositories.
+- **Project members.** Adding, changing or removing a project member
+  needs the caller to hold what the member's roles grant, the one given
+  and the ones taken away, as creating the project does: a
+  `system:users:write` holder outside a project could make itself its
+  admin and reach its repositories, or demote its admin.
 - **Cleanup policies stay within their author's rights.** Previewing a
-  policy needs read on every repository it covers; saving or starting one
-  needs delete there (scheduled runs are unchanged). Before, any holder of
+  policy needs read on every repository it covers; saving, changing,
+  deleting or starting one (also through `POST /tasks/{id}/run`) needs
+  delete there (scheduled runs are unchanged). Before, any holder of
   `system:cleanup:write` could list and delete packages of any repository.
 - **Four eyes hold.** In a repository whose promotions need approval,
-  publishing directly (uploads, bundle imports) needs the repository's
-  admin, so write alone cannot skip the second person. A request pins the
+  publishing directly (uploads, bundle imports, import tasks) needs the
+  repository's admin, so write alone cannot skip the second person. A request pins the
   version's files: an approval of a version changed since fails. The
   requester is recognised by account, not name, and service accounts
   cannot approve.
@@ -46,7 +48,13 @@ Replication and bundle imports into a repository with
   Each is recorded in the database when accepted; before, a captured SAML
   response with its state cookie could start new sessions until the cookie
   expired, and a Kerberos token refused on one node could be replayed on
-  another. SAML artifacts (`SAMLart`) are refused: only HTTP-POST is offered.
+  another, in either of the forms a Negotiate token may take. SAML
+  artifacts (`SAMLart`) are refused: only HTTP-POST is offered.
+- **SCIM group changes take effect at once on every node.** Deleting a
+  group left its roles with Basic-auth clients until their cached sign-in
+  expired.
+- **`remote_keys` refuses a private key anywhere in an entry**, not only
+  as the parsed block: the entry is stored and shown whole.
 - **Fat jars are scanned for what they carry, deployed or cached.** A jar
   deployed seconds after its pom was not scanned again (the pom's scan
   counted for ten minutes), so the libraries shaded into it waited for the
@@ -104,7 +112,9 @@ Replication and bundle imports into a repository with
   still named the old store checked an upload's bytes there and recorded
   the assets in the new store, where the bytes were not (404s, and lost
   content after blob GC). The bytes are now checked in the store the
-  repository is on; such an upload fails and is retried.
+  repository is on; such an upload fails and is retried. A move whose
+  copy fails leaves no record of the blob in the target store, where
+  another repository's move could have counted on it.
 - **The per-node blob cache keeps downloads.** A download served with
   `http.ServeContent` (most of them) read the blob's type first and went
   back, and stopped at the blob's size without reading the end of the
@@ -115,7 +125,8 @@ Replication and bundle imports into a repository with
   days is now deleted (hf_xet counts on its own uploads for three weeks, so
   a used one is marked again whenever a shard names it). A shard asking for
   more than 1 TiB or 100,000 files, or a range larger than its chunks, is
-  refused.
+  refused. The hourly collection runs after the upload that starts it, not
+  inside it.
 - **Model lineage with many tags.** A model card's `base_model`, `datasets`
   and `license` tags were added after its own tags and dropped past 40
   (a multilingual model lists a tag per language), losing its lineage and
@@ -123,8 +134,10 @@ Replication and bundle imports into a repository with
 - **`hangar promote` into a repository that needs approval** printed
   "Promoted … 0 files, 0 bytes copied" and exited 0. It now says the
   request waits and nothing was copied; `--wait 30m` waits for the decision
-  (exit 0 when approved, non-zero when rejected, failed or not decided), and
-  `--note` explains the request to the approver.
+  and the copy (exit 0 when approved and copied, non-zero when rejected,
+  failed or not done in time; with `--json` too), and `--note` explains the
+  request to the approver. A promotion request's `promoted_at` says when an
+  approved promotion finished copying.
 - **`hangar export` on a server with projects.** The projects' roles
   were exported as ordinary roles, and `hangar apply` of the export failed
   on them. Roles now carry their `project`, and export and apply leave
