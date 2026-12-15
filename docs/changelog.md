@@ -33,6 +33,16 @@ Replication and bundle imports into a repository with
   version's files: an approval of a version changed since fails. The
   requester is recognised by account, not name, and service accounts
   cannot approve.
+- **Maven snapshot removal on release** only touches repositories the
+  deployer of the release may write to. Before, a POM deployed into any
+  sandbox removed that version's SNAPSHOT from every repository with
+  `snapshot_remove_on_release`.
+
+### Fixes
+
+- **Maven snapshot retention** reads the deployed version's directory, not
+  the whole repository: each timestamped deploy listed up to 50,000 assets,
+  and in a larger repository older builds could be missed.
 
 ## v0.12.0 (2026-12-14)
 

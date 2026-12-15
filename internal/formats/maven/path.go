@@ -50,7 +50,8 @@ type mavenPath struct {
 	timestamp   string // yyyyMMdd.HHmmss for timestamped snapshots
 	buildNumber int
 
-	// kindMetadata: dir is the directory holding the document.
+	// dir is the directory holding the document (kindMetadata) or the file
+	// (kindArtifact).
 	dir string
 }
 
@@ -159,6 +160,7 @@ func parseArtifactFile(mp *mavenPath, segs []string) bool {
 		return false
 	}
 	mp.groupID = strings.Join(segs[:n-3], ".")
+	mp.dir = strings.Join(segs[:n-1], "/")
 	mp.artifactID = artifactID
 	mp.version = version
 	mp.fileVersion = fileVersion

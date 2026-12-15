@@ -152,7 +152,9 @@ repository's settings, **Snapshot builds kept**.
 `snapshot_max_age_days` also deletes builds older than that many days when a
 build is deployed (the newest build always stays), and
 `snapshot_remove_on_release` deletes `1.4.0-SNAPSHOT` once `1.4.0` is deployed
-to any hosted Maven repository of the server (its POM arrives).
+to any hosted Maven repository of the server (its POM arrives), by someone
+who may write to the snapshot repository: a release deployed by another
+team, into a sandbox, leaves your snapshots alone.
 
 ### Upstreams for data platforms
 

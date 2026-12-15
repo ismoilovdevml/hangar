@@ -147,7 +147,7 @@ func TestSnapshotMaxAge(t *testing.T) {
 }
 
 // snapshot_remove_on_release drops 1.4.0-SNAPSHOT once 1.4.0 is deployed
-// to any hosted repository.
+// by someone who may write to the snapshot repository.
 func TestSnapshotRemovedOnRelease(t *testing.T) {
 	f := newFixture(t)
 	snaps := f.env.AddRepo(t, &core.Repository{Name: "nightly", Format: maven.Name, Type: core.RepoHosted,
@@ -171,5 +171,17 @@ func TestSnapshotRemovedOnRelease(t *testing.T) {
 	}
 	if _, err := f.env.Components.GetComponent(t.Context(), snaps.ID, "com.acme", "etl", "1.5.0-SNAPSHOT"); err != nil {
 		t.Fatalf("another SNAPSHOT went too: %v", err)
+	}
+
+	// A release deployed by someone who cannot write to nightly (here into
+	// a sandbox) leaves nightly's snapshots alone.
+	f.env.AddRepo(t, &core.Repository{Name: "sandbox", Format: maven.Name, Type: core.RepoHosted,
+		Config: core.RepoConfig{Hosted: &core.HostedConfig{WritePolicy: core.WriteAllow}}})
+	f.env.Auth.AddUser("outsider", "o")
+	f.env.AuthZ.Grant("outsider", "repo:sandbox:read", "repo:sandbox:write")
+	f.want(f.do(http.MethodPut, "sandbox/com/acme/etl/1.5.0/etl-1.5.0.pom", "outsider:o", "<project/>"), http.StatusCreated, "sandbox pom")
+	time.Sleep(300 * time.Millisecond)
+	if _, err := f.env.Components.GetComponent(t.Context(), snaps.ID, "com.acme", "etl", "1.5.0-SNAPSHOT"); err != nil {
+		t.Fatalf("a sandbox release removed nightly's SNAPSHOT: %v", err)
 	}
 }

@@ -2,6 +2,7 @@ package maven
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
@@ -53,6 +54,13 @@ func TestParsePath(t *testing.T) {
 			continue
 		}
 		got.path, got.base = "", nil
+		if got.kind == kindArtifact {
+			// An artifact's dir is its version directory.
+			if want := tt.path[:strings.LastIndexByte(tt.path, '/')]; got.dir != want {
+				t.Errorf("parsePath(%q).dir = %q, want %q", tt.path, got.dir, want)
+			}
+			got.dir = ""
+		}
 		if *got != tt.want {
 			t.Errorf("parsePath(%q) =\n %+v\nwant\n %+v", tt.path, *got, tt.want)
 		}
@@ -118,5 +126,13 @@ func TestValidate(t *testing.T) {
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"a"}, WriteMember: "a"}}}
 	if err := f.Validate(g); err != nil {
 		t.Errorf("group write member: %v", err)
+	}
+}
+
+// An artifact's dir is its version directory: retention lists only that.
+func TestArtifactPathDir(t *testing.T) {
+	mp, err := parsePath("com/acme/etl/1.4.0-SNAPSHOT/etl-1.4.0-20261201.100000-1.jar")
+	if err != nil || mp.kind != kindArtifact || mp.dir != "com/acme/etl/1.4.0-SNAPSHOT" {
+		t.Fatalf("parsed %+v, %v", mp, err)
 	}
 }

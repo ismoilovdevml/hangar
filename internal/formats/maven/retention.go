@@ -90,12 +90,15 @@ func (h *handler) pruneSnapshots(ctx context.Context, repo *core.Repository, mp 
 
 // removeReleasedSnapshots deletes version-SNAPSHOT of group:artifact from
 // the hosted Maven repositories with snapshot_remove_on_release, now that
-// the release version was deployed.
+// the release version was deployed. Only repositories the
+// deployer may write to are touched: a release deployed elsewhere, by
+// someone outside the team, does not remove the team's snapshots.
 func (h *handler) removeReleasedSnapshots(ctx context.Context, group, artifact, version string) {
 	snapshot := version + snapshotSuffix
 	if strings.HasSuffix(version, snapshotSuffix) {
 		return
 	}
+	deployer := core.PrincipalFrom(ctx)
 	q := core.RepositoryQuery{Format: Name, Type: core.RepoHosted, Limit: 500}
 	sys := core.WithPrincipal(ctx, retentionPrincipal)
 	for {
@@ -107,6 +110,9 @@ func (h *handler) removeReleasedSnapshots(ctx context.Context, group, artifact, 
 		for _, repo := range page.Items {
 			cfg, err := ConfigOf(repo)
 			if err != nil || !cfg.SnapshotRemoveOnRelease {
+				continue
+			}
+			if h.deps.AuthZ == nil || h.deps.AuthZ.Authorize(ctx, deployer, core.ActionWrite, core.RepoResource(repo.Name)) != nil {
 				continue
 			}
 			c, err := h.deps.Components.GetComponent(ctx, repo.ID, group, artifact, snapshot)
