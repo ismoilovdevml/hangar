@@ -110,6 +110,13 @@ token=$(docker exec "$hangar_name" /usr/local/bin/hangar admin token create \
   --user admin --name e2e --scopes 'repo:*:admin,system:*:admin' --expires 1d | tr -d '[:space:]')
 [[ "$token" == hgr_* ]] || { echo "could not create an access token" >&2; exit 1; }
 
+# Registries to migrate from (test/e2e/migration_test.go,
+# nexus_migration_test.go), passed on when set.
+source_env=()
+for v in $(compgen -e | grep -E '^HANGAR_E2E_(NEXUS|ARTIFACTORY|JCR|HARBOR|GITLAB)_' || true); do
+  source_env+=(-e "$v")
+done
+
 # The repository is mounted at its own path and the scratch directory is
 # TMPDIR: paths the tests hand to `docker run -v` then mean the same on the
 # host's daemon as inside the client container.
@@ -125,6 +132,7 @@ docker run --rm --network host \
   -e HANGAR_E2E_USER=admin -e HANGAR_E2E_PASSWORD="$admin_password" \
   -e HANGAR_TEST_S3_ENDPOINT="http://127.0.0.1:$minio_port" \
   -e HANGAR_TEST_S3_ACCESS_KEY_ID=hangar -e HANGAR_TEST_S3_SECRET_ACCESS_KEY=hangar-secret \
+  "${source_env[@]}" \
   "$runner_image" bash -euo pipefail -c '
     git config --global --add safe.directory "$PWD"
     echo "--- S3 blob store conformance against MinIO"
