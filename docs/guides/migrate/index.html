@@ -120,6 +120,12 @@ them).</li>
 manage the repository; the repositories it cannot read, and remotes whose
 URL it does not show, are skipped with the reason (never proxied to
 Artifactory itself).</li>
+<li>The free editions (Artifactory OSS, JFrog Container Registry) answer that
+API only in Pro: remotes are planned from the repository list, which shows
+their remote URL there, and virtual repositories are skipped (create those
+groups by hand).</li>
+<li>Local Maven repositories are imported whole, artifact by artifact, from
+Artifactory's directory listings.</li>
 <li>The import tasks read each local repository at the URL its clients use
 (<code>/api/npm/&lt;key&gt;</code>, <code>/api/docker/&lt;key&gt;</code>, ...). The password may be an
 access token; without <code>--username</code> it is sent as a bearer token.</li>
@@ -137,6 +143,33 @@ the filter <code>&lt;project&gt;/*</code> and <code>strip_prefix: &lt;project&gt
 <code>app</code>). The filter needs the registry's catalog (<code>/v2/_catalog</code>), which
 Harbor serves to administrators: run the import as one, or list the images
 instead of the pattern.</p>
+<h2 id="from-gitlab">From GitLab<a class="anchor" href="#from-gitlab" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code><span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;<span class="hljs-variable">$GITLAB_TOKEN</span>&quot;</span> | hangar plan-migration --from gitlab \
+  --url https://gitlab.example.com --username mover --password-stdin -o gitlab-move</code></pre></div>
+<p>GitLab keeps packages and images per project. The plan reads the projects
+the token may see (every project for an administrator, otherwise the
+projects its user is a member of) and makes, per project:</p>
+<ul>
+<li>one hosted repository per package format it holds, named after the
+project: <code>acme/backend</code>'s npm packages go to <code>acme-backend-npm</code>, its Maven
+packages to <code>acme-backend-maven</code>. Formats: Maven, npm, PyPI, NuGet, Helm
+(the <code>stable</code> channel), generic (raw), Go, Composer, RubyGems, Terraform
+modules, Debian and RPM; Conan and ML model packages are listed as skipped.</li>
+<li>one hosted Docker repository for its container images
+(<code>acme-backend-docker</code>), with the namespace removed from image names:
+<code>registry.gitlab.example.com/acme/backend/worker:5</code> becomes
+<code>hangar.example.com/acme-backend-docker/backend/worker:5</code>.</li>
+</ul>
+<p>GitLab's registries cannot list their packages, so each import task names
+them exactly, as the API lists them (generic packages by file). Maven, npm,
+PyPI, NuGet, Helm, generic, Go and container images are imported;
+Composer, RubyGems, Terraform, Debian and RPM repositories are created
+without an import task. Packages GitLab is still processing are left out.</p>
+<p>The token needs <code>read_api</code> (and <code>read_registry</code> for images). The import
+tasks take it as the password with any user name, except npm's, which take
+it as <code>token</code>: GitLab's npm registry accepts a bearer token only. Maven
+packages are found by their <code>maven-metadata.xml</code>, which <code>mvn deploy</code> and
+Gradle upload.</p>
 <h2 id="before-you-start">Before you start<a class="anchor" href="#before-you-start" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>Create the hosted, proxy and group repositories first (see the format
@@ -367,7 +400,7 @@ conflicts.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../raw/" rel="prev"><small>Previous</small><b>Raw files</b></a><a class="next" href="../ci/" rel="next"><small>Next</small><b>CI integration</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#from-nexus-repository-plan-the-repositories">From Nexus Repository: plan the repositories</a></li><li class="l2"><a href="#from-jfrog-artifactory">From JFrog Artifactory</a></li><li class="l2"><a href="#from-harbor">From Harbor</a></li><li class="l2"><a href="#before-you-start">Before you start</a></li><li class="l2"><a href="#zero-downtime-the-old-registry-behind-hangar-while-it-moves">Zero downtime: the old registry behind Hangar while it moves</a></li><li class="l2"><a href="#1-import-hosted-packages">1. Import hosted packages</a></li><li class="l2"><a href="#2-pre-warm-proxies">2. Pre-warm proxies</a></li><li class="l2"><a href="#3-switch-the-clients">3. Switch the clients</a></li><li class="l2"><a href="#4-verify">4. Verify</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#from-nexus-repository-plan-the-repositories">From Nexus Repository: plan the repositories</a></li><li class="l2"><a href="#from-jfrog-artifactory">From JFrog Artifactory</a></li><li class="l2"><a href="#from-harbor">From Harbor</a></li><li class="l2"><a href="#from-gitlab">From GitLab</a></li><li class="l2"><a href="#before-you-start">Before you start</a></li><li class="l2"><a href="#zero-downtime-the-old-registry-behind-hangar-while-it-moves">Zero downtime: the old registry behind Hangar while it moves</a></li><li class="l2"><a href="#1-import-hosted-packages">1. Import hosted packages</a></li><li class="l2"><a href="#2-pre-warm-proxies">2. Pre-warm proxies</a></li><li class="l2"><a href="#3-switch-the-clients">3. Switch the clients</a></li><li class="l2"><a href="#4-verify">4. Verify</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

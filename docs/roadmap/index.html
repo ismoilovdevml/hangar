@@ -59,7 +59,7 @@
       <h1>Roadmap</h1>
 <p class="lead">Each milestone ends with: green <code>make test lint e2e</code>, updated <code>api/openapi.yaml</code>,
 a short <code>docs/changelog.md</code> entry, and a ticked demo checklist.</p>
-<p>Status as of v0.13.0 (2026-12-15) (see the <a href="../changelog/">changelog</a>): <strong>done</strong> (shipped and covered by tests),
+<p>Status as of v0.13.1 (2026-12-16) (see the <a href="../changelog/">changelog</a>): <strong>done</strong> (shipped and covered by tests),
 <strong>partial</strong> (shipped with the gaps named), <strong>in progress</strong> (being built for
 the next release, not shipped) or <strong>planned</strong> (not implemented; API
 operations for it are marked <code>x-status: planned</code> in <code>api/openapi.yaml</code> and
@@ -193,6 +193,11 @@ answer 501).</p>
 <td>v0.13.0</td>
 <td>2026-12-15</td>
 <td>Security and reliability fixes from a full review of v0.12.0; replication of changed versions; macOS and Windows CLI; the web UI catches up with the server.</td>
+</tr>
+<tr>
+<td>v0.13.1</td>
+<td>2026-12-16</td>
+<td>Moving from GitLab; migration tested against GitLab, Nexus, Artifactory, JFrog Container Registry and Harbor, with the fixes those tests found.</td>
 </tr>
 </tbody>
 </table></div>
@@ -426,9 +431,9 @@ describes what actually ships.</p>
 <td><a href="../guides/promotion/">promotion</a>, <a href="../guides/offline-bundles/">offline bundles</a>.</td>
 </tr>
 <tr>
-<td>Moving from Nexus, Artifactory and Harbor</td>
-<td>Done (0.4.0, 0.11.0)</td>
-<td><code>hangar plan-migration --from nexus|artifactory|harbor</code> (<a href="../guides/migrate/">guide</a>).</td>
+<td>Moving from Nexus, Artifactory, Harbor and GitLab</td>
+<td>Done (0.4.0, 0.11.0, 0.13.1)</td>
+<td><code>hangar plan-migration --from nexus|artifactory|harbor|gitlab</code> (<a href="../guides/migrate/">guide</a>), tested against the real products.</td>
 </tr>
 </tbody>
 </table></div>
