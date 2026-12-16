@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.13.1 (2026-12-16)
+
+Moving from GitLab, and migration tested against the real products: GitLab
+CE, Nexus 3, Artifactory OSS, JFrog Container Registry and Harbor. The
+tests found and fixed whole-repository Maven imports that copied nothing,
+Artifactory OSS and JFrog Container Registry plans that skipped every
+remote, and registries whose token service sits on another port.
+
+**Upgrade notes.** No migration.
 
 ### Features
 
@@ -30,6 +38,13 @@
   from a registry whose token service is plain http on the same host name,
   another port (GitLab's registry next to GitLab on an internal network)
   refused to send the credentials; only another host is refused now.
+
+### Build
+
+- Go `golang.org/x/*`, TanStack, web tooling and msw 3 updates. Release
+  signing stays on cosign 2, so images keep the signatures
+  [verify-release](deploy/verify-release.md) checks (cosign 3 signs in a
+  format cosign 2 cannot find).
 
 ## v0.13.0 (2026-12-15)
 

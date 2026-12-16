@@ -3,7 +3,7 @@
 Each milestone ends with: green `make test lint e2e`, updated `api/openapi.yaml`,
 a short `docs/changelog.md` entry, and a ticked demo checklist.
 
-Status as of v0.13.0 (2026-12-15) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
+Status as of v0.13.1 (2026-12-16) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
 **partial** (shipped with the gaps named), **in progress** (being built for
 the next release, not shipped) or **planned** (not implemented; API
 operations for it are marked `x-status: planned` in `api/openapi.yaml` and
@@ -37,6 +37,7 @@ answer 501).
 | v0.11.0 | 2026-12-12 | Projects for teams; replication to edge and DR sites; SCIM 2.0 and Kerberos sign-in; keyless cosign; Artifactory and Harbor migration plans and lazy migration; model lineage and dataset previews; encrypted database backups. |
 | v0.12.0 | 2026-12-14 | Hugging Face uploads through Xet (no `HF_HUB_DISABLE_XET`); cosign 3 keyed signatures; format search fix. |
 | v0.13.0 | 2026-12-15 | Security and reliability fixes from a full review of v0.12.0; replication of changed versions; macOS and Windows CLI; the web UI catches up with the server. |
+| v0.13.1 | 2026-12-16 | Moving from GitLab; migration tested against GitLab, Nexus, Artifactory, JFrog Container Registry and Harbor, with the fixes those tests found. |
 
 ## v0.2.0 (2026-11-21)
 
@@ -90,4 +91,4 @@ describes what actually ships.
 | Dark theme | Done (0.3.1) | Account menu → Appearance. |
 | AI models | Done (0.4.0) | Hugging Face Hub proxy and hosted repositories, Ollama and Docker Model Runner models ([guide](guides/ai-models.md)). |
 | Artifact promotion, offline bundles, storage quotas | Done (0.4.0) | [promotion](guides/promotion.md), [offline bundles](guides/offline-bundles.md). |
-| Moving from Nexus, Artifactory, Harbor and GitLab | Done (0.4.0, 0.11.0, unreleased) | `hangar plan-migration --from nexus\|artifactory\|harbor\|gitlab` ([guide](guides/migrate.md)), tested against the real products. |
+| Moving from Nexus, Artifactory, Harbor and GitLab | Done (0.4.0, 0.11.0, 0.13.1) | `hangar plan-migration --from nexus\|artifactory\|harbor\|gitlab` ([guide](guides/migrate.md)), tested against the real products. |
