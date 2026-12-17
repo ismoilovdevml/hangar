@@ -2929,7 +2929,7 @@ A signature is only worth the identity you require. Release signatures come
 from this workflow file, run for a version tag:
 
 ```bash
-VERSION=0.14.1  # the release, without the "v"
+VERSION=0.14.2  # the release, without the "v"
 ISSUER=https://token.actions.githubusercontent.com
 IDENTITY="https://github.com/ismoilovdevml/hangar/.github/workflows/release.yml@refs/tags/v$VERSION"
 ```
@@ -10104,7 +10104,7 @@ jobs:
           [ "${{ github.event_name }}" = push ] && cmd=apply
           docker run --rm -v "$PWD/hangar:/hangar:ro" \
             -e HANGAR_URL -e HANGAR_TOKEN -e NPM_TOKEN -e HANGAR_S3_SECRET \
-            ghcr.io/ismoilovdevml/hangar:0.14.1 \
+            ghcr.io/ismoilovdevml/hangar:0.14.2 \
             $cmd -f /hangar -R --apply-set platform --prune || test $? -eq 2 -a $cmd = diff
 ```
 
@@ -15222,7 +15222,7 @@ Source: https://hangarregistry.com/docs/roadmap/
 Each milestone ends with: green `make test lint e2e`, updated `api/openapi.yaml`,
 a short `docs/changelog.md` entry, and a ticked demo checklist.
 
-Status as of v0.14.1 (2026-12-17) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
+Status as of v0.14.2 (2026-12-17) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
 **partial** (shipped with the gaps named), **in progress** (being built for
 the next release, not shipped) or **planned** (not implemented; API
 operations for it are marked `x-status: planned` in `api/openapi.yaml` and
@@ -15259,6 +15259,7 @@ answer 501).
 | v0.13.1 | 2026-12-16 | Moving from GitLab; migration tested against GitLab, Nexus, Artifactory, JFrog Container Registry and Harbor, with the fixes those tests found. |
 | v0.14.0 | 2026-12-17 | Alpine, CRAN and MLflow formats (21 in all); offline OSV database; model scanning and SBOMs for MLflow; Apache Ozone; RPM package for RHEL 9; replication bandwidth limits and pause windows; email alerts, audit to SIEM and secrets from Vault; a lakehouse preset. |
 | v0.14.1 | 2026-12-17 | The website moves to hangarregistry.com; comparisons with Nexus, Artifactory and Harbor, use-case pages and a guide for AI agents. |
+| v0.14.2 | 2026-12-17 | The project is named Hangar Registry; the Helm chart is listed on Artifact Hub with a README; the demo opens in the light theme. |
 
 ## v0.2.0 (2026-11-21)
 
@@ -15319,6 +15320,25 @@ describes what actually ships.
 Source: https://hangarregistry.com/docs/changelog/
 
 # Changelog
+
+## v0.14.2 (2026-12-17)
+
+### Documentation
+
+- **Hangar Registry.** The README, the website and the Helm chart call the
+  project Hangar Registry, as its domain does, so search results tell it
+  apart from other projects named Hangar. The binary and its commands stay
+  `hangar`.
+
+### Build
+
+- **The Helm chart on [Artifact Hub](https://artifacthub.io/packages/helm/hangar-registry/hangar).**
+  The chart has a README, and `Chart.yaml` carries the website, links,
+  screenshots, category and license Artifact Hub shows. The release pushes
+  `artifacthub-repo.yml` next to the chart, which marks the listing as a
+  verified publisher.
+- The live demo opens in the light theme, like the website, unless the
+  visitor picks a theme in it.
 
 ## v0.14.1 (2026-12-17)
 
