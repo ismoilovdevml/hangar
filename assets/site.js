@@ -62,6 +62,9 @@
       return true;
     };
     if (loadBtn) loadBtn.addEventListener('click', function () { start(); demoFrame.focus(); });
+    // The screenshot stays until the demo has drawn its first page.
+    var poster = $('#app-poster');
+    demoFrame.addEventListener('load', function () { if (poster && demoFrame.getAttribute('src')) poster.hidden = true; });
     if (wide.addEventListener) wide.addEventListener('change', fit);
     setInterval(function () {
       if (!demoFrame.getAttribute('src')) return;

@@ -141,7 +141,7 @@
   <section class="hero wrap">
     <p class="eyebrow reveal">Apache-2.0 · One Go binary and PostgreSQL · 21 formats, AI models and MCP servers</p>
     <h1 class="reveal">One self-hosted registry for every package and AI model.</h1>
-    <p class="lead reveal">Store, cache and scan Docker, npm, Maven, PyPI, NuGet, Go, Cargo, Composer, RubyGems, Terraform, Ansible, Helm, R, APT, RPM and Alpine packages, Hugging Face and Ollama models, MLflow artifacts and MCP servers. Vulnerability, license, signature and model security policies are built in. No JVM, no component limits.</p>
+    <p class="lead reveal">Replace Nexus, Artifactory and Harbor with one fast binary: Docker, npm, Maven, PyPI, Helm, Hugging Face, MLflow and 14 more formats, with vulnerability scanning, SBOMs and policies built in. Works air-gapped. No JVM, no seat or component limits.</p>
     <div class="actions reveal">
       <a class="btn btn-dark" href="#demo">Try the interactive demo</a>
       <a class="btn btn-light" href="#install">Install in a minute</a>
@@ -150,7 +150,7 @@
     <ul class="trust reveal" aria-label="At a glance">
       <li><b>Apache-2.0</b><span>No seat or component limits</span></li>
       <li><b>One binary</b><span>and PostgreSQL; no JVM, Redis or broker</span></li>
-      <li><b>28 302 req/s</b><span>Maven on one node, p95 1.7 ms</span></li>
+      <li><b>28 302 req/s</b><span>Maven on one node, p95 1.7&nbsp;ms</span></li>
       <li><b>Signed releases</b><span>Cosign, SBOMs, SLSA provenance</span></li>
       <li><b>21 formats</b><span>Each tested with its real clients</span></li>
     </ul>
@@ -173,8 +173,9 @@
         <a class="hint" href="demo/" target="_blank" rel="noopener">Open fullscreen ↗</a>
       </div>
       <div class="app-view" id="app-view">
+        <img class="app-poster" id="app-poster" src="assets/img/ui/overview.jpg" alt="The Hangar Overview page: repositories, storage, downloads and vulnerabilities" width="1440" height="900" fetchpriority="high">
         <iframe id="app-frame" data-src="demo/" title="Hangar live demo: the web UI with sample data" tabindex="0"></iframe>
-        <button class="demo-load" id="demo-load" type="button"><span>Load the live demo</span></button>
+        <button class="demo-load" id="demo-load" type="button"><span>▶ Try the live UI — click anything</span></button>
         <a class="app-card" href="demo/">
           <img src="assets/img/ui/overview-phone.jpg" alt="The Hangar Overview page on a phone" width="390" height="844" loading="lazy">
           <span class="app-card-cta">Open the live demo</span>
@@ -266,7 +267,7 @@
         <p class="no">No JVM · No Redis · No message broker · No Elasticsearch</p>
       </div>
       <ul class="stats">
-        <li><b>28 302<small> req/s</small></b><span>Maven metadata, POMs and jars, p95 1.7 ms</span></li>
+        <li><b>28 302<small> req/s</small></b><span>Maven metadata, POMs and jars, p95 1.7&nbsp;ms</span></li>
         <li><b>22 279<small> req/s</small></b><span>Docker blob downloads, p95 2.5 ms</span></li>
         <li><b>14 144<small> req/s</small></b><span>npm metadata and tarballs, p95 3.0 ms</span></li>
       </ul>
