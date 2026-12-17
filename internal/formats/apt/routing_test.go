@@ -30,11 +30,11 @@ func TestRoutingGroup(t *testing.T) {
 	f.env.AddRepo(t, &core.Repository{Name: "apt-other", Format: apt.Name, Type: core.RepoHosted})
 	f.env.AddRepo(t, &core.Repository{Name: "apt-group", Format: apt.Name, Type: core.RepoGroup,
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"apt-hosted", "apt-other"}}}})
-	f.upload(t, "apt-hosted", "", apttest.Package{Name: "edcom-tools", Version: "1.0", Architecture: "amd64"})
-	f.upload(t, "apt-other", "", apttest.Package{Name: "edcom-tools", Version: "99.0", Architecture: "amd64"})
+	f.upload(t, "apt-hosted", "", apttest.Package{Name: "northwind-tools", Version: "1.0", Architecture: "amd64"})
+	f.upload(t, "apt-other", "", apttest.Package{Name: "northwind-tools", Version: "99.0", Architecture: "amd64"})
 	f.upload(t, "apt-other", "", apttest.Package{Name: "other-tool", Version: "2.0", Architecture: "amd64"})
 	const index = "/repository/apt-group/dists/stable/main/binary-amd64/Packages"
-	const impostor = "/repository/apt-group/pool/main/e/edcom-tools/edcom-tools_99.0_amd64.deb"
+	const impostor = "/repository/apt-group/pool/main/n/northwind-tools/northwind-tools_99.0_amd64.deb"
 
 	// Unprotected: the higher version from the second member is listed and served.
 	if pk := string(f.get(t, index)); !strings.Contains(pk, "Version: 99.0") {
@@ -43,18 +43,18 @@ func TestRoutingGroup(t *testing.T) {
 	f.get(t, impostor)
 
 	setRouting(t, f, "apt-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "apt-hosted", Exclusive: []string{"edcom-*"}}}})
+		{Member: "apt-hosted", Exclusive: []string{"northwind-*"}}}})
 	pk := string(f.get(t, index))
 	if strings.Contains(pk, "Version: 99.0") || !strings.Contains(pk, "Version: 1.0") || !strings.Contains(pk, "Package: other-tool") {
 		t.Fatalf("protected Packages:\n%s", pk)
 	}
 	checkIndexes(t, f, "apt-group", "stable", verifiedRelease(t, f, "apt-group", "stable"))
 	rec := f.do(t, http.MethodGet, impostor, nil)
-	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Header().Get(routing.Header), `"edcom-*"`) ||
-		!strings.Contains(rec.Body.String(), `blocked by routing rule "edcom-*" on repository "apt-group"`) {
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Header().Get(routing.Header), `"northwind-*"`) ||
+		!strings.Contains(rec.Body.String(), `blocked by routing rule "northwind-*" on repository "apt-group"`) {
 		t.Errorf("impostor download = %d %q %s", rec.Code, rec.Header().Get(routing.Header), rec.Body)
 	}
-	f.get(t, "/repository/apt-group/pool/main/e/edcom-tools/edcom-tools_1.0_amd64.deb")
+	f.get(t, "/repository/apt-group/pool/main/n/northwind-tools/northwind-tools_1.0_amd64.deb")
 
 	// Removing the rule regenerates the merged index at once.
 	setRouting(t, f, "apt-group", nil)

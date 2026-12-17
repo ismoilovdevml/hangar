@@ -27,7 +27,7 @@ func fixture(t *testing.T) (*coretest.Env, *core.Repository) {
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"nuget-proxy"}}}})
 	g := env.AddRepo(t, &core.Repository{Name: "nuget-group", Format: "nuget", Type: core.RepoGroup,
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"nuget-hosted", "nuget-inner"}},
-			Routing: &core.RoutingRules{Members: []core.MemberRouting{{Member: "nuget-hosted", Exclusive: []string{"Edcom.*"}}}}}})
+			Routing: &core.RoutingRules{Members: []core.MemberRouting{{Member: "nuget-hosted", Exclusive: []string{"Northwind.*"}}}}}})
 	return env, g
 }
 
@@ -37,11 +37,11 @@ func TestMembersAndRecord(t *testing.T) {
 	ctx := routing.WithScope(context.Background(), env.Audit, env.Logger, h)
 	before := testutil.ToFloat64(blockedCounter(t, "nuget", "nuget-group", "nuget-inner", core.RoutingRuleExclusive))
 
-	ms, err := routing.Members(ctx, env.Repos, g, "Edcom.Common.Utils")
+	ms, err := routing.Members(ctx, env.Repos, g, "Northwind.Common.Utils")
 	if err != nil || len(ms) != 1 || ms[0].Name != "nuget-hosted" {
 		t.Fatalf("Members = %v, %v", names(ms), err)
 	}
-	if got := h.Values(routing.Header); len(got) != 1 || !strings.Contains(got[0], `"Edcom.*"`) {
+	if got := h.Values(routing.Header); len(got) != 1 || !strings.Contains(got[0], `"Northwind.*"`) {
 		t.Fatalf("header = %q", got)
 	}
 	if after := testutil.ToFloat64(blockedCounter(t, "nuget", "nuget-group", "nuget-inner", core.RoutingRuleExclusive)); after != before+1 {
@@ -52,7 +52,7 @@ func TestMembersAndRecord(t *testing.T) {
 		t.Fatalf("audit = %+v", ev)
 	}
 	// The same exclusion again: counted, not audited again.
-	if _, err := routing.Members(ctx, env.Repos, g, "Edcom.Common.Utils"); err != nil {
+	if _, err := routing.Members(ctx, env.Repos, g, "Northwind.Common.Utils"); err != nil {
 		t.Fatal(err)
 	}
 	if n := len(env.Audit.Events(routing.AuditAction)); n != 1 {
@@ -70,17 +70,17 @@ func TestMembersAndRecord(t *testing.T) {
 
 func TestMembersAllExcluded(t *testing.T) {
 	env, g := fixture(t)
-	g.Config.Routing.Members = append(g.Config.Routing.Members, core.MemberRouting{Member: "nuget-inner", Block: []string{"Edcom.*"}})
-	g.Config.Routing.Members[0].Block = []string{"Edcom.*"}
-	ms, err := routing.Members(context.Background(), env.Repos, g, "edcom.x")
+	g.Config.Routing.Members = append(g.Config.Routing.Members, core.MemberRouting{Member: "nuget-inner", Block: []string{"Northwind.*"}})
+	g.Config.Routing.Members[0].Block = []string{"Northwind.*"}
+	ms, err := routing.Members(context.Background(), env.Repos, g, "northwind.x")
 	var b *core.RoutingBlock
 	if len(ms) != 0 || !errors.As(err, &b) || !errors.Is(err, core.ErrNotFound) || b.Member != "nuget-hosted" {
 		t.Fatalf("Members = %v, %v", names(ms), err)
 	}
-	if routing.Allows(context.Background(), g, &core.Repository{Name: "nuget-inner"}, "edcom.x") {
+	if routing.Allows(context.Background(), g, &core.Repository{Name: "nuget-inner"}, "northwind.x") {
 		t.Fatal("Allows")
 	}
-	if !routing.Allows(context.Background(), nil, &core.Repository{Name: "x"}, "edcom.x") {
+	if !routing.Allows(context.Background(), nil, &core.Repository{Name: "x"}, "northwind.x") {
 		t.Fatal("nil group must allow")
 	}
 }
@@ -140,11 +140,11 @@ func TestGuardUpstreams(t *testing.T) {
 func TestExplain(t *testing.T) {
 	env, g := fixture(t)
 	ctx := context.Background()
-	e, err := routing.Explain(ctx, env.Repos, g, "Edcom.Common.Utils")
+	e, err := routing.Explain(ctx, env.Repos, g, "Northwind.Common.Utils")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !e.Allowed || e.ServedBy != "nuget-hosted" || e.Normalized != "edcom.common.utils" || len(e.Members) != 3 {
+	if !e.Allowed || e.ServedBy != "nuget-hosted" || e.Normalized != "northwind.common.utils" || len(e.Members) != 3 {
 		t.Fatalf("explain = %+v", e)
 	}
 	inner, proxy := e.Members[1], e.Members[2]
@@ -207,11 +207,11 @@ func TestAnnotate(t *testing.T) {
 	if got := routing.Annotate(ctx, nf); got.Error() != nf.Error() {
 		t.Fatalf("no exclusions: %v", got)
 	}
-	if _, err := routing.Members(ctx, env.Repos, g, "Edcom.A"); err != nil {
+	if _, err := routing.Members(ctx, env.Repos, g, "Northwind.A"); err != nil {
 		t.Fatal(err)
 	}
 	got := routing.Annotate(ctx, nf)
-	if !errors.Is(got, core.ErrNotFound) || !strings.Contains(got.Error(), `x: not found; blocked by routing rule "Edcom.*"`) {
+	if !errors.Is(got, core.ErrNotFound) || !strings.Contains(got.Error(), `x: not found; blocked by routing rule "Northwind.*"`) {
 		t.Fatalf("annotated = %v", got)
 	}
 	other := errors.New("boom")

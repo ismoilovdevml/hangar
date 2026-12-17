@@ -17,9 +17,9 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/routing"
 )
 
-// routingSetup is a Hangar with pypi-hosted (edcom-utils 1.0.0), pypi-proxy
+// routingSetup is a Hangar with pypi-hosted (northwind-utils 1.0.0), pypi-proxy
 // of a "public" index and pypi-group over both. The public index is another
-// Hangar on its own listener, where someone published edcom-utils 99.0.0.
+// Hangar on its own listener, where someone published northwind-utils 99.0.0.
 type routingSetup struct {
 	env      *coretest.Env
 	h        http.Handler
@@ -64,8 +64,8 @@ func newRoutingSetup(t *testing.T) *routingSetup {
 	srv.Start()
 	t.Cleanup(srv.Close)
 
-	s.upload(t, s.h, "/repository/pypi-hosted/", "edcom-utils", "1.0.0")
-	s.upload(t, s.publicH, "/repository/public/", "edcom-utils", "99.0.0")
+	s.upload(t, s.h, "/repository/pypi-hosted/", "northwind-utils", "1.0.0")
+	s.upload(t, s.publicH, "/repository/public/", "northwind-utils", "99.0.0")
 	s.upload(t, s.publicH, "/repository/public/", "six", "1.16.0")
 	return s
 }
@@ -108,71 +108,71 @@ func (s *routingSetup) sawProject(project string) bool {
 	return s.publicLg.any(func(p string) bool { return strings.Contains(p, project) })
 }
 
-var exclusiveEdcom = &core.RoutingRules{Members: []core.MemberRouting{{Member: "pypi-hosted", Exclusive: []string{"edcom-*"}}}}
+var exclusiveNorthwind = &core.RoutingRules{Members: []core.MemberRouting{{Member: "pypi-hosted", Exclusive: []string{"northwind-*"}}}}
 
 func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	s := newRoutingSetup(t)
-	const public = "edcom_utils-99.0.0-py3-none-any.whl"
+	const public = "northwind_utils-99.0.0-py3-none-any.whl"
 
-	code, _, body := s.get(t, "/repository/pypi-group/simple/edcom-utils/")
-	if code != http.StatusOK || !strings.Contains(body, public) || !strings.Contains(body, "edcom_utils-1.0.0") {
+	code, _, body := s.get(t, "/repository/pypi-group/simple/northwind-utils/")
+	if code != http.StatusOK || !strings.Contains(body, public) || !strings.Contains(body, "northwind_utils-1.0.0") {
 		t.Fatalf("unprotected page = %d %s (the test must bite)", code, body)
 	}
 
-	s.setRouting(t, "pypi-group", exclusiveEdcom)
-	code, hdr, body := s.get(t, "/repository/pypi-group/simple/edcom-utils/")
-	if code != http.StatusOK || strings.Contains(body, "99.0.0") || !strings.Contains(body, "edcom_utils-1.0.0") {
+	s.setRouting(t, "pypi-group", exclusiveNorthwind)
+	code, hdr, body := s.get(t, "/repository/pypi-group/simple/northwind-utils/")
+	if code != http.StatusOK || strings.Contains(body, "99.0.0") || !strings.Contains(body, "northwind_utils-1.0.0") {
 		t.Fatalf("protected page = %d %s", code, body)
 	}
-	if h := hdr.Get(routing.Header); !strings.Contains(h, `"edcom-*"`) || !strings.Contains(h, `"pypi-proxy"`) {
+	if h := hdr.Get(routing.Header); !strings.Contains(h, `"northwind-*"`) || !strings.Contains(h, `"pypi-proxy"`) {
 		t.Errorf("%s = %q", routing.Header, h)
 	}
 	// The public file, already cached by the proxy, is not served through the group.
-	code, hdr, body = s.get(t, "/repository/pypi-group/packages/edcom-utils/"+public)
+	code, hdr, body = s.get(t, "/repository/pypi-group/packages/northwind-utils/"+public)
 	if code != http.StatusNotFound || !strings.Contains(body, "routing rule") || hdr.Get(routing.Header) == "" {
 		t.Errorf("public file through group = %d %s", code, body)
 	}
-	if code, _, _ := s.get(t, "/repository/pypi-group/packages/edcom-utils/edcom_utils-1.0.0-py3-none-any.whl"); code != http.StatusOK {
+	if code, _, _ := s.get(t, "/repository/pypi-group/packages/northwind-utils/northwind_utils-1.0.0-py3-none-any.whl"); code != http.StatusOK {
 		t.Errorf("hosted file = %d", code)
 	}
 	// Unrelated public projects still resolve, and the merged index keeps them.
 	if code, _, body := s.get(t, "/repository/pypi-group/simple/six/"); code != http.StatusOK || !strings.Contains(body, "six-1.16.0") {
 		t.Errorf("public project = %d %s", code, body)
 	}
-	// The project list: the proxy has edcom-utils cached, the group lists it
+	// The project list: the proxy has northwind-utils cached, the group lists it
 	// (the hosted member has it), the proxy's cached copy is filtered.
 	s.setRouting(t, "pypi-group", &core.RoutingRules{Members: []core.MemberRouting{
 		{Member: "pypi-proxy", Block: []string{"six"}}}})
-	if _, _, body := s.get(t, "/repository/pypi-group/simple/"); strings.Contains(body, `"six"`) || !strings.Contains(body, `"edcom-utils"`) {
+	if _, _, body := s.get(t, "/repository/pypi-group/simple/"); strings.Contains(body, `"six"`) || !strings.Contains(body, `"northwind-utils"`) {
 		t.Errorf("group index = %s", body)
 	}
 	// Every member excluded: 404 naming the rule.
 	s.setRouting(t, "pypi-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "pypi-hosted", Block: []string{"edcom-*"}}, {Member: "pypi-proxy", Block: []string{"edcom-*"}}}})
-	code, _, body = s.get(t, "/repository/pypi-group/simple/edcom-utils/")
-	if code != http.StatusNotFound || !strings.Contains(body, `blocked by routing rule "edcom-*" on repository "pypi-group"`) {
+		{Member: "pypi-hosted", Block: []string{"northwind-*"}}, {Member: "pypi-proxy", Block: []string{"northwind-*"}}}})
+	code, _, body = s.get(t, "/repository/pypi-group/simple/northwind-utils/")
+	if code != http.StatusNotFound || !strings.Contains(body, `blocked by routing rule "northwind-*" on repository "pypi-group"`) {
 		t.Errorf("all excluded = %d %s", code, body)
 	}
 }
 
 func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	s := newRoutingSetup(t)
-	// Normalized names match: Edcom_Utils is edcom-utils.
-	s.setRouting(t, "pypi-proxy", &core.RoutingRules{Block: []string{"Edcom_*"}})
-	for _, p := range []string{"simple/edcom-utils/", "packages/edcom-utils/edcom_utils-99.0.0-py3-none-any.whl"} {
+	// Normalized names match: Northwind_Utils is northwind-utils.
+	s.setRouting(t, "pypi-proxy", &core.RoutingRules{Block: []string{"Northwind_*"}})
+	for _, p := range []string{"simple/northwind-utils/", "packages/northwind-utils/northwind_utils-99.0.0-py3-none-any.whl"} {
 		code, hdr, body := s.get(t, "/repository/pypi-proxy/"+p)
-		if code != http.StatusNotFound || !strings.Contains(body, `blocked by routing rule "Edcom_*" on repository "pypi-proxy"`) {
+		if code != http.StatusNotFound || !strings.Contains(body, `blocked by routing rule "Northwind_*" on repository "pypi-proxy"`) {
 			t.Errorf("GET %s = %d %s", p, code, body)
 		}
 		if hdr.Get(routing.Header) == "" {
 			t.Errorf("GET %s: no %s header", p, routing.Header)
 		}
 	}
-	code, _, body := s.get(t, "/repository/pypi-group/simple/edcom-utils/")
+	code, _, body := s.get(t, "/repository/pypi-group/simple/northwind-utils/")
 	if code != http.StatusOK || strings.Contains(body, "99.0.0") {
 		t.Errorf("group page = %d %s", code, body)
 	}
-	if s.sawProject("edcom") {
+	if s.sawProject("northwind") {
 		t.Fatal("the internal name reached the public index")
 	}
 	// Allowed projects still reach the remote.
@@ -202,7 +202,7 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	}
 }
 
-// TestPipRouting installs edcom-utils (no version) through the group with
+// TestPipRouting installs northwind-utils (no version) through the group with
 // pip and uv: unprotected they pick the public 99.0.0, with a rule the
 // hosted 1.0.0.
 func TestPipRouting(t *testing.T) {
@@ -221,12 +221,12 @@ func TestPipRouting(t *testing.T) {
 	vpy := filepath.Join(venv, "bin", "python")
 	pipEnv := []string{"PIP_DISABLE_PIP_VERSION_CHECK=1", "PIP_NO_INPUT=1", "PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring"}
 	version := func() string {
-		return strings.TrimSpace(run(t, work, nil, vpy, "-c", "import importlib.metadata as m; print(m.version('edcom-utils'))"))
+		return strings.TrimSpace(run(t, work, nil, vpy, "-c", "import importlib.metadata as m; print(m.version('northwind-utils'))"))
 	}
 	pipInstall := func() string {
-		run(t, work, pipEnv, vpy, "-m", "pip", "install", "--no-cache-dir", "--force-reinstall", "--index-url", index, "edcom-utils")
+		run(t, work, pipEnv, vpy, "-m", "pip", "install", "--no-cache-dir", "--force-reinstall", "--index-url", index, "northwind-utils")
 		v := version()
-		t.Logf("pip installed edcom-utils %s", v)
+		t.Logf("pip installed northwind-utils %s", v)
 		return v
 	}
 	uvInstall := func() string {
@@ -235,9 +235,9 @@ func TestPipRouting(t *testing.T) {
 			t.Log("uv not installed: uv check skipped")
 			return ""
 		}
-		run(t, work, []string{"UV_NO_CACHE=1"}, uv, "pip", "install", "--python", vpy, "--reinstall", "--index-url", index, "edcom-utils")
+		run(t, work, []string{"UV_NO_CACHE=1"}, uv, "pip", "install", "--python", vpy, "--reinstall", "--index-url", index, "northwind-utils")
 		v := version()
-		t.Logf("uv installed edcom-utils %s", v)
+		t.Logf("uv installed northwind-utils %s", v)
 		return v
 	}
 	if got := pipInstall(); got != "99.0.0" {
@@ -246,7 +246,7 @@ func TestPipRouting(t *testing.T) {
 	if got := uvInstall(); got != "" && got != "99.0.0" {
 		t.Fatalf("unprotected uv install = %s", got)
 	}
-	s.setRouting(t, "pypi-group", exclusiveEdcom)
+	s.setRouting(t, "pypi-group", exclusiveNorthwind)
 	if got := pipInstall(); got != "1.0.0" {
 		t.Fatalf("protected pip install = %s, want the hosted 1.0.0", got)
 	}

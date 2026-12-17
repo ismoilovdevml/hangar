@@ -81,20 +81,20 @@ func (p *publicCharts) askedFor(s string) bool {
 	return false
 }
 
-// newRoutingFixture: helm-hosted has edcom-api 1.0.0, helm-proxy's remote
-// has edcom-api 99.0.0 and other-chart 1.0.0, helm-group has both.
+// newRoutingFixture: helm-hosted has northwind-api 1.0.0, helm-proxy's remote
+// has northwind-api 99.0.0 and other-chart 1.0.0, helm-group has both.
 func newRoutingFixture(t *testing.T) (*fixture, *publicCharts) {
 	t.Helper()
 	f := newFixture(t)
 	pub := newPublicCharts(t, map[string][]byte{
-		"edcom-api-99.0.0":  chartTgz(t, "edcom-api", "99.0.0", ""),
-		"other-chart-1.0.0": chartTgz(t, "other-chart", "1.0.0", ""),
+		"northwind-api-99.0.0": chartTgz(t, "northwind-api", "99.0.0", ""),
+		"other-chart-1.0.0":    chartTgz(t, "other-chart", "1.0.0", ""),
 	})
 	f.env.AddRepo(t, &core.Repository{Name: "helm-proxy", Format: helm.Name, Type: core.RepoProxy,
 		Config: core.RepoConfig{Proxy: &core.ProxyConfig{RemoteURL: pub.srv.URL + "/charts"}}})
 	f.env.AddRepo(t, &core.Repository{Name: "helm-group", Format: helm.Name, Type: core.RepoGroup,
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{hostedName, "helm-proxy"}}}})
-	f.mustUpload(hostedName, chartTgz(t, "edcom-api", "1.0.0", ""))
+	f.mustUpload(hostedName, chartTgz(t, "northwind-api", "1.0.0", ""))
 	return f, pub
 }
 
@@ -123,42 +123,42 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	f, _ := newRoutingFixture(t)
 
 	// Without rules the group merges the public 99.0.0: the attack works.
-	if got := chartVersions(f.index("helm-group"), "edcom-api"); got != "99.0.0,1.0.0" {
+	if got := chartVersions(f.index("helm-group"), "northwind-api"); got != "99.0.0,1.0.0" {
 		t.Fatalf("unprotected index = %s", got)
 	}
 
 	// The cached group index follows a rule change at once.
 	setRouting(t, f, "helm-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: hostedName, Exclusive: []string{"edcom-*"}}}})
+		{Member: hostedName, Exclusive: []string{"northwind-*"}}}})
 	rec := f.do(http.MethodGet, "/repository/helm-group/index.yaml", nil, "")
 	var idx index
 	if err := yaml.Unmarshal(rec.Body.Bytes(), &idx); err != nil || rec.Code != http.StatusOK {
 		t.Fatalf("index = %d %v", rec.Code, err)
 	}
-	if got := chartVersions(idx, "edcom-api"); got != "1.0.0" {
+	if got := chartVersions(idx, "northwind-api"); got != "1.0.0" {
 		t.Fatalf("protected index = %s", got)
 	}
 	if got := chartVersions(idx, "other-chart"); got != "1.0.0" {
 		t.Errorf("unrelated public chart = %q", got)
 	}
-	if h := rec.Header().Get(routing.Header); !strings.Contains(h, `"edcom-*"`) || !strings.Contains(h, `"helm-proxy"`) {
+	if h := rec.Header().Get(routing.Header); !strings.Contains(h, `"northwind-*"`) || !strings.Contains(h, `"helm-proxy"`) {
 		t.Errorf("%s = %q", routing.Header, h)
 	}
 	// The ChartMuseum read API agrees.
-	if rec := f.do(http.MethodGet, "/repository/helm-group/api/charts/edcom-api/99.0.0", nil, ""); rec.Code != http.StatusNotFound {
+	if rec := f.do(http.MethodGet, "/repository/helm-group/api/charts/northwind-api/99.0.0", nil, ""); rec.Code != http.StatusNotFound {
 		t.Errorf("api version = %d %s", rec.Code, rec.Body)
 	}
-	if rec := f.do(http.MethodGet, "/repository/helm-group/api/charts/edcom-api/latest", nil, ""); !strings.Contains(rec.Body.String(), `"version":"1.0.0"`) {
+	if rec := f.do(http.MethodGet, "/repository/helm-group/api/charts/northwind-api/latest", nil, ""); !strings.Contains(rec.Body.String(), `"version":"1.0.0"`) {
 		t.Errorf("api latest = %d %s", rec.Code, rec.Body)
 	}
 	// The public archive cannot be downloaded through the group.
-	for _, p := range []string{"edcom-api/99.0.0/edcom-api-99.0.0.tgz", "edcom-api-99.0.0.tgz"} {
+	for _, p := range []string{"northwind-api/99.0.0/northwind-api-99.0.0.tgz", "northwind-api-99.0.0.tgz"} {
 		rec := f.do(http.MethodGet, "/repository/helm-group/"+p, nil, "")
 		if rec.Code != http.StatusNotFound || rec.Header().Get(routing.Header) == "" || !strings.Contains(rec.Body.String(), "routing rule") {
 			t.Errorf("public download %s through group = %d %s", p, rec.Code, rec.Body)
 		}
 	}
-	if rec := f.do(http.MethodGet, "/repository/helm-group/edcom-api-1.0.0.tgz", nil, ""); rec.Code != http.StatusOK {
+	if rec := f.do(http.MethodGet, "/repository/helm-group/northwind-api-1.0.0.tgz", nil, ""); rec.Code != http.StatusOK {
 		t.Errorf("hosted download = %d", rec.Code)
 	}
 	if rec := f.do(http.MethodGet, "/repository/helm-group/other-chart-1.0.0.tgz", nil, ""); rec.Code != http.StatusOK {
@@ -167,28 +167,28 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 
 	// Removing the rule brings the public version back: nothing stale is cached.
 	setRouting(t, f, "helm-group", nil)
-	if got := chartVersions(f.index("helm-group"), "edcom-api"); got != "99.0.0,1.0.0" {
+	if got := chartVersions(f.index("helm-group"), "northwind-api"); got != "99.0.0,1.0.0" {
 		t.Errorf("rule removed, index = %s", got)
 	}
 
 	// A rule excluding every member answers 404 naming the rule.
 	setRouting(t, f, "helm-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: hostedName, Block: []string{"edcom-*"}}, {Member: "helm-proxy", Block: []string{"edcom-*"}}}})
-	rec = f.do(http.MethodGet, "/repository/helm-group/edcom-api-1.0.0.tgz", nil, "")
-	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `blocked by routing rule \"edcom-*\" on repository \"helm-group\"`) {
+		{Member: hostedName, Block: []string{"northwind-*"}}, {Member: "helm-proxy", Block: []string{"northwind-*"}}}})
+	rec = f.do(http.MethodGet, "/repository/helm-group/northwind-api-1.0.0.tgz", nil, "")
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `blocked by routing rule \"northwind-*\" on repository \"helm-group\"`) {
 		t.Errorf("all excluded = %d %s", rec.Code, rec.Body)
 	}
-	if _, ok := f.index("helm-group").Entries["edcom-api"]; ok {
+	if _, ok := f.index("helm-group").Entries["northwind-api"]; ok {
 		t.Error("blocked chart listed in the group index")
 	}
 }
 
 func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	f, pub := newRoutingFixture(t)
-	setRouting(t, f, "helm-proxy", &core.RoutingRules{Block: []string{"edcom-*"}})
-	for _, p := range []string{"edcom-api/99.0.0/edcom-api-99.0.0.tgz", "edcom-api-99.0.0.tgz", "edcom-api/99.0.0/edcom-api-99.0.0.tgz.prov"} {
+	setRouting(t, f, "helm-proxy", &core.RoutingRules{Block: []string{"northwind-*"}})
+	for _, p := range []string{"northwind-api/99.0.0/northwind-api-99.0.0.tgz", "northwind-api-99.0.0.tgz", "northwind-api/99.0.0/northwind-api-99.0.0.tgz.prov"} {
 		rec := f.do(http.MethodGet, "/repository/helm-proxy/"+p, nil, "")
-		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `blocked by routing rule \"edcom-*\" on repository \"helm-proxy\"`) {
+		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `blocked by routing rule \"northwind-*\" on repository \"helm-proxy\"`) {
 			t.Errorf("GET %s = %d %s", p, rec.Code, rec.Body)
 		}
 		if rec.Header().Get(routing.Header) == "" {
@@ -197,19 +197,19 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	}
 	// The proxy's own index leaves the chart out; the group serves the hosted version.
 	rec := f.do(http.MethodGet, "/repository/helm-proxy/index.yaml", nil, "")
-	if strings.Contains(rec.Body.String(), "edcom-api") || !strings.Contains(rec.Body.String(), "other-chart") {
+	if strings.Contains(rec.Body.String(), "northwind-api") || !strings.Contains(rec.Body.String(), "other-chart") {
 		t.Errorf("proxy index:\n%s", rec.Body)
 	}
 	if rec.Header().Get(routing.Header) == "" {
 		t.Errorf("proxy index: no %s header", routing.Header)
 	}
-	if got := chartVersions(f.index("helm-group"), "edcom-api"); got != "1.0.0" {
+	if got := chartVersions(f.index("helm-group"), "northwind-api"); got != "1.0.0" {
 		t.Errorf("group index = %s", got)
 	}
-	if rec := f.do(http.MethodGet, "/repository/helm-group/edcom-api-99.0.0.tgz", nil, ""); rec.Code != http.StatusNotFound {
+	if rec := f.do(http.MethodGet, "/repository/helm-group/northwind-api-99.0.0.tgz", nil, ""); rec.Code != http.StatusNotFound {
 		t.Errorf("group public download = %d", rec.Code)
 	}
-	if pub.askedFor("edcom") {
+	if pub.askedFor("northwind") {
 		t.Error("an archive of the internal chart was requested from the public remote")
 	}
 	// Allowed charts still pass.
@@ -230,49 +230,49 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	// An allow list keeps everything else away.
 	setRouting(t, f, "helm-proxy", &core.RoutingRules{Allow: []string{"other-*"}})
 	idx := f.index("helm-proxy")
-	if _, ok := idx.Entries["edcom-api"]; ok || len(idx.Entries["other-chart"]) != 1 {
+	if _, ok := idx.Entries["northwind-api"]; ok || len(idx.Entries["other-chart"]) != 1 {
 		t.Errorf("allow list index = %+v", idx.Entries)
 	}
-	rec = f.do(http.MethodGet, "/repository/helm-proxy/edcom-api-99.0.0.tgz", nil, "")
+	rec = f.do(http.MethodGet, "/repository/helm-proxy/northwind-api-99.0.0.tgz", nil, "")
 	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "matches no allow pattern") {
 		t.Errorf("allow miss = %d %s", rec.Code, rec.Body)
 	}
 }
 
-// TestHelmClientRouting pulls edcom-api with the real helm through a group
+// TestHelmClientRouting pulls northwind-api with the real helm through a group
 // whose proxy member's remote has a higher public version: unprotected
 // helm picks the public one, with a rule the hosted one.
 func TestHelmClientRouting(t *testing.T) {
 	c := newHelm(t)
 	f, srv := clientServer(t)
-	pub := newPublicCharts(t, map[string][]byte{"edcom-api-99.0.0": readFile(t, c.pkg("edcom-api", "99.0.0"))})
+	pub := newPublicCharts(t, map[string][]byte{"northwind-api-99.0.0": readFile(t, c.pkg("northwind-api", "99.0.0"))})
 	f.env.AddRepo(t, &core.Repository{Name: "helm-proxy", Format: helm.Name, Type: core.RepoProxy,
 		Config: core.RepoConfig{Proxy: &core.ProxyConfig{RemoteURL: pub.srv.URL + "/charts"}}})
 	f.env.AddRepo(t, &core.Repository{Name: "helm-group", Format: helm.Name, Type: core.RepoGroup,
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{hostedName, "helm-proxy"}}}})
-	f.uploadFile(srv, http.MethodPost, "/repository/"+hostedName+"/api/charts", readFile(t, c.pkg("edcom-api", "1.0.0")), "")
+	f.uploadFile(srv, http.MethodPost, "/repository/"+hostedName+"/api/charts", readFile(t, c.pkg("northwind-api", "1.0.0")), "")
 
 	c.run("repo", "add", "corp", srv.URL+"/repository/helm-group", "--username", "alice", "--password", f.token)
 	pull := func(dir string) string {
 		c.run("repo", "update")
-		out := c.run("search", "repo", "corp/edcom-api")
+		out := c.run("search", "repo", "corp/northwind-api")
 		d := c.mkdir(dir)
-		c.run("pull", "corp/edcom-api", "-d", d)
+		c.run("pull", "corp/northwind-api", "-d", d)
 		entries, _ := os.ReadDir(d)
 		if len(entries) != 1 {
 			t.Fatalf("pulled %d files\n%s", len(entries), out)
 		}
-		if !strings.Contains(out, strings.TrimSuffix(strings.TrimPrefix(entries[0].Name(), "edcom-api-"), ".tgz")) {
+		if !strings.Contains(out, strings.TrimSuffix(strings.TrimPrefix(entries[0].Name(), "northwind-api-"), ".tgz")) {
 			t.Errorf("search and pull disagree:\n%s\n%s", out, entries[0].Name())
 		}
 		return filepath.Base(entries[0].Name())
 	}
-	if got := pull("unprotected"); got != "edcom-api-99.0.0.tgz" {
+	if got := pull("unprotected"); got != "northwind-api-99.0.0.tgz" {
 		t.Fatalf("unprotected pull = %s, want the public 99.0.0 (the test must bite)", got)
 	}
 	setRouting(t, f, "helm-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: hostedName, Exclusive: []string{"edcom-*"}}}})
-	if got := pull("protected"); got != "edcom-api-1.0.0.tgz" {
+		{Member: hostedName, Exclusive: []string{"northwind-*"}}}})
+	if got := pull("protected"); got != "northwind-api-1.0.0.tgz" {
 		t.Fatalf("protected pull = %s, want the hosted 1.0.0", got)
 	}
 }

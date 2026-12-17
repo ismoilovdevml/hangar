@@ -47,8 +47,8 @@ func ComponentName(format string, c *core.Component) string {
 // Suggest derives patterns covering names (package identities of format)
 // that a hosted repository publishes: a block list for a public proxy, or
 // the exclusive patterns of a group's hosted member. Names sharing a
-// leading segment collapse into one wildcard ("Edcom.Common", "Edcom.Data"
-// become "Edcom.*"); names without one are kept as they are. The most
+// leading segment collapse into one wildcard ("Northwind.Common", "Northwind.Data"
+// become "Northwind.*"); names without one are kept as they are. The most
 // common patterns come first.
 func Suggest(format string, names []string) []Suggestion {
 	byPattern := map[string]*Suggestion{}

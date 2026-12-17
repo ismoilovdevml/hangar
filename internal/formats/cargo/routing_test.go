@@ -91,20 +91,20 @@ func (p *publicIndex) requests() int {
 	return len(p.paths)
 }
 
-// newRoutingFixture: cargo-hosted has edcom-utils 1.0.0, cargo-proxy's
-// remote has edcom-utils 99.0.0 and other-crate 1.0.0, cargo-group has both.
+// newRoutingFixture: cargo-hosted has northwind-utils 1.0.0, cargo-proxy's
+// remote has northwind-utils 99.0.0 and other-crate 1.0.0, cargo-group has both.
 func newRoutingFixture(t *testing.T) (*fixture, *publicIndex) {
 	t.Helper()
 	f := newFixture(t)
 	pub := newPublicIndex(t, map[string][]byte{
-		"edcom-utils@99.0.0": crateSpec{name: "edcom-utils", version: "99.0.0"}.build(t),
-		"other-crate@1.0.0":  crateSpec{name: "other-crate", version: "1.0.0"}.build(t),
+		"northwind-utils@99.0.0": crateSpec{name: "northwind-utils", version: "99.0.0"}.build(t),
+		"other-crate@1.0.0":      crateSpec{name: "other-crate", version: "1.0.0"}.build(t),
 	})
 	f.env.AddRepo(t, &core.Repository{Name: "cargo-proxy", Format: cargo.Name, Type: core.RepoProxy,
 		Config: core.RepoConfig{Proxy: &core.ProxyConfig{RemoteURL: pub.srv.URL, MetadataTTL: core.Duration(time.Hour)}}})
 	f.env.AddRepo(t, &core.Repository{Name: "cargo-group", Format: cargo.Name, Type: core.RepoGroup,
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"cargo-hosted", "cargo-proxy"}}}})
-	f.mustPublish(t, "cargo-hosted", "edcom-utils", "1.0.0", nil)
+	f.mustPublish(t, "cargo-hosted", "northwind-utils", "1.0.0", nil)
 	return f, pub
 }
 
@@ -133,29 +133,29 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	f, _ := newRoutingFixture(t)
 
 	// Without rules the group merges the public 99.0.0: the attack works.
-	if got := versionsOf(f.indexLines(t, "cargo-group", "edcom-utils")); got != "1.0.0,99.0.0" {
+	if got := versionsOf(f.indexLines(t, "cargo-group", "northwind-utils")); got != "1.0.0,99.0.0" {
 		t.Fatalf("unprotected index = %s", got)
 	}
 
 	setRouting(t, f.env, "cargo-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "cargo-hosted", Exclusive: []string{"edcom-*"}}}})
-	rec := f.get(t, "/repository/cargo-group/index/"+cargo.IndexPath("edcom-utils"))
+		{Member: "cargo-hosted", Exclusive: []string{"northwind-*"}}}})
+	rec := f.get(t, "/repository/cargo-group/index/"+cargo.IndexPath("northwind-utils"))
 	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "99.0.0") || !strings.Contains(rec.Body.String(), `"1.0.0"`) {
 		t.Fatalf("protected index = %d %s", rec.Code, rec.Body)
 	}
-	if h := rec.Header().Get(routing.Header); !strings.Contains(h, `"edcom-*"`) || !strings.Contains(h, `"cargo-proxy"`) {
+	if h := rec.Header().Get(routing.Header); !strings.Contains(h, `"northwind-*"`) || !strings.Contains(h, `"cargo-proxy"`) {
 		t.Errorf("%s = %q", routing.Header, h)
 	}
 	// The public crate cannot be downloaded through the group.
-	rec = f.get(t, "/repository/cargo-group/api/v1/crates/edcom-utils/99.0.0/download")
+	rec = f.get(t, "/repository/cargo-group/api/v1/crates/northwind-utils/99.0.0/download")
 	if rec.Code != http.StatusNotFound || rec.Header().Get(routing.Header) == "" || !strings.Contains(errorDetail(t, rec), "routing rule") {
 		t.Errorf("public download through group = %d %s", rec.Code, rec.Body)
 	}
-	if rec := f.get(t, "/repository/cargo-group/api/v1/crates/edcom-utils/1.0.0/download"); rec.Code != http.StatusOK {
+	if rec := f.get(t, "/repository/cargo-group/api/v1/crates/northwind-utils/1.0.0/download"); rec.Code != http.StatusOK {
 		t.Errorf("hosted download = %d", rec.Code)
 	}
 	// The rule matches cargo's -/_ equivalence and case.
-	rec = f.get(t, "/repository/cargo-group/index/"+cargo.IndexPath("Edcom_utils"))
+	rec = f.get(t, "/repository/cargo-group/index/"+cargo.IndexPath("Northwind_utils"))
 	if strings.Contains(rec.Body.String(), "99.0.0") {
 		t.Errorf("normalized name = %d %s", rec.Code, rec.Body)
 	}
@@ -170,13 +170,13 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	// Search: a group listing the proxy first shows the proxy's cached
 	// public copy, unless the rule excludes it.
 	setRouting(t, f.env, "cargo-group", nil)
-	if rec := f.get(t, "/repository/cargo-group/api/v1/crates/edcom-utils/99.0.0/download"); rec.Code != http.StatusOK {
+	if rec := f.get(t, "/repository/cargo-group/api/v1/crates/northwind-utils/99.0.0/download"); rec.Code != http.StatusOK {
 		t.Fatalf("unprotected public download = %d", rec.Code)
 	}
 	f.env.AddRepo(t, &core.Repository{Name: "cargo-group-p", Format: cargo.Name, Type: core.RepoGroup,
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"cargo-proxy", "cargo-hosted"}}}})
 	search := func() string {
-		rec := f.get(t, "/repository/cargo-group-p/api/v1/crates?q=edcom")
+		rec := f.get(t, "/repository/cargo-group-p/api/v1/crates?q=northwind")
 		var res struct {
 			Crates []struct {
 				MaxVersion string `json:"max_version"`
@@ -191,29 +191,29 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 		t.Fatalf("unprotected search = %s", got)
 	}
 	setRouting(t, f.env, "cargo-group-p", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "cargo-hosted", Exclusive: []string{"edcom-*"}}}})
+		{Member: "cargo-hosted", Exclusive: []string{"northwind-*"}}}})
 	if got := search(); got != "1.0.0" {
 		t.Errorf("protected search = %s", got)
 	}
 
 	// A rule excluding every member answers 404 naming the rule.
 	setRouting(t, f.env, "cargo-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "cargo-hosted", Block: []string{"edcom-*"}}, {Member: "cargo-proxy", Block: []string{"edcom-*"}}}})
-	rec = f.get(t, "/repository/cargo-group/index/"+cargo.IndexPath("edcom-utils"))
-	if rec.Code != http.StatusNotFound || !strings.Contains(errorDetail(t, rec), `blocked by routing rule "edcom-*" on repository "cargo-group"`) {
+		{Member: "cargo-hosted", Block: []string{"northwind-*"}}, {Member: "cargo-proxy", Block: []string{"northwind-*"}}}})
+	rec = f.get(t, "/repository/cargo-group/index/"+cargo.IndexPath("northwind-utils"))
+	if rec.Code != http.StatusNotFound || !strings.Contains(errorDetail(t, rec), `blocked by routing rule "northwind-*" on repository "cargo-group"`) {
 		t.Errorf("all excluded = %d %s", rec.Code, rec.Body)
 	}
 }
 
 func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	f, pub := newRoutingFixture(t)
-	setRouting(t, f.env, "cargo-proxy", &core.RoutingRules{Block: []string{"edcom-*"}})
+	setRouting(t, f.env, "cargo-proxy", &core.RoutingRules{Block: []string{"northwind-*"}})
 	for _, p := range []string{
-		"index/" + cargo.IndexPath("edcom-utils"),
-		"api/v1/crates/edcom-utils/99.0.0/download",
+		"index/" + cargo.IndexPath("northwind-utils"),
+		"api/v1/crates/northwind-utils/99.0.0/download",
 	} {
 		rec := f.get(t, "/repository/cargo-proxy/"+p)
-		if rec.Code != http.StatusNotFound || !strings.Contains(errorDetail(t, rec), `blocked by routing rule "edcom-*" on repository "cargo-proxy"`) {
+		if rec.Code != http.StatusNotFound || !strings.Contains(errorDetail(t, rec), `blocked by routing rule "northwind-*" on repository "cargo-proxy"`) {
 			t.Errorf("GET %s = %d %s", p, rec.Code, rec.Body)
 		}
 		if rec.Header().Get(routing.Header) == "" {
@@ -221,10 +221,10 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 		}
 	}
 	// Through the group: the hosted version only, and the remote never hears the name.
-	if got := versionsOf(f.indexLines(t, "cargo-group", "edcom-utils")); got != "1.0.0" {
+	if got := versionsOf(f.indexLines(t, "cargo-group", "northwind-utils")); got != "1.0.0" {
 		t.Errorf("group index = %s", got)
 	}
-	if pub.asked("edcom") {
+	if pub.asked("northwind") {
 		t.Error("the internal name reached the public remote")
 	}
 	if n := pub.requests(); n != 0 {
@@ -253,13 +253,13 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	}
 	// An allow list keeps everything else away from the remote.
 	setRouting(t, f.env, "cargo-proxy", &core.RoutingRules{Allow: []string{"other-*"}})
-	rec = f.get(t, "/repository/cargo-proxy/index/"+cargo.IndexPath("edcom-utils"))
+	rec = f.get(t, "/repository/cargo-proxy/index/"+cargo.IndexPath("northwind-utils"))
 	if rec.Code != http.StatusNotFound || !strings.Contains(errorDetail(t, rec), "matches no allow pattern") {
 		t.Errorf("allow miss = %d %s", rec.Code, rec.Body)
 	}
 }
 
-// TestRealCargoRouting resolves `edcom-utils = "*"` with the real cargo
+// TestRealCargoRouting resolves `northwind-utils = "*"` with the real cargo
 // through a group whose proxy member's remote has a higher public version:
 // unprotected cargo locks the public one, with a rule the hosted one.
 func TestRealCargoRouting(t *testing.T) {
@@ -274,17 +274,17 @@ func TestRealCargoRouting(t *testing.T) {
 	h = formats.NewHandler(env.Deps(), cargo.New())
 
 	pack := func(version string) []byte {
-		dir := writeCrate(t, "[package]\nname = \"edcom-utils\"\nversion = \""+version+"\"\nedition = \"2021\"\nlicense = \"MIT\"\ndescription = \"internal utils\"\n",
+		dir := writeCrate(t, "[package]\nname = \"northwind-utils\"\nversion = \""+version+"\"\nedition = \"2021\"\nlicense = \"MIT\"\ndescription = \"internal utils\"\n",
 			map[string]string{"src/lib.rs": "pub const V: &str = \"" + version + "\";\n"})
 		ce := newCargoEnv(t, bin, "")
 		ce.must(t, dir, "package", "--no-verify", "--allow-dirty", "--offline")
-		b, err := os.ReadFile(filepath.Join(ce.home, "target", "package", "edcom-utils-"+version+".crate"))
+		b, err := os.ReadFile(filepath.Join(ce.home, "target", "package", "northwind-utils-"+version+".crate"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		return b
 	}
-	pub := newPublicIndex(t, map[string][]byte{"edcom-utils@99.0.0": pack("99.0.0")})
+	pub := newPublicIndex(t, map[string][]byte{"northwind-utils@99.0.0": pack("99.0.0")})
 	hosted := env.AddRepo(t, &core.Repository{Name: "cargo-hosted", Format: cargo.Name, Type: core.RepoHosted})
 	env.AddRepo(t, &core.Repository{Name: "cargo-proxy", Format: cargo.Name, Type: core.RepoProxy,
 		Config: core.RepoConfig{Proxy: &core.ProxyConfig{RemoteURL: pub.srv.URL, MetadataTTL: core.Duration(time.Hour)}}})
@@ -292,7 +292,7 @@ func TestRealCargoRouting(t *testing.T) {
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"cargo-hosted", "cargo-proxy"}}}})
 	own := pack("1.0.0")
 	req, _ := http.NewRequest(http.MethodPut, srv.URL+"/repository/cargo-hosted/api/v1/crates/new",
-		strings.NewReader(string(publishBody(t, meta("edcom-utils", "1.0.0", nil), own))))
+		strings.NewReader(string(publishBody(t, meta("northwind-utils", "1.0.0", nil), own))))
 	req.Header.Set("Authorization", token)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -307,15 +307,15 @@ func TestRealCargoRouting(t *testing.T) {
 	config := fmt.Sprintf("[registry]\nglobal-credential-providers = [\"cargo:token\"]\n\n[registries.hangar-group]\nindex = \"sparse+%s/repository/cargo-group/index/\"\n", srv.URL)
 	resolve := func() string {
 		ce := newCargoEnv(t, bin, config, "CARGO_REGISTRIES_HANGAR_GROUP_TOKEN="+token)
-		app := writeCrate(t, "[package]\nname = \"app\"\nversion = \"0.0.1\"\nedition = \"2021\"\npublish = false\n\n[dependencies]\nedcom-utils = { version = \"*\", registry = \"hangar-group\" }\n",
-			map[string]string{"src/main.rs": "fn main() { println!(\"{}\", edcom_utils::V); }\n"})
+		app := writeCrate(t, "[package]\nname = \"app\"\nversion = \"0.0.1\"\nedition = \"2021\"\npublish = false\n\n[dependencies]\nnorthwind-utils = { version = \"*\", registry = \"hangar-group\" }\n",
+			map[string]string{"src/main.rs": "fn main() { println!(\"{}\", northwind_utils::V); }\n"})
 		ce.must(t, app, "fetch")
 		lock, err := os.ReadFile(filepath.Join(app, "Cargo.lock"))
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, block := range strings.Split(string(lock), "[[package]]") {
-			if strings.Contains(block, `name = "edcom-utils"`) {
+			if strings.Contains(block, `name = "northwind-utils"`) {
 				for _, l := range strings.Split(block, "\n") {
 					if v, ok := strings.CutPrefix(l, "version = "); ok {
 						return strings.Trim(v, `"`)
@@ -323,14 +323,14 @@ func TestRealCargoRouting(t *testing.T) {
 				}
 			}
 		}
-		t.Fatalf("edcom-utils not locked:\n%s", lock)
+		t.Fatalf("northwind-utils not locked:\n%s", lock)
 		return ""
 	}
 	if got := resolve(); got != "99.0.0" {
 		t.Fatalf("unprotected cargo locked %q, want the public 99.0.0 (the test must bite)", got)
 	}
 	setRouting(t, env, "cargo-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "cargo-hosted", Exclusive: []string{"edcom-*"}}}})
+		{Member: "cargo-hosted", Exclusive: []string{"northwind-*"}}}})
 	if got := resolve(); got != "1.0.0" {
 		t.Fatalf("protected cargo locked %q, want the hosted 1.0.0", got)
 	}

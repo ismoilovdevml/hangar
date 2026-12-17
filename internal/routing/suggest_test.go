@@ -14,14 +14,14 @@ func TestSuggest(t *testing.T) {
 		names  []string
 		want   string
 	}{
-		{"nuget", []string{"Edcom.Common.Utils", "Edcom.Data", "edcom.data", "Tool"}, "Edcom.*:2 Tool:1"},
-		{"npm", []string{"@trk/ui", "@trk/api", "left-pad"}, "@trk/*:2 left-pad:1"},
-		{"maven", []string{"com.edcom:utils", "com.edcom:core", "org.x:y"}, "com.edcom:2 org.x:1"},
+		{"nuget", []string{"Northwind.Common.Utils", "Northwind.Data", "northwind.data", "Tool"}, "Northwind.*:2 Tool:1"},
+		{"npm", []string{"@contoso/ui", "@contoso/api", "left-pad"}, "@contoso/*:2 left-pad:1"},
+		{"maven", []string{"com.northwind:utils", "com.northwind:core", "org.x:y"}, "com.northwind:2 org.x:1"},
 		{"go", []string{"git.example.com/corp/a", "git.example.com/corp/b/v2", "example.com/m"}, "git.example.com/corp:2 example.com/m:1"},
-		{"pypi", []string{"edcom-utils", "edcom_core", "solo"}, "edcom-*:1 edcom_*:1 solo:1"},
+		{"pypi", []string{"northwind-utils", "northwind_core", "solo"}, "northwind-*:1 northwind_*:1 solo:1"},
 		{"docker", []string{"team/app", "team/api", "nginx"}, "team/*:2 nginx:1"},
-		{"helm", []string{"edcom-api", "edcom-web"}, "edcom-*:2"},
-		{"ansible", []string{"edcom_it.tools", "edcom_it.net", "community.general"}, "edcom_it.*:2 community.*:1"},
+		{"helm", []string{"northwind-api", "northwind-web"}, "northwind-*:2"},
+		{"ansible", []string{"northwind_it.tools", "northwind_it.net", "community.general"}, "northwind_it.*:2 community.*:1"},
 	} {
 		got := ""
 		for _, s := range routing.Suggest(c.format, c.names) {
@@ -54,12 +54,12 @@ func TestComponentName(t *testing.T) {
 		comp   core.Component
 		want   string
 	}{
-		{"npm", core.Component{Namespace: "@trk", Name: "ui"}, "@trk/ui"},
-		{"npm", core.Component{Namespace: "trk", Name: "ui"}, "@trk/ui"},
-		{"maven", core.Component{Namespace: "com.edcom", Name: "utils"}, "com.edcom:utils"},
+		{"npm", core.Component{Namespace: "@contoso", Name: "ui"}, "@contoso/ui"},
+		{"npm", core.Component{Namespace: "contoso", Name: "ui"}, "@contoso/ui"},
+		{"maven", core.Component{Namespace: "com.northwind", Name: "utils"}, "com.northwind:utils"},
 		{"docker", core.Component{Namespace: "team", Name: "app"}, "team/app"},
-		{"nuget", core.Component{Name: "edcom.x"}, "edcom.x"},
-		{"ansible", core.Component{Namespace: "edcom", Name: "tools"}, "edcom.tools"},
+		{"nuget", core.Component{Name: "northwind.x"}, "northwind.x"},
+		{"ansible", core.Component{Namespace: "northwind", Name: "tools"}, "northwind.tools"},
 	} {
 		if got := routing.ComponentName(c.format, &c.comp); got != c.want {
 			t.Errorf("ComponentName(%s) = %q, want %q", c.format, got, c.want)

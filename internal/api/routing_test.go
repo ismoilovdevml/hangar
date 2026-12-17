@@ -26,7 +26,7 @@ func TestRoutingAPI(t *testing.T) {
 		t.Fatalf("empty rules = %+v", got)
 	}
 
-	group := map[string]any{"members": []any{map[string]any{"member": "npm-hosted", "exclusive": []string{"@trk/*"}}}}
+	group := map[string]any{"members": []any{map[string]any{"member": "npm-hosted", "exclusive": []string{"@contoso/*"}}}}
 	// Readers may not change rules; refusals are audited.
 	f.expect("alice", "PUT", "/api/v1/repositories/npm-all/routing", group, http.StatusForbidden)
 	if ev := f.env.Audit.Events("repository.routing.update"); len(ev) != 1 || ev[0].Outcome != core.OutcomeDenied {
@@ -45,7 +45,7 @@ func TestRoutingAPI(t *testing.T) {
 	if err := json.Unmarshal(f.expect("admin", "PUT", "/api/v1/repositories/npm-all/routing", group, http.StatusOK), &got); err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Members) != 1 || got.Members[0].Exclusive[0] != "@trk/*" {
+	if len(got.Members) != 1 || got.Members[0].Exclusive[0] != "@contoso/*" {
 		t.Fatalf("saved = %+v", got)
 	}
 	stored, _ := f.env.Repos.Get(ctx, "npm-all")
@@ -65,19 +65,19 @@ func TestRoutingAPI(t *testing.T) {
 		t.Fatal("GET /repositories/{name} lacks config.routing")
 	}
 
-	f.expect("admin", "PUT", "/api/v1/repositories/npm-proxy/routing", map[string]any{"block": []string{"@trk/*"}}, http.StatusOK)
+	f.expect("admin", "PUT", "/api/v1/repositories/npm-proxy/routing", map[string]any{"block": []string{"@contoso/*"}}, http.StatusOK)
 
 	var e routing.Explanation
 	if err := json.Unmarshal(f.expect("alice", "POST", "/api/v1/repositories/npm-all/routing:test",
-		map[string]string{"name": "@trk/ui"}, http.StatusOK), &e); err != nil {
+		map[string]string{"name": "@contoso/ui"}, http.StatusOK), &e); err != nil {
 		t.Fatal(err)
 	}
 	if !e.Allowed || e.ServedBy != "npm-hosted" || len(e.Members) != 2 || e.Members[1].Allowed || e.Members[1].Block == nil {
 		t.Fatalf("test = %+v", e)
 	}
 	_ = json.Unmarshal(f.expect("alice", "POST", "/api/v1/repositories/npm-proxy/routing:test",
-		map[string]string{"name": "@trk/ui"}, http.StatusOK), &e)
-	if e.Allowed || e.Block == nil || !strings.Contains(e.Block.Reason(), `"@trk/*"`) {
+		map[string]string{"name": "@contoso/ui"}, http.StatusOK), &e)
+	if e.Allowed || e.Block == nil || !strings.Contains(e.Block.Reason(), `"@contoso/*"`) {
 		t.Fatalf("proxy test = %+v", e)
 	}
 	f.expect("alice", "POST", "/api/v1/repositories/npm-all/routing:test", map[string]string{}, http.StatusBadRequest)
@@ -95,7 +95,7 @@ func TestRoutingSuggest(t *testing.T) {
 	hosted, _, _ := f.seedRepos()
 	ctx := core.WithPrincipal(context.Background(), &core.Principal{Name: "admin", Kind: core.PrincipalUser})
 	f.env.AuthZ.Grant("admin", "repo:*:write")
-	for _, c := range []*core.Component{{Namespace: "@trk", Name: "ui", Version: "1.0.0"}, {Namespace: "@trk", Name: "api", Version: "1.0.0"},
+	for _, c := range []*core.Component{{Namespace: "@contoso", Name: "ui", Version: "1.0.0"}, {Namespace: "@contoso", Name: "api", Version: "1.0.0"},
 		{Name: "internal-tool", Version: "2.0.0"}} {
 		if _, _, err := f.env.Components.Publish(ctx, hosted, core.PublishRequest{Component: c}); err != nil {
 			t.Fatal(err)
@@ -110,7 +110,7 @@ func TestRoutingSuggest(t *testing.T) {
 		if err := json.Unmarshal(f.expect("admin", "GET", "/api/v1/repositories/"+repo+"/routing:suggest", nil, http.StatusOK), &res); err != nil {
 			t.Fatal(err)
 		}
-		if len(res.Suggestions) != 2 || res.Suggestions[0].Pattern != "@trk/*" || res.Suggestions[0].Matches != 2 ||
+		if len(res.Suggestions) != 2 || res.Suggestions[0].Pattern != "@contoso/*" || res.Suggestions[0].Matches != 2 ||
 			res.Suggestions[0].Source != "npm-hosted" || res.Truncated {
 			t.Fatalf("%s suggestions = %+v", repo, res)
 		}

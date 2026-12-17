@@ -7,15 +7,15 @@ import (
 
 func TestRoutingIdentity(t *testing.T) {
 	for _, c := range []struct{ path, primary, alt string }{
-		{"com/edcom/utils/1.0/utils-1.0.jar", "com.edcom:utils", ""},
-		{"com/edcom/utils/1.0/utils-1.0.jar.sha1", "com.edcom:utils", ""},
-		{"com/edcom/utils/maven-metadata.xml", "com.edcom:utils", "com.edcom.utils"},
-		{"com/edcom/utils/1.0-SNAPSHOT/maven-metadata.xml", "com.edcom:utils", ""},
+		{"com/northwind/utils/1.0/utils-1.0.jar", "com.northwind:utils", ""},
+		{"com/northwind/utils/1.0/utils-1.0.jar.sha1", "com.northwind:utils", ""},
+		{"com/northwind/utils/maven-metadata.xml", "com.northwind:utils", "com.northwind.utils"},
+		{"com/northwind/utils/1.0-SNAPSHOT/maven-metadata.xml", "com.northwind:utils", ""},
 		{"com/maven-metadata.xml", "com", ""},
 		{"maven-metadata.xml", "", ""},
 		{"archetype-catalog.xml", "", ""},
-		{"com/edcom/utils/1.0/notes.txt", "com.edcom:utils", "com.edcom.utils.1.0"},
-		{"com/edcom/readme.txt", "", "com.edcom"},
+		{"com/northwind/utils/1.0/notes.txt", "com.northwind:utils", "com.northwind.utils.1.0"},
+		{"com/northwind/readme.txt", "", "com.northwind"},
 	} {
 		mp, err := parsePath(c.path)
 		if err != nil {
@@ -29,8 +29,8 @@ func TestRoutingIdentity(t *testing.T) {
 }
 
 func TestListingNames(t *testing.T) {
-	got := listingNames("com/edcom/utils/")
-	want := []string{"com", "com:edcom", "com.edcom", "com.edcom:utils", "com.edcom.utils"}
+	got := listingNames("com/northwind/utils/")
+	want := []string{"com", "com:northwind", "com.northwind", "com.northwind:utils", "com.northwind.utils"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("listingNames = %v", got)
 	}

@@ -898,7 +898,7 @@
         "exclusive": {
           "description": "Names reserved for this member: a name matching the exclusive patterns of one or more members is served only by them.",
           "example": [
-            "Edcom.*"
+            "Northwind.*"
           ],
           "items": {
             "anyOf": [
@@ -1604,7 +1604,7 @@
         "block": {
           "description": "Proxy repositories. Names matching one of these are never fetched nor served.",
           "example": [
-            "Edcom.*"
+            "Northwind.*"
           ],
           "items": {
             "anyOf": [

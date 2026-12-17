@@ -35,28 +35,28 @@ func versionKeys(doc map[string]any) string {
 	return strings.Join(vs, ",")
 }
 
-var exclusiveTrk = &core.RoutingRules{Members: []core.MemberRouting{{Member: "npm-hosted", Exclusive: []string{"@trk/*"}}}}
+var exclusiveTrk = &core.RoutingRules{Members: []core.MemberRouting{{Member: "npm-hosted", Exclusive: []string{"@contoso/*"}}}}
 
 // The proxy's remote (npm-upstream) has a higher public version of the
-// internal @trk/utils: without rules the group lists it, with an exclusive
+// internal @contoso/utils: without rules the group lists it, with an exclusive
 // rule on the hosted member it does not.
 func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	ts := newServer(t)
-	ts.publish(t, "npm-hosted", "@trk/utils", "1.0.0", "latest")
-	ts.publish(t, "npm-upstream", "@trk/utils", "99.0.0", "latest")
+	ts.publish(t, "npm-hosted", "@contoso/utils", "1.0.0", "latest")
+	ts.publish(t, "npm-upstream", "@contoso/utils", "99.0.0", "latest")
 	ts.publish(t, "npm-upstream", "left-pad", "1.3.0", "latest")
 
-	doc := decodeJSON(t, ts.do(t, http.MethodGet, "/repository/npm-group/@trk%2futils", "alice", nil))
+	doc := decodeJSON(t, ts.do(t, http.MethodGet, "/repository/npm-group/@contoso%2futils", "alice", nil))
 	if got := versionKeys(doc); got != "1.0.0,99.0.0" {
 		t.Fatalf("unprotected versions = %s (the test must bite)", got)
 	}
-	if r := ts.do(t, http.MethodGet, "/repository/npm-group/@trk/utils/-/utils-99.0.0.tgz", "alice", nil); r.StatusCode != http.StatusOK {
+	if r := ts.do(t, http.MethodGet, "/repository/npm-group/@contoso/utils/-/utils-99.0.0.tgz", "alice", nil); r.StatusCode != http.StatusOK {
 		t.Fatalf("unprotected public tarball = %d", r.StatusCode)
 	}
 
 	ts.setRouting(t, "npm-group", exclusiveTrk)
-	resp := ts.do(t, http.MethodGet, "/repository/npm-group/@trk%2futils", "alice", nil)
-	if h := resp.Header.Get(routing.Header); !strings.Contains(h, `"@trk/*"`) || !strings.Contains(h, `"npm-proxy"`) {
+	resp := ts.do(t, http.MethodGet, "/repository/npm-group/@contoso%2futils", "alice", nil)
+	if h := resp.Header.Get(routing.Header); !strings.Contains(h, `"@contoso/*"`) || !strings.Contains(h, `"npm-proxy"`) {
 		t.Errorf("%s = %q", routing.Header, h)
 	}
 	doc = decodeJSON(t, resp)
@@ -66,27 +66,27 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	if doc["dist-tags"].(map[string]any)["latest"] != "1.0.0" {
 		t.Errorf("latest = %v", doc["dist-tags"])
 	}
-	abbr := decodeJSON(t, ts.do(t, http.MethodGet, "/repository/npm-group/@trk%2futils", "alice", nil,
+	abbr := decodeJSON(t, ts.do(t, http.MethodGet, "/repository/npm-group/@contoso%2futils", "alice", nil,
 		"Accept", "application/vnd.npm.install-v1+json"))
 	if got := versionKeys(abbr); got != "1.0.0" {
 		t.Errorf("abbreviated versions = %s", got)
 	}
-	if r := ts.do(t, http.MethodGet, "/repository/npm-group/@trk%2futils/99.0.0", "alice", nil); r.StatusCode != http.StatusNotFound {
+	if r := ts.do(t, http.MethodGet, "/repository/npm-group/@contoso%2futils/99.0.0", "alice", nil); r.StatusCode != http.StatusNotFound {
 		t.Errorf("version document = %d", r.StatusCode)
 	}
-	tags := decodeJSON(t, ts.do(t, http.MethodGet, "/repository/npm-group/-/package/@trk%2futils/dist-tags", "alice", nil))
+	tags := decodeJSON(t, ts.do(t, http.MethodGet, "/repository/npm-group/-/package/@contoso%2futils/dist-tags", "alice", nil))
 	if tags["latest"] != "1.0.0" {
 		t.Errorf("dist-tags = %v", tags)
 	}
 	// The public tarball, even though the proxy cached it, is not served through the group.
-	r := ts.do(t, http.MethodGet, "/repository/npm-group/@trk/utils/-/utils-99.0.0.tgz", "alice", nil)
+	r := ts.do(t, http.MethodGet, "/repository/npm-group/@contoso/utils/-/utils-99.0.0.tgz", "alice", nil)
 	if body := string(readAll(t, r)); r.StatusCode != http.StatusNotFound || !strings.Contains(body, "routing rule") {
 		t.Errorf("public tarball through group = %d %s", r.StatusCode, body)
 	}
 	if r.Header.Get(routing.Header) == "" {
 		t.Errorf("tarball 404 without %s", routing.Header)
 	}
-	if r := ts.do(t, http.MethodGet, "/repository/npm-group/@trk/utils/-/utils-1.0.0.tgz", "alice", nil); r.StatusCode != http.StatusOK {
+	if r := ts.do(t, http.MethodGet, "/repository/npm-group/@contoso/utils/-/utils-1.0.0.tgz", "alice", nil); r.StatusCode != http.StatusOK {
 		t.Errorf("hosted tarball = %d", r.StatusCode)
 	}
 	// Other names still come from the proxy.
@@ -95,25 +95,25 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	}
 	// Every member excluded: a 404 naming the rule.
 	ts.setRouting(t, "npm-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "npm-hosted", Block: []string{"@trk/*"}}, {Member: "npm-proxy", Block: []string{"@trk/*"}}}})
-	r = ts.do(t, http.MethodGet, "/repository/npm-group/@trk%2futils", "alice", nil)
+		{Member: "npm-hosted", Block: []string{"@contoso/*"}}, {Member: "npm-proxy", Block: []string{"@contoso/*"}}}})
+	r = ts.do(t, http.MethodGet, "/repository/npm-group/@contoso%2futils", "alice", nil)
 	if body := string(readAll(t, r)); r.StatusCode != http.StatusNotFound ||
-		!strings.Contains(body, `blocked by routing rule \"@trk/*\" on repository \"npm-group\"`) {
+		!strings.Contains(body, `blocked by routing rule \"@contoso/*\" on repository \"npm-group\"`) {
 		t.Errorf("all excluded = %d %s", r.StatusCode, body)
 	}
 }
 
 func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	ts := newServer(t)
-	ts.publish(t, "npm-hosted", "@trk/utils", "1.0.0", "latest")
-	ts.publish(t, "npm-upstream", "@trk/utils", "99.0.0", "latest")
+	ts.publish(t, "npm-hosted", "@contoso/utils", "1.0.0", "latest")
+	ts.publish(t, "npm-upstream", "@contoso/utils", "99.0.0", "latest")
 	ts.publish(t, "npm-upstream", "left-pad", "1.3.0", "latest")
-	ts.setRouting(t, "npm-proxy", &core.RoutingRules{Block: []string{"@trk/*"}})
+	ts.setRouting(t, "npm-proxy", &core.RoutingRules{Block: []string{"@contoso/*"}})
 
-	for _, p := range []string{"@trk%2futils", "@trk%2futils/99.0.0", "@trk/utils/-/utils-99.0.0.tgz", "-/package/@trk%2futils/dist-tags"} {
+	for _, p := range []string{"@contoso%2futils", "@contoso%2futils/99.0.0", "@contoso/utils/-/utils-99.0.0.tgz", "-/package/@contoso%2futils/dist-tags"} {
 		r := ts.do(t, http.MethodGet, "/repository/npm-proxy/"+p, "alice", nil)
 		body := string(readAll(t, r))
-		if r.StatusCode != http.StatusNotFound || !strings.Contains(body, `blocked by routing rule \"@trk/*\" on repository \"npm-proxy\"`) {
+		if r.StatusCode != http.StatusNotFound || !strings.Contains(body, `blocked by routing rule \"@contoso/*\" on repository \"npm-proxy\"`) {
 			t.Errorf("GET %s = %d %s", p, r.StatusCode, body)
 		}
 		if r.Header.Get(routing.Header) == "" {
@@ -121,7 +121,7 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 		}
 	}
 	// Through the group: the hosted version only.
-	if got := versionKeys(decodeJSON(t, ts.do(t, http.MethodGet, "/repository/npm-group/@trk%2futils", "alice", nil))); got != "1.0.0" {
+	if got := versionKeys(decodeJSON(t, ts.do(t, http.MethodGet, "/repository/npm-group/@contoso%2futils", "alice", nil))); got != "1.0.0" {
 		t.Errorf("group versions = %s", got)
 	}
 	if n := ts.env.Upstreams.Calls("npm-proxy"); n != 0 {
@@ -150,7 +150,7 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	}
 	// An allow list keeps every other name away from the remote.
 	ts.setRouting(t, "npm-proxy", &core.RoutingRules{Allow: []string{"left-*"}})
-	r := ts.do(t, http.MethodGet, "/repository/npm-proxy/@trk%2futils", "alice", nil)
+	r := ts.do(t, http.MethodGet, "/repository/npm-proxy/@contoso%2futils", "alice", nil)
 	if body := string(readAll(t, r)); r.StatusCode != http.StatusNotFound || !strings.Contains(body, "matches no allow pattern") {
 		t.Errorf("allow miss = %d %s", r.StatusCode, body)
 	}
@@ -173,22 +173,22 @@ func TestNpmClientRouting(t *testing.T) {
 	g, _ := ts.env.Repos.Get(t.Context(), "npm-group")
 	g.Config.Group.Members = []string{"npm-proxy", "npm-hosted"}
 	ts.env.Repos.Put(g)
-	c.must(t, writePackage(t, "@trk/utils", "1.0.0", nil), npmBin, "publish", "--registry", ts.registry("npm-hosted"))
-	c.must(t, writePackage(t, "@trk/utils", "99.0.0", nil), npmBin, "publish", "--registry", ts.registry("npm-upstream"))
+	c.must(t, writePackage(t, "@contoso/utils", "1.0.0", nil), npmBin, "publish", "--registry", ts.registry("npm-hosted"))
+	c.must(t, writePackage(t, "@contoso/utils", "99.0.0", nil), npmBin, "publish", "--registry", ts.registry("npm-upstream"))
 
 	install := func() string {
-		dir := writeProject(t, map[string]string{"@trk/utils": "*"})
+		dir := writeProject(t, map[string]string{"@contoso/utils": "*"})
 		c.must(t, dir, npmBin, "install", "--registry", group, "--cache", t.TempDir(), "--prefer-online")
-		return filepath.Join(dir, "node_modules/@trk/utils/package.json")
+		return filepath.Join(dir, "node_modules/@contoso/utils/package.json")
 	}
 	// Recent pnpm releases skip versions younger than minimum-release-age;
 	// both versions here are seconds old, so the age check is turned off to
 	// show what the registry itself resolves to.
 	pnpmBin, pnpmErr := exec.LookPath("pnpm")
 	pnpmInstall := func() string {
-		dir := writeProject(t, map[string]string{"@trk/utils": "*"})
+		dir := writeProject(t, map[string]string{"@contoso/utils": "*"})
 		c.must(t, dir, pnpmBin, "install", "--registry", group, "--store-dir", t.TempDir(), "--prefer-offline=false", "--config.minimum-release-age=0")
-		return filepath.Join(dir, "node_modules/@trk/utils/package.json")
+		return filepath.Join(dir, "node_modules/@contoso/utils/package.json")
 	}
 	fileContains(t, install(), `"version": "99.0.0"`)
 	if pnpmErr == nil {

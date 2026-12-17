@@ -295,5 +295,5 @@ architectures, for any distribution name, instead of `404`.
 
 A group that combines a hosted repository with a public proxy can serve a
 public package published under one of your internal names. Block internal
-names on the proxy and reserve them for the hosted member (for example `edcom-*`);
+names on the proxy and reserve them for the hosted member (for example `northwind-*`);
 see [routing-rules.md](routing-rules.md).

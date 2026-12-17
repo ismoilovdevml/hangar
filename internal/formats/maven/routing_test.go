@@ -17,17 +17,17 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/routing"
 )
 
-// routingFixture: releases (hosted) holds com.edcom:utils 1.0; "central"
-// proxies a public remote over HTTP that also publishes com.edcom:utils 99.0
+// routingFixture: releases (hosted) holds com.northwind:utils 1.0; "central"
+// proxies a public remote over HTTP that also publishes com.northwind:utils 99.0
 // (the dependency confusion attack) plus an unrelated org.example:remote;
 // "public" groups both.
 func routingFixture(t *testing.T) (*fixture, *remote) {
 	t.Helper()
 	f := newFixture(t)
 	rm := newRemote()
-	rm.set("com/edcom/utils/maven-metadata.xml", clientMetadata("com.edcom", "utils", "99.0"))
-	rm.set("com/edcom/utils/99.0/utils-99.0.jar", emptyJar)
-	rm.set("com/edcom/utils/99.0/utils-99.0.pom", pom("com.edcom", "utils", "99.0", "jar"))
+	rm.set("com/northwind/utils/maven-metadata.xml", clientMetadata("com.northwind", "utils", "99.0"))
+	rm.set("com/northwind/utils/99.0/utils-99.0.jar", emptyJar)
+	rm.set("com/northwind/utils/99.0/utils-99.0.pom", pom("com.northwind", "utils", "99.0", "jar"))
 	rm.set("org/example/remote/maven-metadata.xml", clientMetadata("org.example", "remote", "3.1"))
 	rm.set("org/example/remote/3.1/remote-3.1.jar", emptyJar)
 	rm.set("org/example/remote/3.1/remote-3.1.pom", pom("org.example", "remote", "3.1", "jar"))
@@ -37,7 +37,7 @@ func routingFixture(t *testing.T) (*fixture, *remote) {
 		Config: core.RepoConfig{Proxy: &core.ProxyConfig{RemoteURL: srv.URL + "/maven2", MetadataTTL: core.Duration(-1)},
 			Format: map[string]any{"version_policy": "release"}}})
 	f.addGroup("public", "releases", "central")
-	f.mvnDeployRelease("releases", "com.edcom", "utils", "1.0", "hosted-1.0")
+	f.mvnDeployRelease("releases", "com.northwind", "utils", "1.0", "hosted-1.0")
 	return f, rm
 }
 
@@ -62,26 +62,26 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	f, _ := routingFixture(t)
 	auth := "reader:r"
 
-	m := parse(t, f.getVerified("public/com/edcom/utils/maven-metadata.xml", auth))
+	m := parse(t, f.getVerified("public/com/northwind/utils/maven-metadata.xml", auth))
 	if !slices.Equal(m.Versioning.Versions, []string{"1.0", "99.0"}) || m.Versioning.Release != "99.0" {
 		t.Fatalf("unprotected metadata: %+v (the test must bite)", m.Versioning)
 	}
 
 	f.setRouting("public", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "releases", Exclusive: []string{"com.edcom.*", "com.edcom"}}}})
-	md := f.getVerified("public/com/edcom/utils/maven-metadata.xml", auth)
+		{Member: "releases", Exclusive: []string{"com.northwind.*", "com.northwind"}}}})
+	md := f.getVerified("public/com/northwind/utils/maven-metadata.xml", auth)
 	m = parse(t, md)
 	if !slices.Equal(m.Versioning.Versions, []string{"1.0"}) || m.Versioning.Release != "1.0" {
 		t.Fatalf("protected metadata: %+v", m.Versioning)
 	}
-	r := f.want(f.do(http.MethodGet, "public/com/edcom/utils/99.0/utils-99.0.jar", auth, ""), http.StatusNotFound, "public jar")
-	if h := r.hdr.Get(routing.Header); !strings.Contains(h, `"com.edcom"`) || !strings.Contains(h, `"central"`) {
+	r := f.want(f.do(http.MethodGet, "public/com/northwind/utils/99.0/utils-99.0.jar", auth, ""), http.StatusNotFound, "public jar")
+	if h := r.hdr.Get(routing.Header); !strings.Contains(h, `"com.northwind"`) || !strings.Contains(h, `"central"`) {
 		t.Errorf("%s = %q", routing.Header, h)
 	}
 	if !strings.Contains(r.body, "routing rule") {
 		t.Errorf("404 body = %q", r.body)
 	}
-	if got := f.getVerified("public/com/edcom/utils/1.0/utils-1.0.jar", auth); got != "hosted-1.0" {
+	if got := f.getVerified("public/com/northwind/utils/1.0/utils-1.0.jar", auth); got != "hosted-1.0" {
 		t.Errorf("hosted jar = %q", got)
 	}
 	// Unrelated public artifacts still come through the proxy member.
@@ -92,10 +92,10 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 
 	// The group listing hides the proxy's cached copy of the internal name.
 	f.setRouting("public", nil)
-	f.getVerified("public/com/edcom/utils/99.0/utils-99.0.jar", auth) // cache it in central
+	f.getVerified("public/com/northwind/utils/99.0/utils-99.0.jar", auth) // cache it in central
 	f.setRouting("public", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "releases", Exclusive: []string{"com.edcom*"}}}})
-	lr := f.want(f.do(http.MethodGet, "public/com/edcom/utils/?format=json", auth, ""), http.StatusOK, "listing")
+		{Member: "releases", Exclusive: []string{"com.northwind*"}}}})
+	lr := f.want(f.do(http.MethodGet, "public/com/northwind/utils/?format=json", auth, ""), http.StatusOK, "listing")
 	var l struct {
 		Entries []struct{ Name string } `json:"entries"`
 	}
@@ -108,9 +108,9 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 
 	// Excluding every member answers 404 naming the rule.
 	f.setRouting("public", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "releases", Block: []string{"com.edcom"}}, {Member: "central", Block: []string{"com.edcom"}}}})
-	r = f.want(f.do(http.MethodGet, "public/com/edcom/utils/maven-metadata.xml", auth, ""), http.StatusNotFound, "all excluded")
-	if !strings.Contains(r.body, `blocked by routing rule "com.edcom" on repository "public"`) {
+		{Member: "releases", Block: []string{"com.northwind"}}, {Member: "central", Block: []string{"com.northwind"}}}})
+	r = f.want(f.do(http.MethodGet, "public/com/northwind/utils/maven-metadata.xml", auth, ""), http.StatusNotFound, "all excluded")
+	if !strings.Contains(r.body, `blocked by routing rule "com.northwind" on repository "public"`) {
 		t.Errorf("all excluded body = %q", r.body)
 	}
 }
@@ -119,21 +119,21 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	f, rm := routingFixture(t)
 	auth := "reader:r"
 	// Cache the public jar first: a rule added later must hide it too.
-	f.getVerified("central/com/edcom/utils/99.0/utils-99.0.jar", auth)
+	f.getVerified("central/com/northwind/utils/99.0/utils-99.0.jar", auth)
 	rm.mu.Lock()
 	rm.requests = nil
 	rm.mu.Unlock()
 
-	f.setRouting("central", &core.RoutingRules{Block: []string{"com.edcom"}})
+	f.setRouting("central", &core.RoutingRules{Block: []string{"com.northwind"}})
 	for _, p := range []string{
-		"com/edcom/utils/maven-metadata.xml",
-		"com/edcom/utils/maven-metadata.xml.sha1",
-		"com/edcom/utils/99.0/utils-99.0.pom",
-		"com/edcom/utils/99.0/utils-99.0.jar", // cached before the rule
-		"com/edcom/maven-metadata.xml",        // plugin-group metadata of the blocked groupId
+		"com/northwind/utils/maven-metadata.xml",
+		"com/northwind/utils/maven-metadata.xml.sha1",
+		"com/northwind/utils/99.0/utils-99.0.pom",
+		"com/northwind/utils/99.0/utils-99.0.jar", // cached before the rule
+		"com/northwind/maven-metadata.xml",        // plugin-group metadata of the blocked groupId
 	} {
 		r := f.do(http.MethodGet, "central/"+p, auth, "")
-		if r.code != http.StatusNotFound || !strings.Contains(r.body, `blocked by routing rule "com.edcom" on repository "central"`) {
+		if r.code != http.StatusNotFound || !strings.Contains(r.body, `blocked by routing rule "com.northwind" on repository "central"`) {
 			t.Errorf("GET %s = %d %q", p, r.code, r.body)
 		}
 		if r.hdr.Get(routing.Header) == "" {
@@ -141,15 +141,15 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 		}
 	}
 	// Through the group the hosted version wins and the remote never hears the name.
-	m := parse(t, f.getVerified("public/com/edcom/utils/maven-metadata.xml", auth))
+	m := parse(t, f.getVerified("public/com/northwind/utils/maven-metadata.xml", auth))
 	if !slices.Equal(m.Versioning.Versions, []string{"1.0"}) {
 		t.Errorf("group metadata = %+v", m.Versioning)
 	}
-	if rm.sawPrefix("com/edcom") {
+	if rm.sawPrefix("com/northwind") {
 		t.Error("the internal groupId reached the public remote")
 	}
 	// The proxy's listing hides the cached blocked artifact (here: all of it).
-	if lr := f.do(http.MethodGet, "central/com/edcom/utils/?format=json", auth, ""); lr.code != http.StatusNotFound || strings.Contains(lr.body, "99.0") {
+	if lr := f.do(http.MethodGet, "central/com/northwind/utils/?format=json", auth, ""); lr.code != http.StatusNotFound || strings.Contains(lr.body, "99.0") {
 		t.Errorf("listing of a blocked artifact = %d %s", lr.code, lr.body)
 	}
 	// Allowed names still reach the remote.
@@ -166,7 +166,7 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	}
 }
 
-// TestRealGradleRouting resolves the dynamic version com.edcom:utils:+
+// TestRealGradleRouting resolves the dynamic version com.northwind:utils:+
 // through the group with the real gradle client: unprotected it picks the
 // public 99.0, with an exclusive rule the hosted 1.0.
 func TestRealGradleRouting(t *testing.T) {
@@ -191,7 +191,7 @@ repositories {
     credentials { username = 'reader'; password = 'r' }
   }
 }
-dependencies { implementation 'com.edcom:utils:+' }
+dependencies { implementation 'com.northwind:utils:+' }
 tasks.register('printDeps') {
   def cp = configurations.runtimeClasspath
   doLast { cp.files.each { println "DEP " + it.name } }
@@ -213,7 +213,7 @@ tasks.register('printDeps') {
 		t.Fatalf("unprotected resolution = %q, want the public 99.0 (the test must bite)", got)
 	}
 	f.setRouting("public", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "releases", Exclusive: []string{"com.edcom"}}}})
+		{Member: "releases", Exclusive: []string{"com.northwind"}}}})
 	if got := resolve(); got != "DEP utils-1.0.jar" {
 		t.Fatalf("protected resolution = %q, want the hosted 1.0", got)
 	}

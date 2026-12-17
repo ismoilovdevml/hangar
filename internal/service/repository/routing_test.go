@@ -15,10 +15,10 @@ func TestRoutingRulesStored(t *testing.T) {
 	f := newFixture(t)
 	f.mustCreate(t, hosted("npm-hosted", "npm"))
 	p := proxy("npm-proxy", "npm")
-	p.Config.Routing = &core.RoutingRules{Block: []string{"@trk/*"}}
+	p.Config.Routing = &core.RoutingRules{Block: []string{"@contoso/*"}}
 	f.mustCreate(t, p)
 	g := group("npm-all", "npm", "npm-hosted", "npm-proxy")
-	g.Config.Routing = &core.RoutingRules{Members: []core.MemberRouting{{Member: "npm-hosted", Exclusive: []string{"@trk/*"}}}}
+	g.Config.Routing = &core.RoutingRules{Members: []core.MemberRouting{{Member: "npm-hosted", Exclusive: []string{"@contoso/*"}}}}
 	f.mustCreate(t, g)
 
 	got, err := f.svc.Get(f.ctx, "npm-all")
@@ -28,11 +28,11 @@ func TestRoutingRulesStored(t *testing.T) {
 	// A caller changing what Get returned does not change the cached copy.
 	got.Config.Routing.Members[0].Exclusive[0] = "changed"
 	again, _ := f.svc.Get(f.ctx, "npm-all")
-	if again.Config.Routing.Members[0].Exclusive[0] != "@trk/*" {
+	if again.Config.Routing.Members[0].Exclusive[0] != "@contoso/*" {
 		t.Fatal("cached repository shares routing slices with callers")
 	}
 	ms, err := f.svc.Members(f.ctx, again)
-	if err != nil || len(ms) != 2 || ms[1].Config.Routing == nil || ms[1].Config.Routing.Block[0] != "@trk/*" {
+	if err != nil || len(ms) != 2 || ms[1].Config.Routing == nil || ms[1].Config.Routing.Block[0] != "@contoso/*" {
 		t.Fatalf("Members = %+v, %v", ms, err)
 	}
 

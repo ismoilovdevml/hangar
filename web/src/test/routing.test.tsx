@@ -83,19 +83,19 @@ describe('routing rules', () => {
     renderApp('/repositories/nuget-proxy/settings');
     const p = await panel();
     expect(within(p).queryByRole('table')).not.toBeInTheDocument();
-    await user.type(within(p).getByLabelText('Block'), 'Edcom.*, Acme.*{Enter}');
+    await user.type(within(p).getByLabelText('Block'), 'Northwind.*, Acme.*{Enter}');
     expect(await within(p).findByRole('button', { name: 'Saved' })).toBeInTheDocument();
-    expect(repo('nuget-proxy').config.routing).toEqual({ allow: [], block: ['Edcom.*', 'Acme.*'] });
+    expect(repo('nuget-proxy').config.routing).toEqual({ allow: [], block: ['Northwind.*', 'Acme.*'] });
 
-    await user.type(within(p).getByLabelText('Test a name'), 'edcom.common.utils');
+    await user.type(within(p).getByLabelText('Test a name'), 'northwind.common.utils');
     await user.click(within(p).getByRole('button', { name: 'Test' }));
-    expect(await within(p).findByRole('status', { name: 'Routing test result' })).toHaveTextContent('Blocked: nuget-proxy blocks Edcom.*');
+    expect(await within(p).findByRole('status', { name: 'Routing test result' })).toHaveTextContent('Blocked: nuget-proxy blocks Northwind.*');
 
     const form = screen.getByRole('form', { name: 'Settings of nuget-proxy' });
     await user.type(within(form).getByLabelText(/Description/), 'nuget.org');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]!.config.routing?.block).toEqual(['Edcom.*', 'Acme.*']);
+    expect(puts[0]!.config.routing?.block).toEqual(['Northwind.*', 'Acme.*']);
   });
 
   it('shows the server error and no panel for hosted repositories', async () => {

@@ -207,7 +207,7 @@ type Options struct {
 	// Mailer sends the deliveries of email webhooks; nil fails them with a
 	// message to set up smtp.
 	Mailer Mailer
-	Logger    *slog.Logger
+	Logger *slog.Logger
 }
 
 // Service manages webhooks and delivers the outbox. Call Start to run the

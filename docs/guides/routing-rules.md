@@ -2,7 +2,7 @@
 
 Routing rules keep internal package names on the repositories that own them.
 They protect against **dependency confusion**: someone publishes your internal
-name (`Edcom.Common.Utils`, `@trk/ui`, `com.edcom:utils`) with a higher version
+name (`Northwind.Common.Utils`, `@contoso/ui`, `com.northwind:utils`) with a higher version
 on a public registry, and a group of your hosted repository plus a proxy of
 that registry serves the public copy to your builds.
 
@@ -34,12 +34,12 @@ The recommended setup does both:
 # 1. nuget.org proxy: never fetch internal names
 curl -X PUT https://hangar.example.com/api/v1/repositories/nuget-proxy/routing \
   -H "Authorization: Bearer $HANGAR_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"block": ["Edcom.*"]}'
+  -d '{"block": ["Northwind.*"]}'
 
-# 2. group: Edcom.* only from the hosted member
+# 2. group: Northwind.* only from the hosted member
 curl -X PUT https://hangar.example.com/api/v1/repositories/nuget-group/routing \
   -H "Authorization: Bearer $HANGAR_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"members": [{"member": "nuget-hosted", "exclusive": ["Edcom.*"]}]}'
+  -d '{"members": [{"member": "nuget-hosted", "exclusive": ["Northwind.*"]}]}'
 ```
 
 The same as configuration:
@@ -54,7 +54,7 @@ config:
   routing:
     members:
       - member: nuget-hosted
-        exclusive: ["Edcom.*"]
+        exclusive: ["Northwind.*"]
 ```
 
 In the web UI: **Repositories → (repository) → Settings → Routing rules**.
@@ -69,16 +69,16 @@ character. Each format matches its own package identity:
 
 | Format | Identity | Example patterns |
 |---|---|---|
-| NuGet | package id, case-insensitive | `Edcom.*` |
-| npm | `@scope/name` or `name` | `@trk/*`, `trk-*` |
-| Maven | `groupId:artifactId`; a pattern without `:` matches the groupId | `com.edcom`, `com.edcom.*`, `com.edcom:utils-*` |
-| PyPI | project name, normalized (case-insensitive; `-`, `_`, `.` equivalent) | `edcom-*` (also matches `Edcom_Utils`) |
+| NuGet | package id, case-insensitive | `Northwind.*` |
+| npm | `@scope/name` or `name` | `@contoso/*`, `trk-*` |
+| Maven | `groupId:artifactId`; a pattern without `:` matches the groupId | `com.northwind`, `com.northwind.*`, `com.northwind:utils-*` |
+| PyPI | project name, normalized (case-insensitive; `-`, `_`, `.` equivalent) | `northwind-*` (also matches `Northwind_Utils`) |
 | Go | module path; GOPRIVATE syntax: a pattern matches its leading path elements | `git.example.com/corp`, `*.corp.example.com` |
-| Cargo | crate name, case-insensitive, `-` and `_` equivalent | `edcom-*` |
+| Cargo | crate name, case-insensitive, `-` and `_` equivalent | `northwind-*` |
 | Docker | image path in the repository; a proxy's own rules see the remote's path (`library/nginx` for Docker Hub) | `team/*`, `library/*` |
-| Helm | chart name | `edcom-*` |
-| APT | package name | `edcom-*` |
-| RPM | package name | `edcom-*` |
+| Helm | chart name | `northwind-*` |
+| APT | package name | `northwind-*` |
+| RPM | package name | `northwind-*` |
 | raw | file path without the leading `/` | `internal/*` |
 
 Up to 256 patterns per list, 256 bytes each, no spaces.
@@ -95,9 +95,9 @@ Up to 256 patterns per list, 256 bytes each, no spaces.
 
   ```
   HTTP/1.1 404 Not Found
-  X-Hangar-Routing: blocked by routing rule "Edcom.*" on repository "nuget-group" (member "nuget-proxy", reserved for "nuget-hosted")
+  X-Hangar-Routing: blocked by routing rule "Northwind.*" on repository "nuget-group" (member "nuget-proxy", reserved for "nuget-hosted")
 
-  v3-flatcontainer/edcom.common.utils/99.0.0/edcom.common.utils.99.0.0.nupkg: not found; blocked by routing rule ...
+  v3-flatcontainer/northwind.common.utils/99.0.0/northwind.common.utils.99.0.0.nupkg: not found; blocked by routing rule ...
   ```
 
 - **Proxy requests** for a blocked name are refused before anything is sent to
@@ -127,7 +127,7 @@ Limits:
 ```bash
 curl -X POST https://hangar.example.com/api/v1/repositories/nuget-group/routing:test \
   -H "Authorization: Bearer $HANGAR_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"name": "Edcom.Common.Utils"}'
+  -d '{"name": "Northwind.Common.Utils"}'
 ```
 
 The answer lists every member (nested groups depth-first) with whether it may

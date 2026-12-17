@@ -74,19 +74,19 @@ func (p *publicFeed) sawPackage(id string) bool {
 	}
 }
 
-// newRoutingFixture builds nuget-hosted (Edcom.Common.Utils 1.0.0), a proxy
-// of a public feed that also has Edcom.Common.Utils 99.0.0, and nuget-group
+// newRoutingFixture builds nuget-hosted (Northwind.Common.Utils 1.0.0), a proxy
+// of a public feed that also has Northwind.Common.Utils 99.0.0, and nuget-group
 // over both.
 func newRoutingFixture(t *testing.T) (*fixture, *publicFeed) {
 	t.Helper()
 	f := newFixture(t)
-	feed := newPublicFeed(t, nupkg(t, "Edcom.Common.Utils", "99.0.0", ""), nupkg(t, "Newtonsoft.Json", "13.0.3", ""))
+	feed := newPublicFeed(t, nupkg(t, "Northwind.Common.Utils", "99.0.0", ""), nupkg(t, "Newtonsoft.Json", "13.0.3", ""))
 	f.env.AddRepo(t, &core.Repository{Name: "nuget-proxy", Format: nuget.Name, Type: core.RepoProxy,
 		Config: core.RepoConfig{Proxy: &core.ProxyConfig{RemoteURL: feed.url(), MetadataTTL: core.Duration(time.Hour)},
 			Format: map[string]any{"service_index": "index.json"}}})
 	f.env.AddRepo(t, &core.Repository{Name: "nuget-group", Format: nuget.Name, Type: core.RepoGroup,
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"nuget-hosted", "nuget-proxy"}}}})
-	f.mustPush("nuget-hosted", "Edcom.Common.Utils", "1.0.0", "")
+	f.mustPush("nuget-hosted", "Northwind.Common.Utils", "1.0.0", "")
 	return f, feed
 }
 
@@ -114,7 +114,7 @@ func flatVersions(t *testing.T, f *fixture, repo, lid string) []string {
 
 func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	f, _ := newRoutingFixture(t)
-	const lid = "edcom.common.utils"
+	const lid = "northwind.common.utils"
 
 	// Without rules the group merges the public 99.0.0: the attack works.
 	if got := strings.Join(flatVersions(t, f, "nuget-group", lid), ","); got != "1.0.0,99.0.0" {
@@ -122,13 +122,13 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	}
 
 	setRouting(t, f, "nuget-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "nuget-hosted", Exclusive: []string{"Edcom.*"}}}})
+		{Member: "nuget-hosted", Exclusive: []string{"Northwind.*"}}}})
 
 	rec := f.get("/repository/nuget-group/v3-flatcontainer/" + lid + "/index.json")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"1.0.0"`) || strings.Contains(rec.Body.String(), "99.0.0") {
 		t.Fatalf("protected versions = %d %s", rec.Code, rec.Body)
 	}
-	if h := rec.Header().Get(routing.Header); !strings.Contains(h, `"Edcom.*"`) || !strings.Contains(h, `"nuget-proxy"`) {
+	if h := rec.Header().Get(routing.Header); !strings.Contains(h, `"Northwind.*"`) || !strings.Contains(h, `"nuget-proxy"`) {
 		t.Errorf("%s = %q", routing.Header, h)
 	}
 	var reg regIndex
@@ -148,7 +148,7 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	var res searchResult
 	f.getJSON("/repository/nuget-group/query?q=&semVerLevel=2.0.0", &res)
 	for _, d := range res.Data {
-		if strings.EqualFold(d.ID, "Edcom.Common.Utils") && d.Version != "1.0.0" {
+		if strings.EqualFold(d.ID, "Northwind.Common.Utils") && d.Version != "1.0.0" {
 			t.Errorf("search hit = %+v", d)
 		}
 	}
@@ -161,24 +161,24 @@ func TestRoutingGroupDependencyConfusion(t *testing.T) {
 	}
 	// A rule excluding every member answers 404 naming the rule.
 	setRouting(t, f, "nuget-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "nuget-hosted", Block: []string{"Edcom.*"}}, {Member: "nuget-proxy", Block: []string{"Edcom.*"}}}})
+		{Member: "nuget-hosted", Block: []string{"Northwind.*"}}, {Member: "nuget-proxy", Block: []string{"Northwind.*"}}}})
 	rec = f.get("/repository/nuget-group/v3-flatcontainer/" + lid + "/index.json")
-	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `blocked by routing rule "Edcom.*" on repository "nuget-group"`) {
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `blocked by routing rule "Northwind.*" on repository "nuget-group"`) {
 		t.Errorf("all excluded = %d %s", rec.Code, rec.Body)
 	}
 }
 
 func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 	f, feed := newRoutingFixture(t)
-	setRouting(t, f, "nuget-proxy", &core.RoutingRules{Block: []string{"Edcom.*"}})
-	const lid = "edcom.common.utils"
+	setRouting(t, f, "nuget-proxy", &core.RoutingRules{Block: []string{"Northwind.*"}})
+	const lid = "northwind.common.utils"
 	for _, p := range []string{
 		"v3-flatcontainer/" + lid + "/index.json",
 		"v3/registration-gz-semver2/" + lid + "/index.json",
 		"v3-flatcontainer/" + lid + "/99.0.0/" + lid + ".99.0.0.nupkg",
 	} {
 		rec := f.get("/repository/nuget-proxy/" + p)
-		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `blocked by routing rule "Edcom.*" on repository "nuget-proxy"`) {
+		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `blocked by routing rule "Northwind.*" on repository "nuget-proxy"`) {
 			t.Errorf("GET %s = %d %s", p, rec.Code, rec.Body)
 		}
 		if rec.Header().Get(routing.Header) == "" {
@@ -186,14 +186,14 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 		}
 	}
 	// A search for the internal name is answered from the cache only.
-	if rec := f.get("/repository/nuget-proxy/query?q=Edcom.Common.Utils"); rec.Code != http.StatusOK {
+	if rec := f.get("/repository/nuget-proxy/query?q=Northwind.Common.Utils"); rec.Code != http.StatusOK {
 		t.Errorf("search = %d", rec.Code)
 	}
 	// Through the group: the hosted version, and the remote never hears the name.
 	if got := strings.Join(flatVersions(t, f, "nuget-group", lid), ","); got != "1.0.0" {
 		t.Errorf("group versions = %s", got)
 	}
-	if feed.sawPackage("edcom") {
+	if feed.sawPackage("northwind") {
 		t.Error("the internal name reached the public remote")
 	}
 	// Other packages still pass.
@@ -221,7 +221,7 @@ func TestRoutingProxyBlockNeverReachesRemote(t *testing.T) {
 // unprotected the client picks the public one, with a rule the hosted one.
 func TestDotnetRouting(t *testing.T) {
 	d := newDotnet(t)
-	feed := newPublicFeed(t, nupkg(t, "Edcom.Common.Utils", "99.0.0", ""))
+	feed := newPublicFeed(t, nupkg(t, "Northwind.Common.Utils", "99.0.0", ""))
 	s := newServer(t)
 	s.env.AddRepo(t, &core.Repository{Name: "nuget-hosted", Format: nuget.Name, Type: core.RepoHosted})
 	s.env.AddRepo(t, &core.Repository{Name: "nuget-proxy", Format: nuget.Name, Type: core.RepoProxy,
@@ -231,7 +231,7 @@ func TestDotnetRouting(t *testing.T) {
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"nuget-hosted", "nuget-proxy"}}}})
 	token := s.env.Auth.AddToken("ci")
 	s.env.AuthZ.Grant("ci", "repo:*:read", "repo:*:write")
-	pushTo(t, s, "nuget-hosted", token, nupkg(t, "Edcom.Common.Utils", "1.0.0", ""))
+	pushTo(t, s, "nuget-hosted", token, nupkg(t, "Northwind.Common.Utils", "1.0.0", ""))
 
 	restore := func(name string) string {
 		app := filepath.Join(d.root, name)
@@ -239,7 +239,7 @@ func TestDotnetRouting(t *testing.T) {
 			t.Fatal(err)
 		}
 		proj := `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
-<ItemGroup><PackageReference Include="Edcom.Common.Utils" Version="*" /></ItemGroup></Project>`
+<ItemGroup><PackageReference Include="Northwind.Common.Utils" Version="*" /></ItemGroup></Project>`
 		if err := os.WriteFile(filepath.Join(app, name+".csproj"), []byte(proj), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -247,7 +247,7 @@ func TestDotnetRouting(t *testing.T) {
 		writeConfig(t, cfg, s.source("nuget-group"), "ci", token)
 		_ = os.RemoveAll(filepath.Join(d.root, "packages"))
 		d.run(app, "restore", "--configfile", cfg, "--no-cache", "--force-evaluate")
-		entries, _ := os.ReadDir(filepath.Join(d.root, "packages", "edcom.common.utils"))
+		entries, _ := os.ReadDir(filepath.Join(d.root, "packages", "northwind.common.utils"))
 		var vs []string
 		for _, e := range entries {
 			vs = append(vs, e.Name())
@@ -257,7 +257,7 @@ func TestDotnetRouting(t *testing.T) {
 	if got := restore("unprotected"); got != "99.0.0" {
 		t.Fatalf("unprotected restore = %q, want the public 99.0.0 (the test must bite)", got)
 	}
-	group.Config.Routing = &core.RoutingRules{Members: []core.MemberRouting{{Member: "nuget-hosted", Exclusive: []string{"Edcom.*"}}}}
+	group.Config.Routing = &core.RoutingRules{Members: []core.MemberRouting{{Member: "nuget-hosted", Exclusive: []string{"Northwind.*"}}}}
 	s.env.Repos.Put(group)
 	if got := restore("protected"); got != "1.0.0" {
 		t.Fatalf("protected restore = %q, want the hosted 1.0.0", got)

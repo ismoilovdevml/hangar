@@ -9,13 +9,13 @@ import (
 
 func TestRoutingName(t *testing.T) {
 	for _, c := range []struct{ format, in, want string }{
-		{"nuget", "Edcom.Common.Utils", "edcom.common.utils"},
-		{"pypi", "Edcom__Utils.Core", "edcom-utils-core"},
+		{"nuget", "Northwind.Common.Utils", "northwind.common.utils"},
+		{"pypi", "Northwind__Utils.Core", "northwind-utils-core"},
 		{"pypi", "_private.", "-private-"},
-		{"cargo", "Edcom_Utils", "edcom-utils"},
-		{"ansible", "Edcom.Tools", "edcom.tools"},
-		{"ansible", "edcom.my_tools", "edcom.my_tools"},
-		{"npm", "@trk/UI", "@trk/UI"},
+		{"cargo", "Northwind_Utils", "northwind-utils"},
+		{"ansible", "Northwind.Tools", "northwind.tools"},
+		{"ansible", "northwind.my_tools", "northwind.my_tools"},
+		{"npm", "@contoso/UI", "@contoso/UI"},
 		{"raw", "/a/b.txt", "a/b.txt"},
 		{"maven", "com.acme:lib", "com.acme:lib"},
 	} {
@@ -30,26 +30,26 @@ func TestMatchRoutingPattern(t *testing.T) {
 		format, pattern, name string
 		want                  bool
 	}{
-		{"nuget", "Edcom.*", "edcom.common.utils", true},
-		{"nuget", "edcom.*", "Edcom.Common.Utils", true},
-		{"nuget", "Edcom.*", "Edcomx", false},
-		{"nuget", "Edcom.?ata", "Edcom.Data", true},
-		{"pypi", "edcom-*", "Edcom_Utils", true},
-		{"pypi", "edcom_utils", "edcom.utils", true},
-		{"cargo", "edcom-*", "edcom_core", true},
-		{"ansible", "edcom.*", "edcom.tools", true},
-		{"ansible", "Edcom.*", "edcom.tools", true},
-		{"ansible", "edcom.*", "edcomx.tools", false},
+		{"nuget", "Northwind.*", "northwind.common.utils", true},
+		{"nuget", "northwind.*", "Northwind.Common.Utils", true},
+		{"nuget", "Northwind.*", "Northwindx", false},
+		{"nuget", "Northwind.?ata", "Northwind.Data", true},
+		{"pypi", "northwind-*", "Northwind_Utils", true},
+		{"pypi", "northwind_utils", "northwind.utils", true},
+		{"cargo", "northwind-*", "northwind_core", true},
+		{"ansible", "northwind.*", "northwind.tools", true},
+		{"ansible", "Northwind.*", "northwind.tools", true},
+		{"ansible", "northwind.*", "northwindx.tools", false},
 		{"ansible", "community.general", "community.general", true},
-		{"ansible", "edcom_*", "edcom.tools", false},
-		{"npm", "@trk/*", "@trk/ui", true},
-		{"npm", "@trk/*", "@trkx/ui", false},
-		{"npm", "@trk/*", "@TRK/ui", false},
-		{"maven", "com.edcom.*", "com.edcom.common:utils", true},
-		{"maven", "com.edcom", "com.edcom:utils", true},
-		{"maven", "com.edcom", "com.edcomx:utils", false},
-		{"maven", "com.edcom:util*", "com.edcom:utils", true},
-		{"maven", "com.edcom:util*", "com.edcom:core", false},
+		{"ansible", "northwind_*", "northwind.tools", false},
+		{"npm", "@contoso/*", "@contoso/ui", true},
+		{"npm", "@contoso/*", "@contosox/ui", false},
+		{"npm", "@contoso/*", "@CONTOSO/ui", false},
+		{"maven", "com.northwind.*", "com.northwind.common:utils", true},
+		{"maven", "com.northwind", "com.northwind:utils", true},
+		{"maven", "com.northwind", "com.northwindx:utils", false},
+		{"maven", "com.northwind:util*", "com.northwind:utils", true},
+		{"maven", "com.northwind:util*", "com.northwind:core", false},
 		{"go", "git.example.com/corp", "git.example.com/corp/lib", true},
 		{"go", "git.example.com/corp", "git.example.com/corp", true},
 		{"go", "git.example.com/corp", "git.example.com/corporate/lib", false},
@@ -58,10 +58,10 @@ func TestMatchRoutingPattern(t *testing.T) {
 		{"go", "git.example.com/corp/lib", "git.example.com/corp", false},
 		{"docker", "team/*", "team/app/sub", true},
 		{"docker", "library/nginx", "library/nginx", true},
-		{"helm", "edcom-*", "edcom-api", true},
+		{"helm", "northwind-*", "northwind-api", true},
 		{"raw", "internal/*", "/internal/a/b.txt", true},
-		{"apt", "edcom-*", "edcom-tools", true},
-		{"rpm", "edcom-*", "other", false},
+		{"apt", "northwind-*", "northwind-tools", true},
+		{"rpm", "northwind-*", "other", false},
 		{"nuget", "*", "anything", true},
 	} {
 		if got := MatchRoutingPattern(c.format, c.pattern, c.name); got != c.want {
@@ -77,7 +77,7 @@ func TestGlob(t *testing.T) {
 	}{
 		{"", "", true}, {"", "a", false}, {"*", "", true}, {"a*b*c", "aXbYc", true},
 		{"a*b*c", "aXbY", false}, {"**", "x/y", true}, {"a?c", "abc", true}, {"a?c", "ac", false},
-		{"*.utils", "edcom.common.utils", true}, {"é*", "éa", true},
+		{"*.utils", "northwind.common.utils", true}, {"é*", "éa", true},
 	} {
 		if got := glob(c.p, c.s); got != c.want {
 			t.Errorf("glob(%q, %q) = %v, want %v", c.p, c.s, got, c.want)
@@ -92,21 +92,21 @@ func routingGroup(rules *RoutingRules) *Repository {
 
 func TestMemberRoutingBlock(t *testing.T) {
 	g := routingGroup(&RoutingRules{Members: []MemberRouting{
-		{Member: "nuget-hosted", Exclusive: []string{"Edcom.*"}},
+		{Member: "nuget-hosted", Exclusive: []string{"Northwind.*"}},
 		{Member: "nuget-other", Block: []string{"Bad.*"}},
 	}})
-	if b := g.MemberRoutingBlock("nuget-hosted", "edcom.common.utils"); b != nil {
+	if b := g.MemberRoutingBlock("nuget-hosted", "northwind.common.utils"); b != nil {
 		t.Fatalf("owner blocked: %v", b)
 	}
-	b := g.MemberRoutingBlock("nuget-proxy", "Edcom.Common.Utils")
-	if b == nil || b.Rule != RoutingRuleExclusive || b.Pattern != "Edcom.*" || b.Member != "nuget-proxy" ||
+	b := g.MemberRoutingBlock("nuget-proxy", "Northwind.Common.Utils")
+	if b == nil || b.Rule != RoutingRuleExclusive || b.Pattern != "Northwind.*" || b.Member != "nuget-proxy" ||
 		len(b.Owners) != 1 || b.Owners[0] != "nuget-hosted" {
 		t.Fatalf("exclusive block = %+v", b)
 	}
 	if !errors.Is(b, ErrNotFound) || !errors.Is(b, ErrRoutingBlocked) {
 		t.Fatal("RoutingBlock must wrap ErrNotFound and ErrRoutingBlocked")
 	}
-	if got := b.Error(); !strings.Contains(got, `"Edcom.*"`) || !strings.Contains(got, `"nuget-group"`) || !strings.Contains(got, `reserved for "nuget-hosted"`) {
+	if got := b.Error(); !strings.Contains(got, `"Northwind.*"`) || !strings.Contains(got, `"nuget-group"`) || !strings.Contains(got, `reserved for "nuget-hosted"`) {
 		t.Fatalf("reason = %q", got)
 	}
 	if b := g.MemberRoutingBlock("nuget-proxy", "Newtonsoft.Json"); b != nil {
@@ -119,11 +119,11 @@ func TestMemberRoutingBlock(t *testing.T) {
 		t.Fatalf("block leaked to another member: %v", b)
 	}
 	// Two owners share a name: both serve it, the rest do not.
-	g.Config.Routing.Members = append(g.Config.Routing.Members, MemberRouting{Member: "nuget-proxy", Exclusive: []string{"Edcom.Shared"}})
-	if b := g.MemberRoutingBlock("nuget-proxy", "edcom.shared"); b != nil {
+	g.Config.Routing.Members = append(g.Config.Routing.Members, MemberRouting{Member: "nuget-proxy", Exclusive: []string{"Northwind.Shared"}})
+	if b := g.MemberRoutingBlock("nuget-proxy", "northwind.shared"); b != nil {
 		t.Fatalf("second owner blocked: %v", b)
 	}
-	if b := g.MemberRoutingBlock("nuget-other", "edcom.shared"); b == nil || len(b.Owners) != 2 {
+	if b := g.MemberRoutingBlock("nuget-other", "northwind.shared"); b == nil || len(b.Owners) != 2 {
 		t.Fatalf("non-owner = %+v", b)
 	}
 	if b := (&Repository{Type: RepoGroup}).MemberRoutingBlock("x", "y"); b != nil {
@@ -134,12 +134,12 @@ func TestMemberRoutingBlock(t *testing.T) {
 func TestProxyRoutingBlock(t *testing.T) {
 	p := &Repository{Name: "npm-proxy", Format: "npm", Type: RepoProxy, BlobStore: "default",
 		Config: RepoConfig{Proxy: &ProxyConfig{RemoteURL: "https://registry.example.org"},
-			Routing: &RoutingRules{Block: []string{"@trk/*"}}}}
-	b := p.RoutingBlock("@trk/ui")
+			Routing: &RoutingRules{Block: []string{"@contoso/*"}}}}
+	b := p.RoutingBlock("@contoso/ui")
 	if b == nil || b.Rule != RoutingRuleBlock || b.Repository != "npm-proxy" || b.Member != "" {
 		t.Fatalf("block = %+v", b)
 	}
-	if want := `blocked by routing rule "@trk/*" on repository "npm-proxy"`; b.Error() != want {
+	if want := `blocked by routing rule "@contoso/*" on repository "npm-proxy"`; b.Error() != want {
 		t.Fatalf("reason = %q, want %q", b.Error(), want)
 	}
 	if p.RoutingBlock("lodash") != nil {
@@ -152,8 +152,8 @@ func TestProxyRoutingBlock(t *testing.T) {
 	if p.RoutingBlock("@vendor/sdk") != nil {
 		t.Fatal("allowed name blocked")
 	}
-	p.Config.Routing.Allow = []string{"@trk/*"}
-	if b := p.RoutingBlock("@trk/ui"); b == nil || b.Rule != RoutingRuleBlock {
+	p.Config.Routing.Allow = []string{"@contoso/*"}
+	if b := p.RoutingBlock("@contoso/ui"); b == nil || b.Rule != RoutingRuleBlock {
 		t.Fatal("block must win over allow")
 	}
 	hosted := &Repository{Name: "h", Type: RepoHosted, Config: RepoConfig{Routing: &RoutingRules{Block: []string{"x"}}}}
@@ -179,7 +179,7 @@ func TestValidateRouting(t *testing.T) {
 		{"empty", proxy(&RoutingRules{Allow: []string{""}}), false},
 		{"dup", proxy(&RoutingRules{Block: []string{"a", "a"}}), false},
 		{"long", proxy(&RoutingRules{Block: []string{strings.Repeat("a", MaxRoutingPatternLn+1)}}), false},
-		{"group ok", routingGroup(&RoutingRules{Members: []MemberRouting{{Member: "nuget-hosted", Exclusive: []string{"Edcom.*"}}}}), true},
+		{"group ok", routingGroup(&RoutingRules{Members: []MemberRouting{{Member: "nuget-hosted", Exclusive: []string{"Northwind.*"}}}}), true},
 		{"group block", routingGroup(&RoutingRules{Block: []string{"x"}}), false},
 		{"non-member", routingGroup(&RoutingRules{Members: []MemberRouting{{Member: "gone", Block: []string{"x"}}}}), false},
 		{"member twice", routingGroup(&RoutingRules{Members: []MemberRouting{{Member: "nuget-hosted"}, {Member: "nuget-hosted"}}}), false},

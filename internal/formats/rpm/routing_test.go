@@ -40,36 +40,36 @@ func TestRoutingGroup(t *testing.T) {
 	f.env.AddRepo(t, &core.Repository{Name: "rpm-other", Format: rpm.Name, Type: core.RepoHosted})
 	f.env.AddRepo(t, &core.Repository{Name: "rpm-group", Format: rpm.Name, Type: core.RepoGroup,
 		Config: core.RepoConfig{Group: &core.GroupConfig{Members: []string{"rpm-hosted", "rpm-other"}}}})
-	internal := rpmtest.Package{Name: "edcom-tools", Version: "1.0"}
-	impostor := rpmtest.Package{Name: "edcom-tools", Version: "99.0"}
+	internal := rpmtest.Package{Name: "northwind-tools", Version: "1.0"}
+	impostor := rpmtest.Package{Name: "northwind-tools", Version: "99.0"}
 	f.put(t, "rpm-hosted", internal.Filename(), internal)
 	f.put(t, "rpm-other", impostor.Filename(), impostor)
-	f.put(t, "rpm-other", "renamed.rpm", rpmtest.Package{Name: "edcom-extra", Version: "5"})
+	f.put(t, "rpm-other", "renamed.rpm", rpmtest.Package{Name: "northwind-extra", Version: "5"})
 	f.put(t, "rpm-other", "other-tool-2-1.noarch.rpm", rpmtest.Package{Name: "other-tool", Version: "2"})
 
 	prim, _ := repodata(t, f, "rpm-group", "")
-	if got := names(prim); !strings.Contains(got, "edcom-tools-99.0") {
+	if got := names(prim); !strings.Contains(got, "northwind-tools-99.0") {
 		t.Fatalf("unprotected primary = %s", got)
 	}
 	f.get(t, "/repository/rpm-group/"+impostor.Filename())
 
 	setRouting(t, f, "rpm-group", &core.RoutingRules{Members: []core.MemberRouting{
-		{Member: "rpm-hosted", Exclusive: []string{"edcom-*"}}}})
+		{Member: "rpm-hosted", Exclusive: []string{"northwind-*"}}}})
 	prim, _ = repodata(t, f, "rpm-group", "")
-	if got := names(prim); got != "edcom-tools-1.0,other-tool-2" {
+	if got := names(prim); got != "northwind-tools-1.0,other-tool-2" {
 		t.Errorf("protected primary = %s", got)
 	}
 	for _, p := range []string{impostor.Filename(), "renamed.rpm"} {
 		rec := f.do(t, http.MethodGet, "/repository/rpm-group/"+p, nil)
-		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Header().Get(routing.Header), `"edcom-*"`) ||
-			!strings.Contains(rec.Body.String(), `blocked by routing rule "edcom-*" on repository "rpm-group"`) {
+		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Header().Get(routing.Header), `"northwind-*"`) ||
+			!strings.Contains(rec.Body.String(), `blocked by routing rule "northwind-*" on repository "rpm-group"`) {
 			t.Errorf("GET %s = %d %q %s", p, rec.Code, rec.Header().Get(routing.Header), rec.Body)
 		}
 	}
 	f.get(t, "/repository/rpm-group/"+internal.Filename())
 
 	setRouting(t, f, "rpm-group", nil)
-	if prim, _ := repodata(t, f, "rpm-group", ""); !strings.Contains(names(prim), "edcom-tools-99.0") {
+	if prim, _ := repodata(t, f, "rpm-group", ""); !strings.Contains(names(prim), "northwind-tools-99.0") {
 		t.Error("repodata not regenerated after the rule was removed")
 	}
 }
@@ -108,7 +108,7 @@ func routingProxy(t *testing.T) (*fixture, *countingRemote) {
 	f := newFixture(t)
 	f.env.AddRepo(t, &core.Repository{Name: "rpm-el", Format: rpm.Name, Type: core.RepoHosted,
 		Config: core.RepoConfig{AnonymousRead: true}})
-	for _, p := range []rpmtest.Package{{Name: "edcom-tools", Version: "99.0"}, {Name: "public-lib", Version: "1"}} {
+	for _, p := range []rpmtest.Package{{Name: "northwind-tools", Version: "99.0"}, {Name: "public-lib", Version: "1"}} {
 		f.put(t, "rpm-el", "Packages/"+p.Filename(), p)
 	}
 	rm := &countingRemote{f: f}
@@ -122,17 +122,17 @@ func TestRoutingProxyBlock(t *testing.T) {
 	f, rm := routingProxy(t)
 	pub := "Packages/" + rpmtest.Package{Name: "public-lib", Version: "1"}.Filename()
 	f.get(t, "/repository/rpm-proxy/"+pub) // cached before any rule
-	setRouting(t, f, "rpm-proxy", &core.RoutingRules{Block: []string{"edcom-*", "public-*"}})
+	setRouting(t, f, "rpm-proxy", &core.RoutingRules{Block: []string{"northwind-*", "public-*"}})
 
 	// Signed metadata passes through unchanged.
 	f.get(t, "/repository/rpm-proxy/repodata/repomd.xml")
-	p := "Packages/" + rpmtest.Package{Name: "edcom-tools", Version: "99.0"}.Filename()
+	p := "Packages/" + rpmtest.Package{Name: "northwind-tools", Version: "99.0"}.Filename()
 	rec := f.do(t, http.MethodGet, "/repository/rpm-proxy/"+p, nil)
 	if rec.Code != http.StatusNotFound || rec.Header().Get(routing.Header) == "" ||
-		!strings.Contains(rec.Body.String(), `blocked by routing rule "edcom-*" on repository "rpm-proxy"`) {
+		!strings.Contains(rec.Body.String(), `blocked by routing rule "northwind-*" on repository "rpm-proxy"`) {
 		t.Errorf("blocked package = %d %s", rec.Code, rec.Body)
 	}
-	if rm.saw("edcom") {
+	if rm.saw("northwind") {
 		t.Error("the blocked package was requested from the remote")
 	}
 	if rec := f.do(t, http.MethodGet, "/repository/rpm-proxy/"+pub, nil); rec.Code != http.StatusNotFound {

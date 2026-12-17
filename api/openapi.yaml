@@ -977,7 +977,7 @@ paths:
               type: object
               required: [name]
               properties:
-                name: { type: string, example: Edcom.Common.Utils }
+                name: { type: string, example: Northwind.Common.Utils }
       responses:
         "200":
           description: Evaluation
@@ -5839,7 +5839,7 @@ components:
           description: Proxy repositories. Names matching one of these are never fetched nor served.
           items: { type: string, maxLength: 256 }
           maxItems: 256
-          example: ["Edcom.*"]
+          example: ["Northwind.*"]
         members:
           type: array
           description: Group repositories. Rules for direct members; each member must be in the group.
@@ -5856,7 +5856,7 @@ components:
             patterns of one or more members is served only by them.
           items: { type: string, maxLength: 256 }
           maxItems: 256
-          example: ["Edcom.*"]
+          example: ["Northwind.*"]
         block:
           type: array
           description: Names this member never serves through the group.
@@ -5913,7 +5913,7 @@ components:
             type: object
             required: [pattern, matches, examples, source]
             properties:
-              pattern: { type: string, example: Edcom.* }
+              pattern: { type: string, example: Northwind.* }
               matches: { type: integer }
               examples:
                 type: array

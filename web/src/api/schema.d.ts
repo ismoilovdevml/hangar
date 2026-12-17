@@ -4121,7 +4121,7 @@ export interface components {
             /**
              * @description Proxy repositories. Names matching one of these are never fetched nor served.
              * @example [
-             *       "Edcom.*"
+             *       "Northwind.*"
              *     ]
              */
             block?: string[];
@@ -4133,7 +4133,7 @@ export interface components {
             /**
              * @description Names reserved for this member: a name matching the exclusive patterns of one or more members is served only by them.
              * @example [
-             *       "Edcom.*"
+             *       "Northwind.*"
              *     ]
              */
             exclusive?: string[];
@@ -4179,7 +4179,7 @@ export interface components {
             /** @description A source had more components than were read */
             truncated: boolean;
             suggestions: {
-                /** @example Edcom.* */
+                /** @example Northwind.* */
                 pattern: string;
                 matches: number;
                 examples: string[];
@@ -7677,7 +7677,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @example Edcom.Common.Utils */
+                    /** @example Northwind.Common.Utils */
                     name: string;
                 };
             };
