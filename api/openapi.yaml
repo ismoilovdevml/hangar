@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Hangar API
-  version: 0.14.1
+  version: 0.14.2
   summary: REST API of the Hangar package registry (web UI and automation).
   description: |
     JSON REST API served under `/api/v1`. Package clients (docker, npm, mvn, ...)

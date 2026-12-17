@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.14.2 (2026-12-17)
+
+### Documentation
+
+- **Hangar Registry.** The README, the website and the Helm chart call the
+  project Hangar Registry, as its domain does, so search results tell it
+  apart from other projects named Hangar. The binary and its commands stay
+  `hangar`.
+
+### Build
+
+- **The Helm chart on [Artifact Hub](https://artifacthub.io/packages/helm/hangar-registry/hangar).**
+  The chart has a README, and `Chart.yaml` carries the website, links,
+  screenshots, category and license Artifact Hub shows. The release pushes
+  `artifacthub-repo.yml` next to the chart, which marks the listing as a
+  verified publisher.
+- The live demo opens in the light theme, like the website, unless the
+  visitor picks a theme in it.
+
 ## v0.14.1 (2026-12-17)
 
 ### Documentation
