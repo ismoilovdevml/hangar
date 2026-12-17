@@ -1,0 +1,314 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ismoilovdevml/hangar/main/api/hangar-config.schema.json
+#
+# Repositories of a data and ML platform (Spark, Trino, Airflow, Iceberg,
+# notebooks, R, MLflow) on a network without internet access at the
+# clients: one group URL per ecosystem, made of a hosted repository for
+# your own builds and a proxy of the public registry. Proxies scan what they
+# cache and quarantine versions with a critical vulnerability; hosted
+# repositories scan on upload. Every repository uses the blob store
+# "default"; change blob_store (or add a BlobStore document) for S3/Ozone.
+
+# ---------------------------------------------------------------- Maven (Spark, Trino, Flink jars)
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: maven-central}
+spec:
+  format: maven
+  type: proxy
+  blob_store: default
+  description: Maven Central
+  config:
+    proxy: {remote_url: "https://repo1.maven.org/maven2/", metadata_ttl: 24h}
+    scan_on_arrival: true
+    quarantine_critical: true
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: maven-releases}
+spec:
+  format: maven
+  type: hosted
+  blob_store: default
+  description: Platform jars (UDFs, connectors), released once
+  config:
+    hosted: {write_policy: allow_once}
+    scan_on_arrival: true
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: maven-snapshots}
+spec:
+  format: maven
+  type: hosted
+  blob_store: default
+  description: SNAPSHOT builds
+  config:
+    hosted: {write_policy: allow}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: maven}
+spec:
+  format: maven
+  type: group
+  description: "mvn and gradle: <url>/repository/maven/"
+  config:
+    group: {members: [maven-releases, maven-snapshots, maven-central]}
+# ---------------------------------------------------------------- PyPI (PySpark, Airflow, notebooks)
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: pypi-proxy}
+spec:
+  format: pypi
+  type: proxy
+  blob_store: default
+  description: PyPI
+  config:
+    proxy: {remote_url: "https://pypi.org", metadata_ttl: 1h}
+    scan_on_arrival: true
+    quarantine_critical: true
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: pypi-hosted}
+spec:
+  format: pypi
+  type: hosted
+  blob_store: default
+  description: Internal Python packages (twine upload)
+  config:
+    hosted: {write_policy: allow_once}
+    scan_on_arrival: true
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: pypi}
+spec:
+  format: pypi
+  type: group
+  description: "pip index-url: <url>/repository/pypi/simple/"
+  config:
+    group: {members: [pypi-hosted, pypi-proxy]}
+# ---------------------------------------------------------------- conda (conda-forge)
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: conda-forge}
+spec:
+  format: conda
+  type: proxy
+  blob_store: default
+  description: conda-forge channel
+  config:
+    proxy: {remote_url: "https://conda.anaconda.org/conda-forge/", metadata_ttl: 1h}
+# ---------------------------------------------------------------- npm (web UIs, JupyterLab extensions)
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: npm-proxy}
+spec:
+  format: npm
+  type: proxy
+  blob_store: default
+  description: npmjs
+  config:
+    proxy: {remote_url: "https://registry.npmjs.org", metadata_ttl: 30m}
+    scan_on_arrival: true
+    quarantine_critical: true
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: npm-hosted}
+spec:
+  format: npm
+  type: hosted
+  blob_store: default
+  config:
+    hosted: {write_policy: allow_once}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: npm}
+spec:
+  format: npm
+  type: group
+  description: "npm registry: <url>/repository/npm/"
+  config:
+    group: {members: [npm-hosted, npm-proxy], write_member: npm-hosted}
+# ---------------------------------------------------------------- R (CRAN)
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: cran-proxy}
+spec:
+  format: cran
+  type: proxy
+  blob_store: default
+  description: CRAN
+  config:
+    proxy: {remote_url: "https://cloud.r-project.org/", metadata_ttl: 6h}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: cran-hosted}
+spec:
+  format: cran
+  type: hosted
+  blob_store: default
+  description: Internal R packages
+  config:
+    hosted: {write_policy: allow_once}
+# ---------------------------------------------------------------- container images and Helm charts
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: docker-hub}
+spec:
+  format: docker
+  type: proxy
+  blob_store: default
+  description: Docker Hub (apache/spark, trinodb/trino, apache/airflow, ...)
+  config:
+    proxy: {remote_url: "https://registry-1.docker.io", metadata_ttl: 1h}
+    format: {mirrors: ["https://mirror.gcr.io"]}
+    scan_on_arrival: true
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: docker-hosted}
+spec:
+  format: docker
+  type: hosted
+  blob_store: default
+  description: Platform images built in CI
+  config:
+    hosted: {write_policy: allow}
+    scan_on_arrival: true
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: docker}
+spec:
+  format: docker
+  type: group
+  description: "docker pull <host>/docker/<image>; docker push <host>/docker/<image>"
+  config:
+    group: {members: [docker-hosted, docker-hub], write_member: docker-hosted}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: helm-airflow}
+spec:
+  format: helm
+  type: proxy
+  blob_store: default
+  description: Apache Airflow chart
+  config:
+    proxy: {remote_url: "https://airflow.apache.org", metadata_ttl: 6h}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: helm-trino}
+spec:
+  format: helm
+  type: proxy
+  blob_store: default
+  description: Trino charts
+  config:
+    proxy: {remote_url: "https://trinodb.github.io/charts", metadata_ttl: 6h}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: helm-hosted}
+spec:
+  format: helm
+  type: hosted
+  blob_store: default
+  description: Platform charts
+  config:
+    hosted: {write_policy: allow_once}
+# ---------------------------------------------------------------- OS packages for hosts and images
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: alpine}
+spec:
+  format: apk
+  type: proxy
+  blob_store: default
+  description: "Alpine: <url>/repository/alpine/v3.25/main"
+  config:
+    proxy: {remote_url: "https://cdn.alpinelinux.org/", metadata_ttl: 1h}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: debian}
+spec:
+  format: apt
+  type: proxy
+  blob_store: default
+  description: Debian archive
+  config:
+    proxy: {remote_url: "http://deb.debian.org/debian", metadata_ttl: 30m}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: ubuntu}
+spec:
+  format: apt
+  type: proxy
+  blob_store: default
+  description: Ubuntu archive
+  config:
+    proxy: {remote_url: "http://archive.ubuntu.com/ubuntu", metadata_ttl: 30m}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: rocky9-baseos}
+spec:
+  format: rpm
+  type: proxy
+  blob_store: default
+  description: Rocky Linux 9 BaseOS (x86_64)
+  config:
+    proxy: {remote_url: "https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/", metadata_ttl: 1h}
+    scanning: {distro: "Rocky Linux:9"}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: rocky9-appstream}
+spec:
+  format: rpm
+  type: proxy
+  blob_store: default
+  description: Rocky Linux 9 AppStream (x86_64)
+  config:
+    proxy: {remote_url: "https://dl.rockylinux.org/pub/rocky/9/AppStream/x86_64/os/", metadata_ttl: 1h}
+    scanning: {distro: "Rocky Linux:9"}
+# ---------------------------------------------------------------- models
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: huggingface}
+spec:
+  format: huggingface
+  type: proxy
+  blob_store: default
+  description: Hugging Face Hub (models and datasets)
+  config:
+    proxy: {remote_url: "https://huggingface.co", metadata_ttl: 1h}
+    format: {pickle: scan, remote_code: deny}
+---
+apiVersion: hangar/v1
+kind: Repository
+metadata: {name: mlflow}
+spec:
+  format: mlflow
+  type: hosted
+  blob_store: default
+  description: "MLflow artifact root: <url>/repository/mlflow/api/2.0/mlflow-artifacts/artifacts"
+  config:
+    hosted: {write_policy: allow_once}
+    format: {pickle: scan}
+    scan_on_arrival: true

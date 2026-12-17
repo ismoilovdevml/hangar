@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ismoilovdevml/hangar/main/api/hangar-config.schema.json
+#
+# Mails the security team about quarantined versions and new
+# vulnerabilities (needs smtp.* in the server's configuration). The address
+# list comes from the environment: SECURITY_MAILTO=mailto:secops@example.com
+apiVersion: hangar/v1
+kind: Webhook
+metadata: {name: security-mail}
+spec:
+  format: email
+  url: {valueFrom: {env: SECURITY_MAILTO}}
+  events: [component.quarantined, scan.finding]

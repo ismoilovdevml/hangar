@@ -117,6 +117,10 @@ spec:
   schedule: "0 3 * * *"
 ```
 
+A complete example: [`deploy/presets/lakehouse`](../../deploy/presets/lakehouse/README.md),
+the repositories, roles, cleanup and notifications of a data and ML
+platform without internet access.
+
 `metadata.labels` are free-form labels (`[prefix/]name: value`); keys under
 `hangar/` are reserved for apply.
 

@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ismoilovdevml/hangar/main/api/hangar-config.schema.json
+#
+# Roles of the platform; give them to groups (LDAP, OIDC) or users.
+apiVersion: hangar/v1
+kind: Role
+metadata: {name: platform-reader}
+spec:
+  description: Read every repository (developers, notebooks, CI that only builds)
+  privileges: ["repo:*:read"]
+---
+apiVersion: hangar/v1
+kind: Role
+metadata: {name: data-engineer}
+spec:
+  description: Publish jars, Python and R packages, images and charts
+  privileges: ["repo:*:read", "repo:maven-releases:write", "repo:maven-snapshots:write", "repo:pypi-hosted:write",
+    "repo:npm-hosted:write", "repo:cran-hosted:write", "repo:docker-hosted:write", "repo:helm-hosted:write"]
+---
+apiVersion: hangar/v1
+kind: Role
+metadata: {name: ml-engineer}
+spec:
+  description: Log MLflow runs and models; read everything
+  privileges: ["repo:*:read", "repo:mlflow:write", "repo:pypi-hosted:write"]
+---
+apiVersion: hangar/v1
+kind: Role
+metadata: {name: security-auditor}
+spec:
+  description: Read repositories, findings and the audit log; no changes
+  privileges: ["repo:*:read", "system:audit:read", "system:security:read"]

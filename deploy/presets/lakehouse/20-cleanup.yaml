@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ismoilovdevml/hangar/main/api/hangar-config.schema.json
+apiVersion: hangar/v1
+kind: CleanupPolicy
+metadata: {name: maven-snapshots}
+spec:
+  description: SNAPSHOT builds older than two weeks, keeping the newest five
+  criteria: {prerelease_only: true, older_than_days: 14, keep_newest: 5}
+  repositories: [maven-snapshots]
+  schedule: "30 2 * * *"
+---
+apiVersion: hangar/v1
+kind: CleanupPolicy
+metadata: {name: docker-dev-tags}
+spec:
+  description: Image tags of branches not pulled for a month; releases and latest stay
+  criteria: {not_downloaded_days: 30, keep_newest: 10, keep_matching: ["v*", "release-*", "latest"]}
+  repositories: [docker-hosted]
+  schedule: "0 3 * * *"
