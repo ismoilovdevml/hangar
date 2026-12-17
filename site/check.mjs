@@ -1,5 +1,5 @@
-// Checks the built site without a browser, reading the files the way GitHub Pages serves
-// them under /hangar/:
+// Checks the built site without a browser, reading the files the way Cloudflare Pages serves
+// them at the root of hangarregistry.com:
 //  - every internal link, image, stylesheet, script and frame resolves to a file, and every
 //    #fragment exists on its target page;
 //  - every page (demo/ aside) has lang, a title and one h1, no skipped heading levels and
@@ -17,7 +17,7 @@ import { parse } from 'node-html-parser';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, '..');
-const SITE_URL = 'https://ismoilovdevml.github.io/hangar/';
+const SITE_URL = 'https://hangarregistry.com/';
 const failures = [];
 const fail = (where, msg) => failures.push(`${where}: ${msg}`);
 
@@ -79,7 +79,7 @@ for (const file of pages) {
     if (!doc.querySelector('script[type="application/ld+json"]')) fail(where, 'no JSON-LD');
   }
 
-  // Internal references. Absolute paths are written as /hangar/...; relative ones resolve from the page.
+  // Internal references. Absolute paths start at the site root; relative ones resolve from the page.
   const targets = [
     ...doc.querySelectorAll('a[href]').map((a) => a.getAttribute('href')),
     ...doc.querySelectorAll('img[src], script[src]').map((e) => e.getAttribute('src')),
@@ -92,8 +92,7 @@ for (const file of pages) {
     const [rawPath, hash = ''] = ref.split('#');
     let target;
     if (rawPath.startsWith('/')) {
-      if (!rawPath.startsWith('/hangar/')) { fail(where, `link ${ref} is outside /hangar/`); continue; }
-      target = rawPath.slice('/hangar/'.length);
+      target = rawPath.slice(1);
     } else {
       target = rawPath === '' ? path : posix.normalize(posix.join(posix.dirname(path + 'x'), rawPath));
       if (rawPath.endsWith('/') && !target.endsWith('/')) target += '/';

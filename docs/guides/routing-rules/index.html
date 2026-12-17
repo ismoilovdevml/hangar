@@ -2,28 +2,29 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('https://hangarregistry.com' + location.pathname.replace(/^\/hangar/, '') + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Routing rules · Hangar docs</title>
 <meta name="description" content="Routing rules keep internal package names on the repositories that own them. They protect against dependency confusion: someone publishes your internal name…">
-<link rel="canonical" href="https://ismoilovdevml.github.io/hangar/docs/guides/routing-rules/">
+<link rel="canonical" href="https://hangarregistry.com/docs/guides/routing-rules/">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar — self-hosted package registry">
 <meta property="og:title" content="Routing rules">
 <meta property="og:description" content="Routing rules keep internal package names on the repositories that own them. They protect against dependency confusion: someone publishes your internal name…">
-<meta property="og:url" content="https://ismoilovdevml.github.io/hangar/docs/guides/routing-rules/">
-<meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
+<meta property="og:url" content="https://hangarregistry.com/docs/guides/routing-rules/">
+<meta property="og:image" content="https://hangarregistry.com/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Hangar, the self-hosted registry for twenty-one package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Routing rules">
 <meta name="twitter:description" content="Routing rules keep internal package names on the repositories that own them. They protect against dependency confusion: someone publishes your internal name…">
-<meta name="twitter:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
+<meta name="twitter:image" content="https://hangarregistry.com/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="../../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../../assets/docs.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hangar","item":"https://ismoilovdevml.github.io/hangar/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://ismoilovdevml.github.io/hangar/docs/"},{"@type":"ListItem","position":3,"name":"Routing rules","item":"https://ismoilovdevml.github.io/hangar/docs/guides/routing-rules/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hangar","item":"https://hangarregistry.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://hangarregistry.com/docs/"},{"@type":"ListItem","position":3,"name":"Routing rules","item":"https://hangarregistry.com/docs/guides/routing-rules/"}]}</script>
 <script src="../../../assets/docs-ui.js" defer></script>
 </head>
 <body data-root="../../../">
@@ -59,7 +60,7 @@
       <h1>Routing rules</h1>
 <p class="lead">Routing rules keep internal package names on the repositories that own them.
 They protect against <strong>dependency confusion</strong>: someone publishes your internal
-name (<code>Edcom.Common.Utils</code>, <code>@trk/ui</code>, <code>com.edcom:utils</code>) with a higher version
+name (<code>Northwind.Common.Utils</code>, <code>@contoso/ui</code>, <code>com.northwind:utils</code>) with a higher version
 on a public registry, and a group of your hosted repository plus a proxy of
 that registry serves the public copy to your builds.</p>
 <p>Rules attach to proxy and group repositories:</p>
@@ -102,12 +103,12 @@ names without anyone remembering to add a rule.</li>
 <div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code><span class="hljs-comment"># 1. nuget.org proxy: never fetch internal names</span>
 curl -X PUT https://hangar.example.com/api/v1/repositories/nuget-proxy/routing \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;block&quot;: [&quot;Edcom.*&quot;]}&#x27;</span>
+  -d <span class="hljs-string">&#x27;{&quot;block&quot;: [&quot;Northwind.*&quot;]}&#x27;</span>
 
-<span class="hljs-comment"># 2. group: Edcom.* only from the hosted member</span>
+<span class="hljs-comment"># 2. group: Northwind.* only from the hosted member</span>
 curl -X PUT https://hangar.example.com/api/v1/repositories/nuget-group/routing \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;members&quot;: [{&quot;member&quot;: &quot;nuget-hosted&quot;, &quot;exclusive&quot;: [&quot;Edcom.*&quot;]}]}&#x27;</span></code></pre></div>
+  -d <span class="hljs-string">&#x27;{&quot;members&quot;: [{&quot;member&quot;: &quot;nuget-hosted&quot;, &quot;exclusive&quot;: [&quot;Northwind.*&quot;]}]}&#x27;</span></code></pre></div>
 <p>The same as configuration:</p>
 <div class="code"><div class="code-head"><span>yaml</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="yaml"><code><span class="hljs-attr">name:</span> <span class="hljs-string">nuget-group</span>
 <span class="hljs-attr">format:</span> <span class="hljs-string">nuget</span>
@@ -118,7 +119,7 @@ curl -X PUT https://hangar.example.com/api/v1/repositories/nuget-group/routing \
   <span class="hljs-attr">routing:</span>
     <span class="hljs-attr">members:</span>
       <span class="hljs-bullet">-</span> <span class="hljs-attr">member:</span> <span class="hljs-string">nuget-hosted</span>
-        <span class="hljs-attr">exclusive:</span> [<span class="hljs-string">&quot;Edcom.*&quot;</span>]</code></pre></div>
+        <span class="hljs-attr">exclusive:</span> [<span class="hljs-string">&quot;Northwind.*&quot;</span>]</code></pre></div>
 <p>In the web UI: <strong>Repositories → (repository) → Settings → Routing rules</strong>.
 <strong>Block names your hosted repositories publish</strong> fills in patterns derived from
 the names your hosted repositories already hold (on a group: exclusive to the
@@ -138,22 +139,22 @@ character. Each format matches its own package identity:</p>
 <tr>
 <td>NuGet</td>
 <td>package id, case-insensitive</td>
-<td><code>Edcom.*</code></td>
+<td><code>Northwind.*</code></td>
 </tr>
 <tr>
 <td>npm</td>
 <td><code>@scope/name</code> or <code>name</code></td>
-<td><code>@trk/*</code>, <code>trk-*</code></td>
+<td><code>@contoso/*</code>, <code>trk-*</code></td>
 </tr>
 <tr>
 <td>Maven</td>
 <td><code>groupId:artifactId</code>; a pattern without <code>:</code> matches the groupId</td>
-<td><code>com.edcom</code>, <code>com.edcom.*</code>, <code>com.edcom:utils-*</code></td>
+<td><code>com.northwind</code>, <code>com.northwind.*</code>, <code>com.northwind:utils-*</code></td>
 </tr>
 <tr>
 <td>PyPI</td>
 <td>project name, normalized (case-insensitive; <code>-</code>, <code>_</code>, <code>.</code> equivalent)</td>
-<td><code>edcom-*</code> (also matches <code>Edcom_Utils</code>)</td>
+<td><code>northwind-*</code> (also matches <code>Northwind_Utils</code>)</td>
 </tr>
 <tr>
 <td>Go</td>
@@ -163,7 +164,7 @@ character. Each format matches its own package identity:</p>
 <tr>
 <td>Cargo</td>
 <td>crate name, case-insensitive, <code>-</code> and <code>_</code> equivalent</td>
-<td><code>edcom-*</code></td>
+<td><code>northwind-*</code></td>
 </tr>
 <tr>
 <td>Docker</td>
@@ -173,17 +174,17 @@ character. Each format matches its own package identity:</p>
 <tr>
 <td>Helm</td>
 <td>chart name</td>
-<td><code>edcom-*</code></td>
+<td><code>northwind-*</code></td>
 </tr>
 <tr>
 <td>APT</td>
 <td>package name</td>
-<td><code>edcom-*</code></td>
+<td><code>northwind-*</code></td>
 </tr>
 <tr>
 <td>RPM</td>
 <td>package name</td>
-<td><code>edcom-*</code></td>
+<td><code>northwind-*</code></td>
 </tr>
 <tr>
 <td>raw</td>
@@ -206,9 +207,9 @@ versions from excluded members and names a proxy blocks.</p>
 the <code>X-Hangar-Routing</code> response header carries the reason on every response
 where a rule excluded something:</p>
 <div class="code"><div class="code-head"><span>text</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0"><code>HTTP/1.1 404 Not Found
-X-Hangar-Routing: blocked by routing rule &quot;Edcom.*&quot; on repository &quot;nuget-group&quot; (member &quot;nuget-proxy&quot;, reserved for &quot;nuget-hosted&quot;)
+X-Hangar-Routing: blocked by routing rule &quot;Northwind.*&quot; on repository &quot;nuget-group&quot; (member &quot;nuget-proxy&quot;, reserved for &quot;nuget-hosted&quot;)
 
-v3-flatcontainer/edcom.common.utils/99.0.0/edcom.common.utils.99.0.0.nupkg: not found; blocked by routing rule ...</code></pre></div>
+v3-flatcontainer/northwind.common.utils/99.0.0/northwind.common.utils.99.0.0.nupkg: not found; blocked by routing rule ...</code></pre></div>
 </li>
 <li>
 <p><strong>Proxy requests</strong> for a blocked name are refused before anything is sent to
@@ -239,7 +240,7 @@ repository names to anyone who can read the group.</li>
 <h2 id="test-a-name">Test a name<a class="anchor" href="#test-a-name" aria-label="Link to this section">#</a></h2>
 <div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="bash"><code>curl -X POST https://hangar.example.com/api/v1/repositories/nuget-group/routing:<span class="hljs-built_in">test</span> \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$HANGAR_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;Edcom.Common.Utils&quot;}&#x27;</span></code></pre></div>
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;Northwind.Common.Utils&quot;}&#x27;</span></code></pre></div>
 <p>The answer lists every member (nested groups depth-first) with whether it may
 serve the name and the rule that excludes it, and <code>served_by</code>, the first hosted
 or proxy member that may. The settings page has the same <strong>Test a name</strong> field.</p>

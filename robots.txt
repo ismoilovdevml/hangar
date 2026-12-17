@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ismoilovdevml.github.io/hangar/sitemap.xml
+Sitemap: https://hangarregistry.com/sitemap.xml

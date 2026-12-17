@@ -16,7 +16,7 @@ import { SECTIONS } from './nav.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, '..');
-const SITE_URL = 'https://ismoilovdevml.github.io/hangar/';
+const SITE_URL = 'https://hangarregistry.com/';
 const REPO = 'https://github.com/ismoilovdevml/hangar';
 const SITE_NAME = 'Hangar — self-hosted package registry';
 const OG_IMAGE = { url: SITE_URL + 'assets/og.png', width: 1200, height: 630, alt: 'Hangar, the self-hosted registry for twenty-one package formats, AI models and MCP servers' };
@@ -351,6 +351,7 @@ function layout(page, body) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('https://hangarregistry.com' + location.pathname.replace(/^\\/hangar/, '') + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
@@ -490,6 +491,29 @@ ${urls.map((u) => `  <url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod
 </urlset>
 `);
 writeFileSync(join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`);
+
+// llms.txt (llmstxt.org): what Hangar is and every docs page, for AI assistants and agents.
+{
+  const bySection = new Map();
+  for (const p of order) {
+    if (!bySection.has(p.section)) bySection.set(p.section, []);
+    bySection.get(p.section).push(p);
+  }
+  const lines = [
+    '# Hangar',
+    '',
+    '> Hangar is a self-hosted, Apache-2.0 package and AI model registry: one Go binary with PostgreSQL that hosts, proxies (caches) and groups Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine apk and raw repositories, with vulnerability scanning (OSV and Trivy, also offline), license and signature policies, promotion, SBOMs, SSO, high availability and replication. An open-source alternative to Sonatype Nexus, JFrog Artifactory and Harbor.',
+    '',
+    `Website: ${SITE_URL} · Live demo: ${SITE_URL}demo/ · Source and releases: https://github.com/ismoilovdevml/hangar`,
+    '',
+  ];
+  for (const [section, ps] of bySection) {
+    lines.push(`## ${section}`, '');
+    for (const p of ps) lines.push(`- [${p.label || p.title}](${SITE_URL + p.dir}): ${describe(p).replace(/\s+/g, ' ')}`);
+    lines.push('');
+  }
+  writeFileSync(join(ROOT, 'llms.txt'), lines.join('\n'));
+}
 
 // Fonts of the web UI (Manrope, JetBrains Mono), served from this site.
 mkdirSync(join(ROOT, 'assets', 'fonts'), { recursive: true });
