@@ -8,7 +8,7 @@
 # Trivy server for image scanning with --with-trivy) and prints the address
 # and the first administrator's one-time password.
 # Re-run it to upgrade. Run with --help for unattended use.
-# Guide: docs/deploy/install-compose.md.
+# Guide: https://hangarregistry.com/docs/deploy/install-compose/
 
 set -euo pipefail
 
@@ -57,7 +57,7 @@ upgrade: data, secrets and settings are kept; flags change a setting.
   -y, --yes                do not ask; use flags and defaults
 
 Advanced:
-  --version TAG            release to install, e.g. v0.2.0 (default latest)
+  --version TAG            release to install, e.g. v0.14.2 (default latest)
   --bind ADDR              host address the port is published on (default
                            127.0.0.1 with caddy, else 0.0.0.0)
   --trusted-proxies CIDRS  your reverse proxy's addresses, comma-separated
@@ -119,7 +119,7 @@ while [[ $# -gt 0 ]]; do
 	--purge) purge=1; shift ;;
 	-h | --help) usage; exit 0 ;;
 	--dir) die "--dir is gone: use --data-dir for a new installation, or --migrate-from $LEGACY_DIR --data-dir $DEFAULT_DATA_DIR to move an existing one" ;;
-	--storage | --s3-endpoint | --admin-user) die "$1 is no longer supported (see docs/deploy/install-compose.md)" ;;
+	--storage | --s3-endpoint | --admin-user) die "$1 is no longer supported (see https://hangarregistry.com/docs/deploy/install-compose/)" ;;
 	*) die "unknown option $1 (see --help)" ;;
 	esac
 done
@@ -886,7 +886,7 @@ if [[ "$trivy" == on ]]; then
 fi
 if [[ "$tls" == proxy ]]; then
 	echo
-	echo "Point your reverse proxy at http://$(host_ip):$port (large uploads: docs/deploy/reverse-proxy.md)."
+	echo "Point your reverse proxy at http://$(host_ip):$port (large uploads: https://hangarregistry.com/docs/deploy/reverse-proxy/)."
 	[[ -n "$trusted" ]] ||
 		echo "Re-run with --trusted-proxies <proxy address> so Hangar sees client addresses."
 elif [[ "$tls" == caddy ]]; then

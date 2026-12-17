@@ -4,7 +4,7 @@
 # or database.existingSecret) and blob storage (storage.s3.bucket, or
 # storage.kind=fs). Example:
 #
-#   helm install hangar deploy/helm/hangar -n hangar --create-namespace \
+#   helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar -n hangar --create-namespace \
 #     --set config.server.base_url=https://hangar.example.com \
 #     --set database.existingSecret=hangar-db \
 #     --set storage.s3.bucket=hangar-blobs --set storage.s3.existingSecret=hangar-s3

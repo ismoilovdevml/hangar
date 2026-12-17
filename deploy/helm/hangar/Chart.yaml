@@ -47,6 +47,19 @@ keywords:
   - alpine
   - nexus-alternative
   - artifactory-alternative
+  - harbor-alternative
+  - nexus
+  - artifactory
+  - harbor
+  - ai-models
+  - llm
+  - ollama
+  - sbom
+  - trivy
+  - vulnerability-scanning
+  - self-hosted
+  - apk
+  - air-gapped
 maintainers:
   - name: ismoilovdevml
     url: https://github.com/ismoilovdevml
@@ -56,6 +69,19 @@ annotations:
   artifacthub.io/category: integration-delivery
   artifacthub.io/license: Apache-2.0
   artifacthub.io/prerelease: "false"
+  # The images a default install runs, for Artifact Hub's image list and
+  # security report (the chart does not render without a database, so it
+  # cannot find them itself). check-chart-version.sh keeps the tags in step.
+  artifacthub.io/images: |
+    - name: hangar
+      image: ghcr.io/ismoilovdevml/hangar:0.14.2
+      platforms:
+        - linux/amd64
+        - linux/arm64
+    - name: hangar-scanner
+      image: ghcr.io/ismoilovdevml/hangar-scanner:0.14.2
+    - name: trivy
+      image: aquasec/trivy:0.76.2
   artifacthub.io/links: |
     - name: Website
       url: https://hangarregistry.com

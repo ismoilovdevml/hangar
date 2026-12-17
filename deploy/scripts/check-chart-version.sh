@@ -37,6 +37,17 @@ webv=$(awk -F'"' '$2 == "version" { print $4; exit }' "$web")
 [[ "$webv" == "$app" ]] ||
 	die "$web: version $webv differs from the chart's $app; set it to \"$app\" (and run npm install to update package-lock.json)"
 
+# Artifact Hub's image list names the images of this release, and the
+# Trivy image the values pin.
+for img in hangar hangar-scanner; do
+	grep -q "image: ghcr.io/ismoilovdevml/$img:$app\$" "$chart" ||
+		die "$chart: the artifacthub.io/images entry of $img is not ghcr.io/ismoilovdevml/$img:$app"
+done
+values=$(dirname "$chart")/values.yaml
+trivy=$(awk '/repository: aquasec\/trivy/ { getline; while ($1 != "tag:") getline; print $2; exit }' "$values")
+grep -q "image: aquasec/trivy:$trivy\$" "$chart" ||
+	die "$chart: the artifacthub.io/images entry of trivy is not aquasec/trivy:$trivy (values.yaml)"
+
 tag=${1:-}
 if [[ -z "$tag" ]]; then
 	tag=$(git describe --tags --exact-match --match 'v[0-9]*' HEAD 2>/dev/null || true)

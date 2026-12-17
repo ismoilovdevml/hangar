@@ -72,9 +72,12 @@ ingress:
 
 ```bash
 helm upgrade --install hangar oci://ghcr.io/ismoilovdevml/charts/hangar \
-  --version <version> -n hangar -f values.yaml --wait
+  -n hangar -f values.yaml --wait
 helm test hangar -n hangar
 ```
+
+Without `--version` Helm installs the newest release; add `--version` to pin
+one.
 
 The notes Helm prints give the URL and how to sign in as the first
 administrator. `config.server.base_url` and a database are required: the

@@ -20,8 +20,8 @@ Hangar ({{ include "hangar.image" . }}) is deploying as "{{ include "hangar.full
    bootstrapAdmin from your values.
 {{- else }}
    No bootstrap administrator is configured. Create the first one with:
-     kubectl -n {{ .Release.Namespace }} exec -i deploy/{{ include "hangar.fullname" . }} -- \
-       hangar admin bootstrap --username admin --password-stdin <<< 'a-long-password'
+     printf '%s' 'a-long-password' | kubectl -n {{ .Release.Namespace }} exec -i deploy/{{ include "hangar.fullname" . }} -- \
+       hangar admin bootstrap --username admin --password-stdin
 {{- end }}
 
 3. Docker clients:
@@ -31,7 +31,7 @@ Hangar ({{ include "hangar.image" . }}) is deploying as "{{ include "hangar.full
 {{- else if .Values.httpRoute.registryHostnames }}
      docker login {{ first .Values.httpRoute.registryHostnames }}
 {{- else }}
-     docker login {{ regexReplaceAll "^https?://" (dig "server" "base_url" "" .Values.config) "" }}
+     docker login {{ regexReplaceAll "^https?://" (dig "server" "base_url" "" .Values.config) "" | trimSuffix "/" }}
 {{- end }}
 {{- if and (not .Values.secretKey.value) (not .Values.secretKey.existingSecret) }}
 
