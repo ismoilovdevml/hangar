@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://hangarregistry.com/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=432059d44b">
+<link rel="stylesheet" href="assets/site.css?v=99cfa79153">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -212,15 +212,16 @@
         <p class="reveal"><a class="btn btn-light-on-dark" href="docs/guides/ai-models/">AI models guide</a></p>
       </div>
       <div class="term reveal" aria-label="Terminal">
-        <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span></div>
+        <div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="term-title">zsh</span></div>
 <pre><span class="c"># models through Hangar</span>
-<span class="p">$</span> export HF_ENDPOINT=https://hangar.example.com/repository/huggingface
+<span class="p">$</span> HANGAR=https://hangar.example.com
+<span class="p">$</span> export HF_ENDPOINT=$HANGAR/repository/huggingface
 <span class="p">$</span> hf download Qwen/Qwen3-0.6B model.safetensors
 <span class="ok">✓</span> served from the cache · sha256 checked
 
 <span class="p">$</span> hf download acme/old-model pytorch_model.bin
-<span class="err">403</span> pytorch_model.bin is a pickle that imports os.system
-    (pickle policy scan)
+<span class="err">403</span> refused: the pickle imports os.system
+    (model security policy)
 
 <span class="p">$</span> ollama pull hangar.example.com:5051/library/qwen2.5:0.5b
 <span class="ok">✓</span> pulling manifest · success</pre>
@@ -392,6 +393,6 @@ hangar apply -f nexus-move/repositories.yaml      # review it first</pre><button
   <nav aria-label="Footer"><a href="docs/">Docs</a><a href="docs/guides/api/">API</a><a href="docs/deploy/verify-release/">Verify a release</a><a href="docs/changelog/">Changelog</a><a href="https://github.com/ismoilovdevml/hangar/discussions">Discussions</a><a href="https://github.com/ismoilovdevml/hangar">GitHub</a></nav>
 </footer>
 
-<script src="assets/site.js?v=432059d44b"></script>
+<script src="assets/site.js?v=99cfa79153"></script>
 </body>
 </html>
