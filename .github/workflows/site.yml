@@ -1,6 +1,11 @@
 # Rebuilds the website (gh-pages) for a release: the docs of the release,
 # the demo of its web UI and the version on the landing page. Screenshots
-# and the landing page's text are kept as they are in gh-pages.
+# and the landing page's text are kept as they are in gh-pages. The site is
+# served from https://hangarregistry.com (Cloudflare Pages project
+# hangarregistry): with the CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit)
+# and CLOUDFLARE_ACCOUNT_ID secrets it is deployed there and its pages are
+# announced to search engines through IndexNow. GitHub Pages keeps serving
+# gh-pages, whose pages send visitors on to hangarregistry.com.
 name: Website
 
 on:
@@ -12,6 +17,11 @@ on:
         description: Release tag to build the website for (v1.2.3)
         required: true
         type: string
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
   release:
     types: [published]
   workflow_dispatch:
@@ -34,6 +44,7 @@ jobs:
       contents: write # push to gh-pages
     env:
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      DEPLOY_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
       - name: Check the tag
         run: |
@@ -82,3 +93,37 @@ jobs:
           fi
           git commit -q -m "feat(site): $TAG docs, demo and version"
           git push origin HEAD:gh-pages
+      - name: Deploy to Cloudflare Pages
+        if: env.DEPLOY_CLOUDFLARE == 'true'
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          # The served files: not the site's sources (site/) or the branch README.
+          out=$(mktemp -d)
+          rsync -a --exclude .git --exclude site/ --exclude README.md ./ "$out/"
+          npx -y wrangler@4 pages deploy "$out" --project-name hangarregistry --branch main \
+            --commit-hash "$(git rev-parse HEAD)" --commit-message "$TAG"
+      - name: Announce the pages (IndexNow)
+        if: env.DEPLOY_CLOUDFLARE == 'true'
+        working-directory: site
+        run: |
+          set -euo pipefail
+          # The key is the name of a file at the site root (Bing, Yandex and
+          # other IndexNow engines fetch it to check the submission).
+          key=""
+          for f in ./*.txt; do
+            name=$(basename "$f" .txt)
+            if [[ "$name" =~ ^[0-9a-f]{32}$ ]]; then key=$name; break; fi
+          done
+          [[ -n "$key" ]] || { echo "::warning::no IndexNow key file in gh-pages"; exit 0; }
+          urls=$(grep -o '<loc>[^<]*' sitemap.xml | sed 's/<loc>//' | jq -R . | jq -s .)
+          jq -n --arg key "$key" --argjson urls "$urls" \
+            '{host: "hangarregistry.com", key: $key, keyLocation: "https://hangarregistry.com/\($key).txt", urlList: $urls}' > indexnow.json
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json; charset=utf-8' \
+            --data @indexnow.json https://api.indexnow.org/indexnow)
+          rm indexnow.json
+          echo "IndexNow: HTTP $code for $(jq length <<<"$urls") URLs"
+          [[ "$code" == 200 || "$code" == 202 ]] || echo "::warning::IndexNow answered $code"
