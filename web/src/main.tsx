@@ -31,6 +31,12 @@ async function enableMocks() {
   }
   const { startMockWorker } = await import('./mocks/browser');
   await startMockWorker();
+  if (import.meta.env.VITE_DEMO === 'true') {
+    // The demo shows image scanning (Trivy) configured, so the image with a
+    // critical finding on the Overview opens on its findings.
+    const { findingsState } = await import('./mocks/findings');
+    findingsState.images = true;
+  }
 }
 
 void enableMocks().then(() => {

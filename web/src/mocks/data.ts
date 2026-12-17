@@ -226,7 +226,8 @@ const RECENT: Seed[] = [
   { id: 'c_311', format: 'npm', name: '@acme/ui-kit', version: '5.3.1', repository: 'npm-internal', publisher: { kind: 'ci', display_name: 'CI · build 311' }, scan: clean, minutesAgo: 1 },
   { id: 'c_ledger', format: 'maven', name: 'ledger-core', version: '7.0.0-rc2', repository: 'maven-snapshots', publisher: { kind: 'user', display_name: 'Jasur Karimov' }, scan: { state: 'findings', critical: 0, high: 2, medium: 1, low: 0 }, minutesAgo: 4 },
   { id: 'c_1207', format: 'pypi', name: 'acme-ml-utils', version: '0.9.4', repository: 'pypi-internal', publisher: { kind: 'ci', display_name: 'CI · build 1207' }, scan: clean, minutesAgo: 9 },
-  { id: 'c_ingress', format: 'helm', name: 'ingress-edge', version: '1.8.0', repository: 'helm-stable', publisher: { kind: 'service_account', display_name: 'Argo CD' }, scan: clean, minutesAgo: 17 },
+  { id: 'c_hf_intent', format: 'huggingface', name: 'acme/support-intent-classifier', version: '4e7a1b2', repository: 'models-internal', publisher: { kind: 'ci', display_name: 'CI · build 5012' }, scan: { state: 'unsupported', critical: 0, high: 0, medium: 0, low: 0, scan_error: 'no advisory database for huggingface packages' }, minutesAgo: 12 },
+  { id: 'c_ingress', format: 'helm', name: 'ingress-edge', version: '1.8.0', repository: 'helm-charts', publisher: { kind: 'service_account', display_name: 'Argo CD' }, scan: clean, minutesAgo: 17 },
   { id: 'c_8790', format: 'docker', name: 'auth-gateway', version: '3.2.0', repository: 'docker-prod', publisher: { kind: 'ci', display_name: 'CI · build 8790' }, scan: { state: 'findings', critical: 1, high: 0, medium: 0, low: 0 }, minutesAgo: 22 },
 ];
 
@@ -268,9 +269,9 @@ export function upstreamHealth(range: OverviewRange): UpstreamHealth[] {
 }
 
 export const clientEndpoints: ClientEndpoint[] = [
-  { format: 'docker', endpoint: 'cr.acme.io', repository: 'docker-group', type: 'group', publishes: true, anonymous_read: false },
-  { format: 'npm', endpoint: 'https://pkg.acme.io/repository/npm-group/', repository: 'npm-group', type: 'group', publishes: true, anonymous_read: false },
-  { format: 'pypi', endpoint: 'https://pkg.acme.io/repository/pypi-group/', repository: 'pypi-group', type: 'group', publishes: false, anonymous_read: false },
+  { format: 'docker', endpoint: 'cr.acme.io', repository: 'docker-all', type: 'group', publishes: true, anonymous_read: false },
+  { format: 'npm', endpoint: 'https://pkg.acme.io/repository/npm-all/', repository: 'npm-all', type: 'group', publishes: true, anonymous_read: false },
+  { format: 'pypi', endpoint: 'https://pkg.acme.io/repository/pypi-all/', repository: 'pypi-all', type: 'group', publishes: false, anonymous_read: false },
   { format: 'maven', endpoint: 'https://pkg.acme.io/repository/maven-all/', repository: 'maven-all', type: 'group', publishes: false, anonymous_read: false },
   { format: 'nuget', endpoint: 'https://pkg.acme.io/repository/nuget-proxy/', repository: 'nuget-proxy', type: 'proxy', publishes: false, anonymous_read: false },
   { format: 'go', endpoint: 'https://pkg.acme.io/repository/go-proxy/', repository: 'go-proxy', type: 'proxy', publishes: false, anonymous_read: false },
@@ -316,7 +317,7 @@ const REPO_SEEDS: RepoSeed[] = [
   ['npm-sandbox', 'npm', 'hosted', 'Experiments', 1.2 * GB],
   ['maven-thirdparty', 'maven', 'hosted', 'Vendor jars without a public repo', 12 * GB],
   ['pypi-ml', 'pypi', 'hosted', 'Model packages', 140 * GB],
-  ['helm-charts', 'raw', 'hosted', 'Chart tarballs', 3.1 * GB],
+  ['helm-charts', 'helm', 'hosted', 'Helm charts', 3.1 * GB],
   ['nuget-proxy', 'nuget', 'proxy', '', 9.8 * GB, 'online', { proxy: { remote_url: 'https://api.nuget.org', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['pypi-all', 'pypi', 'group', '', 0, 'online', { group: { members: ['pypi-internal', 'pypi-ml', 'pypi-proxy'] } }],
   ['internal-apt', 'apt', 'hosted', 'Internal Debian packages', 2.4 * GB],
@@ -327,10 +328,19 @@ const REPO_SEEDS: RepoSeed[] = [
   ['playbooks-all', 'ansible', 'group', 'Platform collections and Galaxy', 0, 'online', { group: { members: ['platform-collections', 'public-galaxy'], write_member: 'platform-collections' } }],
   ['python-conda', 'conda', 'hosted', 'PySpark and data science builds', 6.2 * GB],
   ['python-conda-forge', 'conda', 'proxy', '', 74 * GB, 'online', { proxy: { remote_url: 'https://conda.anaconda.org/conda-forge/', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['huggingface-proxy', 'huggingface', 'proxy', 'huggingface.co models and datasets', 412 * GB, 'online', { proxy: { remote_url: 'https://huggingface.co', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['models-internal', 'huggingface', 'hosted', 'Fine-tuned models of the ML team', 96 * GB],
+  ['models-oci', 'docker', 'hosted', 'Ollama and Docker Model Runner models', 140 * GB],
+  ['mlflow-artifacts', 'mlflow', 'hosted', 'MLflow runs and registered model versions', 58 * GB],
+  ['mcp-servers', 'mcp', 'hosted', 'MCP servers approved for Copilot and VS Code', 0.2 * GB],
+  ['alpine-proxy', 'apk', 'proxy', 'Alpine packages for image builds', 18 * GB, 'online', { proxy: { remote_url: 'https://dl-cdn.alpinelinux.org/alpine/', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['cran-proxy', 'cran', 'proxy', '', 9 * GB, 'online', { proxy: { remote_url: 'https://cloud.r-project.org/', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['crates-proxy', 'cargo', 'proxy', '', 6 * GB, 'online', { proxy: { remote_url: 'https://index.crates.io/', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['terraform-proxy', 'terraform', 'proxy', 'Providers for Terraform and OpenTofu', 22 * GB, 'online', { proxy: { remote_url: 'https://registry.terraform.io', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
 ];
 
 /** The blob store of each hosted or proxy repository: the large ones on S3, the archive on its own store, the rest on disk. */
-const PRIMARY_STORE = new Set(['docker-prod', 'dockerhub-proxy', 'npmjs-proxy', 'maven-releases', 'maven-central', 'docker-dev', 'docker-staging', 'pypi-ml', 'pypi-proxy']);
+const PRIMARY_STORE = new Set(['docker-prod', 'dockerhub-proxy', 'npmjs-proxy', 'maven-releases', 'maven-central', 'docker-dev', 'docker-staging', 'pypi-ml', 'pypi-proxy', 'huggingface-proxy', 'models-internal', 'models-oci', 'mlflow-artifacts']);
 const storeOf = (name: string, type: RepositoryType): string | undefined =>
   type === 'group' ? undefined : PRIMARY_STORE.has(name) ? 's3-eu-primary' : name === 'raw-legacy' ? 's3-archive' : 'fs-local';
 
@@ -341,6 +351,8 @@ const ACTIVITY_MINUTES: Record<string, number> = {
   'raw-artifacts': 600, 'raw-legacy': 200 * 1440, 'docker-dev': 45, 'docker-staging': 26 * 60, 'maven-thirdparty': 40 * 1440,
   'pypi-ml': 7 * 1440, 'helm-charts': 9 * 1440, 'nuget-proxy': 18, 'platform-collections': 3 * 1440, 'public-galaxy': 35,
   'python-conda': 3 * 60, 'python-conda-forge': 8,
+  'huggingface-proxy': 4, 'models-internal': 2 * 60, 'models-oci': 50, 'mlflow-artifacts': 25, 'mcp-servers': 5 * 1440,
+  'alpine-proxy': 6, 'cran-proxy': 3 * 60, 'crates-proxy': 70, 'terraform-proxy': 15,
 };
 
 export function repositories(): Repository[] {

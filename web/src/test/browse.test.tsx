@@ -56,6 +56,9 @@ describe('package browser: tree', () => {
     const { history } = renderApp('/browse');
     await item(/^docker-all/);
     tree().focus();
+    // Repositories in name order: alpine-proxy, cran-proxy, crates-proxy, docker-all, ...
+    expect(activeName()).toBe('alpine-proxy');
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     expect(activeName()).toBe('docker-all');
     await user.keyboard('{ArrowDown}');
     expect(activeName()).toBe('docker-dev');
@@ -81,9 +84,9 @@ describe('package browser: tree', () => {
     await user.keyboard('{ArrowLeft}');
     expect(activeItem()).toHaveAttribute('aria-expanded', 'false');
     await user.keyboard('{End}');
-    expect(activeName()).toBe('raw-legacy');
+    expect(activeName()).toBe('terraform-proxy');
     await user.keyboard('{Home}');
-    expect(activeName()).toBe('docker-all');
+    expect(activeName()).toBe('alpine-proxy');
   });
 
   it('opens the folders of a deep link and selects the node', async () => {

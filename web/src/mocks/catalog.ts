@@ -71,6 +71,24 @@ const SEEDS: Seed[] = [
   { id: 'c_conda', repo: 'python-conda', format: 'conda', name: 'dwh-utils', version: '1.4.0', daysAgo: 0, size: 2.1e6, downloads: 46, by: ci(3120),
     extra: { license: 'Apache-2.0', attributes: { license: ['Apache-2.0'] } } },
   { id: 'c_raw', repo: 'raw-artifacts', format: 'raw', ns: 'releases/1.4.0', name: 'app-linux-amd64.tar.gz', version: '', daysAgo: 4, size: 48e6, downloads: 52, by: ci(1400) },
+  { id: 'c_ingress', repo: 'helm-charts', format: 'helm', name: 'ingress-edge', version: '1.8.0', daysAgo: 0, size: 48_000, downloads: 30, by: { kind: 'service_account', display_name: 'Argo CD' } },
+  // AI models: a Hub proxy, a hosted fine-tune, an Ollama model as an OCI artifact and MLflow.
+  { id: 'c_hf_qwen', repo: 'huggingface-proxy', format: 'huggingface', ns: 'Qwen', name: 'Qwen3-0.6B', version: 'c1899de', daysAgo: 2, size: 1.51e9, downloads: 1840, by: { kind: 'service_account', display_name: 'proxy' },
+    scan: noAdvisories('huggingface'), extra: { license: 'apache-2.0', attributes: { kind: 'model', pipeline_tag: 'text-generation', library_name: 'transformers', weights_bytes: 1.5e9, license: 'apache-2.0' } } },
+  { id: 'c_hf_intent', repo: 'models-internal', format: 'huggingface', ns: 'acme', name: 'support-intent-classifier', version: '4e7a1b2', daysAgo: 0, size: 438e6, downloads: 96, by: ci(5012),
+    scan: noAdvisories('huggingface'), extra: { license: 'apache-2.0', attributes: { kind: 'model', pipeline_tag: 'text-classification', library_name: 'transformers', weights_bytes: 4.38e8, license: 'apache-2.0', description: 'Routes support tickets to the right team; fine-tuned from Qwen3-0.6B' } } },
+  { id: 'c_ollama', repo: 'models-oci', format: 'docker', ns: 'library', name: 'qwen2.5', version: '0.5b', daysAgo: 5, size: 398e6, downloads: 410, by: { kind: 'user', display_name: 'Malika Yusupova' },
+    scan: noAdvisories('docker'),
+    extra: { attributes: { model: { runtime: 'ollama', format: 'gguf', name: 'qwen2.5', family: 'qwen2', architecture: 'qwen2', parameters: '494.03M', quantization: 'Q4_K_M', context_length: 32768, weights_bytes: 397_808_192, weight_files: 1 } } } },
+  { id: 'c_mlflow', repo: 'mlflow-artifacts', format: 'mlflow', name: 'churn-model', version: '7', daysAgo: 1, size: 212e6, downloads: 38, by: { kind: 'user', display_name: 'Jasur Karimov' },
+    scan: noAdvisories('mlflow'), extra: { attributes: { description: 'Registered model version 7, logged by run 3f2c9a' } } },
+  // Packages from the other formats.
+  { id: 'c_mcp', repo: 'mcp-servers', format: 'mcp', ns: 'io.github.acme', name: 'jira-mcp', version: '1.3.0', daysAgo: 6, size: 64_000, downloads: 212, by: ci(6110),
+    scan: noAdvisories('mcp'), extra: { attributes: { description: 'Jira issues and sprints for coding agents' } } },
+  { id: 'c_apk', repo: 'alpine-proxy', format: 'apk', name: 'curl', version: '8.11.1-r0', daysAgo: 1, size: 260_000, downloads: 5400, by: { kind: 'service_account', display_name: 'proxy' } },
+  { id: 'c_cran', repo: 'cran-proxy', format: 'cran', name: 'data.table', version: '1.16.4', daysAgo: 8, size: 5.9e6, downloads: 120, by: { kind: 'service_account', display_name: 'proxy' }, extra: { license: 'MPL-2.0' } },
+  { id: 'c_cargo', repo: 'crates-proxy', format: 'cargo', name: 'serde', version: '1.0.217', daysAgo: 11, size: 79_000, downloads: 860, by: { kind: 'service_account', display_name: 'proxy' }, extra: { license: 'MIT OR Apache-2.0' } },
+  { id: 'c_tf_aws', repo: 'terraform-proxy', format: 'terraform', ns: 'hashicorp', name: 'aws', version: '5.82.2', daysAgo: 4, size: 140e6, downloads: 64, by: { kind: 'service_account', display_name: 'proxy' }, scan: noAdvisories('terraform') },
 ];
 
 const repoUrl = (format: string, repo: string) => (format === 'docker' ? `${HOST}/${repo}` : `${BASE_URL}/repository/${repo}/`);
@@ -93,6 +111,14 @@ function installCommand(s: Seed): string {
       return `ansible-galaxy collection install ${s.ns}.${s.name}:==${s.version} -s ${url}`;
     case 'conda':
       return `conda install -c ${url} ${s.name}=${s.version}`;
+    case 'helm':
+      return `helm pull ${s.name} --version ${s.version} --repo ${url}`;
+    case 'go':
+      return `GOPROXY=${url} go get ${full}@${s.version}`;
+    case 'cargo':
+      return `cargo add ${s.name}@${s.version} --registry ${s.repo}`;
+    case 'apt':
+      return `apt-get install ${s.name}=${s.version}`;
     default:
       return `curl -fLO ${url}${full}`;
   }

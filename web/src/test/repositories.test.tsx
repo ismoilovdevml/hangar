@@ -24,16 +24,6 @@ describe('repositories list', () => {
     const tabs = screen.getByRole('navigation', { name: 'Repository type' });
     expect(within(tabs).getByRole('link', { name: `All ${all.length}` })).toHaveAttribute('aria-current', 'page');
 
-    const row = within(table).getByText('npmjs-proxy').closest('tr')!;
-    expect(within(row).getByText('Proxy')).toBeInTheDocument();
-    expect(within(row).getByText('registry.npmjs.org')).toBeInTheDocument();
-    expect(within(row).getByText('Slow upstream')).toBeInTheDocument();
-    expect(within(row).getByText('435 GiB')).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Copy URL of npmjs-proxy' })).toHaveAttribute('title', 'Copy URL of npmjs-proxy');
-    // Browsing is a labelled action, not a bare cube icon.
-    const browse = within(row).getByRole('link', { name: 'Browse packages in npmjs-proxy' });
-    expect(browse).toHaveTextContent('Browse');
-    expect(browse).toHaveAttribute('href', '/browse?repo=npmjs-proxy');
     expect(within(within(table).getByText('ghcr-proxy').closest('tr')!).getByText('Authentication failed (401)')).toHaveAttribute(
       'title',
       'Check the proxy credentials.',
@@ -50,6 +40,21 @@ describe('repositories list', () => {
     );
     expect(within(groupRow).queryByText('—')).not.toBeInTheDocument();
     expect(screen.getByText(`Showing 20 of ${all.length}`)).toBeInTheDocument();
+  });
+
+  it('shows a proxy with its upstream, state, size and actions', async () => {
+    renderApp('/repositories?q=npmjs');
+    const table = await screen.findByRole('table', { name: 'Repositories' });
+    const row = (await within(table).findByText('npmjs-proxy')).closest('tr')!;
+    expect(within(row).getByText('Proxy')).toBeInTheDocument();
+    expect(within(row).getByText('registry.npmjs.org')).toBeInTheDocument();
+    expect(within(row).getByText('Slow upstream')).toBeInTheDocument();
+    expect(within(row).getByText('435 GiB')).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Copy URL of npmjs-proxy' })).toHaveAttribute('title', 'Copy URL of npmjs-proxy');
+    // Browsing is a labelled action, not a bare cube icon.
+    const browse = within(row).getByRole('link', { name: 'Browse packages in npmjs-proxy' });
+    expect(browse).toHaveTextContent('Browse');
+    expect(browse).toHaveAttribute('href', '/browse?repo=npmjs-proxy');
   });
 
   it('shows last activity, with the exact time on hover, and never-used repositories', async () => {
@@ -82,7 +87,7 @@ describe('repositories list', () => {
     await waitFor(() => expect(search(history).get('sort')).toBeNull());
     await user.click(within(table).getByRole('button', { name: 'Name' }));
     await waitFor(() => expect(search(history).get('sort')).toBe('-name'));
-    await waitFor(() => expect(within(table).getAllByRole('row')[1]).toHaveTextContent('raw-legacy'));
+    await waitFor(() => expect(within(table).getAllByRole('row')[1]).toHaveTextContent('terraform-proxy'));
   });
 
   it('keeps the type tab, format and name filters in the URL', async () => {
@@ -135,8 +140,9 @@ describe('repositories list', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(search(history).get('cursor')).toBe('o20'));
     expect(await within(table).findByText(all[20]!.name)).toBeInTheDocument();
-    expect(screen.getByText(`Showing ${all.length - 20} of ${all.length}`)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    // 41 repositories: the second page is full and a third one follows.
+    expect(screen.getByText(`Showing 20 of ${all.length}`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
 
     await user.click(screen.getByRole('button', { name: 'Previous' }));
     await waitFor(() => expect(search(history).get('cursor')).toBeNull());

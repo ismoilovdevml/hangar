@@ -63,8 +63,8 @@ describe('overview', () => {
     const storage = card(/^Storage/);
     expect(storage).toHaveAttribute('href', '/blob-stores');
     // The blob stores' total (see mocks/consistency.test.ts); fs-local has no quota, so there is no share of one.
-    expect(within(storage).getByText('5.39 TiB')).toBeInTheDocument();
-    expect(within(storage).getByText('Docker 61% · 11 formats · no quota on fs-local')).toBeInTheDocument();
+    expect(within(storage).getByText('6.13 TiB')).toBeInTheDocument();
+    expect(within(storage).getByText('Docker 56% · 19 formats · no quota on fs-local')).toBeInTheDocument();
 
     const security = card(/^Security/);
     expect(security).toHaveAttribute('href', '/vulnerabilities');
@@ -208,7 +208,7 @@ describe('overview', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Connect a client' });
     expect(await within(dialog).findByText("echo '<token>' | docker login cr.acme.io -u d.ismoilov --password-stdin")).toBeInTheDocument();
     await user.click(within(dialog).getByRole('radio', { name: 'npm' }));
-    expect(within(dialog).getByText('registry=https://pkg.acme.io/repository/npm-group/')).toBeInTheDocument();
+    expect(within(dialog).getByText('registry=https://pkg.acme.io/repository/npm-all/')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(within(actions).getByRole('button', { name: /Connect a client/ })).toHaveFocus();

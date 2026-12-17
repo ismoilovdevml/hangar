@@ -191,7 +191,7 @@ const TASK_SEEDS: TaskSeed[] = [
   { id: 't_reindex', name: 'Rebuild search index · maven-all', type: 'reindex', description: 'Manual run', schedule: null },
   { id: 't_dirsync', name: 'Sync users from Active Directory', type: 'directory_sync', description: 'Groups → roles mapping', schedule: '*/15 * * * *', last: { status: 'succeeded', message: '3 changes', minutes: 0, agoMin: 6 } },
   { id: 't_backup', name: 'Backup database', type: 'db_backup', description: 'PostgreSQL → minio-onprem/backups', schedule: '0 1 * * *', last: { status: 'succeeded', message: '2.4 GB', minutes: 6, agoMin: 540 } },
-  { id: 't_replicate', name: 'Replicate to us-east', type: 'replication', description: 'docker-prod, helm-stable', schedule: '*/30 * * * *', last: { status: 'failed', message: 'Retrying · 2 failed: connection refused', minutes: 1, agoMin: 12 } },
+  { id: 't_replicate', name: 'Replicate to us-east', type: 'replication', description: 'docker-prod, helm-charts', schedule: '*/30 * * * *', last: { status: 'failed', message: 'Retrying · 2 failed: connection refused', minutes: 1, agoMin: 12 } },
 ];
 
 function auditSeed(now: number): AuditEvent[] {

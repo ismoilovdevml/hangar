@@ -23,7 +23,7 @@ describe('blob stores', () => {
     const stores = screen.getByRole('region', { name: 'Blob stores' });
     const primary = within(stores).getByRole('article', { name: 's3-eu-primary' });
     expect(within(primary).getByText('Healthy')).toBeInTheDocument();
-    expect(within(primary).getByRole('meter', { name: 's3-eu-primary usage' })).toHaveAttribute('aria-valuetext', '4.77 TiB of 12 TiB');
+    expect(within(primary).getByRole('meter', { name: 's3-eu-primary usage' })).toHaveAttribute('aria-valuetext', '5.46 TiB of 12 TiB');
     expect(within(primary).getByText('SSE-S3')).toBeInTheDocument();
     const local = within(stores).getByRole('article', { name: 'fs-local' });
     expect(within(local).getByText('Not checked yet')).toBeInTheDocument();

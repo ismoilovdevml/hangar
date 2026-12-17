@@ -34,7 +34,7 @@ beforeAll(async () => {
 describe('repository settings', () => {
   it('opens from the repository list', async () => {
     const user = setupUser();
-    const { history } = renderApp('/repositories');
+    const { history } = renderApp('/repositories?q=npmjs');
     await user.click(await screen.findByRole('link', { name: 'npmjs-proxy' }));
     // The form appears once the route has changed and the repository has loaded.
     expect(await screen.findByRole('form', { name: 'Settings of npmjs-proxy' })).toBeInTheDocument();
