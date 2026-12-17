@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const DEMO = '/hangar/demo/';
+const DEMO = '/demo/';
 
 function collectProblems(page: Page) {
   const problems: string[] = [];

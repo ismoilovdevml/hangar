@@ -8,19 +8,19 @@ function fakeWindow(hash: string) {
 describe('openHashLink', () => {
   it('turns a hash link into the path under the base', () => {
     const w = fakeWindow('#/repositories?type=proxy');
-    openHashLink('/hangar/demo/', w.loc, w.history);
-    expect(w.replaceState).toHaveBeenCalledWith(null, '', '/hangar/demo/repositories?type=proxy');
+    openHashLink('/demo/', w.loc, w.history);
+    expect(w.replaceState).toHaveBeenCalledWith(null, '', '/demo/repositories?type=proxy');
   });
 
   it('opens the overview for "#/"', () => {
     const w = fakeWindow('#/');
-    openHashLink('/hangar/demo/', w.loc, w.history);
-    expect(w.replaceState).toHaveBeenCalledWith(null, '', '/hangar/demo/');
+    openHashLink('/demo/', w.loc, w.history);
+    expect(w.replaceState).toHaveBeenCalledWith(null, '', '/demo/');
   });
 
   it('leaves in-page anchors alone', () => {
     const w = fakeWindow('#endpoints-title');
-    openHashLink('/hangar/demo/', w.loc, w.history);
+    openHashLink('/demo/', w.loc, w.history);
     expect(w.replaceState).not.toHaveBeenCalled();
   });
 });
@@ -36,10 +36,10 @@ describe('followHashLinks', () => {
       addEventListener: (type: string, fn: () => void) => (listeners[type] = fn),
       dispatchEvent: (e: Event) => dispatched.push(e.type),
     } as unknown as Window;
-    followHashLinks('/hangar/demo/', win);
+    followHashLinks('/demo/', win);
     (win.location as { hash: string }).hash = '#/vulnerabilities';
     listeners.hashchange!();
-    expect(replaceState).toHaveBeenCalledWith(null, '', '/hangar/demo/vulnerabilities');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/demo/vulnerabilities');
     expect(dispatched).toEqual(['popstate']);
     (win.location as { hash: string }).hash = '#section';
     listeners.hashchange!();

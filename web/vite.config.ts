@@ -120,12 +120,20 @@ function demoNoIndex(): Plugin {
   return {
     name: 'hangar-demo-noindex',
     apply: 'build',
-    transformIndexHtml: (html) => html.replace('<head>', '<head>\n    <meta name="robots" content="noindex">'),
+    transformIndexHtml: (html) =>
+      html.replace(
+        '<head>',
+        // The website moved from ismoilovdevml.github.io/hangar to its own domain.
+        `<head>\n    <meta name="robots" content="noindex">\n    <script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('${SITE}demo/' + location.hash);</script>`,
+      ),
   };
 }
 
+/** The project website. */
+const SITE = 'https://hangarregistry.com/';
+
 /** Where the demo build is served: the project website's /demo/ page. */
-const DEMO_BASE = '/hangar/demo/';
+const DEMO_BASE = '/demo/';
 
 /**
  * The release the demo's mock server reports (src/mocks/version.ts):

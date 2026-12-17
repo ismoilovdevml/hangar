@@ -5,7 +5,7 @@ const PORT = Number(process.env.E2E_PORT ?? 4174);
 
 /**
  * Smoke test of the public demo (`npm run build:demo`): the mocked UI built
- * for, and served from, the project website's /hangar/demo/ path.
+ * for, and served from, the project website's /demo/ path.
  */
 export default defineConfig({
   testDir: './e2e/demo',
@@ -22,7 +22,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
   webServer: {
     command: `npx vite build --mode demo && npx vite preview --mode demo --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/hangar/demo/`,
+    url: `http://localhost:${PORT}/demo/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

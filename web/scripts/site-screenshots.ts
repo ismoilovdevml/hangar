@@ -21,7 +21,7 @@ import { chromium, type Locator, type Page } from '@playwright/test';
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(WEB, 'dist-demo');
-const PREFIX = '/hangar/demo/';
+const PREFIX = '/demo/';
 const PORT = Number(process.env.SCREENSHOT_PORT ?? 4175);
 const ORIGIN = `http://localhost:${PORT}`;
 const BASE = `${ORIGIN}${PREFIX.replace(/\/$/, '')}`;
@@ -32,7 +32,7 @@ const QUALITY = 78;
 
 interface Shot {
   name: string;
-  /** Router path, as in the address bar after /hangar/demo. */
+  /** Router path, as in the address bar after /demo. */
   path: string;
   /** Clicks and typing after the page loaded. */
   act?: (page: Page) => Promise<void>;
