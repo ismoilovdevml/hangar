@@ -1,11 +1,23 @@
 # Hangar Registry
 
-Hangar Registry (Hangar for short) is a self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, Helm charts, Cargo crates, Composer (PHP) packages, Ruby gems, Conda packages, R packages (CRAN), MLflow artifacts, Ansible collections, Terraform providers and modules, MCP servers, APT, RPM and Alpine (apk) packages, raw files and AI models (Hugging Face, Ollama, Docker Model Runner), in one Go binary backed by PostgreSQL.
+Hangar Registry (Hangar for short) is a self-hosted registry for packages, container images and AI models: one Go binary with PostgreSQL that can take the place of Nexus, Artifactory and Harbor for 21 formats, from Docker, npm, Maven and PyPI to Helm, Hugging Face models and MLflow. Vulnerability scanning, SBOMs, signature and license policies, SSO and high availability are included. Apache-2.0, with no seat or component limits.
 
 [![Release](https://img.shields.io/github/v/release/ismoilovdevml/hangar)](https://github.com/ismoilovdevml/hangar/releases/latest)
+[![License](https://img.shields.io/github/license/ismoilovdevml/hangar)](LICENSE)
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/hangar-registry)](https://artifacthub.io/packages/helm/hangar-registry/hangar)
 [![Go version](https://img.shields.io/github/go-mod/go-version/ismoilovdevml/hangar)](go.mod)
 
-**[Website](https://hangarregistry.com/)** · **[Live demo](https://hangarregistry.com/demo/)** · **[Documentation](https://hangarregistry.com/docs/)** · [Releases](https://github.com/ismoilovdevml/hangar/releases)
+**[Website](https://hangarregistry.com/)** · **[Live demo](https://hangarregistry.com/demo/)** (runs in your browser, nothing to install) · **[Documentation](https://hangarregistry.com/docs/)** · [Releases](https://github.com/ismoilovdevml/hangar/releases)
+
+```bash
+# Linux with Docker: Hangar and PostgreSQL, secrets generated, an admin printed at the end
+curl -fsSL https://hangarregistry.com/install.sh | sudo bash
+
+# Kubernetes (signed chart; see the Helm guide for the values it needs)
+helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar -n hangar --create-namespace -f values.yaml
+```
+
+Moving from Nexus 3, Artifactory, Harbor or GitLab: `hangar plan-migration` reads the old server and writes its repositories as YAML you review and apply ([Move to Hangar](docs/guides/migrate.md)).
 
 ![Hangar overview](docs/screenshots/overview.jpg)
 
@@ -44,9 +56,10 @@ cover more formats.
 2026; not tested by this project. Editions, limits and licences change:
 check with the vendor before you decide.
 
-**Measured speed** (one node on a laptop, Apple M4 Pro, with PostgreSQL and
-the load generator on the same machine; 32 virtual users; no failed
-request), from [performance.md](docs/operations/performance.md):
+**Measured speed** on v0.1, before PostgreSQL replaced NATS for events and
+jobs (one node on a laptop, Apple M4 Pro, with PostgreSQL and the load
+generator on the same machine; 32 virtual users; no failed request), from
+[performance.md](docs/operations/performance.md):
 
 | Traffic | Requests/s | p95 |
 |---|---:|---:|
@@ -107,9 +120,11 @@ On Kubernetes, install the signed Helm chart
 ([install-helm.md](docs/deploy/install-helm.md); published from v0.2.0):
 
 ```bash
-helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar --version <version> \
+helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar \
   -n hangar --create-namespace -f values-prod.yaml
 ```
+
+Without `--version` Helm installs the newest release; add `--version` to pin one.
 
 From v0.2.0 every release is signed and comes with SBOMs and build provenance:
 [verify a release](docs/deploy/verify-release.md).
