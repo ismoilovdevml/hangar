@@ -1,14 +1,18 @@
 apiVersion: v2
 name: hangar
 description: >-
-  Hangar, a self-hosted package registry: Docker/OCI, npm, Maven, PyPI, NuGet,
-  Go modules, Helm, Cargo, Composer, RubyGems, Conda, APT, RPM, Ansible collections, Terraform, Hugging Face models, MCP server registries and raw repositories
-  behind one stateless, horizontally scalable server.
+  Hangar Registry: a self-hosted package, container and AI model registry. An
+  open-source Nexus, Artifactory and Harbor alternative for Docker/OCI, npm,
+  Maven, PyPI, NuGet, Go modules, Helm, Cargo, Composer, RubyGems, Conda, CRAN,
+  Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine and raw
+  repositories, with vulnerability scanning, SBOMs and policies, behind one
+  stateless, horizontally scalable server.
 type: application
 version: 0.14.1
 appVersion: "0.14.1"
 kubeVersion: ">=1.27.0-0"
-home: https://github.com/ismoilovdevml/hangar
+home: https://hangarregistry.com
+icon: https://hangarregistry.com/assets/img/logo.svg
 sources:
   - https://github.com/ismoilovdevml/hangar
 keywords:
@@ -34,6 +38,41 @@ keywords:
   - terraform
   - huggingface
   - artifacts
+  - artifact-repository
+  - package-registry
+  - container-registry
+  - model-registry
+  - mlflow
+  - cran
+  - alpine
+  - nexus-alternative
+  - artifactory-alternative
+maintainers:
+  - name: ismoilovdevml
+    url: https://github.com/ismoilovdevml
 annotations:
   category: DeveloperTools
   licenses: Apache-2.0
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/links: |
+    - name: Website
+      url: https://hangarregistry.com
+    - name: Documentation
+      url: https://hangarregistry.com/docs/
+    - name: Live demo
+      url: https://hangarregistry.com/demo/
+    - name: support
+      url: https://github.com/ismoilovdevml/hangar/issues
+  artifacthub.io/screenshots: |
+    - title: Overview
+      url: https://hangarregistry.com/assets/img/ui/overview.jpg
+    - title: Repositories
+      url: https://hangarregistry.com/assets/img/ui/repositories.jpg
+    - title: Package with its versions and files
+      url: https://hangarregistry.com/assets/img/ui/browse-package.jpg
+    - title: Vulnerabilities
+      url: https://hangarregistry.com/assets/img/ui/vulnerabilities.jpg
+    - title: Search
+      url: https://hangarregistry.com/assets/img/ui/search.jpg
