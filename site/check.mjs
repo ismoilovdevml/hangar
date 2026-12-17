@@ -89,7 +89,8 @@ for (const file of pages) {
   for (const ref of targets) {
     if (/^(https?:|mailto:|data:)/.test(ref)) continue;
     refs++;
-    const [rawPath, hash = ''] = ref.split('#');
+    const [withQuery, hash = ''] = ref.split('#');
+    const rawPath = withQuery.split('?')[0]; // ?v=... cache-busting versions
     let target;
     if (rawPath.startsWith('/')) {
       target = rawPath.slice(1);

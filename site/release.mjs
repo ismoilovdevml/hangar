@@ -1,9 +1,11 @@
 // Stamps a release version into the landing page: the version label in the
-// header and footer, JSON-LD's softwareVersion, and the image and chart
-// versions of the install commands. The release workflow of the Hangar
-// repository runs it for each release.
+// header and footer, JSON-LD's softwareVersion, the image and chart
+// versions of the install commands, and a content hash on the links to
+// site.css and site.js so browsers fetch them again when they change. The
+// release workflow of the Hangar repository runs it for each release.
 //
 //   node release.mjs 0.6.0
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +16,12 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) {
   process.exit(1);
 }
 const minor = version.split('.').slice(0, 2).join('.');
-const file = join(dirname(fileURLToPath(import.meta.url)), '..', 'index.html');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const file = join(root, 'index.html');
+const assetHash = createHash('sha256')
+  .update(readFileSync(join(root, 'assets', 'site.css')))
+  .update(readFileSync(join(root, 'assets', 'site.js')))
+  .digest('hex').slice(0, 10);
 const before = readFileSync(file, 'utf8');
 const rules = [
   [/"softwareVersion": "[^"]*"/g, `"softwareVersion": "${version}"`],
@@ -22,6 +29,7 @@ const rules = [
   [/(ghcr\.io\/ismoilovdevml\/hangar:)\d+\.\d+\.\d+/g, `$1${version}`],
   [/(--version )\d+\.\d+\.\d+/g, `$1${version}`],
   [/(Hangar · Apache-2\.0 · )v\d+\.\d+\.\d+/g, `$1v${version}`],
+  [/(assets\/site\.(?:css|js))(?:\?v=[0-9a-f]+)?"/g, `$1?v=${assetHash}"`],
 ];
 let after = before;
 for (const [re, to] of rules) {
