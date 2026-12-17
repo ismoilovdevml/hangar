@@ -114,7 +114,9 @@ function bootScreenFirst(): Plugin {
 
 /**
  * Demo build only: search engines leave the demo out, a copy of the web UI
- * with sample data, so they index the website's pages instead.
+ * with sample data, so they index the website's pages instead. The demo opens
+ * light (Dawn) whatever the system setting is, like the website; a visitor who
+ * picks a theme inside the demo keeps it.
  */
 function demoNoIndex(): Plugin {
   return {
@@ -124,7 +126,8 @@ function demoNoIndex(): Plugin {
       html.replace(
         '<head>',
         // The website moved from ismoilovdevml.github.io/hangar to its own domain.
-        `<head>\n    <meta name="robots" content="noindex">\n    <script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('${SITE}demo/' + location.hash);</script>`,
+        `<head>\n    <meta name="robots" content="noindex">\n    <script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('${SITE}demo/' + location.hash);</script>` +
+          `\n    <script>try { if (!localStorage.getItem('hangar:theme')) localStorage.setItem('hangar:theme', 'dawn'); } catch (e) {}</script>`,
       ),
   };
 }
