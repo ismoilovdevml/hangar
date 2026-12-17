@@ -5,21 +5,21 @@
 <script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('https://hangarregistry.com' + location.pathname.replace(/^\/hangar/, '') + location.search + location.hash);</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hangar: open-source package and AI model registry, a Nexus and Artifactory alternative</title>
+<title>Hangar Registry: open-source package and AI model registry, a Nexus and Artifactory alternative</title>
 <meta name="description" content="Free, open-source registry for packages, Docker images and AI models: npm, Maven, PyPI, Hugging Face, MLflow and more. A self-hosted Nexus and Artifactory alternative.">
 <link rel="canonical" href="https://hangarregistry.com/">
 <meta name="theme-color" content="#C9D5E7">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Hangar — self-hosted package registry">
-<meta property="og:title" content="Hangar — self-hosted package registry">
+<meta property="og:site_name" content="Hangar Registry">
+<meta property="og:title" content="Hangar Registry: self-hosted package and AI model registry">
 <meta property="og:description" content="One registry for twenty-one package formats and AI models. Cache what you download, store what you publish, see what is unsafe, and promote only what you trust.">
 <meta property="og:url" content="https://hangarregistry.com/">
 <meta property="og:image" content="https://hangarregistry.com/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hangar, the self-hosted registry for twenty-one package formats and AI models">
+<meta property="og:image:alt" content="Hangar Registry, the self-hosted registry for twenty-one package formats and AI models">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Hangar — self-hosted package registry">
+<meta name="twitter:title" content="Hangar Registry: self-hosted package and AI model registry">
 <meta name="twitter:description" content="One registry for twenty-one package formats and AI models. Cache what you download, store what you publish, see what is unsafe, and promote only what you trust.">
 <meta name="twitter:image" content="https://hangarregistry.com/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -29,8 +29,8 @@
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "Hangar",
-  "alternateName": "Hangar package registry",
+  "name": "Hangar Registry",
+  "alternateName": ["Hangar", "Hangar package registry"],
   "description": "A self-hosted package and AI model registry for Docker/OCI, npm, Maven, PyPI, NuGet, Go modules, Helm charts, Cargo crates, Composer and RubyGems packages, Conda and R (CRAN) packages, Ansible collections, Terraform providers and modules, Hugging Face models, MLflow artifacts, APT, RPM and Alpine packages and raw files, in one Go binary backed by PostgreSQL.",
   "applicationCategory": "DeveloperApplication",
   "applicationSubCategory": "Package registry",
@@ -65,10 +65,10 @@
  "mainEntity": [
   {
    "@type": "Question",
-   "name": "What is Hangar?",
+   "name": "What is Hangar Registry?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Hangar is a free, Apache-2.0, self-hosted registry for packages, container images and AI models. One Go binary with PostgreSQL hosts, proxies (caches) and groups 21 formats: Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine and raw files."
+    "text": "Hangar Registry (Hangar for short) is a free, Apache-2.0, self-hosted registry for packages, container images and AI models. One Go binary with PostgreSQL hosts, proxies (caches) and groups 21 formats: Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine and raw files."
    }
   },
   {
@@ -304,7 +304,7 @@
 
   <section class="sec wrap faq" id="faq">
     <h2 class="reveal">Questions teams ask.</h2>
-    <div class="faq-list"><details class="reveal"><summary>What is Hangar?</summary><p>Hangar is a free, Apache-2.0, self-hosted registry for packages, container images and AI models. One Go binary with PostgreSQL hosts, proxies (caches) and groups 21 formats: Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine and raw files.</p></details><details class="reveal"><summary>Is Hangar an alternative to Nexus and Artifactory?</summary><p>Yes. It has the same hosted, proxy and group repositories, and includes what those products sell separately: high availability, vulnerability scanning, SBOMs, signature, license and promotion policies, replication and SSO. hangar plan-migration plans the move from Nexus, Artifactory, Harbor or GitLab.</p></details><details class="reveal"><summary>Is Hangar free?</summary><p>Yes. It is Apache-2.0 licensed with no user, component or request limits and no paid edition.</p></details><details class="reveal"><summary>Can Hangar store AI models?</summary><p>Yes. It mirrors and hosts Hugging Face models and datasets, is the artifact store of MLflow runs and registered models, serves Ollama and Docker Model Runner models, and scans pickle files for code before anyone loads them.</p></details><details class="reveal"><summary>Does Hangar work in an air-gapped network?</summary><p>Yes. Proxies serve what they cached, offline bundles carry packages across the gap, and vulnerability scanning reads an OSV database imported into Hangar. It installs from an RPM on RHEL 9, a Helm chart or Docker Compose.</p></details><details class="reveal"><summary>How do I install Hangar?</summary><p>On a Linux host with Docker: curl -fsSL https://hangarregistry.com/install.sh | sudo bash. Helm, RPM and binary installs are in the docs.</p></details></div>
+    <div class="faq-list"><details class="reveal"><summary>What is Hangar Registry?</summary><p>Hangar Registry (Hangar for short) is a free, Apache-2.0, self-hosted registry for packages, container images and AI models. One Go binary with PostgreSQL hosts, proxies (caches) and groups 21 formats: Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine and raw files.</p></details><details class="reveal"><summary>Is Hangar an alternative to Nexus and Artifactory?</summary><p>Yes. It has the same hosted, proxy and group repositories, and includes what those products sell separately: high availability, vulnerability scanning, SBOMs, signature, license and promotion policies, replication and SSO. hangar plan-migration plans the move from Nexus, Artifactory, Harbor or GitLab.</p></details><details class="reveal"><summary>Is Hangar free?</summary><p>Yes. It is Apache-2.0 licensed with no user, component or request limits and no paid edition.</p></details><details class="reveal"><summary>Can Hangar store AI models?</summary><p>Yes. It mirrors and hosts Hugging Face models and datasets, is the artifact store of MLflow runs and registered models, serves Ollama and Docker Model Runner models, and scans pickle files for code before anyone loads them.</p></details><details class="reveal"><summary>Does Hangar work in an air-gapped network?</summary><p>Yes. Proxies serve what they cached, offline bundles carry packages across the gap, and vulnerability scanning reads an OSV database imported into Hangar. It installs from an RPM on RHEL 9, a Helm chart or Docker Compose.</p></details><details class="reveal"><summary>How do I install Hangar?</summary><p>On a Linux host with Docker: curl -fsSL https://hangarregistry.com/install.sh | sudo bash. Helm, RPM and binary installs are in the docs.</p></details></div>
     <p class="after reveal">Detailed comparisons: <a href="docs/compare/nexus/">Hangar vs Nexus</a> · <a href="docs/compare/artifactory/">Hangar vs Artifactory</a> · <a href="docs/compare/harbor/">Hangar vs Harbor</a> · <a href="docs/use-cases/ai-model-registry/">AI model registry</a> · <a href="docs/use-cases/air-gapped/">Air-gapped registry</a> · <a href="docs/guides/ai-agents/">For AI agents</a></p>
   </section>
 
@@ -389,7 +389,7 @@ hangar apply -f nexus-move/repositories.yaml      # review it first</pre><button
 </main>
 
 <footer class="wrap foot">
-  <span>Hangar · Apache-2.0 · v0.14.1</span>
+  <span>Hangar Registry · Apache-2.0 · v0.14.1</span>
   <nav aria-label="Footer"><a href="docs/">Docs</a><a href="docs/guides/api/">API</a><a href="docs/deploy/verify-release/">Verify a release</a><a href="docs/changelog/">Changelog</a><a href="https://github.com/ismoilovdevml/hangar/discussions">Discussions</a><a href="https://github.com/ismoilovdevml/hangar">GitHub</a></nav>
 </footer>
 

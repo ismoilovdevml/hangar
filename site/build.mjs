@@ -21,7 +21,7 @@ const SITE_URL = 'https://hangarregistry.com/';
 // A content hash on the links to docs.css and docs-ui.js: browsers fetch them again when they change.
 const ASSET_V = createHash('sha256').update(readFileSync(join(ROOT, 'assets', 'docs.css'))).update(readFileSync(join(ROOT, 'assets', 'docs-ui.js'))).digest('hex').slice(0, 10);
 const REPO = 'https://github.com/ismoilovdevml/hangar';
-const SITE_NAME = 'Hangar — self-hosted package registry';
+const SITE_NAME = 'Hangar Registry';
 const OG_IMAGE = { url: SITE_URL + 'assets/og.png', width: 1200, height: 630, alt: 'Hangar, the self-hosted registry for twenty-one package formats, AI models and MCP servers' };
 
 const warnings = [];
@@ -333,7 +333,7 @@ function sourceLinks(page) {
 }
 
 function jsonLd(page) {
-  const crumbs = [{ name: 'Hangar', item: SITE_URL }, { name: 'Docs', item: SITE_URL + 'docs/' }];
+  const crumbs = [{ name: 'Hangar Registry', item: SITE_URL }, { name: 'Docs', item: SITE_URL + 'docs/' }];
   if (page.dir !== 'docs/') crumbs.push({ name: page.label || page.title, item: SITE_URL + page.dir });
   const data = {
     '@context': 'https://schema.org',
@@ -346,7 +346,7 @@ function jsonLd(page) {
 function layout(page, body) {
   const root = rel(page.dir, '');
   const url = SITE_URL + page.dir;
-  const title = page.dir === 'docs/' ? 'Hangar documentation: self-hosted package registry' : `${page.title} · Hangar docs`;
+  const title = page.dir === 'docs/' ? 'Hangar Registry documentation: self-hosted package and AI model registry' : `${page.title} · Hangar Registry docs`;
   const desc = describe(page);
   const ogTitle = page.dir === 'docs/' ? 'Hangar documentation' : page.title;
   const crumb = page.dir === 'docs/' ? '' : `<p class="crumb">${esc(page.section)}${page.parent ? ` › <a href="${rel(page.dir, page.parent.dir)}">${esc(page.parent.label)}</a>` : ''}</p>`;
@@ -505,9 +505,9 @@ writeFileSync(join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${S
     bySection.get(p.section).push(p);
   }
   const lines = [
-    '# Hangar',
+    '# Hangar Registry',
     '',
-    '> Hangar is a self-hosted, Apache-2.0 package and AI model registry: one Go binary with PostgreSQL that hosts, proxies (caches) and groups Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine apk and raw repositories, with vulnerability scanning (OSV and Trivy, also offline), license and signature policies, promotion, SBOMs, SSO, high availability and replication. An open-source alternative to Sonatype Nexus, JFrog Artifactory and Harbor.',
+    '> Hangar Registry (Hangar for short, hangarregistry.com) is a self-hosted, Apache-2.0 package and AI model registry: one Go binary with PostgreSQL that hosts, proxies (caches) and groups Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine apk and raw repositories, with vulnerability scanning (OSV and Trivy, also offline), license and signature policies, promotion, SBOMs, SSO, high availability and replication. An open-source alternative to Sonatype Nexus, JFrog Artifactory and Harbor.',
     '',
     `Website: ${SITE_URL} · Live demo: ${SITE_URL}demo/ · Source and releases: https://github.com/ismoilovdevml/hangar`,
     '',

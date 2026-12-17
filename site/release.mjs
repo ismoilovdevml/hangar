@@ -28,7 +28,7 @@ const rules = [
   [/(<span class="ver">)v[\d.]+(<\/span>)/g, `$1v${minor}$2`],
   [/(ghcr\.io\/ismoilovdevml\/hangar:)\d+\.\d+\.\d+/g, `$1${version}`],
   [/(--version )\d+\.\d+\.\d+/g, `$1${version}`],
-  [/(Hangar · Apache-2\.0 · )v\d+\.\d+\.\d+/g, `$1v${version}`],
+  [/(Hangar Registry · Apache-2\.0 · )v\d+\.\d+\.\d+/g, `$1v${version}`],
   [/(assets\/site\.(?:css|js))(?:\?v=[0-9a-f]+)?"/g, `$1?v=${assetHash}"`],
 ];
 let after = before;

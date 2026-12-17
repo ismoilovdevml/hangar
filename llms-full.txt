@@ -1,6 +1,6 @@
-# Hangar
+# Hangar Registry
 
-> Hangar is a self-hosted, Apache-2.0 package and AI model registry: one Go binary with PostgreSQL that hosts, proxies (caches) and groups Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine apk and raw repositories, with vulnerability scanning (OSV and Trivy, also offline), license and signature policies, promotion, SBOMs, SSO, high availability and replication. An open-source alternative to Sonatype Nexus, JFrog Artifactory and Harbor.
+> Hangar Registry (Hangar for short, hangarregistry.com) is a self-hosted, Apache-2.0 package and AI model registry: one Go binary with PostgreSQL that hosts, proxies (caches) and groups Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine apk and raw repositories, with vulnerability scanning (OSV and Trivy, also offline), license and signature policies, promotion, SBOMs, SSO, high availability and replication. An open-source alternative to Sonatype Nexus, JFrog Artifactory and Harbor.
 
 ---
 
