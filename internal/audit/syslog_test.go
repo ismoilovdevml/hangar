@@ -147,6 +147,12 @@ func TestSyslogTCPReconnects(t *testing.T) {
 	for i, m := range got {
 		checkMessage(t, m, 16*8+sevError, fmt.Sprintf("user.login.%d", i))
 	}
+	// The sender counts an event after its write returns, which can be just
+	// after the receiver has read the frame.
+	statsDeadline := time.Now().Add(5 * time.Second)
+	for s.Stats().Sent < 4 && time.Now().Before(statsDeadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if st := s.Stats(); st.Sent < 4 {
 		t.Errorf("stats %+v", st)
 	}
