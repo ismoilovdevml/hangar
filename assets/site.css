@@ -348,6 +348,8 @@ html[data-theme="dark"] svg path[fill="#000000"] { fill: var(--ink); }
 html[data-theme="dark"] .theme-btn .i-sun { display: block; }
 html[data-theme="dark"] .theme-btn .i-moon { display: none; }
 
+/* Phones: an odd last item of the two-column trust strip takes the full row. */
+@media (max-width: 900px) { .trust li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 /* Narrow phones: the nav keeps one line. */
 .links .btn-sm { white-space: nowrap; }
 @media (max-width: 430px) { .brand .ver { display: none; } .links { gap: 0; } }

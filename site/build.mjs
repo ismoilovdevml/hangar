@@ -295,14 +295,30 @@ const ICON = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewB
 const LOGO = '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#111"/><path d="M8 24V13l8-5 8 5v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>';
 const SEARCH_ICON = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2"/></svg>`;
 
-function describe(page) {
+function describe(page, max = 160) {
   // The lead, or "Title: the first paragraphs" when there is no lead or it is too short.
   let text = page.lead || '';
   if (text.length < 80) text = [`${page.title}:`, text, ...page.paras].filter(Boolean).join(' ');
-  if (text.length < 50) text = `${page.title}, in the documentation of Hangar, the self-hosted package registry.`;
-  if (text.length <= 160) return text;
-  const cut = text.slice(0, 157);
-  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.]$/, '') + '…';
+  if (text.length < 50) text = `${page.title}, in the documentation of Hangar Registry, the self-hosted package registry.`;
+  text = text.replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  // Whole sentences when they fit, so a description never stops mid-sentence.
+  let out = '';
+  for (const s of text.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? []) {
+    if ((out + s).trim().length > max) break;
+    out += s;
+  }
+  if (out.trim().length >= max * 0.45) return out.trim();
+  // One long sentence: stop at its last clause break that fits.
+  const cut = text.slice(0, max - 1);
+  const k = Math.max(cut.lastIndexOf(', '), cut.lastIndexOf('; '), cut.lastIndexOf(': '), cut.lastIndexOf(' ('));
+  return (k >= max * 0.55 ? cut.slice(0, k) : cut.slice(0, cut.lastIndexOf(' '))).replace(/[,;:.(]$/, '') + '…';
+}
+
+// Pages that compare or describe a use case end with the two next steps.
+function nextSteps(page) {
+  if (!/^docs\/(compare|use-cases)\//.test(page.dir)) return '';
+  return `<aside class="next-steps" aria-label="Try Hangar Registry"><p><b>Try it on your own packages.</b> The web UI runs in your browser with sample data; installing takes a minute with Docker Compose, a Helm chart or an RPM.</p><p class="next-steps-actions"><a class="btn-cta" href="/demo/">Open the live demo</a><a class="btn-cta btn-cta-ghost" href="/docs/deploy/">Install</a><a class="btn-cta btn-cta-ghost" href="/docs/guides/migrate/">Move from another registry</a></p></aside>`;
 }
 
 function sidebar(page) {
@@ -407,6 +423,7 @@ ${sidebar(page)}
       ${crumb}
       <h1>${page.titleHtml}</h1>
 ${body}
+      ${nextSteps(page)}
       ${sourceLinks(page)}
       ${pager(page)}
     </article>
@@ -514,16 +531,19 @@ writeFileSync(join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${S
   ];
   for (const [section, ps] of bySection) {
     lines.push(`## ${section}`, '');
-    for (const p of ps) lines.push(`- [${p.label || p.title}](${SITE_URL + p.dir}): ${describe(p).replace(/\s+/g, ' ')}`);
+    for (const p of ps) lines.push(`- [${p.label || p.title}](${SITE_URL + p.dir}): ${describe(p, 300)}`);
     lines.push('');
   }
   lines.push('## Full text', '', `- [All documentation in one file](${SITE_URL}llms-full.txt): every page above as Markdown`, '');
   writeFileSync(join(ROOT, 'llms.txt'), lines.join('\n'));
   // llms-full.txt: the Markdown of every page in reading order, for agents
-  // that read the whole documentation at once. Internal ADRs are left out.
+  // that read the whole documentation at once. Internal ADRs, the changelog,
+  // the roadmap and the product spec are left out: they are history and plans,
+  // not how to use Hangar, and they would double the file.
   const full = [lines[0], '', lines[2], ''];
+  const notForAgents = new Set(['docs/changelog/', 'docs/roadmap/', 'docs/product-spec/']);
   for (const p of order) {
-    if (p.dir.startsWith('docs/adr/') && p.dir !== 'docs/adr/') continue;
+    if ((p.dir.startsWith('docs/adr/') && p.dir !== 'docs/adr/') || notForAgents.has(p.dir)) continue;
     full.push(`---`, '', `Source: ${SITE_URL + p.dir}`, '', p.markdown.trim(), '');
   }
   writeFileSync(join(ROOT, 'llms-full.txt'), full.join('\n'));

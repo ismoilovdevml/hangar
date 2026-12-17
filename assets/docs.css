@@ -206,3 +206,12 @@ html[data-theme="dark"] .theme-btn .i-sun { display: block; }
 html[data-theme="dark"] .theme-btn .i-moon { display: none; }
 /* Narrow phones: the search keeps its label on one line. */
 @media (max-width: 430px) { .brand small { display: none; } .top { gap: 8px; } }
+
+/* The next steps at the end of comparison and use-case pages. */
+.next-steps { margin: 36px 0 8px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--soft); }
+.next-steps p { margin: 0; color: var(--ink-2); }
+.next-steps b { color: var(--ink); }
+.next-steps-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px !important; }
+.article a.btn-cta { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 500; text-decoration: none; }
+.article a.btn-cta:hover { opacity: .9; }
+.article a.btn-cta-ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }

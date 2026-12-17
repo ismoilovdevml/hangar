@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://hangarregistry.com/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=99cfa79153">
+<link rel="stylesheet" href="assets/site.css?v=2450fc1f06">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -152,7 +152,7 @@
     <ul class="trust reveal" aria-label="At a glance">
       <li><b>Apache-2.0</b><span>No seat or component limits</span></li>
       <li><b>One binary</b><span>and PostgreSQL; no JVM, Redis or broker</span></li>
-      <li><b>28 302 req/s</b><span>Maven on one node, p95 1.7&nbsp;ms</span></li>
+      <li><b>Easy to switch</b><span>Plans the move from Nexus, Artifactory, Harbor or GitLab</span></li>
       <li><b>Signed releases</b><span>Cosign, SBOMs, SLSA provenance</span></li>
       <li><b>21 formats</b><span>Each tested with its real clients</span></li>
     </ul>
@@ -206,6 +206,7 @@
           <li class="reveal"><b>Hugging Face Hub, proxy and hosted.</b> Point <code>HF_ENDPOINT</code> at Hangar: <code>hf</code>, <code>transformers</code> and <code>datasets</code> download through its cache; <code>hf upload</code> publishes your own models.</li>
           <li class="reveal"><b>Ollama and Docker Model Runner.</b> GGUF and ModelPack artifacts in OCI repositories, with a model card (architecture, parameters, quantization, context length) and range requests for parallel pulls.</li>
           <li class="reveal"><b>Model security policies.</b> Pickle checkpoints, Keras Lambda layers, ONNX files that read outside their folder, chat templates that escape the Jinja sandbox and <code>trust_remote_code</code> code are refused before they are served; license policies keep CC-BY-NC and research-only models out.</li>
+          <li class="reveal"><b>MLflow artifact store.</b> Point the artifact root of your MLflow tracking server at Hangar: runs, logged models and registered versions are stored there, pickle files are checked, the pinned requirements of each model are scanned against OSV, and every model has a CycloneDX ML-BOM.</li>
           <li class="reveal"><b>vLLM, SGLang and llama.cpp.</b> They download through Hangar; each model page shows the command and the GPU memory it needs, and its SBOM is a CycloneDX ML-BOM. On S3, large weights go straight from the bucket.</li>
           <li class="reveal"><b>MCP registry.</b> Publish your MCP servers with <code>mcp-publisher</code> and serve the official registry filtered to the servers you approved, at one URL for GitHub Copilot and VS Code.</li>
         </ul>
@@ -233,7 +234,7 @@
     <h2 class="reveal">See it work.</h2>
     <p class="sub reveal">The real UI, as your team will use it.</p>
     <div class="scrolly">
-      <ol class="steps"><li class="step" data-step="0"><span class="num">01</span><h3>Find any package, anywhere</h3><p>Search every repository you may read at once, by name, digest or qualifier such as format, license or vulnerable versions. <a href="docs/guides/getting-started/">Getting started</a></p></li><li class="step" data-step="1"><span class="num">02</span><h3>Every version, one page</h3><p>A package from any repository or group: its versions, who published them, downloads, findings, licenses, its README, and the command your client needs. <a href="docs/guides/getting-started/">Getting started</a></p></li><li class="step" data-step="2"><span class="num">03</span><h3>Repositories in a minute, and as code</h3><p>Create hosted, proxy and group repositories in the UI, and copy the same settings as YAML for hangar apply. <a href="docs/guides/config-as-code/">Configuration as code</a></p></li><li class="step" data-step="3"><span class="num">04</span><h3>CI that signs in with its own token</h3><p>A trust policy admits GitHub Actions or GitLab CI jobs by their OIDC claims: no long-lived token in CI secrets. <a href="docs/guides/ci-oidc/">CI trusted publishing</a></p></li><li class="step" data-step="4"><span class="num">05</span><h3>Cleanup you can read before it runs</h3><p>Rules in plain words, and a preview of the versions they would delete, before anything is removed. <a href="docs/guides/">Concepts and guides</a></p></li><li class="step" data-step="5"><span class="num">06</span><h3>No dependency confusion</h3><p>Routing rules keep your internal package names off public proxies, so a look-alike on npm or PyPI never reaches a build. <a href="docs/guides/routing-rules/">Routing rules</a></p></li></ol>
+      <ol class="steps"><li class="step" data-step="0"><span class="num">01</span><h3>Find any package, anywhere</h3><p>Search every repository you may read at once, by name, digest or qualifier such as format, license or vulnerable versions. <a href="docs/guides/getting-started/">Getting started</a></p><img class="step-shot" src="assets/img/ui/search.jpg" alt="Search across all repositories with filters" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="1"><span class="num">02</span><h3>Every version, one page</h3><p>A package from any repository or group: its versions, who published them, downloads, findings, licenses, its README, and the command your client needs. <a href="docs/guides/getting-started/">Getting started</a></p><img class="step-shot" src="assets/img/ui/browse-package.jpg" alt="A package page with its versions, scan state and README" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="2"><span class="num">03</span><h3>Repositories in a minute, and as code</h3><p>Create hosted, proxy and group repositories in the UI, and copy the same settings as YAML for hangar apply. <a href="docs/guides/config-as-code/">Configuration as code</a></p><img class="step-shot" src="assets/img/ui/repo-new-proxy.jpg" alt="Creating an npm proxy, with the same settings as YAML" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="3"><span class="num">04</span><h3>CI that signs in with its own token</h3><p>A trust policy admits GitHub Actions or GitLab CI jobs by their OIDC claims: no long-lived token in CI secrets. <a href="docs/guides/ci-oidc/">CI trusted publishing</a></p><img class="step-shot" src="assets/img/ui/trust-policy-new.jpg" alt="A CI OIDC trust policy for GitHub Actions" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="4"><span class="num">05</span><h3>Cleanup you can read before it runs</h3><p>Rules in plain words, and a preview of the versions they would delete, before anything is removed. <a href="docs/guides/">Concepts and guides</a></p><img class="step-shot" src="assets/img/ui/cleanup-new.jpg" alt="A cleanup policy with a preview of what it deletes" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="5"><span class="num">06</span><h3>No dependency confusion</h3><p>Routing rules keep your internal package names off public proxies, so a look-alike on npm or PyPI never reaches a build. <a href="docs/guides/routing-rules/">Routing rules</a></p><img class="step-shot" src="assets/img/ui/routing-rules.jpg" alt="Routing rules of a proxy repository" width="1440" height="900" loading="lazy" decoding="async"></li></ol>
       <div class="shots" aria-hidden="false"><div class="shot-frame"><img src="assets/img/ui/search.jpg" alt="Search across all repositories with filters" width="1440" height="900" loading="lazy" data-step="0" class="on"><img src="assets/img/ui/browse-package.jpg" alt="A package page with its versions, scan state and README" width="1440" height="900" loading="lazy" data-step="1"><img src="assets/img/ui/repo-new-proxy.jpg" alt="Creating an npm proxy, with the same settings as YAML" width="1440" height="900" loading="lazy" data-step="2"><img src="assets/img/ui/trust-policy-new.jpg" alt="A CI OIDC trust policy for GitHub Actions" width="1440" height="900" loading="lazy" data-step="3"><img src="assets/img/ui/cleanup-new.jpg" alt="A cleanup policy with a preview of what it deletes" width="1440" height="900" loading="lazy" data-step="4"><img src="assets/img/ui/routing-rules.jpg" alt="Routing rules of a proxy repository" width="1440" height="900" loading="lazy" data-step="5"></div></div>
     </div>
   </section>
@@ -275,7 +276,7 @@
         <li><b>14 144<small> req/s</small></b><span>npm metadata and tarballs, p95 3.0 ms</span></li>
       </ul>
     </div>
-    <p class="fine reveal">One Hangar node on an Apple M4 Pro (12 cores), with PostgreSQL 17 and the k6 load generator on the same machine, 32 virtual users for 30 s; the machine was not isolated, so expect 10–20 % variance. Setup, all scenarios and the known limits: <a href="docs/operations/performance/">Performance</a>.</p>
+    <p class="fine reveal">Measured on v0.1 (before PostgreSQL replaced NATS for events and jobs) with one Hangar node on an Apple M4 Pro (12 cores), with PostgreSQL 17 and the k6 load generator on the same machine, 32 virtual users for 30 s; the machine was not isolated, so expect 10–20 % variance. Setup, all scenarios and the known limits: <a href="docs/operations/performance/">Performance</a>.</p>
   </section>
 
   <section class="sec wrap" id="compare">
@@ -285,7 +286,7 @@
         <thead><tr><th scope="col"></th><th scope="col" class="us">Hangar</th><th scope="col">Nexus Community<sup><a href="#src-1">1</a></sup></th><th scope="col">Artifactory OSS<sup><a href="#src-2">2</a></sup></th><th scope="col">Harbor<sup><a href="#src-3">3</a></sup></th></tr></thead>
         <tbody>
           <tr><th scope="row">Formats</th><td class="us">21, with AI models</td><td>Many</td><td>Maven/Gradle and generic</td><td>OCI artifacts</td></tr>
-          <tr><th scope="row">Hugging Face and Ollama models, model security policies, MCP registry</th><td class="us">✓</td><td>—</td><td>—</td><td>OCI artifacts only</td></tr>
+          <tr><th scope="row">Hugging Face, Ollama and MLflow models, model security policies, MCP registry</th><td class="us">✓</td><td>—</td><td>—</td><td>OCI artifacts only</td></tr>
           <tr><th scope="row">Component or request limits</th><td class="us">None</td><td>40,000 components, 100,000 requests a day</td><td>—</td><td>None</td></tr>
           <tr><th scope="row">High availability</th><td class="us">✓ Included</td><td>Pro (paid)</td><td>Paid editions</td><td>✓ with PostgreSQL and Redis</td></tr>
           <tr><th scope="row">Vulnerability scanning, SBOMs, signature and license policies</th><td class="us">✓ Included</td><td>Separate products</td><td>Separate products (Xray)</td><td>Trivy, SBOMs and signing</td></tr>
@@ -393,6 +394,6 @@ hangar apply -f nexus-move/repositories.yaml      # review it first</pre><button
   <nav aria-label="Footer"><a href="docs/">Docs</a><a href="docs/guides/api/">API</a><a href="docs/deploy/verify-release/">Verify a release</a><a href="docs/changelog/">Changelog</a><a href="https://github.com/ismoilovdevml/hangar/discussions">Discussions</a><a href="https://github.com/ismoilovdevml/hangar">GitHub</a></nav>
 </footer>
 
-<script src="assets/site.js?v=99cfa79153"></script>
+<script src="assets/site.js?v=2450fc1f06"></script>
 </body>
 </html>
