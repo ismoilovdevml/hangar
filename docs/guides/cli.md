@@ -45,6 +45,7 @@ are not given. A token from the environment wins over the saved one.
 | `hangar upload --repository RAW [--to DIR] FILE...` | Uploads files to a [raw](raw.md) hosted repository |
 | `hangar doctor [--json]` | Prints the server's health: state, version, nodes, dependency checks and problems |
 | `hangar bundle export --repository NAME [--component ID]... -o FILE` / `hangar bundle import --repository NAME FILE` | Moves versions to a server that cannot reach this one ([Offline bundles](offline-bundles.md)) |
+| `hangar osv download [--ecosystem NAME]... [--url BASE] -o DIR` / `hangar osv import FILE...` | Downloads OSV's advisory exports on a connected machine and imports them into an offline server ([Offline OSV database](vulnerabilities.md#offline-osv-database)) |
 
 `doctor` exits 0 when the server is healthy, 2 when it is degraded and 1 when
 it is down or cannot be asked, so it can gate a deployment step:

@@ -2105,6 +2105,62 @@ paths:
               schema: { $ref: "#/components/schemas/Finding" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /scanning/osv-database:
+    get:
+      tags: [security]
+      operationId: listOSVDatasets
+      description: >-
+        The offline OSV database: the OSV exports imported into this server,
+        one dataset per ecosystem, and whether the scanner reads them
+        (`scanning.osv.source: offline`) or the OSV API. Requires
+        `system:security` read access.
+      responses:
+        "200":
+          description: The imported datasets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OSVDatabase" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /scanning/osv-database/{dataset}:
+    parameters:
+      - name: dataset
+        in: path
+        required: true
+        description: An OSV ecosystem as its export names it (`PyPI`, `npm`, `Maven`, `Debian`, `Rocky Linux`, `Alpine`)
+        schema: { type: string }
+    put:
+      tags: [security]
+      operationId: importOSVDataset
+      description: >-
+        Imports an OSV export, `https://osv-vulnerabilities.storage.googleapis.com/{ecosystem}/all.zip`
+        downloaded on a connected machine, replacing the dataset in one
+        transaction. With `scanning.osv.source: offline` every repository is
+        rescanned afterwards. Requires `system:security` administration;
+        audited as `scanning.osv_import`.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary, description: "The export (all.zip), sent as application/octet-stream" }
+      responses:
+        "200":
+          description: The imported dataset
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OSVImport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    delete:
+      tags: [security]
+      operationId: deleteOSVDataset
+      description: >-
+        Removes a dataset and the advisories only it named. Requires
+        `system:security` administration; audited as `scanning.osv_delete`.
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /scanning/status:
     get:
       tags: [security]
@@ -4526,6 +4582,32 @@ components:
     Format:
       type: string
       enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, rubygems, conda, cran, ansible, terraform, huggingface, mcp, mlflow, apk, apt, rpm, raw]
+    OSVDataset:
+      type: object
+      required: [name, imported_at, imported_by, sha256, vulns, packages]
+      properties:
+        name: { type: string, description: The OSV ecosystem of the export }
+        imported_at: { type: string, format: date-time }
+        imported_by: { type: string }
+        sha256: { type: string, description: The imported export's sha256 }
+        vulns: { type: integer, description: Advisories in the export }
+        packages: { type: integer, description: Distinct packages the advisories name }
+        newest: { type: string, format: date-time, description: The newest advisory modification in the export }
+    OSVDatabase:
+      type: object
+      required: [source, datasets]
+      properties:
+        source: { type: string, enum: [api, offline], description: What the scanner reads (scanning.osv.source) }
+        datasets:
+          type: array
+          items: { $ref: "#/components/schemas/OSVDataset" }
+    OSVImport:
+      allOf:
+        - $ref: "#/components/schemas/OSVDataset"
+        - type: object
+          required: [replaced]
+          properties:
+            replaced: { type: boolean, description: The dataset existed and was replaced }
     SigningKey:
       type: object
       required: [repository, key, algorithm, fingerprint, key_id, public_key]

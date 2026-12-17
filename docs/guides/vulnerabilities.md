@@ -187,7 +187,8 @@ scanning:
   rescan_interval: 24h       # HANGAR_SCANNING_RESCAN_INTERVAL, at least 1h
   in_use_window: 720h        # HANGAR_SCANNING_IN_USE_WINDOW, 24h..2160h: "in use" in the fix plan
   osv:
-    url: https://api.osv.dev # HANGAR_SCANNING_OSV_URL
+    source: api              # HANGAR_SCANNING_OSV_SOURCE: api, or offline (below)
+    url: https://api.osv.dev # HANGAR_SCANNING_OSV_URL, read when source is api
 ```
 
 - Requests to OSV go through the server's outbound HTTP settings (`http.proxy`
@@ -197,6 +198,7 @@ scanning:
   `GET /v1/vulns/{id}` like the OSV API works. A mirror on a private address
   must be listed in `http.allow_private_networks`, e.g.
   `HANGAR_HTTP_ALLOW_PRIVATE_NETWORKS=osv.example.internal`.
+- **No internet access**: use the [offline OSV database](#offline-osv-database).
 - `scanning.enabled: false` stops every scan; stored findings stay visible and
   the screen says scanning is off.
 - Scan on arrival and quarantine are per repository (**Repository settings →
@@ -206,6 +208,66 @@ scanning:
 The task `vulnerability-rescan` is on **Scheduled tasks**; its schedule can be
 changed or it can be run now. Its last run reports how many versions were
 scanned, the findings and failures.
+
+### Offline OSV database
+
+A server that cannot reach `api.osv.dev` (a closed data centre) scans
+against OSV's own exports, imported into its database. OSV publishes one
+export per ecosystem, `https://osv-vulnerabilities.storage.googleapis.com/<ecosystem>/all.zip`,
+refreshed continuously.
+
+1. On a machine with internet access, download the exports:
+
+   ```bash
+   hangar osv download -o osv-exports          # every ecosystem Hangar scans
+   hangar osv download --ecosystem PyPI --ecosystem Maven -o osv-exports
+   ```
+
+   By default this fetches npm, Maven, PyPI, NuGet, Go, crates.io,
+   Packagist, RubyGems, CRAN, Debian, Ubuntu, Rocky Linux, AlmaLinux,
+   Red Hat and Alpine, one `<ecosystem>.zip` each (npm's is the largest,
+   about 225 MB; PyPI's about 40 MB, Debian's about 95 MB). `--url` downloads from a mirror of the bucket.
+
+2. Carry them into the closed network and import them (security
+   administration, `system:security:admin`):
+
+   ```bash
+   hangar login --server https://hangar.example.com
+   hangar osv import osv-exports/*.zip
+   ```
+
+   or with the API, one export per call:
+
+   ```bash
+   curl -X PUT -H "Authorization: Bearer $HANGAR_TOKEN" -H 'Content-Type: application/octet-stream' \
+     --data-binary @osv-exports/PyPI.zip https://hangar.example.com/api/v1/scanning/osv-database/PyPI
+   ```
+
+   An import replaces the ecosystem's dataset in one transaction, so scans
+   see the old or the new advisories, never a mix. Imports are audited as
+   `scanning.osv_import`; `GET /api/v1/scanning/osv-database` lists the
+   datasets with their import time and newest advisory.
+
+3. Switch the scanner to the database:
+
+   ```yaml
+   scanning:
+     osv:
+       source: offline     # HANGAR_SCANNING_OSV_SOURCE=offline
+   ```
+
+   The scanner then never contacts `api.osv.dev`. Every import or deletion
+   starts a rescan of all repositories, so findings follow the new
+   advisories. Repeat steps 1 and 2 as often as advisories should be fresh
+   (daily, weekly).
+
+Matching follows the OSV schema as `api.osv.dev` does: listed versions and
+`ECOSYSTEM`/`SEMVER` ranges, versions compared with each ecosystem's order
+(dpkg for Debian and Ubuntu, rpm for Red Hat family, apk for Alpine),
+package names normalized as the API compares them, withdrawn advisories
+left out. A comparison against `api.osv.dev` with the real PyPI, npm,
+Maven, Debian, Alpine and crates.io exports (`go test -tags osvlive
+./internal/scanning/osvdb/`) gave the same advisories for every query.
 
 ## Container images
 
@@ -518,7 +580,11 @@ curl -s -H "Authorization: Bearer $HANGAR_TOKEN" -H "Accept: text/csv" \
 
 - **Everything shows *Scan failed*** with `osv POST /v1/querybatch: dial tcp ...`
   or a timeout: the server cannot reach the advisory database. Check the
-  outbound proxy settings, or point `scanning.osv.url` at a mirror.
+  outbound proxy settings, point `scanning.osv.url` at a mirror, or use the
+  [offline OSV database](#offline-osv-database).
+- **Offline: nothing is found for an ecosystem**: its export is not imported
+  (`GET /api/v1/scanning/osv-database` lists what is), or
+  `scanning.osv.source` is still `api`.
 - **A mirror on a private address is refused** (`blocked by outbound address policy`):
   add it to `http.allow_private_networks`.
 - **Nothing is scanned on arrival**: turn on *Scan on arrival* for the

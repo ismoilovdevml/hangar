@@ -408,7 +408,18 @@ type OSV struct {
 	// outbound HTTP settings (http.proxy, http.ca_file); a mirror on a
 	// private address must be listed in http.allow_private_networks.
 	URL string `yaml:"url"`
+	// Source is where advisories come from: "api" (default), the OSV API at
+	// URL, or "offline", the OSV exports imported into this server's
+	// database (PUT /api/v1/scanning/osv-database/{ecosystem}), for
+	// servers without internet access.
+	Source string `yaml:"source"`
 }
+
+// OSV advisory sources (scanning.osv.source).
+const (
+	OSVSourceAPI     = "api"
+	OSVSourceOffline = "offline"
+)
 
 func (s *Scanner) validate() []error {
 	if s.TrivyURL == "" {
@@ -824,10 +835,17 @@ func (c *Config) Validate() error {
 	if w := c.Scanning.InUseWindow; w < 24*time.Hour || w > 90*24*time.Hour {
 		errs = append(errs, fmt.Errorf("scanning.in_use_window %s must be between 24h and 2160h (90 days)", w))
 	}
-	if c.Scanning.Enabled {
+	switch c.Scanning.OSV.Source {
+	case "", OSVSourceAPI, OSVSourceOffline:
+	default:
+		errs = append(errs, fmt.Errorf("scanning.osv.source %q: want api or offline", c.Scanning.OSV.Source))
+	}
+	if c.Scanning.Enabled && c.Scanning.OSV.Source != OSVSourceOffline {
 		if u, err := url.Parse(c.Scanning.OSV.URL); err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 			errs = append(errs, fmt.Errorf("scanning.osv.url %q must be an http:// or https:// URL", redactURL(c.Scanning.OSV.URL)))
 		}
+	}
+	if c.Scanning.Enabled {
 		if c.Scanning.RescanInterval < time.Hour {
 			errs = append(errs, fmt.Errorf("scanning.rescan_interval %s must be at least 1h", c.Scanning.RescanInterval))
 		}

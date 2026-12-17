@@ -12,6 +12,7 @@ import (
 const (
 	SchemeGeneric = ""
 	SchemeDpkg    = "dpkg" // Debian, Ubuntu
+	SchemeAPK     = "apk"  // Alpine
 	SchemeRPM     = "rpm"  // Red Hat, Rocky Linux, AlmaLinux, SUSE, openSUSE, Mageia
 )
 
@@ -22,6 +23,8 @@ func SchemeOf(ecosystem string) string {
 	switch strings.ToLower(strings.TrimSpace(base)) {
 	case "debian", "ubuntu":
 		return SchemeDpkg
+	case "alpine":
+		return SchemeAPK
 	case "red hat", "rocky linux", "almalinux", "suse", "opensuse", "mageia":
 		return SchemeRPM
 	}
@@ -35,6 +38,8 @@ func Comparer(scheme string) func(a, b string) int {
 		return CompareDpkg
 	case SchemeRPM:
 		return CompareRPM
+	case SchemeAPK:
+		return CompareAPK
 	}
 	return CompareVersions
 }

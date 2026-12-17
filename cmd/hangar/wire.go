@@ -48,6 +48,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/routing"
 	"github.com/ismoilovdevml/hangar/internal/scanning"
 	"github.com/ismoilovdevml/hangar/internal/scanning/osv"
+	"github.com/ismoilovdevml/hangar/internal/scanning/osvdb"
 	"github.com/ismoilovdevml/hangar/internal/scanning/pulls"
 	"github.com/ismoilovdevml/hangar/internal/search"
 	"github.com/ismoilovdevml/hangar/internal/secrets"
@@ -701,6 +702,10 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	}
 	search.WarnIfNoTrigramIndex(ctx, pool, log)
 	packageInfo := pkginfo.New(pool, deps.Components, deps.Blobs, log)
+	// The offline OSV database: imports are accepted whatever the source, so
+	// a server can be filled before scanning.osv.source switches to it.
+	offlineOSV := cfg.Scanning.OSV.Source == config.OSVSourceOffline
+	osvDB := &osvdb.API{Store: osvdb.New(pool), AuthZ: deps.AuthZ, Audit: auditLog, Log: log, Offline: offlineOSV}
 	restAPI := &api.API{
 		Deps:           deps,
 		InstanceName:   cfg.Server.InstanceName,
@@ -721,7 +726,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		Monitor:        mon,
 		Logs:           sysLogs,
 		AuthRoutes:     api.RouteFunc(func(r chi.Router) { httpapi.Register(r, authSvc, authOpts) }),
-		ExtraRoutes:    []api.RouteRegistrar{settingsSvc, signer, trust, hooks},
+		ExtraRoutes:    []api.RouteRegistrar{settingsSvc, signer, trust, hooks, osvDB},
 	}
 	restAPI.BlobStoreTester = blobStoreTester{keyring: keyring, dialGuard: guard.CheckServiceAddr}
 	// Open event streams end when their session or token stops working.
@@ -786,6 +791,14 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 	scanner, err := buildScanner(cfg, pool, clients, deps, dockerFormat, outbox)
 	if err != nil {
 		return nil, err
+	}
+	if offlineOSV {
+		// New advisories change findings: rescan once an import lands.
+		osvDB.AfterImport = func() {
+			if _, _, err := scanner.RescanAll(context.WithoutCancel(ctx)); err != nil {
+				log.Warn("rescan after an OSV database import", "error", err)
+			}
+		}
 	}
 	if err := scanner.HandleJobs(queue, nil); err != nil {
 		return nil, err
@@ -998,13 +1011,23 @@ func buildScanner(cfg config.Config, pool *pgxpool.Pool, clients *httpclient.Fac
 	if sc.OSV.URL == "" {
 		sc.OSV.URL = osv.DefaultURL
 	}
-	client, err := clients.ForUpstream(sc.OSV.URL, core.UpstreamHTTP{}, nil)
-	if err != nil {
-		return nil, fmt.Errorf("scanning.osv.url: %w", err)
-	}
-	advisories, err := osv.New(osv.Options{BaseURL: sc.OSV.URL, HTTPClient: client})
-	if err != nil {
-		return nil, fmt.Errorf("scanning.osv.url: %w", err)
+	var (
+		advisories scanning.Advisories
+		sourceURL  string
+	)
+	if sc.OSV.Source == config.OSVSourceOffline {
+		advisories, sourceURL = osvdb.New(pool), osvdb.Source
+		deps.Logger.Info("vulnerability scanning reads the offline OSV database (scanning.osv.source = offline)")
+	} else {
+		client, err := clients.ForUpstream(sc.OSV.URL, core.UpstreamHTTP{}, nil)
+		if err != nil {
+			return nil, fmt.Errorf("scanning.osv.url: %w", err)
+		}
+		c, err := osv.New(osv.Options{BaseURL: sc.OSV.URL, HTTPClient: client})
+		if err != nil {
+			return nil, fmt.Errorf("scanning.osv.url: %w", err)
+		}
+		advisories, sourceURL = c, c.BaseURL()
 	}
 	if !sc.Enabled {
 		deps.Logger.Info("vulnerability scanning is turned off (scanning.enabled = false)")
@@ -1018,7 +1041,7 @@ func buildScanner(cfg config.Config, pool *pgxpool.Pool, clients *httpclient.Fac
 		deps.Logger.Info("container image scanning with Trivy", "trivy_url", cfg.Scanner.TrivyURL, "adapter_url", cfg.Scanner.AdapterURL,
 			"registry_host", opts.RegistryHost, "platforms", opts.ImagePlatforms)
 	}
-	opts.Pool, opts.Advisories, opts.SourceURL, opts.Enabled = pool, advisories, advisories.BaseURL(), sc.Enabled
+	opts.Pool, opts.Advisories, opts.SourceURL, opts.Enabled = pool, advisories, sourceURL, sc.Enabled
 	opts.RescanInterval, opts.InUseWindow = sc.RescanInterval, sc.InUseWindow
 	opts.Events, opts.Jobs, opts.Audit, opts.Logger = deps.Events, deps.Jobs, deps.Audit, deps.Logger
 	opts.Notifier = notifier

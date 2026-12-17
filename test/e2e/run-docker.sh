@@ -21,6 +21,7 @@
 #   E2E_WORKDIR      scratch directory shared with the containers
 #                    (default ${RUNNER_TEMP:-/tmp}/hangar-e2e)
 #   HANGAR_E2E_ALLOW_MISSING  clients that may be absent (see test/e2e/doc.go); default ollama
+#   HANGAR_E2E_SERVER_<NAME>  passed to the server as HANGAR_<NAME>
 #   KEEP=1           leave the containers running afterwards
 #
 # TestImageScan (needs a Trivy server) and TestLDAP (needs directories) have
@@ -92,7 +93,14 @@ wait_for postgres docker exec "$pg_name" pg_isready -U hangar -d hangar -p "$pg_
 wait_for minio curl -fsS "http://127.0.0.1:$minio_port/minio/health/ready"
 
 admin_password="e2e-$(openssl rand -hex 12)"
-docker run -d --name "$hangar_name" --network host \
+# Server settings for mode-specific tests: HANGAR_E2E_SERVER_<NAME> is passed
+# to the server as HANGAR_<NAME> (HANGAR_E2E_SERVER_SCANNING_OSV_SOURCE=offline
+# for TestOSVOffline).
+server_env=()
+for v in $(compgen -e | grep -E '^HANGAR_E2E_SERVER_' || true); do
+  server_env+=(-e "HANGAR_${v#HANGAR_E2E_SERVER_}=${!v}")
+done
+docker run -d --name "$hangar_name" --network host "${server_env[@]}" \
   -e HANGAR_SERVER_ADDR="127.0.0.1:$port" \
   -e HANGAR_SERVER_BASE_URL="http://localhost:$port" \
   -e HANGAR_DATABASE_URL="postgres://hangar:hangar@127.0.0.1:$pg_port/hangar?sslmode=disable" \

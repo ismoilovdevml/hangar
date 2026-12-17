@@ -1463,6 +1463,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scanning/osv-database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The offline OSV database: the OSV exports imported into this server, one dataset per ecosystem, and whether the scanner reads them (`scanning.osv.source: offline`) or the OSV API. Requires `system:security` read access. */
+        get: operations["listOSVDatasets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scanning/osv-database/{dataset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An OSV ecosystem as its export names it (`PyPI`, `npm`, `Maven`, `Debian`, `Rocky Linux`, `Alpine`) */
+                dataset: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Imports an OSV export, `https://osv-vulnerabilities.storage.googleapis.com/{ecosystem}/all.zip` downloaded on a connected machine, replacing the dataset in one transaction. With `scanning.osv.source: offline` every repository is rescanned afterwards. Requires `system:security` administration; audited as `scanning.osv_import`. */
+        put: operations["importOSVDataset"];
+        post?: never;
+        /** @description Removes a dataset and the advisories only it named. Requires `system:security` administration; audited as `scanning.osv_delete`. */
+        delete: operations["deleteOSVDataset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scanning/status": {
         parameters: {
             query?: never;
@@ -3189,6 +3227,36 @@ export interface components {
         NextCursor: string | null;
         /** @enum {string} */
         Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "composer" | "rubygems" | "conda" | "cran" | "ansible" | "terraform" | "huggingface" | "mcp" | "mlflow" | "apk" | "apt" | "rpm" | "raw";
+        OSVDataset: {
+            /** @description The OSV ecosystem of the export */
+            name: string;
+            /** Format: date-time */
+            imported_at: string;
+            imported_by: string;
+            /** @description The imported export's sha256 */
+            sha256: string;
+            /** @description Advisories in the export */
+            vulns: number;
+            /** @description Distinct packages the advisories name */
+            packages: number;
+            /**
+             * Format: date-time
+             * @description The newest advisory modification in the export
+             */
+            newest?: string;
+        };
+        OSVDatabase: {
+            /**
+             * @description What the scanner reads (scanning.osv.source)
+             * @enum {string}
+             */
+            source: "api" | "offline";
+            datasets: components["schemas"]["OSVDataset"][];
+        };
+        OSVImport: components["schemas"]["OSVDataset"] & {
+            /** @description The dataset existed and was replaced */
+            replaced: boolean;
+        };
         SigningKey: {
             repository: string;
             /**
@@ -8908,6 +8976,80 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Finding"];
                 };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listOSVDatasets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The imported datasets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OSVDatabase"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    importOSVDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An OSV ecosystem as its export names it (`PyPI`, `npm`, `Maven`, `Debian`, `Rocky Linux`, `Alpine`) */
+                dataset: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description The imported dataset */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OSVImport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteOSVDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description An OSV ecosystem as its export names it (`PyPI`, `npm`, `Maven`, `Debian`, `Rocky Linux`, `Alpine`) */
+                dataset: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

@@ -7,7 +7,7 @@
 //	hangar apply   -f FILE|DIR --server URL [--prune --apply-set NAME] [--dry-run]
 //	hangar diff    -f FILE|DIR --server URL
 //	hangar export  --server URL
-//	hangar login | logout | search | promote | upload | doctor | bundle
+//	hangar login | logout | search | promote | upload | doctor | bundle | osv
 //	hangar version [--json]
 package main
 
@@ -57,6 +57,9 @@ Usage:
   hangar bundle  export --repository NAME [--component ID]... -o FILE
                                                     write versions to an offline bundle
   hangar bundle  import --repository NAME FILE      publish a bundle into a hosted repository
+  hangar osv     download [--ecosystem NAME]... -o DIR
+                                                    download OSV exports for an offline server
+  hangar osv     import FILE...                     import OSV exports into the offline database
   hangar plan-migration --from nexus|artifactory|harbor|gitlab --url URL [--username U --password-stdin] [-o DIR]
                                                     write the Hangar repositories and import tasks that
                                                     replace another repository manager's
@@ -98,7 +101,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		err = dbCmd(args[1:], stdout, stderr)
 	case "apply", "diff", "export":
 		err = cacCommand(clientContext(), args[0], args[1:], stdin, stdout, stderr)
-	case "login", "logout", "search", "promote", "upload", "doctor", "bundle":
+	case "login", "logout", "search", "promote", "upload", "doctor", "bundle", "osv":
 		err = clientCommand(clientContext(), args[0], args[1:], stdin, stdout, stderr)
 	case "plan-migration":
 		err = planMigrationCmd(clientContext(), args[1:], stdin, stdout, stderr)

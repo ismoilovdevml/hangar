@@ -913,6 +913,10 @@
               "properties": {
                 "url": {
                   "type": "string"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": ["api", "offline"]
                 }
               },
               "additionalProperties": false

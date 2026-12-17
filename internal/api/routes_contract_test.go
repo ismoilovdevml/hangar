@@ -18,6 +18,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/auth/federation"
 	"github.com/ismoilovdevml/hangar/internal/auth/httpapi"
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/scanning/osvdb"
 	"github.com/ismoilovdevml/hangar/internal/settings"
 	"github.com/ismoilovdevml/hangar/internal/signing"
 	"github.com/ismoilovdevml/hangar/internal/webhooks"
@@ -69,7 +70,7 @@ func fullRouter() chi.Router {
 	r := chi.NewRouter()
 	(&api.API{
 		AuthRoutes:  api.RouteFunc(func(r chi.Router) { httpapi.Register(r, &auth.Service{}, httpapi.Options{}) }),
-		ExtraRoutes: []api.RouteRegistrar{&settings.Service{}, &signing.Service{}, &federation.Service{}, &webhooks.Service{}},
+		ExtraRoutes: []api.RouteRegistrar{&settings.Service{}, &signing.Service{}, &federation.Service{}, &webhooks.Service{}, &osvdb.API{}},
 	}).Mount(r)
 	return r
 }

@@ -81,6 +81,8 @@ func clientCommand(ctx context.Context, name string, args []string, stdin io.Rea
 		return doctorCmd(ctx, args, stdout, stderr)
 	case "bundle":
 		return bundleCmd(ctx, args, stdout, stderr)
+	case "osv":
+		return osvCmd(ctx, args, stdout, stderr)
 	}
 	return fmt.Errorf("unknown command %q", name)
 }
