@@ -8566,9 +8566,28 @@ components:
           items: { type: string }
         enabled: { type: boolean, default: true }
         token: { type: string, writeOnly: true, description: A token of the target with write on those repositories }
+        max_bytes_per_second:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 4294967296
+          default: 0
+          description: "Bandwidth a sync to the target may use, in bytes per second: 0 for no limit, else 65536 (64 KiB/s) or more. Absent on update: unchanged."
+        pause_windows:
+          type: array
+          maxItems: 10
+          description: "Daily times without scheduled syncs (a nightly backup on the same link), in `timezone`; an end before the start runs across midnight. A sync started before a window stops at its start, after the bundle on its way. Sync now runs inside them. Absent on update: unchanged."
+          items: { $ref: "#/components/schemas/ReplicationWindow" }
+        timezone: { type: string, default: UTC, description: "IANA time zone of the pause windows, such as Asia/Tashkent. Absent on update: unchanged." }
+    ReplicationWindow:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: "HH:MM" }
+        end: { type: string, pattern: "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$", description: "HH:MM; 24:00 for midnight" }
     ReplicationTarget:
       type: object
-      required: [id, name, url, kind, repositories, enabled, state, lag_seconds, objects_today, pending, last_error, last_success_at, retry_at, created_at]
+      required: [id, name, url, kind, repositories, enabled, state, lag_seconds, objects_today, pending, last_error, last_success_at, retry_at, created_at, max_bytes_per_second, pause_windows, timezone, paused_until]
       properties:
         id: { type: string }
         name: { type: string }
@@ -8576,7 +8595,7 @@ components:
         kind: { type: string, enum: [edge, dr] }
         repositories: { type: array, items: { type: string } }
         enabled: { type: boolean }
-        state: { type: string, enum: [in_sync, lagging, failing, disabled] }
+        state: { type: string, enum: [in_sync, lagging, failing, disabled, paused] }
         lag_seconds: { type: [integer, "null"], description: Age of the oldest version not sent yet; 0 in sync }
         objects_today: { type: integer, description: Versions sent today (UTC) }
         pending: { type: integer, description: Versions not sent yet }
@@ -8584,6 +8603,10 @@ components:
         last_success_at: { type: [string, "null"], format: date-time }
         retry_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
+        max_bytes_per_second: { type: integer, format: int64, description: "Bandwidth limit of a sync, bytes per second; 0 for none" }
+        pause_windows: { type: array, items: { $ref: "#/components/schemas/ReplicationWindow" } }
+        timezone: { type: string }
+        paused_until: { type: [string, "null"], format: date-time, description: "End of the pause window the target is in" }
 
     # ------------------------------------------------------------ events
     LiveEvent:

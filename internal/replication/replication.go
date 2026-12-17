@@ -5,7 +5,9 @@
 // each matching hosted repository's versions the target has not received
 // yet as an offline bundle to the target's import endpoint
 // (POST /repositories/{name}/bundle:import), into the repository of the
-// same name there. A version is sent once; failures back off.
+// same name there. A version is sent once; failures back off. A target may
+// cap the bandwidth its syncs use and name daily pause windows in which the
+// scheduled sync does not run (a nightly backup on the same link).
 package replication
 
 import (
@@ -48,6 +50,8 @@ const (
 	StateLagging  = "lagging"
 	StateFailing  = "failing"
 	StateDisabled = "disabled"
+	// StatePaused is a target in one of its pause windows.
+	StatePaused = "paused"
 )
 
 const (
@@ -74,6 +78,15 @@ type TargetInput struct {
 	Enabled      *bool    `json:"enabled"`
 	// Token is a token of the target with write on its repositories.
 	Token string `json:"token"`
+	// MaxBytesPerSecond caps the bandwidth of the target's syncs; 0 for
+	// none. Absent on update: unchanged.
+	MaxBytesPerSecond *int64 `json:"max_bytes_per_second"`
+	// PauseWindows are daily times without scheduled syncs. Absent on
+	// update: unchanged.
+	PauseWindows *[]Window `json:"pause_windows"`
+	// Timezone of the pause windows (IANA name), UTC by default. Absent on
+	// update: unchanged.
+	Timezone *string `json:"timezone"`
 }
 
 // Target is a replication target and how far it is.
@@ -92,8 +105,15 @@ type Target struct {
 	LastSuccess  *time.Time `json:"last_success_at"`
 	RetryAt      *time.Time `json:"retry_at"`
 	CreatedAt    time.Time  `json:"created_at"`
-	token        string
-	failures     int
+	// MaxBytesPerSecond caps the bandwidth of a sync; 0 for none.
+	MaxBytesPerSecond int64    `json:"max_bytes_per_second"`
+	PauseWindows      []Window `json:"pause_windows"`
+	Timezone          string   `json:"timezone"`
+	// PausedUntil is the end of the pause window the target is in.
+	PausedUntil *time.Time `json:"paused_until"`
+	token       string
+	failures    int
+	loc         *time.Location
 }
 
 // URLGuard vets an outbound URL (proxy.Guard).
@@ -177,7 +197,17 @@ func (s *Service) validate(ctx context.Context, in *TargetInput) error {
 	if strings.TrimSpace(in.Token) == "" {
 		return fmt.Errorf("token: a token of the target that may write its repositories: %w", core.ErrInvalid)
 	}
-	return nil
+	if in.MaxBytesPerSecond == nil {
+		in.MaxBytesPerSecond = new(int64(0))
+	}
+	if in.PauseWindows == nil {
+		in.PauseWindows = &[]Window{}
+	}
+	if in.Timezone == nil || *in.Timezone == "" {
+		in.Timezone = new("UTC")
+	}
+	_, err = validateLimits(*in.MaxBytesPerSecond, *in.PauseWindows, *in.Timezone)
+	return err
 }
 
 // Create adds a target (system:cluster:admin).
@@ -201,8 +231,10 @@ func (s *Service) Create(ctx context.Context, in TargetInput) (*Target, error) {
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO replication_targets (id, name, url, kind, repositories, enabled, token)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)`, id, in.Name, in.URL, in.Kind, in.Repositories, enabled, sealed)
+		_, err = tx.Exec(ctx, `INSERT INTO replication_targets (id, name, url, kind, repositories, enabled, token,
+			max_bytes_per_second, pause_windows, timezone)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, id, in.Name, in.URL, in.Kind, in.Repositories, enabled, sealed,
+			*in.MaxBytesPerSecond, *in.PauseWindows, *in.Timezone)
 		return err
 	})
 	var pg *pgconn.PgError
@@ -212,7 +244,8 @@ func (s *Service) Create(ctx context.Context, in TargetInput) (*Target, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.record(ctx, AuditCreate, in.Name, map[string]any{"url": in.URL, "kind": in.Kind, "repositories": in.Repositories})
+	s.record(ctx, AuditCreate, in.Name, map[string]any{"url": in.URL, "kind": in.Kind, "repositories": in.Repositories,
+		"max_bytes_per_second": *in.MaxBytesPerSecond, "pause_windows": *in.PauseWindows, "timezone": *in.Timezone})
 	return s.get(ctx, in.Name)
 }
 
@@ -256,6 +289,16 @@ func (s *Service) Update(ctx context.Context, name string, in TargetInput) (*Tar
 		return nil, err
 	}
 	in.Name = cur.Name
+	// Settings a client does not send stay as they are.
+	if in.MaxBytesPerSecond == nil {
+		in.MaxBytesPerSecond = &cur.MaxBytesPerSecond
+	}
+	if in.PauseWindows == nil {
+		in.PauseWindows = &cur.PauseWindows
+	}
+	if in.Timezone == nil {
+		in.Timezone = &cur.Timezone
+	}
 	keepToken := strings.TrimSpace(in.Token) == ""
 	if keepToken {
 		in.Token = "unchanged" // validate asks for one
@@ -278,8 +321,9 @@ func (s *Service) Update(ctx context.Context, name string, in TargetInput) (*Tar
 			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE replication_targets SET url = $2, kind = $3, repositories = $4, enabled = $5, token = $6,
+			max_bytes_per_second = $7, pause_windows = $8, timezone = $9,
 			failures = 0, last_error = NULL, retry_at = NULL, updated_at = now() WHERE id = $1`,
-			cur.ID, in.URL, in.Kind, in.Repositories, enabled, token); err != nil {
+			cur.ID, in.URL, in.Kind, in.Repositories, enabled, token, *in.MaxBytesPerSecond, *in.PauseWindows, *in.Timezone); err != nil {
 			return err
 		}
 		if in.URL != cur.URL {
@@ -293,7 +337,8 @@ func (s *Service) Update(ctx context.Context, name string, in TargetInput) (*Tar
 		return nil, err
 	}
 	s.record(ctx, AuditUpdate, name, map[string]any{"url": in.URL, "kind": in.Kind, "repositories": in.Repositories,
-		"enabled": enabled, "token_changed": !keepToken})
+		"enabled": enabled, "token_changed": !keepToken, "max_bytes_per_second": *in.MaxBytesPerSecond,
+		"pause_windows": *in.PauseWindows, "timezone": *in.Timezone})
 	return s.get(ctx, name)
 }
 
@@ -320,7 +365,7 @@ func (s *Service) targets(ctx context.Context, name string) ([]*Target, error) {
 	now := s.opts.Now()
 	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	rows, err := s.opts.Pool.Query(ctx, `SELECT t.id::text, t.name, t.url, t.kind, t.repositories, t.enabled, t.token, t.failures,
-		t.last_error, t.last_success_at, t.retry_at, t.created_at,
+		t.last_error, t.last_success_at, t.retry_at, t.created_at, t.max_bytes_per_second, t.pause_windows, t.timezone,
 		(SELECT count(*) FROM replication_log l WHERE l.target_id = t.id AND l.replicated_at >= $2)
 		FROM replication_targets t WHERE $1 = '' OR t.name = $1 ORDER BY t.name`, name, day)
 	if err != nil {
@@ -329,8 +374,14 @@ func (s *Service) targets(ctx context.Context, name string) ([]*Target, error) {
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (*Target, error) {
 		t := &Target{}
 		err := r.Scan(&t.ID, &t.Name, &t.URL, &t.Kind, &t.Repositories, &t.Enabled, &t.token, &t.failures,
-			&t.LastError, &t.LastSuccess, &t.RetryAt, &t.CreatedAt, &t.ObjectsToday)
-		return t, err
+			&t.LastError, &t.LastSuccess, &t.RetryAt, &t.CreatedAt, &t.MaxBytesPerSecond, &t.PauseWindows, &t.Timezone, &t.ObjectsToday)
+		if err != nil {
+			return t, err
+		}
+		if t.loc, err = time.LoadLocation(t.Timezone); err != nil {
+			t.loc = time.UTC // a zone the system no longer knows
+		}
+		return t, nil
 	})
 	if err != nil {
 		return nil, err
@@ -361,11 +412,16 @@ func (s *Service) fillState(ctx context.Context, t *Target, now time.Time) error
 		zero := int64(0)
 		t.LagSeconds = &zero
 	}
+	if until := pausedUntil(t.PauseWindows, t.loc, now); !until.IsZero() {
+		t.PausedUntil = &until
+	}
 	switch {
 	case !t.Enabled:
 		t.State = StateDisabled
 	case t.LastError != nil:
 		t.State = StateFailing
+	case t.PausedUntil != nil:
+		t.State = StatePaused
 	case t.Pending > 0:
 		t.State = StateLagging
 	default:
@@ -412,35 +468,50 @@ func (s *Service) record(ctx context.Context, action, target string, details map
 }
 
 // Executor is the tasks.Executor of TaskType: one pass over every enabled
-// target not waiting out a failure.
+// target not waiting out a failure or in a pause window.
 func (s *Service) Executor() tasks.Executor {
 	return tasks.Func(func(ctx context.Context, x *tasks.Exec) error {
-		ts, err := s.targets(ctx, "")
+		sent, failed, err := s.scheduled(ctx, x.Logf)
 		if err != nil {
 			return err
-		}
-		now := s.opts.Now()
-		var sent, failed int
-		for _, t := range ts {
-			if !t.Enabled || t.Pending == 0 || (t.RetryAt != nil && t.RetryAt.After(now)) {
-				continue
-			}
-			n, err := s.replicate(ctx, t)
-			sent += n
-			if err != nil {
-				failed++
-				x.Logf("%s: %d versions sent, then: %v", t.Name, n, err)
-				continue
-			}
-			x.Logf("%s: %d versions sent", t.Name, n)
 		}
 		x.Progress(1, fmt.Sprintf("%d versions sent, %d targets failing", sent, failed))
 		return nil
 	})
 }
 
+// scheduled is one scheduled pass; logf gets a line per target.
+func (s *Service) scheduled(ctx context.Context, logf func(string, ...any)) (sent, failed int, err error) {
+	ts, err := s.targets(ctx, "")
+	if err != nil {
+		return 0, 0, err
+	}
+	now := s.opts.Now()
+	for _, t := range ts {
+		if !t.Enabled || t.Pending == 0 || (t.RetryAt != nil && t.RetryAt.After(now)) {
+			continue
+		}
+		if t.PausedUntil != nil {
+			logf("%s: paused until %s", t.Name, t.PausedUntil.In(t.loc).Format("15:04 MST"))
+			continue
+		}
+		// The run stops at the next pause window (after the bundle on its
+		// way).
+		n, err := s.replicate(ctx, t, nextPause(t.PauseWindows, t.loc, now))
+		sent += n
+		if err != nil {
+			failed++
+			logf("%s: %d versions sent, then: %v", t.Name, n, err)
+			continue
+		}
+		logf("%s: %d versions sent", t.Name, n)
+	}
+	return sent, failed, nil
+}
+
 // Replicate sends what target name lacks now (system:cluster:admin): the
-// "Sync now" of a target.
+// "Sync now" of a target. An administrator's sync runs inside pause
+// windows too; the bandwidth limit holds.
 func (s *Service) Replicate(ctx context.Context, name string) (int, error) {
 	if err := s.require(ctx, core.ActionAdmin); err != nil {
 		return 0, err
@@ -449,12 +520,13 @@ func (s *Service) Replicate(ctx context.Context, name string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	return s.replicate(core.WithPrincipal(ctx, tasks.SystemPrincipal()), t)
+	return s.replicate(core.WithPrincipal(ctx, tasks.SystemPrincipal()), t, time.Time{})
 }
 
 // replicate sends t's pending versions, repository by repository, in
-// bundles of batch versions, and records the outcome on t.
-func (s *Service) replicate(ctx context.Context, t *Target) (n int, err error) {
+// bundles of batch versions, and records the outcome on t. No bundle is
+// started after stop (when not zero).
+func (s *Service) replicate(ctx context.Context, t *Target, stop time.Time) (n int, err error) {
 	// One sync of a target at a time, cluster-wide: "Sync now" and the
 	// scheduled run would otherwise push the same versions twice.
 	tag, err := s.opts.Pool.Exec(ctx, `UPDATE replication_targets SET running_until = now() + make_interval(secs => $2)
@@ -479,6 +551,13 @@ func (s *Service) replicate(ctx context.Context, t *Target) (n int, err error) {
 		return 0, s.fail(ctx, t, err)
 	}
 	deadline := s.opts.Now().Add(runBudget)
+	if !stop.IsZero() && stop.Before(deadline) {
+		deadline = stop
+	}
+	var pace *pacer
+	if t.MaxBytesPerSecond > 0 {
+		pace = newPacer(t.MaxBytesPerSecond, time.Now)
+	}
 	rows, err := s.opts.Pool.Query(ctx, `SELECT id::text, name FROM repositories WHERE type = 'hosted' ORDER BY name`)
 	if err != nil {
 		return 0, err
@@ -512,7 +591,7 @@ func (s *Service) replicate(ctx context.Context, t *Target) (n int, err error) {
 			if err := s.opts.Pool.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&planned); err != nil {
 				return sent, err
 			}
-			if err := s.push(ctx, client, t, token, r.name, ids); err != nil {
+			if err := s.push(ctx, client, t, token, r.name, ids, pace); err != nil {
 				return sent, s.fail(ctx, t, fmt.Errorf("%s: %w", r.name, err))
 			}
 			if _, err := s.opts.Pool.Exec(ctx, `INSERT INTO replication_log (target_id, component_id, replicated_at)
@@ -551,7 +630,7 @@ func (s *Service) pending(ctx context.Context, t *Target, repoID string) ([]stri
 }
 
 // push streams a bundle of ids to the target's import endpoint.
-func (s *Service) push(ctx context.Context, client *http.Client, t *Target, token, repo string, ids []string) error {
+func (s *Service) push(ctx context.Context, client *http.Client, t *Target, token, repo string, ids []string, pace *pacer) error {
 	m, src, err := s.opts.Bundles.Plan(ctx, repo, bundle.Selection{ComponentIDs: ids})
 	if err != nil {
 		return err
@@ -561,7 +640,11 @@ func (s *Service) push(ctx context.Context, client *http.Client, t *Target, toke
 		_, err := s.opts.Bundles.Export(ctx, pw, m, src)
 		_ = pw.CloseWithError(err)
 	}()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.URL+"/api/v1/repositories/"+url.PathEscape(repo)+"/bundle:import", pr)
+	var payload io.Reader = pr
+	if pace != nil {
+		payload = pace.reader(ctx, pr)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.URL+"/api/v1/repositories/"+url.PathEscape(repo)+"/bundle:import", payload)
 	if err != nil {
 		_ = pr.CloseWithError(err)
 		return err

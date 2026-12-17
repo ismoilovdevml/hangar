@@ -6378,6 +6378,25 @@ export interface components {
             enabled: boolean;
             /** @description A token of the target with write on those repositories */
             token: string;
+            /**
+             * Format: int64
+             * @description Bandwidth a sync to the target may use, in bytes per second: 0 for no limit, else 65536 (64 KiB/s) or more. Absent on update: unchanged.
+             * @default 0
+             */
+            max_bytes_per_second: number;
+            /** @description Daily times without scheduled syncs (a nightly backup on the same link), in `timezone`; an end before the start runs across midnight. A sync started before a window stops at its start, after the bundle on its way. Sync now runs inside them. Absent on update: unchanged. */
+            pause_windows?: components["schemas"]["ReplicationWindow"][];
+            /**
+             * @description IANA time zone of the pause windows, such as Asia/Tashkent. Absent on update: unchanged.
+             * @default UTC
+             */
+            timezone: string;
+        };
+        ReplicationWindow: {
+            /** @description HH:MM */
+            start: string;
+            /** @description HH:MM; 24:00 for midnight */
+            end: string;
         };
         ReplicationTarget: {
             id: string;
@@ -6388,7 +6407,7 @@ export interface components {
             repositories: string[];
             enabled: boolean;
             /** @enum {string} */
-            state: "in_sync" | "lagging" | "failing" | "disabled";
+            state: "in_sync" | "lagging" | "failing" | "disabled" | "paused";
             /** @description Age of the oldest version not sent yet; 0 in sync */
             lag_seconds: number | null;
             /** @description Versions sent today (UTC) */
@@ -6402,6 +6421,18 @@ export interface components {
             retry_at: string | null;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: int64
+             * @description Bandwidth limit of a sync, bytes per second; 0 for none
+             */
+            max_bytes_per_second: number;
+            pause_windows: components["schemas"]["ReplicationWindow"][];
+            timezone: string;
+            /**
+             * Format: date-time
+             * @description End of the pause window the target is in
+             */
+            paused_until: string | null;
         };
         /** @description One SSE message; `type` is the SSE `event:` field, `data` its JSON payload. */
         LiveEvent: {

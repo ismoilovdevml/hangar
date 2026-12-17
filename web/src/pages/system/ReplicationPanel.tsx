@@ -29,7 +29,41 @@ const STATE: Record<
   lagging: { label: "Catching up", tone: "warn" },
   failing: { label: "Failing", tone: "bad" },
   disabled: { label: "Disabled", tone: "neutral" },
+  paused: { label: "Paused", tone: "neutral" },
 };
+
+type Window = components["schemas"]["ReplicationWindow"];
+
+const WINDOW_RE = /^([01]\d|2[0-3]):[0-5]\d\s*[-–]\s*(([01]\d|2[0-3]):[0-5]\d|24:00)$/;
+
+/** "02:00-03:00" as a window, or null. */
+function parseWindow(text: string): Window | null {
+  const m = WINDOW_RE.exec(text.trim());
+  if (!m) return null;
+  const [start, end] = text.split(/[-–]/).map((p) => p.trim());
+  return start && end && start !== end ? { start, end } : null;
+}
+
+/** Megabits per second as bytes per second; 0 for empty. NaN when not a positive number. */
+function mbitToBytes(text: string): number {
+  if (!text.trim()) return 0;
+  const n = Number(text);
+  return Number.isFinite(n) && n > 0 ? Math.round((n * 1e6) / 8) : NaN;
+}
+
+/** 64 KiB/s, the server's lowest limit, in Mbit/s. */
+const MIN_MBIT = (65536 * 8) / 1e6;
+
+function limitsText(t: Target): string {
+  const parts: string[] = [];
+  if (t.max_bytes_per_second > 0)
+    parts.push(`at most ${Number(((t.max_bytes_per_second * 8) / 1e6).toFixed(1))} Mbit/s`);
+  if (t.pause_windows.length > 0)
+    parts.push(
+      `paused ${t.pause_windows.map((w) => `${w.start}–${w.end}`).join(", ")} ${t.timezone}`,
+    );
+  return parts.join(" · ");
+}
 
 function useTargets() {
   return useQuery({
@@ -128,6 +162,17 @@ export function ReplicationPanel() {
                   </>
                 )}
               </p>
+              {limitsText(t) && (
+                <p className="meta">
+                  {limitsText(t)}
+                  {t.paused_until && (
+                    <>
+                      {" · resumes "}
+                      <Time value={t.paused_until} mode="relative" now={now} />
+                    </>
+                  )}
+                </p>
+              )}
               {t.last_error && (
                 <p className="replication-target__error" role="note">
                   {t.last_error}
@@ -207,6 +252,9 @@ function TargetDialog({ onClose }: { onClose: () => void }) {
     kind: "edge" as TargetInput["kind"],
     repositories: [] as string[],
     token: "",
+    mbit: "",
+    windows: [] as string[],
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const create = useTargetMutation((body: TargetInput) =>
@@ -229,10 +277,27 @@ function TargetDialog({ onClose }: { onClose: () => void }) {
     if (!form.token.trim())
       found.token =
         "A token of the other Hangar with write on these repositories";
+    const bytes = mbitToBytes(form.mbit);
+    if (Number.isNaN(bytes) || (bytes > 0 && bytes < 65536))
+      found.mbit = `A number of Mbit/s, at least ${MIN_MBIT.toFixed(2)}; empty for no limit`;
+    const windows = form.windows.map(parseWindow);
+    if (windows.some((w) => !w))
+      found.windows = "Each as HH:MM-HH:MM, such as 02:00-03:00 or 22:00-06:00";
+    if (!form.timezone.trim()) found.timezone = "A time zone such as Asia/Tashkent";
     setErrors(found);
     if (Object.keys(found).length) return;
     create.mutate(
-      { ...form, enabled: true, url: form.url.trim(), token: form.token.trim() },
+      {
+        name: form.name,
+        kind: form.kind,
+        repositories: form.repositories,
+        enabled: true,
+        url: form.url.trim(),
+        token: form.token.trim(),
+        max_bytes_per_second: bytes,
+        pause_windows: windows.filter((w): w is Window => w !== null),
+        timezone: form.timezone.trim(),
+      },
       { onSuccess: onClose },
     );
   };
@@ -320,6 +385,57 @@ function TargetDialog({ onClose }: { onClose: () => void }) {
                 autoComplete="off"
                 value={form.token}
                 onChange={(e) => set("token", e.target.value)}
+              />
+            )}
+          </Field>
+          <Field
+            id={`${id}-mbit`}
+            label="Bandwidth limit (Mbit/s)"
+            error={errors.mbit}
+            hint="Empty for no limit"
+          >
+            {(p) => (
+              <input
+                {...p}
+                className="input"
+                inputMode="decimal"
+                placeholder="No limit"
+                value={form.mbit}
+                onChange={(e) => set("mbit", e.target.value)}
+              />
+            )}
+          </Field>
+          <Field
+            id={`${id}-tz`}
+            label="Time zone"
+            error={errors.timezone}
+            hint="Of the pause windows"
+          >
+            {(p) => (
+              <input
+                {...p}
+                className="input input--mono"
+                value={form.timezone}
+                onChange={(e) => set("timezone", e.target.value)}
+              />
+            )}
+          </Field>
+          <Field
+            id={`${id}-windows`}
+            label="Pause windows"
+            wide
+            error={errors.windows}
+            hint="Daily times without scheduled syncs, such as 02:00-03:00 for a nightly backup. Sync now still runs"
+          >
+            {(p) => (
+              <ListInput
+                id={p.id}
+                values={form.windows}
+                onChange={(v) => set("windows", v)}
+                placeholder="02:00-03:00"
+                invalid={!!p["aria-invalid"]}
+                describedBy={p["aria-describedby"]}
+                itemLabel="pause window"
               />
             )}
           </Field>

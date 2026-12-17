@@ -22,6 +22,10 @@ import (
 	"os/signal"
 	"syscall"
 
+	// Time zones of replication pause windows on hosts and images without
+	// a zoneinfo database.
+	_ "time/tzdata"
+
 	"github.com/ismoilovdevml/hangar/internal/version"
 )
 

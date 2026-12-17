@@ -823,7 +823,7 @@ export function opsHandlers(guard: Guard) {
     http.post(api('/replication/targets'), async ({ request }) => {
       const denied = guard(request, true);
       if (denied) return denied;
-      const b = (await request.json()) as { name: string; url: string; kind?: 'edge' | 'dr'; repositories: string[] };
+      const b = (await request.json()) as components['schemas']['ReplicationTargetInput'];
       if (replicationTargets.some((t) => t.name === b.name)) return error(409, { code: 'already_exists', message: `replication target "${b.name}": already exists` });
       const t: ReplicationTarget = {
         id: `rt_${replicationTargets.length + 1}`,
@@ -840,6 +840,10 @@ export function opsHandlers(guard: Guard) {
         last_success_at: null,
         retry_at: null,
         created_at: new Date().toISOString(),
+        max_bytes_per_second: b.max_bytes_per_second ?? 0,
+        pause_windows: b.pause_windows ?? [],
+        timezone: b.timezone ?? 'UTC',
+        paused_until: null,
       };
       replicationTargets.push(t);
       return HttpResponse.json(t, { status: 201 });
@@ -881,6 +885,10 @@ export function resetReplicationTargets(): void {
       last_success_at: new Date(Date.now() - 12 * 60_000).toISOString(),
       retry_at: new Date(Date.now() + 4 * 60_000).toISOString(),
       created_at: '2026-11-02T09:00:00Z',
+      max_bytes_per_second: 12_500_000,
+      pause_windows: [{ start: '02:00', end: '03:00' }],
+      timezone: 'Asia/Samarkand',
+      paused_until: null,
     },
   ];
 }

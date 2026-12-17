@@ -339,6 +339,7 @@ describe('system nodes', () => {
     expect(within(target).getByText('Failing')).toBeInTheDocument();
     expect(within(target).getByRole('note')).toHaveTextContent('the target answered 503: maintenance');
     expect(target).toHaveTextContent('46 sent today · 3 waiting');
+    expect(target).toHaveTextContent('at most 100 Mbit/s · paused 02:00–03:00 Asia/Samarkand');
     await user.click(within(region).getByRole('button', { name: 'Add target' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add replication target' });
     await user.click(within(dialog).getByRole('button', { name: 'Add target' }));
@@ -348,9 +349,21 @@ describe('system nodes', () => {
     await user.type(within(dialog).getByLabelText('Hangar URL'), 'https://hangar-dr.acme.example');
     await user.type(within(dialog).getByLabelText('Hosted repositories'), '*{Enter}');
     await user.type(within(dialog).getByLabelText('Token'), 'secret-token');
+    await user.type(within(dialog).getByLabelText('Bandwidth limit (Mbit/s)'), '0.1');
+    await user.type(within(dialog).getByLabelText('Pause windows'), '2am{Enter}');
     await user.click(within(dialog).getByRole('button', { name: 'Add target' }));
-    expect(await within(region).findByText('dr-copy')).toBeInTheDocument();
+    expect(within(dialog).getByText(/A number of Mbit\/s, at least 0.52/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Each as HH:MM-HH:MM/)).toBeInTheDocument();
+    await user.clear(within(dialog).getByLabelText('Bandwidth limit (Mbit/s)'));
+    await user.type(within(dialog).getByLabelText('Bandwidth limit (Mbit/s)'), '200');
+    await user.click(within(dialog).getByRole('button', { name: /Remove pause window 2am/ }));
+    await user.type(within(dialog).getByLabelText('Pause windows'), '22:00-06:00{Enter}');
+    await user.clear(within(dialog).getByLabelText('Time zone'));
+    await user.type(within(dialog).getByLabelText('Time zone'), 'Asia/Tashkent');
+    await user.click(within(dialog).getByRole('button', { name: 'Add target' }));
+    const added = (await within(region).findByText('dr-copy')).closest('li')!;
     expect(within(region).getByText('Disaster recovery')).toBeInTheDocument();
+    expect(added).toHaveTextContent('at most 200 Mbit/s · paused 22:00–06:00 Asia/Tashkent');
   });
 
   it('says plainly when the server does not list nodes', async () => {

@@ -1,11 +1,13 @@
 package replication_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -310,3 +312,106 @@ func TestReplication(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// A target's pause windows stop scheduled syncs and its bandwidth limit
+// holds a sync to its rate; an update without them keeps them.
+func TestReplicationLimits(t *testing.T) {
+	src, dst := newSite(t), newSite(t)
+	apps := src.repo(t, "raw-apps")
+	dst.repo(t, "raw-apps")
+	var received atomic.Int64
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		repo, _ := strings.CutSuffix(strings.TrimPrefix(r.URL.Path, "/api/v1/repositories/"), "/bundle:import")
+		body := &countingReader{r: r.Body, n: &received}
+		res, err := dst.bundle.Import(coretest.AsUser(r.Context(), "dev"), body, repo)
+		if err != nil {
+			http.Error(w, err.Error(), core.HTTPStatus(err))
+			return
+		}
+		_, _ = fmt.Fprintf(w, `{"components":%d}`, res.Components)
+	}))
+	t.Cleanup(target.Close)
+	key := make([]byte, 32)
+	_, _ = rand.Read(key)
+	ring, _ := secrets.NewKeyring(hex.EncodeToString(key), nil)
+	tash, _ := time.LoadLocation("Asia/Tashkent")
+	now := time.Date(2026, 12, 17, 2, 30, 0, 0, tash)
+	svc := replication.New(replication.Options{Pool: src.pool, Repos: src.repos, Bundles: src.bundle, Keyring: ring,
+		AuthZ: src.authz, Audit: coretest.NewAuditLog(), Guard: allowAll{}, Clients: plainClients{}, Now: func() time.Time { return now }})
+	admin := coretest.AsUser(context.Background(), "system")
+
+	for name, in := range map[string]replication.TargetInput{
+		"slow limit": {MaxBytesPerSecond: new(int64(1000))},
+		"bad window": {PauseWindows: &[]replication.Window{{Start: "2am", End: "3am"}}},
+		"bad zone":   {Timezone: new("Tashkent")},
+	} {
+		in.Name, in.URL, in.Repositories, in.Token = "x", target.URL, []string{"raw-apps"}, "t"
+		if _, err := svc.Create(admin, in); !errors.Is(err, core.ErrInvalid) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	tg, err := svc.Create(admin, replication.TargetInput{Name: "edge", URL: target.URL, Repositories: []string{"raw-apps"}, Token: "t",
+		MaxBytesPerSecond: new(int64(replication.MinBytesPerSecond)),
+		PauseWindows:      &[]replication.Window{{Start: "02:00", End: "03:00"}}, Timezone: new("Asia/Tashkent")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tg.State != replication.StatePaused || tg.PausedUntil == nil || !tg.PausedUntil.Equal(time.Date(2026, 12, 17, 3, 0, 0, 0, tash)) {
+		t.Fatalf("in the window: %+v", tg)
+	}
+
+	// 256 KiB to send (random: bundles are compressed).
+	blob := make([]byte, 256<<10)
+	_, _ = rand.Read(blob)
+	d, n, err := src.stores["default"].Put(context.Background(), bytes.NewReader(blob))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := src.comps.Publish(coretest.AsUser(context.Background(), "dev"), apps, core.PublishRequest{
+		Component: &core.Component{Name: "big", Version: "1.0.0"},
+		Assets:    []*core.Asset{{Path: "big/1.0.0/file.bin", BlobDigest: d, Size: n, Kind: core.AssetContent}}}); err != nil {
+		t.Fatal(err)
+	}
+	run := func() {
+		t.Helper()
+		if err := svc.RunScheduled(admin); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run()
+	if received.Load() != 0 {
+		t.Fatalf("a scheduled sync ran in the pause window: %d bytes", received.Load())
+	}
+
+	// An update without the limits keeps them.
+	tg, err = svc.Update(admin, "edge", replication.TargetInput{URL: target.URL, Repositories: []string{"raw-apps"}})
+	if err != nil || tg.MaxBytesPerSecond != replication.MinBytesPerSecond || len(tg.PauseWindows) != 1 || tg.Timezone != "Asia/Tashkent" {
+		t.Fatalf("update = %+v, %v", tg, err)
+	}
+
+	// After the window, at 64 KiB/s.
+	now = time.Date(2026, 12, 17, 3, 0, 0, 0, tash)
+	start := time.Now()
+	run()
+	took := time.Since(start)
+	if received.Load() < 256<<10 {
+		t.Fatalf("after the window: %d bytes received", received.Load())
+	}
+	if want := time.Duration(received.Load()) * time.Second / replication.MinBytesPerSecond; took < want-1500*time.Millisecond {
+		t.Errorf("%d bytes at 64 KiB/s took %s, want about %s", received.Load(), took, want)
+	}
+	if list, _ := svc.List(admin); list[0].State != replication.StateInSync {
+		t.Errorf("after = %+v", list[0])
+	}
+}
+
+type countingReader struct {
+	r io.Reader
+	n *atomic.Int64
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n.Add(int64(n))
+	return n, err
+}

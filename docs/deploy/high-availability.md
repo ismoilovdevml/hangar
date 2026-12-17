@@ -297,7 +297,25 @@ curl -X POST https://hangar.example.com/api/v1/replication/targets \
 - `GET` and `PUT /api/v1/replication/targets/{name}` read and change a
   target (its address, repositories, enabled, and its token when one is
   given) without losing what it was sent; a new address starts afresh.
-- The panel shows each target's state (in sync, catching up, failing),
+- **Bandwidth and quiet hours.** `max_bytes_per_second` caps what a
+  target's syncs send (64 KiB/s at least; the form takes Mbit/s), so a
+  narrow link to a branch keeps room for other traffic. `pause_windows` are
+  daily times without scheduled syncs, in the target's `timezone`, for a
+  nightly backup on the same link or business hours: a sync that is running
+  when a window starts stops after the bundle on its way, and the next one
+  after the window carries on. An end before the start runs across
+  midnight. **Sync now** runs inside a window (the limit still holds). A
+  `PUT` without these keys keeps them.
+
+  ```sh
+  curl -X PUT https://hangar.example.com/api/v1/replication/targets/edge-samarkand \
+    -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+    -d '{"url": "https://hangar-sam.example.com", "repositories": ["docker-prod", "helm-*"],
+         "max_bytes_per_second": 12500000,
+         "pause_windows": [{"start": "02:00", "end": "03:00"}], "timezone": "Asia/Tashkent"}'
+  ```
+
+- The panel shows each target's state (in sync, catching up, paused, failing),
   versions waiting and the age of the oldest, versions sent today and the
   last error. A failing target is retried after 1, 2, 4 ... minutes, up to an
   hour, and catches up from where it stopped.
