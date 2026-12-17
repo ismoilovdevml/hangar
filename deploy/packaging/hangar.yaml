@@ -1,0 +1,13 @@
+# Hangar server settings (non-secret). Secrets go in /etc/hangar/hangar.env.
+# Every key and its default: hangar.example.yaml in the source, or
+# docs/deploy/install-rpm.md.
+server:
+  addr: "127.0.0.1:8080"          # a reverse proxy on this host connects here
+  base_url: http://localhost:8080 # the URL clients use, e.g. https://hangar.example.com
+  trusted_proxies: [127.0.0.1]
+storage:
+  kind: fs
+  fs:
+    path: /var/lib/hangar/blobs   # or kind: s3 with storage.s3.*
+database:
+  migrate_on_start: true

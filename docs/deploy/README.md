@@ -9,6 +9,7 @@ how to operate it afterwards.
 | [Install with Docker Compose](install-compose.md) | One host: Hangar, PostgreSQL, MinIO and Caddy with automatic TLS |
 | [Install with Helm](install-helm.md) | Kubernetes, two or more replicas, external PostgreSQL and S3 |
 | [Install the binary with systemd](install-binary.md) | VMs and bare metal without containers |
+| [Install the RPM package](install-rpm.md) | RHEL, Rocky and AlmaLinux 9: `dnf install`, systemd unit, `/etc/hangar` |
 | [TLS and reverse proxies](reverse-proxy.md) | Caddy, Traefik, Kubernetes ingress; large uploads; a separate registry host |
 | [Corporate HTTP proxy](corporate-proxy.md) | Reaching Maven Central, npmjs, Docker Hub through a proxy, private CAs |
 | [First administrator](first-admin.md) | Creating the first account and the first token |

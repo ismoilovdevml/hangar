@@ -15,6 +15,8 @@ name: Release
 #   - the Helm chart as an OCI artifact, oci://ghcr.io/<owner>/charts/hangar,
 #     version <version>, pushed only after both images passed
 #   - hangar binaries for linux (amd64, arm64) with SHA256SUMS
+#   - RPM packages for RHEL 9 and compatible (x86_64, aarch64;
+#     deploy/packaging), with a systemd unit and /etc/hangar
 #   - a GitHub Release with the binaries, the compose stack (one archive),
 #     deploy/install.sh, the SBOMs and the signature bundles
 #
@@ -903,6 +905,17 @@ jobs:
           done
           ./dist/hangar-linux-amd64 version | tee /tmp/version.txt
           grep -q "hangar $VERSION " /tmp/version.txt
+      - name: RPM packages
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          SOURCE_DATE_EPOCH: ${{ needs.meta.outputs.epoch }}
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+          for arch in amd64 arm64; do
+            NFPM="$RUNNER_TEMP/bin/nfpm" deploy/packaging/build-rpm.sh "$VERSION" "$arch" "dist/hangar-linux-$arch" dist
+          done
+          ls -l dist/*.rpm
       - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         id: syft
       - name: SBOMs of the binaries
@@ -1029,6 +1042,9 @@ jobs:
 
           Kubernetes: \`helm install hangar oci://$CHART --version $SEMVER\`
           ([install-helm.md](https://github.com/$REPO/blob/$VERSION/docs/deploy/install-helm.md)).
+
+          RHEL, Rocky and AlmaLinux 9: \`sudo dnf install ./hangar-$SEMVER-1.x86_64.rpm\`
+          ([install-rpm.md](https://github.com/$REPO/blob/$VERSION/docs/deploy/install-rpm.md)).
 
           Container image: \`$IMAGE:$SEMVER\` (linux/amd64, linux/arm64); image scan adapter
           \`$IMAGE-scanner:$SEMVER\` (with \`install.sh --with-trivy\`).

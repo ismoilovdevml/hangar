@@ -85,7 +85,8 @@ generates every secret, starts Hangar and PostgreSQL, and prints the URL, the
 user `admin` and a one-time password. Re-run it to upgrade. Unattended
 installs, TLS, moving an older `/opt/hangar` installation and uninstalling:
 [install-compose.md](docs/deploy/install-compose.md). Other ways to install
-(Helm, systemd), backups and upgrades: [docs/deploy](docs/deploy/README.md).
+(Helm, an RPM for RHEL 9 with [`dnf install`](docs/deploy/install-rpm.md), systemd),
+backups and upgrades: [docs/deploy](docs/deploy/README.md).
 To run from source (`go run ./cmd/hangar serve --migrate`) and for tokens and
 a first upload, see the [getting started guide](docs/guides/getting-started.md).
 

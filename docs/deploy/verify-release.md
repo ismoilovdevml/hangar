@@ -13,7 +13,7 @@ Earlier releases have `SHA256SUMS` only.
 | `ghcr.io/ismoilovdevml/hangar:<version>` | cosign, the index and each platform | cosign attestation per platform, and on the release page | GitHub attestation, also stored in the registry |
 | `ghcr.io/ismoilovdevml/hangar-scanner:<version>` | cosign, the index and each platform | cosign attestation per platform, and on the release page | GitHub attestation, also stored in the registry |
 | `oci://ghcr.io/ismoilovdevml/charts/hangar`, version `<version>` | cosign | | GitHub attestation, also stored in the registry |
-| Release files (binaries, `install.sh`, `hangar-compose.tar.gz`, SBOMs, `SHA256SUMS`) | `<file>.sigstore.json` bundle next to each file | `hangar-linux-<arch>.spdx.json` for the binaries | GitHub attestation |
+| Release files (binaries, RPM packages, `install.sh`, `hangar-compose.tar.gz`, SBOMs, `SHA256SUMS`) | `<file>.sigstore.json` bundle next to each file | `hangar-linux-<arch>.spdx.json` for the binaries | GitHub attestation |
 
 You need [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
 for signatures and SBOMs, and the [GitHub CLI](https://cli.github.com/) (`gh`)

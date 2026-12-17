@@ -152,7 +152,7 @@ docker-scanner: ## Build the scan adapter image (hangar-scanner:dev)
 
 .PHONY: deploy-scripts-check
 deploy-scripts-check: ## shellcheck the deploy scripts and run the installer and backup tests
-	shellcheck -x deploy/scripts/*.sh deploy/install.sh deploy/tests/*.sh test/e2e/run-docker.sh test/e2e/ldap/run.sh
+	shellcheck -x deploy/scripts/*.sh deploy/install.sh deploy/tests/*.sh test/e2e/run-docker.sh test/e2e/ldap/run.sh test/e2e/ozone/run.sh deploy/packaging/*.sh deploy/packaging/scripts/*.sh
 	bash deploy/tests/install_test.sh
 	bash deploy/tests/backup_test.sh
 
