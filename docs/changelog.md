@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.14.1 (2026-12-17)
+
+### Documentation
+
+- **The website moves to [hangarregistry.com](https://hangarregistry.com).**
+  The live demo is at `/demo/`; pages of the old
+  `ismoilovdevml.github.io/hangar` address send visitors to the same page
+  there. Every docs page is listed in `llms.txt`, and `llms-full.txt` holds
+  them all in one file, for AI assistants.
+- **Hangar compared with Nexus, Artifactory and Harbor**: feature tables
+  from the vendors' public documentation, when to choose which, and how to
+  move ([compare](compare/README.md)).
+- **Use cases**: a [self-hosted AI model registry](use-cases/ai-model-registry.md)
+  (Hugging Face, MLflow, Ollama) and an [air-gapped registry](use-cases/air-gapped.md).
+- **[Hangar for AI agents](guides/ai-agents.md)**: install, token,
+  repositories as code and client settings in five copy-paste steps.
+- Examples, the demo data and the tests use the sample organisations
+  Northwind and Contoso.
+
+### Build
+
+- The website job of the release workflow deploys the site to Cloudflare
+  Pages and announces its pages to search engines through IndexNow, when the
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets are set.
+
 ## v0.14.0 (2026-12-17)
 
 ### Features
