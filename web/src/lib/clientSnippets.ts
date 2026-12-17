@@ -143,6 +143,21 @@ export function clientSetup(t: ClientTarget): ClientSetup {
           t.publishes && image ? [l(`docker tag <image>:<tag> ${image}/<image>:<tag>`), l(`docker push ${image}/<image>:<tag>`)] : [],
       };
     }
+    case 'mlflow': {
+      // An MLflow artifact root: the tracking server hands it out, clients
+      // write and read it with the credentials they send to the server.
+      const root = `${slash(url)}api/2.0/mlflow-artifacts/artifacts`;
+      return {
+        shell: [l(`export MLFLOW_TRACKING_USERNAME=${user}`), l(`export MLFLOW_TRACKING_PASSWORD=${tok}`)],
+        setup: [
+          c('# the tracking server: runs and the registry in its database, artifacts in Hangar'),
+          l(`mlflow server --backend-store-uri <database-uri> --default-artifact-root ${root} --no-serve-artifacts`),
+          c('# or for one experiment'),
+          l(`mlflow.create_experiment("<name>", artifact_location="${root}/<name>")`),
+        ],
+        publish: [],
+      };
+    }
     case 'raw':
       return {
         setup: [l(`curl -u ${user}:${tok} -fLO ${url}<path>`)],
@@ -261,6 +276,24 @@ export function clientSetup(t: ClientTarget): ClientSetup {
           : [],
       };
     }
+    case 'cran': {
+      // A CRAN-style R repository: R takes Basic credentials in the repos URL
+      // (pak and renv read the same option); packages are uploaded with curl.
+      const src = slash(url);
+      const repo = (t.anonymousRead ? src : withCredentials(src, user, tok)).replace(/\/$/, '');
+      return {
+        setup: [
+          c('# ~/.Rprofile (or the project .Rprofile): install.packages, pak and renv read it'),
+          l(`options(repos = c(hangar = "${repo}"))`),
+        ],
+        publish: t.publishes
+          ? [
+              c('# R CMD build writes <name>_<version>.tar.gz; binaries go to bin/windows/contrib/<R x.y>/ and bin/macosx/<flavour>/contrib/<R x.y>/'),
+              l(`curl -u ${user}:${tok} -T <name>_<version>.tar.gz ${src}src/contrib/`),
+            ]
+          : [],
+      };
+    }
     case 'mcp': {
       // An MCP registry: clients read v0.1/servers under the repository URL;
       // mcp-publisher publishes with a token file naming the registry.
@@ -336,6 +369,25 @@ export function clientSetup(t: ClientTarget): ClientSetup {
               l(`  ${url}v1/modules/<namespace>/<name>/<system>/<version>`),
             ]
           : [],
+      };
+    }
+    case 'apk': {
+      // apk reads /etc/apk/repositories (credentials in the URL); a proxy passes
+      // Alpine's signed indexes through, a hosted repository signs with its own
+      // RSA key, installed under the name its signatures use.
+      const proxy = t.type === 'proxy';
+      const base = (t.anonymousRead ? url : withCredentials(url, user, tok)).replace(/\/$/, '');
+      const key = `hangar-${dockerHost(url).replace(/:\d+$/, '')}-${repo}.rsa.pub`;
+      return {
+        setup: [
+          ...(proxy
+            ? [c('# Signed by Alpine: the image already has its keys')]
+            : [l(`wget -O /etc/apk/keys/${key} ${base}/keys/${key}`)]),
+          l(`echo "${base}/v3.25/main" >> /etc/apk/repositories`),
+          ...(proxy ? [l(`echo "${base}/v3.25/community" >> /etc/apk/repositories`)] : []),
+          l('apk update'),
+        ],
+        publish: t.publishes ? [l(`curl -u ${user}:${tok} -T <name>-<version>-r<n>.apk ${url}v3.25/main/<arch>/`)] : [],
       };
     }
     case 'apt': {
@@ -601,6 +653,11 @@ export function installCommands(
         },
       ];
     }
+    case 'cran':
+      return [
+        { id: 'r', label: 'R', lines: [l(`remotes::install_version("${p.name}", version = "${v}", repos = "${url.replace(/\/$/, '')}")`)] },
+        { id: 'renv', label: 'renv', lines: [l(`renv::install("${p.name}@${v}")`)] },
+      ];
     case 'conda':
       return [
         { id: 'conda', label: 'conda', lines: [l(`conda install -c ${slash(url)} ${p.name}=${v}`)] },
@@ -685,12 +742,19 @@ export function installCommands(
         { id: 'module', label: 'module', lines: [l(`module "${mod}" {`), l(`  source  = "${host}/${repo}__${ns}/${p.name}"`), l(`  version = "${v}"`), l('}')] },
       ];
     }
+    case 'apk':
+      return [{ id: 'apk', label: 'apk', lines: [l(`apk add ${p.name}=${v}`)] }];
     case 'apt':
       return [{ id: 'apt', label: 'apt', lines: [l(`sudo apt-get install ${p.name}=${v}`)] }];
     case 'rpm':
       return [{ id: 'dnf', label: 'dnf', lines: [l(`sudo dnf install ${p.name}-${v}`)] }];
     case 'raw':
       return [{ id: 'curl', label: 'curl', lines: [l(`curl -u ${user}:${TOKEN} -fLO ${url}${full.replace(/^\/+/, '')}`)] }];
+    case 'mlflow': {
+      // A run's files are under {experiment}/{run}/, a logged model's (ids "m-...") under {experiment}/models/{model}/.
+      const dir = p.namespace && p.name.startsWith('m-') ? `${p.namespace}/models/${p.name}` : full;
+      return [{ id: 'mlflow', label: 'mlflow', lines: [l(`mlflow artifacts download --artifact-uri ${url}api/2.0/mlflow-artifacts/artifacts/${dir}`)] }];
+    }
     case 'go': {
       // Go components are named by module path; versions carry the leading "v".
       const proxy = url.replace(/\/+$/, '');

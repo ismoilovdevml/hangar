@@ -17,6 +17,10 @@ var ecosystems = map[string]string{
 	"cargo":    "crates.io",
 	"composer": "Packagist",
 	"rubygems": "RubyGems",
+	"cran":     "CRAN",
+	// MLflow runs and models are checked through their pinned Python
+	// requirements (Target.Embedded), not as packages of their own.
+	"mlflow": "PyPI",
 }
 
 // FormatDocker is the container image format, scanned by an image
@@ -34,7 +38,7 @@ func SetImageScanning(on bool) { imageScanning.Store(on) }
 
 // packageFormats are the formats checked against the advisory database.
 func packageFormats() []string {
-	return []string{"cargo", "composer", "go", "maven", "npm", "nuget", "pypi", "rubygems"}
+	return []string{"cargo", "composer", "cran", "go", "maven", "mlflow", "npm", "nuget", "pypi", "rubygems"}
 }
 
 // SupportedFormats are the formats whose components are scanned: the

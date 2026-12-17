@@ -4525,7 +4525,7 @@ components:
       description: Cursor for the next page; null or absent on the last page
     Format:
       type: string
-      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, rubygems, conda, ansible, terraform, huggingface, mcp, apt, rpm, raw]
+      enum: [docker, npm, maven, pypi, go, helm, nuget, cargo, composer, rubygems, conda, cran, ansible, terraform, huggingface, mcp, mlflow, apk, apt, rpm, raw]
     SigningKey:
       type: object
       required: [repository, key, algorithm, fingerprint, key_id, public_key]
@@ -5382,27 +5382,30 @@ components:
           description: |
             Format-specific settings. The keys depend on the repository's
             `format`; each format's keys are described by its own schema:
-            ansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,
-            composer `ComposerFormatConfig`, conda `CondaFormatConfig`, docker
+            ansible `AnsibleFormatConfig`, apk `ApkFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,
+            composer `ComposerFormatConfig`, conda `CondaFormatConfig`, cran `CranFormatConfig`, docker
             `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface
             `HuggingfaceFormatConfig`,
-            maven `MavenFormatConfig`, mcp `McpFormatConfig`, npm `NpmFormatConfig`, nuget
+            maven `MavenFormatConfig`, mcp `McpFormatConfig`, mlflow `MlflowFormatConfig`, npm `NpmFormatConfig`, nuget
             `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
             rpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed
             in `x-format-schemas`). Absent keys
             take the defaults shown there.
           x-format-schemas:
             ansible: "#/components/schemas/AnsibleFormatConfig"
+            apk: "#/components/schemas/ApkFormatConfig"
             apt: "#/components/schemas/AptFormatConfig"
             cargo: "#/components/schemas/CargoFormatConfig"
             composer: "#/components/schemas/ComposerFormatConfig"
             conda: "#/components/schemas/CondaFormatConfig"
+            cran: "#/components/schemas/CranFormatConfig"
             docker: "#/components/schemas/DockerFormatConfig"
             go: "#/components/schemas/GoFormatConfig"
             helm: "#/components/schemas/HelmFormatConfig"
             huggingface: "#/components/schemas/HuggingfaceFormatConfig"
             maven: "#/components/schemas/MavenFormatConfig"
             mcp: "#/components/schemas/McpFormatConfig"
+            mlflow: "#/components/schemas/MlflowFormatConfig"
             npm: "#/components/schemas/NpmFormatConfig"
             nuget: "#/components/schemas/NugetFormatConfig"
             pypi: "#/components/schemas/PypiFormatConfig"
@@ -5412,16 +5415,19 @@ components:
             terraform: "#/components/schemas/TerraformFormatConfig"
           anyOf:
             - $ref: "#/components/schemas/AnsibleFormatConfig"
+            - $ref: "#/components/schemas/ApkFormatConfig"
             - $ref: "#/components/schemas/AptFormatConfig"
             - $ref: "#/components/schemas/CargoFormatConfig"
             - $ref: "#/components/schemas/ComposerFormatConfig"
             - $ref: "#/components/schemas/CondaFormatConfig"
+            - $ref: "#/components/schemas/CranFormatConfig"
             - $ref: "#/components/schemas/DockerFormatConfig"
             - $ref: "#/components/schemas/GoFormatConfig"
             - $ref: "#/components/schemas/HelmFormatConfig"
             - $ref: "#/components/schemas/HuggingfaceFormatConfig"
             - $ref: "#/components/schemas/MavenFormatConfig"
             - $ref: "#/components/schemas/McpFormatConfig"
+            - $ref: "#/components/schemas/MlflowFormatConfig"
             - $ref: "#/components/schemas/NpmFormatConfig"
             - $ref: "#/components/schemas/NugetFormatConfig"
             - $ref: "#/components/schemas/PypiFormatConfig"
@@ -5670,6 +5676,29 @@ components:
       type: object
       description: "`config.format` of conda repositories (conda channels for conda, mamba and pixi): none; any key is rejected. A proxy's `proxy.remote_url` is a channel URL, `https://conda.anaconda.org/conda-forge/` for conda-forge. No groups: clients list several channels themselves."
       x-format: conda
+      additionalProperties: true
+      maxProperties: 0
+    ApkFormatConfig:
+      type: object
+      description: "`config.format` of apk repositories (Alpine Linux package repositories for apk-tools 2 and 3): none; any key is rejected. A proxy's `proxy.remote_url` is a mirror root, `https://cdn.alpinelinux.org/` for Alpine's CDN; clients add the branch and repository (`v3.25/main`). Hosted indexes are signed with the repository's own RSA key (`keys/hangar-{host}-{repo}.rsa.pub`). No groups: apk reads every line of /etc/apk/repositories."
+      x-format: apk
+      additionalProperties: true
+      maxProperties: 0
+    MlflowFormatConfig:
+      type: object
+      description: "`config.format` of mlflow repositories (MLflow artifact stores: the artifact service API of an http(s) artifact root, for runs, logged models and registered model versions). Hosted only. The pinned requirements of a run or model (requirements.txt, conda.yaml) are scanned against OSV's PyPI advisories."
+      x-format: mlflow
+      additionalProperties: true
+      properties:
+        pickle:
+          type: string
+          enum: [allow, scan, deny]
+          default: allow
+          description: "Model files that can run code when loaded (pickle: .pkl, .joblib, .pt, .pth, .bin, .ckpt; Keras .keras and .h5). allow stores them; scan refuses (403) an upload that imports anything beyond what tensors and arrays need (os.system, builtins.eval, ...); deny refuses every pickle and every Keras model with a Lambda layer. scan and deny also refuse an ONNX model whose external data path is absolute or climbs out with ..; every file's scan result is kept on the run or model either way."
+    CranFormatConfig:
+      type: object
+      description: "`config.format` of cran repositories (CRAN-style R repositories for install.packages, pak, renv and remotes): none; any key is rejected. A proxy's `proxy.remote_url` is a repository root, `https://cloud.r-project.org/` for CRAN or a Posit Package Manager URL. No groups: R combines repositories itself (options(repos = ...))."
+      x-format: cran
       additionalProperties: true
       maxProperties: 0
     RubygemsFormatConfig:

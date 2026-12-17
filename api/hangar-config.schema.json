@@ -8,6 +8,13 @@
       "type": "object",
       "x-format": "ansible"
     },
+    "ApkFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of apk repositories (Alpine Linux package repositories for apk-tools 2 and 3): none; any key is rejected. A proxy's `proxy.remote_url` is a mirror root, `https://cdn.alpinelinux.org/` for Alpine's CDN; clients add the branch and repository (`v3.25/main`). Hosted indexes are signed with the repository's own RSA key (`keys/hangar-{host}-{repo}.rsa.pub`). No groups: apk reads every line of /etc/apk/repositories.",
+      "maxProperties": 0,
+      "type": "object",
+      "x-format": "apk"
+    },
     "AptFormatConfig": {
       "additionalProperties": true,
       "description": "`config.format` of apt repositories. `architectures` and `signing_key` apply to hosted and group repositories (a proxy serves the remote's metadata); `remote_keys` applies to proxies.",
@@ -402,6 +409,13 @@
       },
       "type": "object"
     },
+    "CranFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of cran repositories (CRAN-style R repositories for install.packages, pak, renv and remotes): none; any key is rejected. A proxy's `proxy.remote_url` is a repository root, `https://cloud.r-project.org/` for CRAN or a Posit Package Manager URL. No groups: R combines repositories itself (options(repos = ...)).",
+      "maxProperties": 0,
+      "type": "object",
+      "x-format": "cran"
+    },
     "DockerFormatConfig": {
       "additionalProperties": true,
       "description": "`config.format` of docker repositories. Host and port connectors are `config.connector`.",
@@ -553,10 +567,13 @@
             "composer",
             "rubygems",
             "conda",
+            "cran",
             "ansible",
             "terraform",
             "huggingface",
             "mcp",
+            "mlflow",
+            "apk",
             "apt",
             "rpm",
             "raw"
@@ -927,6 +944,31 @@
       ],
       "type": "object"
     },
+    "MlflowFormatConfig": {
+      "additionalProperties": true,
+      "description": "`config.format` of mlflow repositories (MLflow artifact stores: the artifact service API of an http(s) artifact root, for runs, logged models and registered model versions). Hosted only. The pinned requirements of a run or model (requirements.txt, conda.yaml) are scanned against OSV's PyPI advisories.",
+      "properties": {
+        "pickle": {
+          "anyOf": [
+            {
+              "default": "allow",
+              "description": "Model files that can run code when loaded (pickle: .pkl, .joblib, .pt, .pth, .bin, .ckpt; Keras .keras and .h5). allow stores them; scan refuses (403) an upload that imports anything beyond what tensors and arrays need (os.system, builtins.eval, ...); deny refuses every pickle and every Keras model with a Lambda layer. scan and deny also refuse an ONNX model whose external data path is absolute or climbs out with ..; every file's scan result is kept on the run or model either way.",
+              "enum": [
+                "allow",
+                "scan",
+                "deny"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/ValueFrom"
+            }
+          ]
+        }
+      },
+      "type": "object",
+      "x-format": "mlflow"
+    },
     "NpmFormatConfig": {
       "additionalProperties": true,
       "description": "`config.format` of npm repositories.",
@@ -1200,6 +1242,9 @@
               "$ref": "#/$defs/AnsibleFormatConfig"
             },
             {
+              "$ref": "#/$defs/ApkFormatConfig"
+            },
+            {
               "$ref": "#/$defs/AptFormatConfig"
             },
             {
@@ -1210,6 +1255,9 @@
             },
             {
               "$ref": "#/$defs/CondaFormatConfig"
+            },
+            {
+              "$ref": "#/$defs/CranFormatConfig"
             },
             {
               "$ref": "#/$defs/DockerFormatConfig"
@@ -1228,6 +1276,9 @@
             },
             {
               "$ref": "#/$defs/McpFormatConfig"
+            },
+            {
+              "$ref": "#/$defs/MlflowFormatConfig"
             },
             {
               "$ref": "#/$defs/NpmFormatConfig"
@@ -1251,20 +1302,23 @@
               "$ref": "#/$defs/TerraformFormatConfig"
             }
           ],
-          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,\ncomposer `ComposerFormatConfig`, conda `CondaFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, mcp `McpFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
+          "description": "Format-specific settings. The keys depend on the repository's\n`format`; each format's keys are described by its own schema:\nansible `AnsibleFormatConfig`, apk `ApkFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,\ncomposer `ComposerFormatConfig`, conda `CondaFormatConfig`, cran `CranFormatConfig`, docker\n`DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface\n`HuggingfaceFormatConfig`,\nmaven `MavenFormatConfig`, mcp `McpFormatConfig`, mlflow `MlflowFormatConfig`, npm `NpmFormatConfig`, nuget\n`NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,\nrpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed\nin `x-format-schemas`). Absent keys\ntake the defaults shown there.\n",
           "type": "object",
           "x-format-schemas": {
             "ansible": "#/$defs/AnsibleFormatConfig",
+            "apk": "#/$defs/ApkFormatConfig",
             "apt": "#/$defs/AptFormatConfig",
             "cargo": "#/$defs/CargoFormatConfig",
             "composer": "#/$defs/ComposerFormatConfig",
             "conda": "#/$defs/CondaFormatConfig",
+            "cran": "#/$defs/CranFormatConfig",
             "docker": "#/$defs/DockerFormatConfig",
             "go": "#/$defs/GoFormatConfig",
             "helm": "#/$defs/HelmFormatConfig",
             "huggingface": "#/$defs/HuggingfaceFormatConfig",
             "maven": "#/$defs/MavenFormatConfig",
             "mcp": "#/$defs/McpFormatConfig",
+            "mlflow": "#/$defs/MlflowFormatConfig",
             "npm": "#/$defs/NpmFormatConfig",
             "nuget": "#/$defs/NugetFormatConfig",
             "pypi": "#/$defs/PypiFormatConfig",

@@ -201,6 +201,41 @@ describe('client snippets follow the repository type', () => {
     expect(text(gem!.lines)).toEqual(['gem install nokogiri -v 1.16.0 --platform x86_64-linux --source https://h/repository/gems/']);
   });
 
+  it('Alpine: the hosted key under its signature name, repositories lines with credentials, curl uploads', () => {
+    const s = clientSetup({ format: 'apk', repository: 'alpine-local', url: 'https://h/repository/alpine-local/', type: 'hosted', publishes: true, username: 'ci' });
+    expect(text(s.setup)).toEqual([
+      'wget -O /etc/apk/keys/hangar-h-alpine-local.rsa.pub https://ci:<token>@h/repository/alpine-local/keys/hangar-h-alpine-local.rsa.pub',
+      'echo "https://ci:<token>@h/repository/alpine-local/v3.25/main" >> /etc/apk/repositories',
+      'apk update',
+    ]);
+    expect(text(s.publish)).toEqual(['curl -u ci:<token> -T <name>-<version>-r<n>.apk https://h/repository/alpine-local/v3.25/main/<arch>/']);
+    const proxy = clientSetup({ format: 'apk', repository: 'alpine', url: 'https://h/repository/alpine/', type: 'proxy', anonymousRead: true });
+    expect(text(proxy.setup)).toContain('echo "https://h/repository/alpine/v3.25/community" >> /etc/apk/repositories');
+    const [add] = installCommands({ format: 'apk', url: 'https://h/repository/alpine/' }, { name: 'curl', version: '8.17.0-r0' });
+    expect(text(add!.lines)).toEqual(['apk add curl=8.17.0-r0']);
+  });
+
+  it('MLflow: the artifact root for the tracking server, credentials in the MLflow environment', () => {
+    const s = clientSetup({ format: 'mlflow', repository: 'ml', url: 'https://h/repository/ml/', type: 'hosted', publishes: true, username: 'ci' });
+    expect(text(s.shell ?? [])).toEqual(['export MLFLOW_TRACKING_USERNAME=ci', 'export MLFLOW_TRACKING_PASSWORD=<token>']);
+    expect(text(s.setup)).toContain('mlflow server --backend-store-uri <database-uri> --default-artifact-root https://h/repository/ml/api/2.0/mlflow-artifacts/artifacts --no-serve-artifacts');
+    expect(s.publish).toEqual([]);
+    const [dl] = installCommands({ format: 'mlflow', url: 'https://h/repository/ml/' }, { namespace: '1', name: 'm-7f3a', version: '' });
+    expect(text(dl!.lines)).toEqual(['mlflow artifacts download --artifact-uri https://h/repository/ml/api/2.0/mlflow-artifacts/artifacts/1/models/m-7f3a']);
+  });
+
+  it('CRAN: options(repos) with Basic credentials, curl uploads, remotes and renv installs', () => {
+    const s = clientSetup({ format: 'cran', repository: 'r-local', url: 'https://h/repository/r-local/', type: 'hosted', publishes: true, username: 'ci' });
+    expect(text(s.setup)).toContain('options(repos = c(hangar = "https://ci:<token>@h/repository/r-local"))');
+    expect(text(s.publish)).toContain('curl -u ci:<token> -T <name>_<version>.tar.gz https://h/repository/r-local/src/contrib/');
+    const open = clientSetup({ format: 'cran', repository: 'cran', url: 'https://h/repository/cran/', type: 'proxy', anonymousRead: true });
+    expect(text(open.setup)).toContain('options(repos = c(hangar = "https://h/repository/cran"))');
+    expect(open.publish).toEqual([]);
+    const [r, renv] = installCommands({ format: 'cran', url: 'https://h/repository/cran/' }, { name: 'data.table', version: '1.16.4' });
+    expect(text(r!.lines)).toEqual(['remotes::install_version("data.table", version = "1.16.4", repos = "https://h/repository/cran")']);
+    expect(text(renv!.lines)).toEqual(['renv::install("data.table@1.16.4")']);
+  });
+
   it('Conda: a channel with Basic credentials, pixi auth, curl and rattler-build uploads', () => {
     const s = clientSetup({ format: 'conda', repository: 'conda-local', url: 'https://h/repository/conda-local/', type: 'hosted', publishes: true, username: 'ci' });
     expect(text(s.setup)).toContain('conda config --add channels https://ci:<token>@h/repository/conda-local/');

@@ -626,7 +626,7 @@ func UpgradeCommand(format, pkg, version string) string {
 		return "dotnet add package " + shellWord(pkg) + " --version " + shellWord(version)
 	case "npm":
 		return "npm install " + shellWord(pkg+"@"+version)
-	case "pypi":
+	case "pypi", "mlflow":
 		return "pip install " + shellWord(pkg+"=="+version)
 	case "cargo":
 		return "cargo update -p " + shellWord(pkg) + " --precise " + shellWord(version)
@@ -636,6 +636,8 @@ func UpgradeCommand(format, pkg, version string) string {
 		return "composer require " + shellWord(pkg+":"+version)
 	case "rubygems":
 		return "bundle update " + shellWord(pkg) + " --conservative"
+	case "cran":
+		return "Rscript -e " + shellWord(`remotes::install_version("`+pkg+`", version = "`+version+`")`)
 	case "go":
 		if !strings.HasPrefix(version, "v") {
 			version = "v" + version

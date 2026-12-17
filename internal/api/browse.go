@@ -217,12 +217,12 @@ func hfFolders(format, tree string, c *catalog.BrowseComponent) (pkg, version st
 // browseFormatsWithPackages are the formats whose folders can be packages
 // or versions; raw folders are plain directories and are not annotated.
 var browseFormatsWithPackages = map[string]bool{"npm": true, "maven": true, "nuget": true, "pypi": true, "docker": true,
-	"helm": true, "go": true, "cargo": true, "ansible": true, "terraform": true, "composer": true, "huggingface": true, "mcp": true}
+	"helm": true, "go": true, "cargo": true, "ansible": true, "terraform": true, "composer": true, "huggingface": true, "mcp": true, "mlflow": true}
 
 // browseFormatsByName are the formats whose storage layout has no package
 // folders (pool/ and repodata/ paths): their packages view lists package
 // names at the root.
-var browseFormatsByName = map[string]bool{"apt": true, "rpm": true, "rubygems": true, "conda": true}
+var browseFormatsByName = map[string]bool{"apk": true, "apt": true, "rpm": true, "rubygems": true, "conda": true, "cran": true}
 
 // Browse views (the view query parameter).
 const (

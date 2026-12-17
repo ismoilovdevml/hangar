@@ -413,7 +413,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 
 	// Repository metadata signing keys (apt, rpm), sealed with the keyring.
 	signer := signing.New(signing.Options{Store: signing.NewPGStore(pool), Secrets: signingSealer(keyring), Events: bus,
-		Audit: auditLog, BaseURL: cfg.Server.BaseURL, Formats: []string{"apt", "rpm"}, Logger: log})
+		Audit: auditLog, BaseURL: cfg.Server.BaseURL, Formats: []string{"apk", "apt", "rpm"}, Logger: log})
 	signWatch, err := signer.Watch(ctx, bus)
 	if err != nil {
 		return nil, err

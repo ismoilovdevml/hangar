@@ -17,6 +17,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/formats/gomod"
 	"github.com/ismoilovdevml/hangar/internal/formats/huggingface"
 	"github.com/ismoilovdevml/hangar/internal/formats/maven"
+	"github.com/ismoilovdevml/hangar/internal/formats/mlflow"
 	"github.com/ismoilovdevml/hangar/internal/formats/npm"
 	"github.com/ismoilovdevml/hangar/internal/formats/nuget"
 	"github.com/ismoilovdevml/hangar/internal/formats/pypi"
@@ -36,7 +37,10 @@ var formatConfigTypes = map[string]reflect.Type{
 	"huggingface": reflect.TypeFor[huggingface.Config](),
 	"composer":    nil,
 	"rubygems":    nil,
+	"apk":         nil,
 	"conda":       nil,
+	"cran":        nil,
+	"mlflow":      reflect.TypeFor[mlflow.Config](),
 	"mcp":         nil,
 	"maven":       reflect.TypeFor[maven.Config](),
 	"npm":         reflect.TypeFor[npm.Config](),

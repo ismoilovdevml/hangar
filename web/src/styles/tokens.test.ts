@@ -147,7 +147,7 @@ describe.each(Object.keys(THEMES))('%s tokens meet WCAG AA', (name) => {
 
 /** Format marks: each brand colour, with the theme's override, stands out from glass (3:1, WCAG 1.4.11). */
 describe('format marks stand out', () => {
-  const icon = readFileSync(join(__dirname, '../components/FormatIcon.tsx'), 'utf8');
+  const icon = readFileSync(join(__dirname, '../lib/formatMarks.ts'), 'utf8');
   const marks = [...icon.matchAll(/^ {2}([a-z]+): \{\s*(?:\/\/[^\n]*\s*)*color: '(#[0-9A-Fa-f]{6})'/gm)].map((m) => [m[1]!, m[2]!] as const);
   const override = (rule: string, key: string) => new RegExp(`${rule} \\.format-icon--brand-${key} path \\{ fill: (#[0-9A-Fa-f]{6}); \\}`).exec(css)?.[1];
   it('finds the marks', () => expect(marks.length).toBeGreaterThan(10));

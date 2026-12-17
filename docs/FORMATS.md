@@ -119,6 +119,59 @@ proxy and group repositories.
 - Acceptance: a `.conda` uploaded with `rattler-build upload artifactory`, installed with its dependency from
   conda-forge through a proxy by `micromamba create` and by `pixi install`.
 
+## CRAN (`cran`)
+- R repositories as install.packages, pak, renv and remotes read them
+  (https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Setting-up-a-package-repository): contrib directories
+  `src/contrib`, `bin/windows/contrib/{R x.y}`, `bin/macosx[/{flavour}]/contrib/{R x.y}`, each with `PACKAGES` and
+  `PACKAGES.gz` and the packages `{name}_{version}.tar.gz|.zip|.tgz`; `src/contrib/Archive/{name}/{file}` and
+  `src/contrib/Meta/archive.rds`.
+- Auth: HTTP Basic from the repository URL in `options(repos)`, or a bearer token.
+- Hosted: `PUT {contrib}/{file}` (curl -T); `{name}/DESCRIPTION` read from the package (gzipped tar, or zip for Windows
+  binaries) must name the file's package and version, and a binary's must have `Built`. One component per name and
+  version, one file per type; `allow_once` refuses other bytes. `PACKAGES` generated per contrib directory from the
+  `DESCRIPTION` fields `tools::write_PACKAGES` writes, with `MD5sum`, every version listed (R's duplicates filter
+  installs the newest), quarantined versions left out, an empty index for a directory without packages;
+  `PACKAGES.rds` answers 404 (R reads `PACKAGES.gz`). `Meta/archive.rds` (R's XDR serialization, file.info columns as
+  CRAN writes them) lists every source version for `remotes::install_version`; `Archive/` paths serve them.
+- Proxy: cloud.r-project.org (any repository root: Posit Package Manager, Bioconductor); indexes and `Meta/*.rds` for
+  `metadata_ttl`, stale while the remote fails; packages checked against their own `DESCRIPTION` and cached forever,
+  an `Archive/` download stored under the current path.
+- Groups: not offered; R combines repositories in the order of `repos`.
+- Acceptance: two versions of a package built with `R CMD build` uploaded with curl; `install.packages` installs the
+  newest with its dependency (R6) from CRAN through a proxy, `remotes::install_version` the older one; an archived
+  CRAN version installed from its `Archive/` URL.
+
+## Alpine (`apk`)
+- Alpine repositories as apk-tools 2 and 3 read them (https://wiki.alpinelinux.org/wiki/Apk_spec):
+  `[{dir}/]{arch}/APKINDEX.tar.gz` (a gzip member with `.SIGN.RSA.{key}` over the next member, then a tar of
+  `DESCRIPTION` and `APKINDEX`), `[{dir}/]{arch}/{name}-{version}.apk` (gzip members: signature, control with
+  `.PKGINFO`, data); apk-tools 3's `Packages.adb` passed through by proxies.
+- Auth: HTTP Basic from the URL in `/etc/apk/repositories`, or a bearer token.
+- Hosted: `PUT [{dir}/]{arch}/{file}` (curl -T); `.PKGINFO` must match the file name and the directory's
+  architecture (or be `noarch`). One component per name and version, one file per architecture directory;
+  `allow_once` refuses other bytes. `APKINDEX.tar.gz` generated per directory (C: the SHA-1 of the control member,
+  A: the directory's architecture, as apk fetches `{A}/{file}`), quarantined versions left out, signed with the
+  repository's RSA key (RSA whatever `signing.algorithm`), served at `keys/hangar-{host}-{repo}.rsa.pub`.
+- Proxy: cdn.alpinelinux.org (any mirror root); indexes for `metadata_ttl`, stale while the remote fails, passed
+  through with Alpine's signatures; packages checked against `.PKGINFO` and the cached index's C: and cached forever.
+- Groups: not offered; apk reads every repository line.
+- Acceptance: an Alpine 3.25 container (apk-tools 3) installs abuild and curl through a proxy, builds a package with
+  abuild, uploads it with curl and installs it with `apk add` from the hosted repository with Hangar's key.
+
+## MLflow (`mlflow`)
+- MLflow's artifact service API as clients use it for an http(s) artifact root
+  (https://mlflow.org/docs/latest/api_reference/rest-api.html, `mlflow-artifacts`):
+  `GET api/2.0/mlflow-artifacts/artifacts?path=` (entries relative to the directory, files with `file_size`),
+  `GET|PUT|DELETE api/2.0/mlflow-artifacts/artifacts/{path}`. Server info, multipart and presigned routes answer 404;
+  clients fall back to single-request transfers.
+- Auth: HTTP Basic (`MLFLOW_TRACKING_USERNAME`/`PASSWORD`) or a bearer token (`MLFLOW_TRACKING_TOKEN`).
+- Hosted only. One component per run (`{experiment}/{run}/artifacts/...`) and per logged model
+  (`{experiment}/models/{model}/artifacts/...`); a file over a directory or under a file is refused; `allow_once`
+  refuses other bytes. Deleting a directory deletes its files and the components left empty; the root is refused.
+- Acceptance: an `mlflow server` (SQLite) with the repository as `--default-artifact-root`: a run with a text
+  artifact and a pyfunc model registered as a version, `models:/{name}/1` loaded and predicting, artifacts listed,
+  downloaded and deleted.
+
 ## MCP registry (`mcp`)
 - Registry API v0.1 of github.com/modelcontextprotocol/registry (`docs/reference/api/openapi.yaml`):
   `GET v0.1/servers` (cursor, limit up to 100, search, version=latest, updated_since), `GET

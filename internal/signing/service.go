@@ -31,6 +31,19 @@ const (
 // when the change event was lost.
 const cacheTTL = time.Minute
 
+// needsRSA reports whether repo's format signs with plain RSA: Alpine's apk
+// verifies only RSA signatures, so its keys are RSA whatever the server's
+// algorithm.
+func needsRSA(repo *core.Repository) bool { return repo.Format == "apk" }
+
+// algorithmFor is the algorithm of a key generated for repo.
+func algorithmFor(repo *core.Repository, configured string) string {
+	if needsRSA(repo) {
+		return AlgorithmRSA4096
+	}
+	return configured
+}
+
 // Signer gives formats the key that signs a repository's metadata.
 type Signer interface {
 	// KeyFor returns repo's signing key, generating and storing it on first use.
@@ -230,7 +243,7 @@ func (s *Service) create(ctx context.Context, repo *core.Repository, name string
 		}
 	}
 	started := time.Now()
-	k, err := Generate(s.opts.Algorithm, s.userID(repo))
+	k, err := Generate(algorithmFor(repo, s.opts.Algorithm), s.userID(repo))
 	if err != nil {
 		return nil, err
 	}
@@ -300,7 +313,10 @@ func (s *Service) Info(ctx context.Context, repo *core.Repository) (*Info, error
 // fetch the new public key; metadata is signed with the new key at once.
 func (s *Service) Rotate(ctx context.Context, repo *core.Repository, algorithm string) (*Info, error) {
 	if algorithm == "" {
-		algorithm = s.opts.Algorithm
+		algorithm = algorithmFor(repo, s.opts.Algorithm)
+	}
+	if needsRSA(repo) && algorithm != AlgorithmRSA4096 {
+		return nil, fmt.Errorf("%s repositories sign with RSA keys (apk verifies nothing else): %w", repo.Format, core.ErrInvalid)
 	}
 	k, err := Generate(algorithm, s.userID(repo))
 	if err != nil {
@@ -315,6 +331,9 @@ func (s *Service) Import(ctx context.Context, repo *core.Repository, privateKey 
 	k, err := ParsePrivate(privateKey, passphrase)
 	if err != nil {
 		return nil, err
+	}
+	if _, ok := k.RSA(); needsRSA(repo) && !ok {
+		return nil, fmt.Errorf("%s repositories sign with RSA keys (apk verifies nothing else): %w", repo.Format, core.ErrInvalid)
 	}
 	return s.replace(ctx, repo, k, "signing_key.import")
 }

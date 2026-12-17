@@ -249,8 +249,11 @@ func (s *Service) scanPackages(ctx context.Context, targets []*Target) (Summary,
 	var qs []query
 	for i, t := range targets {
 		eco, _ := t.Ecosystem()
-		qs = append(qs, query{target: i, pkg: osv.Package{Name: PackageName(t.Format, t.Namespace, t.Name, t.Attributes), Ecosystem: eco},
-			version: PackageVersion(t.Format, t.Version, t.Attributes)})
+		// An MLflow run or model is no package: only what it requires is.
+		if t.Format != "mlflow" {
+			qs = append(qs, query{target: i, pkg: osv.Package{Name: PackageName(t.Format, t.Namespace, t.Name, t.Attributes), Ecosystem: eco},
+				version: PackageVersion(t.Format, t.Version, t.Attributes)})
+		}
 		for _, e := range t.Embedded() {
 			qs = append(qs, query{target: i, pkg: osv.Package{Name: e[0], Ecosystem: eco}, version: e[1], embedded: true})
 		}
@@ -286,6 +289,9 @@ func (s *Service) scanPackages(ctx context.Context, targets []*Target) (Summary,
 				d := s.detect(v, q.pkg, q.version)
 				if q.embedded {
 					d.Location = "embedded in the jar"
+					if t.Format == "mlflow" {
+						d.Location = "required by the model (requirements.txt)"
+					}
 				}
 				found = append(found, d)
 			}

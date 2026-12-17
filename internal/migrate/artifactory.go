@@ -22,7 +22,7 @@ var artifactoryFormats = map[string]string{
 	"maven": "maven2", "gradle": "maven2", "ivy": "maven2", "sbt": "maven2",
 	"npm": "npm", "pypi": "pypi", "nuget": "nuget", "docker": "docker", "helm": "helm", "go": "go",
 	"cargo": "cargo", "debian": "apt", "rpm": "yum", "generic": "raw", "composer": "composer",
-	"gems": "rubygems", "conda": "conda", "terraform": "terraform", "huggingfaceml": "huggingface", "ansible": "ansible",
+	"gems": "rubygems", "conda": "conda", "cran": "r", "terraform": "terraform", "huggingfaceml": "huggingface", "ansible": "ansible",
 	// OCI repositories (images, Helm charts pushed as OCI) are registries.
 	"oci": "docker", "helmoci": "docker",
 }
@@ -43,7 +43,7 @@ type artifactoryRepo struct {
 func artifactoryClientURL(base, key, packageType string) string {
 	base = strings.TrimRight(base, "/")
 	switch packageType {
-	case "npm", "pypi", "go", "gems", "composer", "conda", "docker", "terraform", "ansible", "huggingfaceml":
+	case "npm", "pypi", "go", "gems", "composer", "conda", "cran", "docker", "terraform", "ansible", "huggingfaceml":
 		return base + "/api/" + packageType + "/" + key
 	case "oci", "helmoci":
 		return base + "/api/docker/" + key

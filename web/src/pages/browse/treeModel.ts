@@ -182,10 +182,12 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
     case 'pypi':
       return `${name.toLowerCase().replace(/[-_.]+/g, '-')}/`;
     case 'helm':
+    case 'apk':
     case 'apt':
     case 'rpm':
     case 'rubygems': // listed by name; the files are in gems/
     case 'conda': // listed by name; the files are in {subdir}/
+    case 'cran': // listed by name; the files are in src/contrib/ and bin/
       return `${name}/`;
     case 'huggingface':
       // models/{org}/{name}/{commit}/{file}; datasets/... for a dataset (its kind)
@@ -203,6 +205,10 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
       return ns.includes('/') ? `providers/${ns}/${name}/` : `v1/modules/${ns}/${name}/`;
     case 'raw':
       return full.replace(/^\/+/, '');
+    case 'mlflow':
+      // {experiment}/{run}/artifacts/... ; {experiment}/models/{model}/artifacts/...
+      if (!ns) return undefined;
+      return kind === 'model' ? `${ns}/models/${name}/` : `${ns}/${name}/`;
     default:
       return undefined;
   }

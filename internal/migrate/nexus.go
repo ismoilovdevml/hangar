@@ -53,7 +53,7 @@ type Plan struct {
 var nexusFormats = map[string]string{
 	"maven2": "maven", "npm": "npm", "pypi": "pypi", "nuget": "nuget", "docker": "docker", "helm": "helm",
 	"go": "go", "cargo": "cargo", "apt": "apt", "yum": "rpm", "raw": "raw", "composer": "composer",
-	"rubygems": "rubygems", "conda": "conda", "terraform": "terraform", "huggingface": "huggingface", "ansible": "ansible",
+	"rubygems": "rubygems", "conda": "conda", "r": "cran", "terraform": "terraform", "huggingface": "huggingface", "ansible": "ansible",
 }
 
 // importable are the formats the import task copies (internal/tasks/importer).
@@ -61,7 +61,7 @@ var importable = map[string]bool{"apt": true, "cargo": true, "docker": true, "go
 	"npm": true, "nuget": true, "pypi": true, "raw": true, "rpm": true}
 
 // noGroups are the formats without group repositories in Hangar.
-var noGroups = map[string]bool{"conda": true, "huggingface": true}
+var noGroups = map[string]bool{"conda": true, "cran": true, "huggingface": true}
 
 // nexusRepo is one entry of GET /service/rest/v1/repositorySettings (or,
 // on older servers, /service/rest/v1/repositories, which has no settings).

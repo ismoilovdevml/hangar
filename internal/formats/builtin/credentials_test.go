@@ -16,6 +16,7 @@ import (
 // indexes, signing keys, registry configs). Paths are relative to the host.
 var publicPaths = map[string][]string{
 	"ansible":     {"/repository/ansible-hosted/", "/repository/ansible-hosted/api/v3/collections/acme/tools/versions/"},
+	"apk":         {"/repository/apk-hosted/v3.25/main/x86_64/scorer-1.0.0-r0.apk"},
 	"apt":         {"/repository/apt-hosted/public.key", "/repository/apt-hosted/dists/stable/Release"},
 	"cargo":       {"/repository/cargo-hosted/index/config.json", "/repository/cargo-hosted/index/se/rd/serde"},
 	"docker":      {"/v2/", "/v2/docker-hosted/app/tags/list", "/repository/docker-hosted/app"},
@@ -31,6 +32,8 @@ var publicPaths = map[string][]string{
 	"pypi":        {"/repository/pypi-hosted/simple/", "/repository/pypi-hosted/simple"},
 	"raw":         {"/repository/raw-hosted/docs/readme.txt"},
 	"conda":       {"/repository/conda-hosted/noarch/repodata.json", "/repository/conda-hosted/linux-64/repodata.json"},
+	"cran":        {"/repository/cran-hosted/src/contrib/PACKAGES", "/repository/cran-hosted/src/contrib/PACKAGES.gz"},
+	"mlflow":      {"/repository/mlflow-hosted/api/2.0/mlflow-artifacts/artifacts?path=1"},
 	"rpm":         {"/repository/rpm-hosted/public.key", "/repository/rpm-hosted/repodata/repomd.xml"},
 	"terraform": {"/repository/terraform-hosted/providers/registry.acme.io/acme/widget/index.json",
 		"/repository/terraform-hosted/v1/modules/acme/vpc/aws/versions"},

@@ -34,6 +34,8 @@ func PackageURL(format, namespace, name, version string) string {
 		return "pkg:rpm/" + esc(name) + v
 	case "apt":
 		return "pkg:deb/" + esc(name) + v
+	case "apk":
+		return "pkg:apk/alpine/" + esc(name) + v
 	case "helm":
 		return "pkg:helm/" + esc(name) + v
 	case "composer":
@@ -42,6 +44,8 @@ func PackageURL(format, namespace, name, version string) string {
 		return "pkg:gem/" + esc(name) + v
 	case "conda":
 		return "pkg:conda/" + esc(name) + v
+	case "cran":
+		return "pkg:cran/" + esc(name) + v
 	case "huggingface":
 		// The purl type is for models; the version is the commit.
 		if namespace != "" {

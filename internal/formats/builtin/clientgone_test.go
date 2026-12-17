@@ -53,6 +53,7 @@ func (a failingAuth) Authenticate(context.Context, core.Credentials) (*core.Prin
 // clientPaths is one authenticated read per format.
 var clientPaths = map[string]string{
 	"ansible":     "/repository/ansible-hosted/v3/collections/acme/tools/versions/",
+	"apk":         "/repository/apk-hosted/v3.25/main/x86_64/APKINDEX.tar.gz",
 	"apt":         "/repository/apt-hosted/dists/stable/Release",
 	"cargo":       "/repository/cargo-hosted/index/se/rd/serde",
 	"docker":      "/v2/docker-hosted/app/manifests/latest",
@@ -62,6 +63,8 @@ var clientPaths = map[string]string{
 	"composer":    "/repository/composer-hosted/p2/acme/widget.json",
 	"rubygems":    "/repository/rubygems-hosted/info/widget",
 	"conda":       "/repository/conda-hosted/noarch/repodata.json",
+	"cran":        "/repository/cran-hosted/src/contrib/PACKAGES",
+	"mlflow":      "/repository/mlflow-hosted/api/2.0/mlflow-artifacts/artifacts?path=1",
 	"mcp":         "/repository/mcp-hosted/v0.1/servers",
 	"maven":       "/repository/maven-hosted/org/example/a/1.0/a-1.0.jar",
 	"npm":         "/repository/npm-hosted/left-pad",

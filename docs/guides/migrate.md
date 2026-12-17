@@ -34,7 +34,8 @@ hangar apply -f nexus-move/repositories.yaml      # review it first
 
 - `repositories.yaml` holds a `Repository` document per Nexus repository of a
   format Hangar has (maven2, npm, pypi, nuget, docker, helm, go, cargo, apt,
-  yum → rpm, raw): hosted with its write policy, proxy with its remote URL
+  yum → rpm, raw, composer, rubygems, conda, r → cran, terraform,
+  huggingface, ansible): hosted with its write policy, proxy with its remote URL
   and metadata age, group with the members that move; Maven version and
   layout policies carry over. Names are made valid for Hangar
   (`NPM_Internal` → `npm-internal`); every document is labelled
@@ -64,9 +65,9 @@ echo "$ARTIFACTORY_TOKEN" | hangar plan-migration --from artifactory \
 - Package types: Maven, Gradle, Ivy and sbt (Maven repositories; Ivy and sbt
   with `layout_policy: permissive`), npm, PyPI, NuGet, Docker, Helm, Go,
   Cargo, Debian (apt), RPM, generic (raw), Composer, Gems (rubygems), Conda,
-  Terraform, Hugging Face, Ansible and OCI (also Helm OCI: Docker
+  CRAN, Terraform, Hugging Face, Ansible and OCI (also Helm OCI: Docker
   repositories); others are listed as skipped, and so
-  are Conda and Hugging Face virtual repositories (Hangar has no groups for
+  are Conda, CRAN and Hugging Face virtual repositories (Hangar has no groups for
   them).
 - A remote's URL and a virtual's members come from
   `/api/repositories/<key>`, which needs an administrator or a user who may

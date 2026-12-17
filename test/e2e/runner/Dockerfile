@@ -3,7 +3,7 @@
 # Every client the real-client acceptance tests (test/e2e) call, in one
 # image: docker CLI with buildx, npm, pnpm, yarn, python3 (pip, venv), uv,
 # poetry, hf (huggingface_hub), php with composer, ruby with gem and bundle,
-# micromamba, pixi and rattler-build,
+# micromamba, pixi and rattler-build, R (Rscript), mlflow,
 # mvn, gradle, go, helm, dotnet, cargo, crane, cosign, terraform, tofu, curl,
 # wget. Not ollama: its release is 1.6 GB of
 # GPU libraries; run-docker.sh lets TestOllama skip without it.
@@ -139,8 +139,22 @@ RUN set -e; \
     get "https://github.com/prefix-dev/rattler-build/releases/download/${RATTLER_BUILD_VERSION}/rattler-build-${tr}-unknown-linux-musl" /usr/local/bin/rattler-build; \
     micromamba --version; pixi --version; rattler-build --version
 
+# R (R CMD build, Rscript with install.packages), Debian's build: its own
+# layer, so a change here does not rebuild the clients above.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends r-base-core \
+ && rm -rf /var/lib/apt/lists/* \
+ && R --version | head -1
+
+# MLflow (tracking server and client) for the artifact store tests.
+ARG MLFLOW_VERSION=3.18.1
+# Its own uv tool environment: the tests run that environment's python, found
+# next to the mlflow command.
+RUN uv tool install "mlflow==${MLFLOW_VERSION}" \
+ && mlflow --version
+
 # Every client must answer; a broken install fails the build, not the tests.
-RUN set -e; for c in docker npm pnpm yarn python3 uv poetry hf php composer ruby gem bundle ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu micromamba pixi rattler-build curl wget; do \
+RUN set -e; for c in docker npm pnpm yarn python3 uv poetry hf php composer ruby gem bundle ansible-galaxy mvn gradle go helm dotnet cargo crane cosign terraform tofu micromamba pixi rattler-build R Rscript mlflow curl wget; do \
       command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 1; }; \
     done; docker buildx version; helm version; dotnet --version; cargo --version; ansible-galaxy --version
 

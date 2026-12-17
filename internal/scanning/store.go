@@ -86,8 +86,21 @@ const maxEmbeddedQueries = 5000
 
 // Embedded returns the artifacts a Maven fat jar carries (the "embedded"
 // attribute the Maven format records on upload) as group:artifact and
-// version.
+// version, and the pinned Python requirements of an MLflow run or model
+// (python_requirements) as name and version.
 func (t *Target) Embedded() [][2]string {
+	if t.Format == "mlflow" {
+		// A run's or model's pinned requirements, "name==version".
+		list, _ := t.Attributes["python_requirements"].([]any)
+		var out [][2]string
+		for _, e := range list {
+			s, _ := e.(string)
+			if name, version, ok := strings.Cut(s, "=="); ok && name != "" && version != "" && len(out) < maxEmbeddedQueries {
+				out = append(out, [2]string{name, version})
+			}
+		}
+		return out
+	}
 	if t.Format != "maven" {
 		return nil
 	}

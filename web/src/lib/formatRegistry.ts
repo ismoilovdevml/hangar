@@ -49,6 +49,12 @@ const HELM_PRESETS = [
   { label: 'Spark operator', url: 'https://kubeflow.github.io/spark-operator/' },
   { label: 'Trino', url: 'https://trinodb.github.io/charts/' },
 ];
+const CRAN_PRESETS = [
+  { label: 'CRAN', url: 'https://cloud.r-project.org/' },
+  { label: 'Posit Package Manager', url: 'https://packagemanager.posit.co/cran/latest/' },
+  { label: 'Bioconductor', url: 'https://bioconductor.org/packages/release/bioc/' },
+];
+
 const CONDA_PRESETS = [
   { label: 'conda-forge', url: 'https://conda.anaconda.org/conda-forge/' },
   { label: 'bioconda', url: 'https://conda.anaconda.org/bioconda/' },
@@ -74,10 +80,13 @@ export const FORMATS: Record<Format, FormatInfo> = {
   composer: { label: 'Composer', code: 'PHP', tone: 'peach', bar: 'var(--fmt-composer)', hint: 'PHP', remote: 'https://repo.packagist.org', routingExample: 'edcom/*', groupWrite: true, relatedHosts: true },
   rubygems: { label: 'RubyGems', code: 'GEM', tone: 'peach', bar: 'var(--fmt-rubygems)', hint: 'Ruby', remote: 'https://rubygems.org', routingExample: 'edcom-*', groupWrite: true, relatedHosts: true },
   conda: { label: 'Conda', code: 'CONDA', tone: 'sage', bar: 'var(--fmt-conda)', hint: 'conda, mamba, pixi', remote: 'https://conda.anaconda.org/conda-forge/', routingExample: 'edcom-*', types: ['hosted', 'proxy'], presets: CONDA_PRESETS },
+  cran: { label: 'CRAN', code: 'R', tone: 'info', bar: 'var(--fmt-cran)', hint: 'R packages', remote: 'https://cloud.r-project.org/', routingExample: 'edcom*', types: ['hosted', 'proxy'], presets: CRAN_PRESETS },
   ansible: { label: 'Ansible', code: 'ANSIBLE', tone: 'neutral', bar: 'var(--fmt-ansible)', hint: 'Collections', remote: 'https://galaxy.ansible.com/api/', routingExample: 'edcom.*', groupWrite: true },
   terraform: { label: 'Terraform', code: 'TF', tone: 'violet', bar: 'var(--fmt-terraform)', hint: 'Providers, modules', remote: 'https://registry.terraform.io', routingExample: 'registry.acme.io/*' },
   huggingface: { label: 'Hugging Face', code: 'HF', tone: 'peach', bar: 'var(--fmt-huggingface)', hint: 'Models, datasets', remote: 'https://huggingface.co', routingExample: 'edcom/*', types: ['hosted', 'proxy'] },
   mcp: { label: 'MCP', code: 'MCP', tone: 'neutral', bar: 'var(--fmt-mcp)', hint: 'MCP servers', remote: 'https://registry.modelcontextprotocol.io', routingExample: 'io.github.modelcontextprotocol/*', groupWrite: true },
+  mlflow: { label: 'MLflow', code: 'MLF', tone: 'info', bar: 'var(--fmt-mlflow)', hint: 'Model artifacts', remote: '', routingExample: '', types: ['hosted'] },
+  apk: { label: 'Alpine', code: 'APK', tone: 'info', bar: 'var(--fmt-apk)', hint: 'Alpine packages', remote: 'https://cdn.alpinelinux.org/', routingExample: 'py3-*', types: ['hosted', 'proxy'] },
   apt: { label: 'APT', code: 'APT', tone: 'neutral', bar: 'var(--fmt-apt)', hint: 'Debian, Ubuntu', remote: 'http://deb.debian.org/debian', groupWrite: true, routingExample: 'edcom-*' },
   rpm: { label: 'RPM', code: 'RPM', tone: 'neutral', bar: 'var(--fmt-rpm)', hint: 'RHEL, Rocky, Fedora', remote: 'https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/os/', groupWrite: true, routingExample: 'edcom-*' },
   raw: { label: 'Raw', code: 'RAW', tone: 'neutral', bar: 'var(--fmt-raw)', hint: 'Any file', remote: '', routingExample: 'internal/*' },

@@ -11,6 +11,7 @@ control, quotas and offline bundles are for.
 | registry.ollama.ai | `docker` proxy on a connector port | `ollama pull` |
 | Docker Hub `ai/` models, your own model artifacts | `docker` proxy or hosted | `docker model pull` / `push`, `oras` |
 | CNCF ModelPack artifacts | `docker` hosted or proxy | `modctl`, `oras` |
+| MLflow runs, logged models and registered versions | `mlflow` hosted ([guide](mlflow.md)) | `mlflow`, the tracking server's artifact root |
 
 Placeholders:
 

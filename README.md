@@ -1,6 +1,6 @@
 # Hangar
 
-A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, Helm charts, Cargo crates, Composer (PHP) packages, Ruby gems, Conda packages, Ansible collections, Terraform providers and modules, MCP servers, APT and RPM packages, raw files and AI models (Hugging Face, Ollama, Docker Model Runner), in one Go binary backed by PostgreSQL.
+A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, Helm charts, Cargo crates, Composer (PHP) packages, Ruby gems, Conda packages, R packages (CRAN), MLflow artifacts, Ansible collections, Terraform providers and modules, MCP servers, APT, RPM and Alpine (apk) packages, raw files and AI models (Hugging Face, Ollama, Docker Model Runner), in one Go binary backed by PostgreSQL.
 
 [![Release](https://img.shields.io/github/v/release/ismoilovdevml/hangar)](https://github.com/ismoilovdevml/hangar/releases/latest)
 [![Go version](https://img.shields.io/github/go-mod/go-version/ismoilovdevml/hangar)](go.mod)
@@ -11,7 +11,7 @@ A self-hosted package registry for Docker, npm, Maven, PyPI, NuGet, Go modules, 
 
 ## What it does
 
-- **Formats (18):** Docker/OCI (including OCI Helm charts, stored cosign signatures and AI model artifacts for Ollama, Docker Model Runner and ModelPack), npm, Maven/Gradle, PyPI, NuGet, Go modules, Helm chart repositories, Cargo, Composer (PHP), RubyGems, Conda (conda, mamba, pixi), Ansible collections, Terraform/OpenTofu providers and modules, Hugging Face Hub (proxy and hosted), MCP registries (your MCP servers and the official registry filtered to approved ones), APT (Debian/Ubuntu), RPM (dnf/yum) and raw files. Each is tested with its real clients ([FORMATS.md](docs/FORMATS.md)).
+- **Formats (21):** Docker/OCI (including OCI Helm charts, stored cosign signatures and AI model artifacts for Ollama, Docker Model Runner and ModelPack), npm, Maven/Gradle, PyPI, NuGet, Go modules, Helm chart repositories, Cargo, Composer (PHP), RubyGems, Conda (conda, mamba, pixi), CRAN (R: install.packages, pak, renv), MLflow artifact stores (runs, logged models and registered versions), Ansible collections, Terraform/OpenTofu providers and modules, Hugging Face Hub (proxy and hosted), MCP registries (your MCP servers and the official registry filtered to approved ones), APT (Debian/Ubuntu), RPM (dnf/yum), Alpine apk (proxy of Alpine's CDN, hosted with signed indexes) and raw files. Each is tested with its real clients ([FORMATS.md](docs/FORMATS.md)).
 - **Repository types:** hosted (your own packages), proxy (a cache of a public registry) and group (several repositories behind one URL), with [routing rules](docs/guides/routing-rules.md) against dependency confusion and storage quotas.
 - **Supply chain:** [promotion](docs/guides/promotion.md) from staging to prod without copying bytes, gated on open vulnerabilities; [signature policies](docs/guides/signature-policy.md) that serve only cosign-signed images, by key or keyless (Fulcio and Rekor) identity; [license policies](docs/guides/license-policy.md) that quarantine what your legal team refuses; CycloneDX and SPDX SBOMs of images, and "Used by": which images contain a vulnerable package and who pulled it.
 - **AI models:** Hugging Face Hub (proxy and hosted, `hf download` and `hf upload`, Xet included), Ollama, Docker Model Runner and ModelPack; [pickle policies](docs/guides/ai-models.md#pickle-files) refuse PyTorch checkpoints that run code when loaded, or accept only safetensors and GGUF; model lineage (fine-tunes, quantizations) and dataset previews.
@@ -33,7 +33,7 @@ cover more formats.
 
 | | Hangar | Sonatype Nexus Repository¹ | JFrog Artifactory¹ | Harbor¹ |
 |---|---|---|---|---|
-| Formats | 18: Docker/OCI (with AI models), npm, Maven, PyPI, NuGet, Go, Cargo, Composer, RubyGems, Conda, Ansible, Terraform, Helm, Hugging Face, MCP registry, APT, RPM, raw | More than Hangar (adds e.g. R, Conan) | 30+ package types in the commercial editions; the open-source edition covers Maven/Gradle/Ivy/SBT and generic files | OCI artifacts only: container images, Helm charts and other OCI artifacts |
+| Formats | 21: Docker/OCI (with AI models), npm, Maven, PyPI, NuGet, Go, Cargo, Composer, RubyGems, Conda, CRAN (R), MLflow, Ansible, Terraform, Helm, Hugging Face, MCP registry, APT, RPM, Alpine (apk), raw | More than Hangar (adds e.g. Conan, CocoaPods) | 30+ package types in the commercial editions; the open-source edition covers Maven/Gradle/Ivy/SBT and generic files | OCI artifacts only: container images, Helm charts and other OCI artifacts |
 | Runtime | One Go binary with the web UI built in, PostgreSQL, a filesystem or S3 | Java (JVM) | Java (JVM) | Several Go services (core, job service, registry, portal) with PostgreSQL and Redis |
 | High availability | Included: stateless nodes behind a load balancer sharing PostgreSQL and the blob store ([high availability](docs/deploy/high-availability.md)) | Paid Pro edition | Paid Enterprise editions | Several instances sharing external PostgreSQL, Redis and storage |
 | Vulnerability scanning | Included: OSV for packages, Trivy for images ([guide](docs/guides/vulnerabilities.md)) | Separate paid Sonatype products | JFrog Xray, a separate paid product | Trivy for images, included |
@@ -161,14 +161,14 @@ Hugging Face ([guide](docs/guides/ai-models.md)):
 HF_ENDPOINT=https://hangar.example.com/repository/huggingface HF_TOKEN=<token> hf download Qwen/Qwen3-0.6B
 ```
 
-Maven/Gradle, Go, Helm, Cargo, Composer (PHP), RubyGems, Conda, Ansible, Terraform/OpenTofu, AI models (Hugging Face, Ollama), MCP registries, APT, RPM, raw files and CI systems (GitLab CI, GitHub Actions, Jenkins, Gitea) are covered in the [guides](docs/guides/README.md).
+Maven/Gradle, Go, Helm, Cargo, Composer (PHP), RubyGems, Conda, R (CRAN), MLflow, Ansible, Terraform/OpenTofu, AI models (Hugging Face, Ollama), MCP registries, APT, RPM, Alpine (apk), raw files and CI systems (GitLab CI, GitHub Actions, Jenkins, Gitea) are covered in the [guides](docs/guides/README.md).
 What is done, partial and planned: [roadmap](docs/ROADMAP.md).
 
 ## Documentation
 
 - [User guides](docs/guides/README.md): clients, CI, access and the REST API
 - [Move to Hangar](docs/guides/migrate.md): import packages from another registry and pre-warm proxy caches
-- [Deployment](docs/deploy/README.md): Docker Compose with automatic TLS, Helm chart, binary with systemd, backups, upgrades and high availability
+- [Deployment](docs/deploy/README.md): Docker Compose with automatic TLS, Helm chart, RPM package for RHEL 9, binary with systemd, backups, upgrades and high availability
 - [Verify a release](docs/deploy/verify-release.md): cosign signatures, SBOMs and build provenance
 - [Security](docs/security.md): hardening checklist and how secrets are stored; report vulnerabilities as described in [SECURITY.md](SECURITY.md)
 - Operations: [monitoring](docs/operations/monitoring.md), [runbooks](docs/operations/runbooks.md), [performance](docs/operations/performance.md)

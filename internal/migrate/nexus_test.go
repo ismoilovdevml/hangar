@@ -15,10 +15,11 @@ const nexusSettings = `[
  {"name":"maven-central","format":"maven2","type":"proxy","url":"http://nexus/repository/maven-central","online":true,
   "proxy":{"remoteUrl":"https://repo1.maven.org/maven2/","metadataMaxAge":1440,"contentMaxAge":-1}},
  {"name":"maven-public","format":"maven2","type":"group","url":"http://nexus/repository/maven-public","online":true,
-  "group":{"memberNames":["maven-releases","maven-central","r-legacy"]}},
+  "group":{"memberNames":["maven-releases","maven-central","p2-legacy"]}},
  {"name":"NPM_Internal","format":"npm","type":"hosted","url":"http://nexus/repository/NPM_Internal","storage":{"writePolicy":"ALLOW"}},
  {"name":"docker-hosted","format":"docker","type":"hosted","url":"http://nexus/repository/docker-hosted","storage":{"writePolicy":"ALLOW_ONCE"}},
- {"name":"r-legacy","format":"r","type":"hosted","url":"http://nexus/repository/r-legacy"},
+ {"name":"p2-legacy","format":"p2","type":"hosted","url":"http://nexus/repository/p2-legacy"},
+ {"name":"r-hosted","format":"r","type":"hosted","url":"http://nexus/repository/r-hosted"},
  {"name":"pypi-proxy-old","format":"pypi","type":"proxy","url":"http://nexus/repository/pypi-proxy-old"}
 ]`
 
@@ -47,8 +48,11 @@ func TestNexusPlan(t *testing.T) {
 	for _, r := range p.Repositories {
 		by[r.Name] = r
 	}
-	if len(p.Repositories) != 5 || len(p.Skipped) != 2 {
+	if len(p.Repositories) != 6 || len(p.Skipped) != 2 {
 		t.Fatalf("repositories %d, skipped %+v", len(p.Repositories), p.Skipped)
+	}
+	if by["r-hosted"].Format != "cran" {
+		t.Errorf("Nexus r repository planned as %q, want cran", by["r-hosted"].Format)
 	}
 	cfg := func(n string) map[string]any { return by[n].Spec["config"].(map[string]any) }
 	if wp := cfg("maven-releases")["hosted"].(map[string]any)["write_policy"]; wp != "allow_once" {

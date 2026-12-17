@@ -3188,7 +3188,7 @@ export interface components {
         /** @description Cursor for the next page; null or absent on the last page */
         NextCursor: string | null;
         /** @enum {string} */
-        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "composer" | "rubygems" | "conda" | "ansible" | "terraform" | "huggingface" | "mcp" | "apt" | "rpm" | "raw";
+        Format: "docker" | "npm" | "maven" | "pypi" | "go" | "helm" | "nuget" | "cargo" | "composer" | "rubygems" | "conda" | "cran" | "ansible" | "terraform" | "huggingface" | "mcp" | "mlflow" | "apk" | "apt" | "rpm" | "raw";
         SigningKey: {
             repository: string;
             /**
@@ -3819,11 +3819,11 @@ export interface components {
             /**
              * @description Format-specific settings. The keys depend on the repository's
              *     `format`; each format's keys are described by its own schema:
-             *     ansible `AnsibleFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,
-             *     composer `ComposerFormatConfig`, conda `CondaFormatConfig`, docker
+             *     ansible `AnsibleFormatConfig`, apk `ApkFormatConfig`, apt `AptFormatConfig`, cargo `CargoFormatConfig`,
+             *     composer `ComposerFormatConfig`, conda `CondaFormatConfig`, cran `CranFormatConfig`, docker
              *     `DockerFormatConfig`, go `GoFormatConfig`, helm `HelmFormatConfig`, huggingface
              *     `HuggingfaceFormatConfig`,
-             *     maven `MavenFormatConfig`, mcp `McpFormatConfig`, npm `NpmFormatConfig`, nuget
+             *     maven `MavenFormatConfig`, mcp `McpFormatConfig`, mlflow `MlflowFormatConfig`, npm `NpmFormatConfig`, nuget
              *     `NugetFormatConfig`, pypi `PypiFormatConfig`, raw `RawFormatConfig`,
              *     rpm `RpmFormatConfig`, rubygems `RubygemsFormatConfig`, terraform `TerraformFormatConfig` (also listed
              *     in `x-format-schemas`). Absent keys
@@ -3831,7 +3831,7 @@ export interface components {
              */
             format?: {
                 [key: string]: unknown;
-            } | components["schemas"]["AnsibleFormatConfig"] | components["schemas"]["AptFormatConfig"] | components["schemas"]["CargoFormatConfig"] | components["schemas"]["ComposerFormatConfig"] | components["schemas"]["CondaFormatConfig"] | components["schemas"]["DockerFormatConfig"] | components["schemas"]["GoFormatConfig"] | components["schemas"]["HelmFormatConfig"] | components["schemas"]["HuggingfaceFormatConfig"] | components["schemas"]["MavenFormatConfig"] | components["schemas"]["McpFormatConfig"] | components["schemas"]["NpmFormatConfig"] | components["schemas"]["NugetFormatConfig"] | components["schemas"]["PypiFormatConfig"] | components["schemas"]["RawFormatConfig"] | components["schemas"]["RpmFormatConfig"] | components["schemas"]["RubygemsFormatConfig"] | components["schemas"]["TerraformFormatConfig"];
+            } | components["schemas"]["AnsibleFormatConfig"] | components["schemas"]["ApkFormatConfig"] | components["schemas"]["AptFormatConfig"] | components["schemas"]["CargoFormatConfig"] | components["schemas"]["ComposerFormatConfig"] | components["schemas"]["CondaFormatConfig"] | components["schemas"]["CranFormatConfig"] | components["schemas"]["DockerFormatConfig"] | components["schemas"]["GoFormatConfig"] | components["schemas"]["HelmFormatConfig"] | components["schemas"]["HuggingfaceFormatConfig"] | components["schemas"]["MavenFormatConfig"] | components["schemas"]["McpFormatConfig"] | components["schemas"]["MlflowFormatConfig"] | components["schemas"]["NpmFormatConfig"] | components["schemas"]["NugetFormatConfig"] | components["schemas"]["PypiFormatConfig"] | components["schemas"]["RawFormatConfig"] | components["schemas"]["RpmFormatConfig"] | components["schemas"]["RubygemsFormatConfig"] | components["schemas"]["TerraformFormatConfig"];
         };
         /** @description `config.format` of ansible repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a Galaxy server or its API root, e.g. `https://galaxy.ansible.com/api/`. */
         AnsibleFormatConfig: {
@@ -3991,6 +3991,25 @@ export interface components {
         };
         /** @description `config.format` of conda repositories (conda channels for conda, mamba and pixi): none; any key is rejected. A proxy's `proxy.remote_url` is a channel URL, `https://conda.anaconda.org/conda-forge/` for conda-forge. No groups: clients list several channels themselves. */
         CondaFormatConfig: {
+            [key: string]: unknown;
+        };
+        /** @description `config.format` of apk repositories (Alpine Linux package repositories for apk-tools 2 and 3): none; any key is rejected. A proxy's `proxy.remote_url` is a mirror root, `https://cdn.alpinelinux.org/` for Alpine's CDN; clients add the branch and repository (`v3.25/main`). Hosted indexes are signed with the repository's own RSA key (`keys/hangar-{host}-{repo}.rsa.pub`). No groups: apk reads every line of /etc/apk/repositories. */
+        ApkFormatConfig: {
+            [key: string]: unknown;
+        };
+        /** @description `config.format` of mlflow repositories (MLflow artifact stores: the artifact service API of an http(s) artifact root, for runs, logged models and registered model versions). Hosted only. The pinned requirements of a run or model (requirements.txt, conda.yaml) are scanned against OSV's PyPI advisories. */
+        MlflowFormatConfig: {
+            /**
+             * @description Model files that can run code when loaded (pickle: .pkl, .joblib, .pt, .pth, .bin, .ckpt; Keras .keras and .h5). allow stores them; scan refuses (403) an upload that imports anything beyond what tensors and arrays need (os.system, builtins.eval, ...); deny refuses every pickle and every Keras model with a Lambda layer. scan and deny also refuse an ONNX model whose external data path is absolute or climbs out with ..; every file's scan result is kept on the run or model either way.
+             * @default allow
+             * @enum {string}
+             */
+            pickle: "allow" | "scan" | "deny";
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description `config.format` of cran repositories (CRAN-style R repositories for install.packages, pak, renv and remotes): none; any key is rejected. A proxy's `proxy.remote_url` is a repository root, `https://cloud.r-project.org/` for CRAN or a Posit Package Manager URL. No groups: R combines repositories itself (options(repos = ...)). */
+        CranFormatConfig: {
             [key: string]: unknown;
         };
         /** @description `config.format` of rubygems repositories: none; any key is rejected. A proxy's `proxy.remote_url` is a gem server, `https://rubygems.org` for RubyGems.org. */

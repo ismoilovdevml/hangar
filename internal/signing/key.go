@@ -13,6 +13,7 @@ package signing
 import (
 	"bytes"
 	"crypto"
+	"crypto/rsa"
 	"fmt"
 	"strings"
 	"time"
@@ -255,6 +256,16 @@ func (k *Key) DetachSign(msg []byte, at time.Time) ([]byte, error) {
 	}
 	out.WriteByte('\n')
 	return out.Bytes(), nil
+}
+
+// RSA returns the key's RSA private key, for formats that sign with plain
+// RSA rather than OpenPGP (Alpine's APKINDEX); false for an Ed25519 key.
+func (k *Key) RSA() (*rsa.PrivateKey, bool) {
+	if k.entity.PrivateKey == nil {
+		return nil, false
+	}
+	pk, ok := k.entity.PrivateKey.PrivateKey.(*rsa.PrivateKey)
+	return pk, ok
 }
 
 // Verify checks an armored detached signature of msg against the key, for

@@ -250,6 +250,10 @@ func (a *API) packageBOM(ctx context.Context, repo *core.Repository, c *core.Com
 	if repo.Format == "maven" {
 		files = append(files, embeddedLibraries(c)...)
 	}
+	if repo.Format == "mlflow" {
+		main.Type = "machine-learning-model"
+		files = append(files, pythonRequirements(c)...)
+	}
 	var serial [16]byte
 	_, _ = rand.Read(serial[:])
 	serial[6] = serial[6]&0x0f | 0x40
@@ -265,6 +269,24 @@ func (a *API) packageBOM(ctx context.Context, repo *core.Repository, c *core.Com
 		},
 		Components: files,
 	}, nil
+}
+
+// pythonRequirements are the pinned Python requirements of an MLflow run or
+// model (python_requirements: name==version from requirements.txt and
+// conda.yaml), as library components, as the scanner checks them.
+func pythonRequirements(c *core.Component) []cdxComponent {
+	var out []cdxComponent
+	list, _ := c.Attributes["python_requirements"].([]any)
+	for _, x := range list {
+		s, _ := x.(string)
+		name, version, ok := strings.Cut(s, "==")
+		if !ok || name == "" || version == "" {
+			continue
+		}
+		purl := core.PackageURL("pypi", "", name, version)
+		out = append(out, cdxComponent{Type: "library", BOMRef: purl, Name: name, Version: version, PURL: purl})
+	}
+	return out
 }
 
 // embeddedLibraries are the Maven artifacts a fat jar carries inside it

@@ -6,16 +6,19 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/formats"
 	"github.com/ismoilovdevml/hangar/internal/formats/ansible"
+	"github.com/ismoilovdevml/hangar/internal/formats/apk"
 	"github.com/ismoilovdevml/hangar/internal/formats/apt"
 	"github.com/ismoilovdevml/hangar/internal/formats/cargo"
 	"github.com/ismoilovdevml/hangar/internal/formats/composer"
 	"github.com/ismoilovdevml/hangar/internal/formats/conda"
+	"github.com/ismoilovdevml/hangar/internal/formats/cran"
 	"github.com/ismoilovdevml/hangar/internal/formats/docker"
 	"github.com/ismoilovdevml/hangar/internal/formats/gomod"
 	"github.com/ismoilovdevml/hangar/internal/formats/helm"
 	"github.com/ismoilovdevml/hangar/internal/formats/huggingface"
 	"github.com/ismoilovdevml/hangar/internal/formats/maven"
 	"github.com/ismoilovdevml/hangar/internal/formats/mcp"
+	"github.com/ismoilovdevml/hangar/internal/formats/mlflow"
 	"github.com/ismoilovdevml/hangar/internal/formats/npm"
 	"github.com/ismoilovdevml/hangar/internal/formats/nuget"
 	"github.com/ismoilovdevml/hangar/internal/formats/pypi"
@@ -33,7 +36,7 @@ type Options struct {
 	Terraform terraform.Options
 	// HuggingFace signs LFS upload URLs (see huggingface.Options).
 	HuggingFace huggingface.Options
-	// Signing provides the metadata signing keys of apt and rpm repositories.
+	// Signing provides the metadata signing keys of apk, apt and rpm repositories.
 	Signing signing.Signer
 }
 
@@ -44,10 +47,12 @@ func Formats() []core.Format { return FormatsWith(Options{}) }
 func FormatsWith(o Options) []core.Format {
 	return []core.Format{
 		ansible.New(),
+		apk.New(o.Signing),
 		apt.New(o.Signing),
 		cargo.New(),
 		composer.New(),
 		conda.New(),
+		cran.New(),
 		docker.NewWithOptions(o.Docker),
 		gomod.New(),
 		helm.New(),
@@ -57,6 +62,7 @@ func FormatsWith(o Options) []core.Format {
 		nuget.New(),
 		rubygems.New(),
 		mcp.New(),
+		mlflow.New(),
 		pypi.New(),
 		raw.New(),
 		rpm.New(o.Signing),
