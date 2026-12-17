@@ -51,7 +51,7 @@ const fontFiles = [
 const fontOptions = { fontFiles, loadSystemFonts: false, defaultFontFamily: 'Manrope' };
 const SANS = 'Manrope';
 
-const FORMATS = ['Docker', 'npm', 'Maven', 'PyPI', 'Composer', 'RubyGems', 'Terraform', 'Hugging Face', '+13 more'];
+const FORMATS = ['Docker', 'npm', 'Maven', 'PyPI', 'Helm', 'Go', 'Hugging Face', 'MLflow', '+13 more'];
 const CHIP = { size: 20, padX: 15, height: 40, gap: 9 };
 
 // Width of a chip label, measured with the same renderer and font.
@@ -83,12 +83,12 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <rect width="1200" height="630" fill="url(#sky)"/>
   <ellipse cx="600" cy="520" rx="650" ry="280" fill="url(#glow)"/>
   <g transform="translate(80 64) scale(1.75)"><rect width="32" height="32" rx="8" fill="#111"/><path d="M8 24V13l8-5 8 5v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></g>
-  <text x="154" y="104" font-family="${SANS}" font-weight="700" font-size="34" letter-spacing="-.7" fill="#111">Hangar</text>
+  <text x="154" y="104" font-family="${SANS}" font-weight="700" font-size="34" letter-spacing="-.7" fill="#111">Hangar Registry</text>
   <text x="1120" y="98" text-anchor="end" font-family="JetBrains Mono" font-size="20" fill="#4A4A47">hangarregistry.com</text>
   <text x="76" y="290" font-family="${SANS}" font-weight="700" font-size="80" letter-spacing="-3.6" fill="#111">Self-hosted package registry</text>
   <text font-family="${SANS}" font-weight="500" font-size="30" fill="#3E3E3B">
-    <tspan x="80" y="356">Cache what you download, store what you publish, see what is</tspan>
-    <tspan x="80" y="396">unsafe. On your own servers.</tspan>
+    <tspan x="80" y="356">A Nexus, Artifactory and Harbor alternative for packages and AI</tspan>
+    <tspan x="80" y="396">models, with scanning and policies. Apache-2.0, one Go binary.</tspan>
   </text>
   ${chips.join('\n  ')}
 </svg>`;
