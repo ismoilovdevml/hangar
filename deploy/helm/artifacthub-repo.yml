@@ -1,0 +1,5 @@
+# Artifact Hub repository metadata. The release pushes it next to the chart
+# (oci://ghcr.io/ismoilovdevml/charts/hangar, tag artifacthub.io), which makes
+# https://artifacthub.io/packages/helm/hangar-registry/hangar a verified
+# publisher. The ID comes from the repository in Artifact Hub's control panel.
+repositoryID: 85db490e-a094-4a91-b888-c60bf06c440c

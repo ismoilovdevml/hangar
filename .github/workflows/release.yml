@@ -854,6 +854,20 @@ jobs:
           set -euo pipefail
           helm show chart "oci://$CHART" --version "$SEMVER" | tee "$RUNNER_TEMP/chart.yaml"
           grep -Eq "^appVersion: \"?$SEMVER\"?$" "$RUNNER_TEMP/chart.yaml"
+      # Artifact Hub lists the chart and marks it a verified publisher when this
+      # file is in the chart's repository under the tag artifacthub.io. Only
+      # metadata: a failure warns and leaves the release alone.
+      - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
+        continue-on-error: true
+      - name: Artifact Hub repository metadata
+        continue-on-error: true
+        working-directory: deploy/helm
+        run: |
+          set -euo pipefail
+          oras push "$CHART:artifacthub.io" \
+            --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+            artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml \
+            || { echo "::warning::Artifact Hub metadata was not pushed"; exit 1; }
 
   binaries:
     name: Binaries
