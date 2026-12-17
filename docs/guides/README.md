@@ -6,6 +6,10 @@ Practical, copy-paste guides for running Hangar and connecting package clients t
 |---|---|
 | [Getting started](getting-started.md) | Run the server, create the first administrator and token, create a repository, upload and download a file |
 | [Move to Hangar](migrate.md) | Import packages from another registry, pre-warm proxies from lockfiles, switch clients, verify |
+| [Hangar for AI agents](ai-agents.md) | Install, token, repositories as code and client settings in five copy-paste steps, for coding agents and assistants |
+| [Compared with Nexus, Artifactory and Harbor](../compare/README.md) | Feature tables, when to choose which, and how to move |
+| [Self-hosted AI model registry](../use-cases/ai-model-registry.md) | Hugging Face, MLflow and Ollama models with pickle scanning and lineage |
+| [Air-gapped registry](../use-cases/air-gapped.md) | Every package a closed network needs, with offline vulnerability scanning |
 | [Docker / OCI](docker.md) | `docker login/push/pull`, buildx multi-arch, Helm charts over OCI, cosign |
 | [npm](npm.md) | npm, pnpm and yarn: `.npmrc`, `.yarnrc.yml`, publish, dist-tags, deprecate, unpublish |
 | [Maven](maven.md) | Maven `settings.xml`, Gradle Kotlin and Groovy DSL, `maven-publish` |

@@ -169,6 +169,8 @@ What is done, partial and planned: [roadmap](docs/ROADMAP.md).
 
 - [User guides](docs/guides/README.md): clients, CI, access and the REST API
 - [Move to Hangar](docs/guides/migrate.md): import packages from another registry and pre-warm proxy caches
+- [Hangar vs Nexus, Artifactory and Harbor](docs/compare/README.md), [self-hosted AI model registry](docs/use-cases/ai-model-registry.md), [air-gapped registry](docs/use-cases/air-gapped.md)
+- [Hangar for AI agents](docs/guides/ai-agents.md): install and configure in five copy-paste steps
 - [Deployment](docs/deploy/README.md): Docker Compose with automatic TLS, Helm chart, RPM package for RHEL 9, binary with systemd, backups, upgrades and high availability
 - [Verify a release](docs/deploy/verify-release.md): cosign signatures, SBOMs and build provenance
 - [Security](docs/security.md): hardening checklist and how secrets are stored; report vulnerabilities as described in [SECURITY.md](SECURITY.md)
