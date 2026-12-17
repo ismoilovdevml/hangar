@@ -11,6 +11,15 @@ export const SECTIONS = [
     ['docs/guides/README.md', 'Concepts and guides'],
     ['content/faq.md', 'FAQ'],
   ]],
+  ['Compare and use cases', [
+    ['docs/compare/README.md', 'Hangar vs Nexus, Artifactory, Harbor'],
+    ['docs/compare/nexus.md', 'Nexus alternative'],
+    ['docs/compare/artifactory.md', 'Artifactory alternative'],
+    ['docs/compare/harbor.md', 'Harbor and more'],
+    ['docs/use-cases/ai-model-registry.md', 'AI model registry'],
+    ['docs/use-cases/air-gapped.md', 'Air-gapped registry'],
+    ['docs/guides/ai-agents.md', 'For AI agents'],
+  ]],
   ['Install and run', [
     ['docs/deploy/README.md', 'Deploying Hangar'],
     ['docs/deploy/requirements.md', 'Requirements and sizing'],

@@ -5,6 +5,13 @@
   <url><loc>https://hangarregistry.com/docs/guides/getting-started/</loc></url>
   <url><loc>https://hangarregistry.com/docs/guides/</loc></url>
   <url><loc>https://hangarregistry.com/docs/faq/</loc></url>
+  <url><loc>https://hangarregistry.com/docs/compare/</loc></url>
+  <url><loc>https://hangarregistry.com/docs/compare/nexus/</loc></url>
+  <url><loc>https://hangarregistry.com/docs/compare/artifactory/</loc></url>
+  <url><loc>https://hangarregistry.com/docs/compare/harbor/</loc></url>
+  <url><loc>https://hangarregistry.com/docs/use-cases/ai-model-registry/</loc></url>
+  <url><loc>https://hangarregistry.com/docs/use-cases/air-gapped/</loc></url>
+  <url><loc>https://hangarregistry.com/docs/guides/ai-agents/</loc></url>
   <url><loc>https://hangarregistry.com/docs/deploy/</loc></url>
   <url><loc>https://hangarregistry.com/docs/deploy/requirements/</loc></url>
   <url><loc>https://hangarregistry.com/docs/deploy/install-compose/</loc></url>

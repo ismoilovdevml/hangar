@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('https://hangarregistry.com' + location.pathname.replace(/^\/hangar/, '') + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hangar vs Harbor: container images and every other package · Hangar docs</title>
+<meta name="description" content="Harbor is an excellent CNCF registry for container images and other OCI artifacts; Hangar stores those too (with Trivy scanning, cosign signature policies…">
+<link rel="canonical" href="https://hangarregistry.com/docs/compare/harbor/">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Hangar — self-hosted package registry">
+<meta property="og:title" content="Hangar vs Harbor: container images and every other package">
+<meta property="og:description" content="Harbor is an excellent CNCF registry for container images and other OCI artifacts; Hangar stores those too (with Trivy scanning, cosign signature policies…">
+<meta property="og:url" content="https://hangarregistry.com/docs/compare/harbor/">
+<meta property="og:image" content="https://hangarregistry.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hangar, the self-hosted registry for twenty-one package formats, AI models and MCP servers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hangar vs Harbor: container images and every other package">
+<meta name="twitter:description" content="Harbor is an excellent CNCF registry for container images and other OCI artifacts; Hangar stores those too (with Trivy scanning, cosign signature policies…">
+<meta name="twitter:image" content="https://hangarregistry.com/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="../../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/docs.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hangar","item":"https://hangarregistry.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://hangarregistry.com/docs/"},{"@type":"ListItem","position":3,"name":"Harbor and more","item":"https://hangarregistry.com/docs/compare/harbor/"}]}</script>
+<script src="../../../assets/docs-ui.js" defer></script>
+</head>
+<body data-root="../../../">
+<a class="skip" href="#article">Skip to content</a>
+<header class="top">
+  <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="side">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <a class="brand" href="../../../"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#111"/><path d="M8 24V13l8-5 8 5v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg> Hangar <small>Docs</small></a>
+  <button class="search-btn" type="button" id="search-btn" aria-haspopup="dialog">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2"/></svg><span>Search docs</span><kbd>⌘K</kbd>
+  </button>
+  <nav class="top-links" aria-label="Site">
+    <a class="hide-sm" href="../../../">Home</a>
+    <a class="hide-sm" href="../../../demo/">Demo</a>
+    <a class="hide-sm" href="https://github.com/ismoilovdevml/hangar">GitHub</a>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Documentation">
+<p class="side-h">Start here</p><ul><li><a href="../../">Introduction</a></li><li><a href="../../guides/getting-started/">Getting started</a></li><li><a href="../../guides/">Concepts and guides</a></li><li><a href="../../faq/">FAQ</a></li></ul>
+<p class="side-h">Compare and use cases</p><ul><li><a href="../">Hangar vs Nexus, Artifactory, Harbor</a></li><li><a href="../nexus/">Nexus alternative</a></li><li><a href="../artifactory/">Artifactory alternative</a></li><li><a href="./" aria-current="page">Harbor and more</a></li><li><a href="../../use-cases/ai-model-registry/">AI model registry</a></li><li><a href="../../use-cases/air-gapped/">Air-gapped registry</a></li><li><a href="../../guides/ai-agents/">For AI agents</a></li></ul>
+<p class="side-h">Install and run</p><ul><li><a href="../../deploy/">Deploying Hangar</a></li><li><a href="../../deploy/requirements/">Requirements and sizing</a></li><li><a href="../../deploy/install-compose/">Docker Compose</a></li><li><a href="../../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../../deploy/install-binary/">Binary and systemd</a></li><li><a href="../../deploy/install-rpm/">RPM package (RHEL 9)</a></li><li><a href="../../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../../deploy/first-admin/">First administrator</a></li><li><a href="../../deploy/backup-restore/">Backup and restore</a></li><li><a href="../../deploy/upgrade/">Upgrades</a></li><li><a href="../../deploy/verify-release/">Verify a release</a></li><li><a href="../../deploy/high-availability/">High availability</a></li><li><a href="../../deploy/disaster-recovery/">Disaster recovery</a></li><li><a href="../../deploy/troubleshooting/">Troubleshooting</a></li></ul>
+<p class="side-h">Using the UI</p><ul><li><a href="../../ui/">The web UI</a></li><li><a href="../../ui/repositories/">Repositories</a></li><li><a href="../../ui/packages/">Packages &amp; search</a></li><li><a href="../../ui/connect/">Connect a client</a></li><li><a href="../../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../../ui/access/">Access &amp; tokens</a></li><li><a href="../../ui/tasks/">Scheduled tasks</a></li><li><a href="../../ui/blob-stores/">Blob stores</a></li><li><a href="../../ui/system/">Status, logs &amp; audit</a></li><li><a href="../../ui/settings/">Settings</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../../guides/docker/">Docker &amp; OCI</a></li><li><a href="../../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../../guides/pypi/">PyPI</a></li><li><a href="../../guides/nuget/">NuGet</a></li><li><a href="../../guides/go/">Go modules</a></li><li><a href="../../guides/helm/">Helm charts</a></li><li><a href="../../guides/cargo/">Cargo</a></li><li><a href="../../guides/composer/">Composer (PHP)</a></li><li><a href="../../guides/rubygems/">RubyGems</a></li><li><a href="../../guides/mcp/">MCP registry</a></li><li><a href="../../guides/ansible/">Ansible</a></li><li><a href="../../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../../guides/ai-models/">AI models</a></li><li><a href="../../guides/mlflow/">MLflow</a></li><li><a href="../../guides/conda/">Conda</a></li><li><a href="../../guides/cran/">R (CRAN)</a></li><li><a href="../../guides/apt/">APT</a></li><li><a href="../../guides/rpm/">RPM</a></li><li><a href="../../guides/apk/">Alpine (apk)</a></li><li><a href="../../guides/raw/">Raw files</a></li></ul>
+<p class="side-h">Guides</p><ul><li><a href="../../guides/migrate/">Move to Hangar</a></li><li><a href="../../guides/ci/">CI integration</a></li><li><a href="../../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../../guides/config-as-code/">Configuration as code</a></li><li><a href="../../guides/webhooks/">Webhooks</a></li><li><a href="../../guides/access/">Access management</a></li><li><a href="../../guides/projects/">Projects and teams</a></li><li><a href="../../guides/sso/">Single sign-on</a></li><li><a href="../../guides/routing-rules/">Routing rules</a></li><li><a href="../../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../../guides/promotion/">Promotion</a></li><li><a href="../../guides/signature-policy/">Signature policies</a></li><li><a href="../../guides/license-policy/">License policies</a></li><li><a href="../../guides/offline-bundles/">Offline bundles</a></li><li><a href="../../guides/cli/">Command line</a></li><li><a href="../../guides/api/">REST API</a></li></ul>
+<p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li><li><a href="../../guides/move-blob-store/">Move to another blob store</a></li></ul>
+<p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
+  </nav>
+  <div class="scrim" id="scrim"></div>
+  <main class="content">
+    <article class="article" id="article">
+      <p class="crumb">Compare and use cases</p>
+      <h1>Hangar vs Harbor: container images and every other package</h1>
+<p class="lead"><strong>Harbor is an excellent CNCF registry for container images and other OCI
+artifacts; Hangar stores those too (with Trivy scanning, cosign signature
+policies and replication) and adds 20 more formats — npm, Maven, PyPI,
+NuGet, Go, Helm chart repositories, APT, RPM, Alpine, Hugging Face, MLflow
+and others — in one Go binary with PostgreSQL, without Redis.</strong> Choose
+Hangar when one registry should serve your images and the packages they
+are built from.</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead>
+<tr>
+<th></th>
+<th>Hangar</th>
+<th>Harbor¹</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Licence</td>
+<td>Apache-2.0</td>
+<td>Apache-2.0, CNCF graduated</td>
+</tr>
+<tr>
+<td>Formats</td>
+<td>Docker/OCI and 20 package and model formats</td>
+<td>OCI artifacts: images, Helm charts (OCI), other OCI artifacts</td>
+</tr>
+<tr>
+<td>Proxy caches</td>
+<td>Docker Hub, GHCR, Quay and every package registry (npm, PyPI, Maven, ...)</td>
+<td>Container registries</td>
+</tr>
+<tr>
+<td>Scanning</td>
+<td>Trivy for images, OSV for packages</td>
+<td>Trivy for images</td>
+</tr>
+<tr>
+<td>Signatures</td>
+<td>Cosign (keys and keyless), enforced per repository</td>
+<td>Cosign and Notation</td>
+</tr>
+<tr>
+<td>Services</td>
+<td>One binary and PostgreSQL</td>
+<td>Core, job service, registry, portal, PostgreSQL, Redis</td>
+</tr>
+<tr>
+<td>High availability</td>
+<td>Stateless nodes on PostgreSQL</td>
+<td>Several instances sharing PostgreSQL, Redis and storage</td>
+</tr>
+</tbody>
+</table></div>
+<p>¹ <a href="https://goharbor.io/">goharbor.io</a>, as of December 2026.</p>
+<h2 id="move-from-harbor">Move from Harbor<a class="anchor" href="#move-from-harbor" aria-label="Link to this section">#</a></h2>
+<p><code>hangar plan-migration --from harbor</code> plans projects as Docker
+repositories and proxy-cache projects as proxies, and import tasks copy the
+images (<a href="../../guides/migrate/">Move to Hangar</a>).</p>
+
+      <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/compare/harbor.md"><code>docs/compare/harbor.md</code></a> on main · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/compare/harbor.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../artifactory/" rel="prev"><small>Previous</small><b>Artifactory alternative</b></a><a class="next" href="../../use-cases/ai-model-registry/" rel="next"><small>Next</small><b>AI model registry</b></a></nav>
+    </article>
+  </main>
+  <aside class="toc" aria-label="On this page"></aside>
+</div>
+<div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
+  <div class="search-box">
+    <label>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2"/></svg>
+      <span class="sr-only">Search the docs</span>
+      <input id="search-input" type="search" placeholder="Search: proxy, OIDC, npm, backup…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="results" aria-autocomplete="list">
+      <kbd>Esc</kbd>
+    </label>
+    <ul class="results" id="results" role="listbox" aria-label="Results"></ul>
+  </div>
+</div>
+</body>
+</html>

@@ -327,3 +327,9 @@ h2 { margin: 0; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.1; letter-sp
   [style*="--c:#000000"] { --c: #ECEFF3; }
   svg path[fill="#000000"] { fill: var(--ink); }
 }
+
+/* FAQ */
+.faq-list { max-width: 820px; margin: 0 auto; display: grid; gap: 10px; }
+.faq-list details { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; background: var(--card); }
+.faq-list summary { cursor: pointer; font-weight: 600; }
+.faq-list details p { margin: 10px 0 0; color: var(--ink-2); }

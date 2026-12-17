@@ -512,7 +512,16 @@ writeFileSync(join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${S
     for (const p of ps) lines.push(`- [${p.label || p.title}](${SITE_URL + p.dir}): ${describe(p).replace(/\s+/g, ' ')}`);
     lines.push('');
   }
+  lines.push('## Full text', '', `- [All documentation in one file](${SITE_URL}llms-full.txt): every page above as Markdown`, '');
   writeFileSync(join(ROOT, 'llms.txt'), lines.join('\n'));
+  // llms-full.txt: the Markdown of every page in reading order, for agents
+  // that read the whole documentation at once. Internal ADRs are left out.
+  const full = [lines[0], '', lines[2], ''];
+  for (const p of order) {
+    if (p.dir.startsWith('docs/adr/') && p.dir !== 'docs/adr/') continue;
+    full.push(`---`, '', `Source: ${SITE_URL + p.dir}`, '', p.markdown.trim(), '');
+  }
+  writeFileSync(join(ROOT, 'llms-full.txt'), full.join('\n'));
 }
 
 // Fonts of the web UI (Manrope, JetBrains Mono), served from this site.
