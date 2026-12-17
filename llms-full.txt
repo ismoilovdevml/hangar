@@ -2929,7 +2929,7 @@ A signature is only worth the identity you require. Release signatures come
 from this workflow file, run for a version tag:
 
 ```bash
-VERSION=0.14.0  # the release, without the "v"
+VERSION=0.14.1  # the release, without the "v"
 ISSUER=https://token.actions.githubusercontent.com
 IDENTITY="https://github.com/ismoilovdevml/hangar/.github/workflows/release.yml@refs/tags/v$VERSION"
 ```
@@ -10104,7 +10104,7 @@ jobs:
           [ "${{ github.event_name }}" = push ] && cmd=apply
           docker run --rm -v "$PWD/hangar:/hangar:ro" \
             -e HANGAR_URL -e HANGAR_TOKEN -e NPM_TOKEN -e HANGAR_S3_SECRET \
-            ghcr.io/ismoilovdevml/hangar:0.14.0 \
+            ghcr.io/ismoilovdevml/hangar:0.14.1 \
             $cmd -f /hangar -R --apply-set platform --prune || test $? -eq 2 -a $cmd = diff
 ```
 
@@ -15222,7 +15222,7 @@ Source: https://hangarregistry.com/docs/roadmap/
 Each milestone ends with: green `make test lint e2e`, updated `api/openapi.yaml`,
 a short `docs/changelog.md` entry, and a ticked demo checklist.
 
-Status as of v0.14.0 (2026-12-17) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
+Status as of v0.14.1 (2026-12-17) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
 **partial** (shipped with the gaps named), **in progress** (being built for
 the next release, not shipped) or **planned** (not implemented; API
 operations for it are marked `x-status: planned` in `api/openapi.yaml` and
@@ -15258,6 +15258,7 @@ answer 501).
 | v0.13.0 | 2026-12-15 | Security and reliability fixes from a full review of v0.12.0; replication of changed versions; macOS and Windows CLI; the web UI catches up with the server. |
 | v0.13.1 | 2026-12-16 | Moving from GitLab; migration tested against GitLab, Nexus, Artifactory, JFrog Container Registry and Harbor, with the fixes those tests found. |
 | v0.14.0 | 2026-12-17 | Alpine, CRAN and MLflow formats (21 in all); offline OSV database; model scanning and SBOMs for MLflow; Apache Ozone; RPM package for RHEL 9; replication bandwidth limits and pause windows; email alerts, audit to SIEM and secrets from Vault; a lakehouse preset. |
+| v0.14.1 | 2026-12-17 | The website moves to hangarregistry.com; comparisons with Nexus, Artifactory and Harbor, use-case pages and a guide for AI agents. |
 
 ## v0.2.0 (2026-11-21)
 
@@ -15318,6 +15319,31 @@ describes what actually ships.
 Source: https://hangarregistry.com/docs/changelog/
 
 # Changelog
+
+## v0.14.1 (2026-12-17)
+
+### Documentation
+
+- **The website moves to [hangarregistry.com](https://hangarregistry.com).**
+  The live demo is at `/demo/`; pages of the old
+  `ismoilovdevml.github.io/hangar` address send visitors to the same page
+  there. Every docs page is listed in `llms.txt`, and `llms-full.txt` holds
+  them all in one file, for AI assistants.
+- **Hangar compared with Nexus, Artifactory and Harbor**: feature tables
+  from the vendors' public documentation, when to choose which, and how to
+  move ([compare](compare/README.md)).
+- **Use cases**: a [self-hosted AI model registry](use-cases/ai-model-registry.md)
+  (Hugging Face, MLflow, Ollama) and an [air-gapped registry](use-cases/air-gapped.md).
+- **[Hangar for AI agents](guides/ai-agents.md)**: install, token,
+  repositories as code and client settings in five copy-paste steps.
+- Examples, the demo data and the tests use the sample organisations
+  Northwind and Contoso.
+
+### Build
+
+- The website job of the release workflow deploys the site to Cloudflare
+  Pages and announces its pages to search engines through IndexNow, when the
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets are set.
 
 ## v0.14.0 (2026-12-17)
 
