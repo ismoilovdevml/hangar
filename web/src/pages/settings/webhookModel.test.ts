@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiRequestError } from '../../api/client';
-import { endpointOf, NEW_WEBHOOK, secretMustBeRenewed, urlError, validateWebhook, webhookFieldErrors, webhookForm, webhookInput, webhookStatus } from './webhookModel';
+import { endpointOf, mailtoError, NEW_WEBHOOK, secretMustBeRenewed, urlError, validateWebhook, webhookFieldErrors, webhookForm, webhookInput, webhookStatus } from './webhookModel';
 import type { Webhook } from './webhooksApi';
 
 const stored: Webhook = {
@@ -29,6 +29,17 @@ describe('webhook form', () => {
     expect(urlError('https://user:pw@x.example/')).toMatch(/user name and password/);
     expect(urlError('https://x.example/#a')).toMatch(/fragment/);
     expect(urlError('https://x.example/***')).toMatch(/shortened URL/);
+  });
+
+  it('checks the addresses of an email webhook', () => {
+    expect(mailtoError('mailto:ops@example.com, security@example.com')).toBeNull();
+    expect(mailtoError('https://x.example')).toMatch(/mailto:/);
+    expect(mailtoError('mailto:')).toMatch(/mailto:/);
+    expect(mailtoError('mailto:ops@example.com?subject=x')).toMatch(/mailto:/);
+    expect(mailtoError('mailto:ops@example.com,nobody')).toBe('"nobody" is not an email address.');
+    const mail = { ...NEW_WEBHOOK, name: 'Security mail', format: 'email' as const, url: 'mailto:sec@example.com' };
+    expect(validateWebhook(mail, null)).toEqual({});
+    expect(validateWebhook({ ...mail, url: 'https://x.example/h' }, null).url).toMatch(/mailto:/);
   });
 
   it('checks names and repository patterns with the server’s alphabet', () => {

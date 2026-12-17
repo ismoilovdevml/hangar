@@ -11,12 +11,14 @@ package config
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"net"
+	"net/mail"
 	"net/netip"
 	"net/url"
 	"os"
@@ -69,6 +71,60 @@ type Config struct {
 	Audit Audit `yaml:"audit"`
 	// Tasks configures how long task run history is kept.
 	Tasks Tasks `yaml:"tasks"`
+	// SMTP is the mail server email webhooks send through.
+	SMTP SMTP `yaml:"smtp"`
+	// Vault provides settings (secrets) from HashiCorp Vault at start.
+	Vault Vault `yaml:"vault"`
+}
+
+// SMTP is the mail server for email notifications (webhooks of format
+// email). Unset Host: email webhooks fail their deliveries with a message
+// that says so.
+type SMTP struct {
+	// Host and Port of the mail server (default port 587).
+	Host string `yaml:"host"`
+	Port int    `yaml:"port"`
+	// TLS is how the connection is protected: starttls (the default; the
+	// server must offer STARTTLS), tls (implicit TLS, usually port 465) or
+	// none (plain text; only towards a relay on a trusted network).
+	TLS string `yaml:"tls"`
+	// CAFile is a PEM bundle trusted for the server (a private CA).
+	CAFile string `yaml:"ca_file"`
+	// Username and Password authenticate (PLAIN); empty sends without
+	// authentication. Password from env or a secret file; masked by Redacted.
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+	// From is the sender, "Hangar <hangar@example.com>" or an address.
+	From string `yaml:"from"`
+}
+
+// SMTP TLS modes.
+const (
+	SMTPStartTLS = "starttls"
+	SMTPTLS      = "tls"
+	SMTPNone     = "none"
+)
+
+// AuditSyslog forwards every audit event to a syslog receiver (a SIEM)
+// as an RFC 5424 message whose text is the event as JSON. Unset Address:
+// off. The database stays the record; the forwarder drops events it cannot
+// queue and says how many.
+type AuditSyslog struct {
+	// Address is udp://host:514, tcp://host:514 or tls://host:6514.
+	Address string `yaml:"address"`
+	// Facility of the messages: a name such as local0 (the default),
+	// authpriv or security, or 0 to 23.
+	Facility string `yaml:"facility"`
+	// AppName is the APP-NAME field (default hangar).
+	AppName string `yaml:"app_name"`
+	// Framing on tcp and tls: octet-counting (RFC 6587, the default) or
+	// newline for receivers that only split on line ends.
+	Framing string `yaml:"framing"`
+	// CAFile is a PEM bundle trusted for a tls:// receiver.
+	CAFile string `yaml:"ca_file"`
+	// QueueSize is how many events wait for a slow or unreachable receiver
+	// before new ones are dropped (default 10000).
+	QueueSize int `yaml:"queue_size"`
 }
 
 // MinRetention is the shortest accepted audit.retention and
@@ -84,6 +140,8 @@ type Audit struct {
 	// daily audit-partitions task drops a month once all of it is older
 	// than Retention, so events are kept at least that long.
 	Retention time.Duration `yaml:"retention"`
+	// Syslog forwards the audit events to a syslog receiver or SIEM.
+	Syslog AuditSyslog `yaml:"syslog"`
 }
 
 // Tasks configures background task bookkeeping.
@@ -668,6 +726,16 @@ func Load(path string) (Config, error) {
 	if err := ApplyEnv(&cfg, os.LookupEnv); err != nil {
 		return cfg, err
 	}
+	if cfg.Vault.Address != "" || len(cfg.Vault.Secrets) > 0 {
+		// Vault's own settings may come from the environment; what Vault
+		// provides then yields to the environment again.
+		if err := ApplyVault(context.Background(), &cfg); err != nil {
+			return cfg, err
+		}
+		if err := ApplyEnv(&cfg, os.LookupEnv); err != nil {
+			return cfg, err
+		}
+	}
 	if err := cfg.Metrics.readFiles(); err != nil {
 		return cfg, err
 	}
@@ -750,6 +818,8 @@ func (c *Config) Validate() error {
 	if len(c.Server.NodeID) > 128 {
 		errs = append(errs, errors.New("server.node_id: at most 128 characters"))
 	}
+	errs = append(errs, c.SMTP.validate()...)
+	errs = append(errs, c.Audit.Syslog.validate()...)
 	if c.Server.NodeURL != "" {
 		u, err := url.Parse(c.Server.NodeURL)
 		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
@@ -991,7 +1061,7 @@ func setValue(v reflect.Value, raw string) error {
 func (c Config) Redacted() Config {
 	for _, p := range []*string{&c.Storage.S3.SecretAccessKey, &c.Storage.S3.SessionToken, &c.Docker.TokenKey, &c.Bootstrap.AdminPassword,
 		&c.Auth.OIDC.ClientSecret, &c.Auth.LDAP.BindPassword, &c.Metrics.BearerToken, &c.Metrics.Password,
-		&c.Scanner.TrivyToken, &c.Scanner.AdapterToken} {
+		&c.Scanner.TrivyToken, &c.Scanner.AdapterToken, &c.SMTP.Password, &c.Vault.Token, &c.Vault.SecretID} {
 		if *p != "" {
 			*p = "REDACTED"
 		}
@@ -1016,4 +1086,84 @@ func redactURL(s string) string {
 		u.User = url.UserPassword(u.User.Username(), "REDACTED")
 	}
 	return u.String()
+}
+
+func (m *SMTP) validate() []error {
+	if m.Host == "" {
+		return nil
+	}
+	var errs []error
+	if m.Port == 0 {
+		m.Port = 587
+	}
+	if m.Port < 1 || m.Port > 65535 {
+		errs = append(errs, fmt.Errorf("smtp.port %d: want 1 to 65535", m.Port))
+	}
+	switch m.TLS {
+	case "":
+		m.TLS = SMTPStartTLS
+	case SMTPStartTLS, SMTPTLS, SMTPNone:
+	default:
+		errs = append(errs, fmt.Errorf("smtp.tls %q: want starttls, tls or none", m.TLS))
+	}
+	if _, err := mail.ParseAddress(m.From); err != nil {
+		errs = append(errs, fmt.Errorf("smtp.from %q: want an address such as \"Hangar <hangar@example.com>\"", m.From))
+	}
+	if (m.Username == "") != (m.Password == "") {
+		errs = append(errs, errors.New("smtp.username and smtp.password: set both, or neither"))
+	}
+	return errs
+}
+
+// SyslogFacilities are the RFC 5424 facility names and numbers.
+var SyslogFacilities = map[string]int{
+	"kern": 0, "user": 1, "mail": 2, "daemon": 3, "auth": 4, "syslog": 5, "lpr": 6, "news": 7, "uucp": 8, "cron": 9,
+	"authpriv": 10, "ftp": 11, "ntp": 12, "security": 13, "console": 14, "solaris-cron": 15,
+	"local0": 16, "local1": 17, "local2": 18, "local3": 19, "local4": 20, "local5": 21, "local6": 22, "local7": 23,
+}
+
+// FacilityNumber is the facility's number: a name or 0 to 23.
+func (a AuditSyslog) FacilityNumber() (int, bool) {
+	if a.Facility == "" {
+		return SyslogFacilities["local0"], true
+	}
+	if n, ok := SyslogFacilities[strings.ToLower(a.Facility)]; ok {
+		return n, true
+	}
+	n, err := strconv.Atoi(a.Facility)
+	return n, err == nil && n >= 0 && n <= 23
+}
+
+func (a *AuditSyslog) validate() []error {
+	if a.Address == "" {
+		return nil
+	}
+	var errs []error
+	u, err := url.Parse(a.Address)
+	if err != nil || u.Host == "" || u.Port() == "" || (u.Scheme != "udp" && u.Scheme != "tcp" && u.Scheme != "tls") || u.Path != "" {
+		errs = append(errs, fmt.Errorf("audit.syslog.address %q: want udp://host:514, tcp://host:514 or tls://host:6514", a.Address))
+	}
+	if _, ok := a.FacilityNumber(); !ok {
+		errs = append(errs, fmt.Errorf("audit.syslog.facility %q: want a name such as local0 or authpriv, or 0 to 23", a.Facility))
+	}
+	if a.AppName == "" {
+		a.AppName = "hangar"
+	}
+	if len(a.AppName) > 48 || strings.ContainsFunc(a.AppName, func(r rune) bool { return r <= ' ' || r > '~' }) {
+		errs = append(errs, fmt.Errorf("audit.syslog.app_name %q: 1 to 48 printable ASCII characters", a.AppName))
+	}
+	switch a.Framing {
+	case "":
+		a.Framing = "octet-counting"
+	case "octet-counting", "newline":
+	default:
+		errs = append(errs, fmt.Errorf("audit.syslog.framing %q: want octet-counting or newline", a.Framing))
+	}
+	if a.QueueSize == 0 {
+		a.QueueSize = 10000
+	}
+	if a.QueueSize < 100 || a.QueueSize > 1000000 {
+		errs = append(errs, fmt.Errorf("audit.syslog.queue_size %d: want 100 to 1000000", a.QueueSize))
+	}
+	return errs
 }

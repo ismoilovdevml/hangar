@@ -306,6 +306,38 @@ The image endpoint is not an open proxy:
   that cannot be loaded answers `404 image_unavailable` (not a 5xx, so a
   broken third-party badge does not trigger server error alerts).
 
+## Audit events to a SIEM
+
+Every audit event (sign-ins, token and role changes, repository and policy
+changes, quarantine, routing blocks, denied requests) is stored in the
+database and, with `audit.syslog`, forwarded to a syslog receiver as it
+happens: rsyslog or syslog-ng, Splunk, QRadar, ArcSight, Wazuh or Elastic.
+
+```yaml
+audit:
+  syslog:
+    address: tls://siem.example.com:6514   # udp://host:514, tcp://host:514 or tls://host:6514
+    facility: authpriv                     # default local0
+    # ca_file: /etc/hangar/siem-ca.pem     # a private CA for tls://
+    # framing: newline                     # tcp/tls receivers that split on line ends
+```
+
+Each event is one RFC 5424 message: severity `info` for a success,
+`warning` for a denied request, `err` for a failure; MSGID is the action
+(`token.create`, `repository.delete`, ...); the text is the event as JSON:
+
+```text
+<86>1 2026-12-17T09:00:00.000000Z hangar-1 hangar 4242 token.create - {"action":"token.create","actor":"alice","at":"2026-12-17T09:00:00Z","details":{...},"ip":"10.0.0.7","outcome":"success","target":"token:ci"}
+```
+
+TCP and TLS use octet-counting framing (RFC 6587) unless `framing: newline`.
+Forwarding never slows a request: events wait in a queue
+(`audit.syslog.queue_size`, 10000) while the receiver is unreachable and
+are sent when it is back; a full queue drops the newest and counts them in
+`hangar_audit_syslog_dropped_total`. The database remains the complete
+record (*System › Audit*, `GET /api/v1/audit`). Every node forwards the
+events it records.
+
 ## Security tests
 
 `test/security` runs against a real `hangar serve` (it needs

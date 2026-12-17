@@ -520,6 +520,15 @@ audit:
   # in monthly partitions: the daily audit-partitions task drops a month
   # once all of it is older than this. HANGAR_AUDIT_RETENTION.
   retention: 0s # keep forever; e.g. 8760h for 365 days; 0s or at least 24h
+  # Forward every audit event to a syslog receiver or SIEM as it happens
+  # (RFC 5424, the event as JSON); empty address: off. HANGAR_AUDIT_SYSLOG_*.
+  syslog:
+    address: "" # udp://host:514, tcp://host:514 or tls://host:6514
+    facility: local0 # a name (local0..local7, authpriv, security, ...) or 0 to 23
+    app_name: hangar
+    framing: octet-counting # tcp/tls: octet-counting (RFC 6587) or newline
+    ca_file: "" # PEM bundle trusted for tls://
+    queue_size: 10000 # events kept while the receiver is unreachable
 
 # Background tasks.
 tasks:
@@ -527,3 +536,32 @@ tasks:
   # forever. The newest run of each task is always kept. The hourly
   # auth-purge task deletes the rest. HANGAR_TASKS_RUN_RETENTION.
   run_retention: 2160h # 90 days; 0 or at least 24h
+
+# Mail server for email webhooks (format email, mailto: URLs); empty host:
+# email webhooks fail their deliveries saying so. HANGAR_SMTP_*.
+smtp:
+  host: ""
+  port: 587 # 465 with tls: tls
+  tls: starttls # starttls, tls (implicit) or none (a relay on a trusted network)
+  ca_file: "" # PEM bundle trusted for the server
+  username: ""
+  password: "" # HANGAR_SMTP_PASSWORD or a secret file smtp.password
+  from: "" # "Hangar <hangar@example.com>"
+
+# Settings read from HashiCorp Vault (or OpenBao) at start; empty address:
+# off. Precedence: this file, secrets_dir, Vault, HANGAR_* variables.
+# HANGAR_VAULT_*; vault.secrets as JSON in HANGAR_VAULT_SECRETS.
+vault:
+  address: "" # https://vault.example.com:8200
+  namespace: "" # Vault Enterprise / HCP
+  ca_file: ""
+  auth_method: token # token, approle or kubernetes
+  auth_mount: "" # when not approle/ or kubernetes/
+  token: "" # HANGAR_VAULT_TOKEN
+  token_file: ""
+  role_id: ""
+  secret_id: "" # HANGAR_VAULT_SECRET_ID
+  secret_id_file: ""
+  role: "" # kubernetes
+  jwt_file: "" # default /var/run/secrets/kubernetes.io/serviceaccount/token
+  secrets: {} # setting: <path>#<field>, e.g. database.url: secret/data/hangar#database_url

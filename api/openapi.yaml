@@ -8184,7 +8184,7 @@ components:
         enabled: { type: boolean, description: Default true on create; absent keeps the state on update }
     WebhookFormat:
       type: string
-      enum: [generic, slack, teams, discord, mattermost, telegram, pagerduty]
+      enum: [generic, slack, teams, discord, mattermost, telegram, pagerduty, email]
       default: generic
       description: |
         `generic`: the JSON envelope (`WebhookPayload`). `slack`: a Slack
@@ -8199,6 +8199,9 @@ components:
         `https://events.pagerduty.com/v2/enqueue` and the secret, required,
         is the integration's routing key, sent in the body instead of a
         signature.
+        `email`: a plain-text email through the server's `smtp` settings;
+        the URL is `mailto:` and up to 20 addresses separated by commas
+        (`mailto:ops@example.com,security@example.com`); no secret.
     WebhookEvent:
       type: string
       enum: [component.published, component.deleted, component.quarantined, component.released,

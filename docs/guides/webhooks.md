@@ -62,8 +62,32 @@ curl -sS -X POST "$HANGAR/api/v1/webhooks" -H "Authorization: Bearer $TOKEN" \
     incident (`dedup_key` is the event id, so retries do not open more);
     quarantine and new findings are `error`, the rest `info`.
 
+  - `email`: a plain-text email to the addresses of a `mailto:` URL, up to
+    20 separated by commas (`mailto:ops@example.com,security@example.com`),
+    sent through the server's mail server (below). No secret; the subject is
+    `[Hangar]` and the event's title, the text names the repository, the
+    actor and, for quarantine and findings, the reason.
+
   Package names and other text publishers choose are escaped, so they cannot
   turn into links or formatting in any of them.
+
+  The mail server of `email` webhooks is set in the server's configuration:
+
+  ```yaml
+  smtp:
+    host: smtp.example.com
+    port: 587                 # 465 with tls: tls
+    tls: starttls             # starttls (default), tls or none
+    username: hangar@example.com
+    # password from HANGAR_SMTP_PASSWORD or a secret file
+    from: "Hangar <hangar@example.com>"
+    # ca_file: /etc/hangar/smtp-ca.pem   # a private CA
+  ```
+
+  `starttls` refuses a server that does not offer STARTTLS rather than send
+  in the clear; `none` is for a relay on a trusted network. Without `smtp`,
+  deliveries of email webhooks fail with a message that says so, and
+  **Test** shows it.
 - `secret`: signs every request (see below). Storing it needs
   `security.secret_key` on the server; it is encrypted at rest and never
   returned. Leave it out on update to keep the stored one; send
@@ -73,7 +97,7 @@ curl -sS -X POST "$HANGAR/api/v1/webhooks" -H "Authorization: Bearer $TOKEN" \
   update to keep it. Changing the URL to another scheme, host or port needs
   the secret again (or `clear_secret`), so a stored secret is never sent to an
   endpoint it was not entered for.
-- The URL must pass the same outbound address policy as proxy repository
+- The URL (of every format but `email`) must pass the same outbound address policy as proxy repository
   remotes: loopback, private, link-local (cloud metadata) and other reserved
   addresses are refused unless the operator allows them with
   `http.allow_private_networks`. URLs with user information are refused.

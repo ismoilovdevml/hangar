@@ -49,6 +49,9 @@ type Options struct {
 	// are written to the log instead (default 3).
 	Retries int
 	Logger  *slog.Logger
+	// Sink, when set, gets every event as it is recorded, before it is
+	// written (a SIEM forwarder, NewSyslog).
+	Sink Sink
 }
 
 func (o *Options) defaults() {
@@ -96,11 +99,18 @@ type Stats struct {
 	Capacity int    // queue size
 	Rejected uint64 // events refused with ErrBackpressure since start
 	Lost     uint64 // events not stored after every retry (written to the log instead)
+	// Syslog counts the syslog forwarder's events; nil without one.
+	Syslog *SyslogStats
 }
 
 // Stats returns the current queue length and the drop counters.
 func (l *Log) Stats() Stats {
-	return Stats{Queued: len(l.queue), Capacity: cap(l.queue), Rejected: l.rejected.Load(), Lost: l.lost.Load()}
+	st := Stats{Queued: len(l.queue), Capacity: cap(l.queue), Rejected: l.rejected.Load(), Lost: l.lost.Load()}
+	if sl, ok := l.opts.Sink.(*Syslog); ok {
+		ss := sl.Stats()
+		st.Syslog = &ss
+	}
+	return st
 }
 
 var _ core.AuditLog = (*Log)(nil)
@@ -148,6 +158,9 @@ func (l *Log) Record(ctx context.Context, e core.AuditEvent) error {
 	if l.closed {
 		return ErrClosed
 	}
+	if l.opts.Sink != nil {
+		l.opts.Sink.Send(e)
+	}
 	select {
 	case l.queue <- e:
 		return nil
@@ -187,7 +200,8 @@ func (l *Log) Flush(ctx context.Context) error {
 }
 
 // Close stops accepting events, writes everything queued and stops the
-// writer. It waits until done or ctx ends.
+// writer, then closes the sink when it can be closed. It waits until done
+// or ctx ends.
 func (l *Log) Close(ctx context.Context) error {
 	l.mu.Lock()
 	if !l.closed {
@@ -197,10 +211,13 @@ func (l *Log) Close(ctx context.Context) error {
 	l.mu.Unlock()
 	select {
 	case <-l.done:
-		return nil
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+	if c, ok := l.opts.Sink.(interface{ Close(context.Context) error }); ok {
+		return c.Close(ctx)
+	}
+	return nil
 }
 
 func (l *Log) run() {

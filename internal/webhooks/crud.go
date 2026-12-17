@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/mail"
 	"net/url"
 	"path"
 	"regexp"
@@ -70,6 +71,9 @@ func scanHook(row pgx.Row) (*stored, error) {
 // and most other services carry their credential in the path or query, so
 // the full URL is write-only like a secret.
 func RedactURL(raw string) string {
+	if strings.HasPrefix(raw, "mailto:") {
+		return raw // addresses, no credential
+	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
 		return "***"
@@ -328,6 +332,12 @@ func (s *Service) check(ctx context.Context, fe FieldErrors, in *Input) {
 			fe.add("repositories", fmt.Sprintf("%q: enter a repository name or a glob such as npm-*", p))
 		}
 	}
+	if in.Format == FormatEmail {
+		if _, msg := mailRecipients(in.URL); msg != "" && in.URL != "" {
+			fe.add("url", msg)
+		}
+		return
+	}
 	if msg := checkURL(in.URL); msg != "" {
 		fe.add("url", msg)
 		return
@@ -343,6 +353,32 @@ func (s *Service) check(ctx context.Context, fe FieldErrors, in *Input) {
 		fe.add("url", "is refused by the outbound address policy: "+host+" is an internal or reserved address "+
 			"(an operator can allow it with http.allow_private_networks)")
 	}
+}
+
+// maxRecipients bounds the addresses of an email webhook.
+const maxRecipients = 20
+
+// mailRecipients are the addresses of an email webhook's URL,
+// mailto:a@example.com,b@example.com, or what is wrong with it.
+func mailRecipients(raw string) ([]string, string) {
+	rest, ok := strings.CutPrefix(raw, "mailto:")
+	if !ok || rest == "" || strings.ContainsAny(rest, "?#") {
+		return nil, "enter mailto: and the addresses, such as mailto:ops@example.com,security@example.com"
+	}
+	var out []string
+	for _, a := range strings.Split(rest, ",") {
+		addr, err := mail.ParseAddress(strings.TrimSpace(a))
+		if err != nil || addr.Name != "" {
+			return nil, fmt.Sprintf("%q is not an email address", strings.TrimSpace(a))
+		}
+		if !slices.Contains(out, addr.Address) {
+			out = append(out, addr.Address)
+		}
+	}
+	if len(out) > maxRecipients {
+		return nil, fmt.Sprintf("name at most %d addresses", maxRecipients)
+	}
+	return out, ""
 }
 
 // checkURL returns what is wrong with a webhook URL ("" = fine). Empty is

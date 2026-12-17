@@ -61,11 +61,19 @@ const (
 	// https://events.pagerduty.com/v2/enqueue and the secret is the
 	// integration's routing key, sent in the body instead of a signature.
 	FormatPagerDuty = "pagerduty"
+	// FormatEmail sends a plain-text email through the server's SMTP
+	// settings: the URL is mailto:ops@example.com,security@example.com.
+	FormatEmail = "email"
 )
+
+// Mailer sends email (mailer.Mailer).
+type Mailer interface {
+	Send(ctx context.Context, to []string, subject, body string) error
+}
 
 // Formats lists the body formats.
 func Formats() []string {
-	return []string{FormatGeneric, FormatSlack, FormatTeams, FormatDiscord, FormatMattermost, FormatTelegram, FormatPagerDuty}
+	return []string{FormatGeneric, FormatSlack, FormatTeams, FormatDiscord, FormatMattermost, FormatTelegram, FormatPagerDuty, FormatEmail}
 }
 
 // Events lists the event types a webhook can subscribe to.
@@ -196,6 +204,9 @@ type Options struct {
 	Clients  core.HTTPClientFactory
 	// UserAgent is sent with every delivery.
 	UserAgent string
+	// Mailer sends the deliveries of email webhooks; nil fails them with a
+	// message to set up smtp.
+	Mailer Mailer
 	Logger    *slog.Logger
 }
 

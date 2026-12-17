@@ -25,6 +25,7 @@ export const WEBHOOK_FORMATS: { value: WebhookFormat; label: string; hint: strin
   { value: 'mattermost', label: 'Mattermost', hint: 'A Mattermost incoming webhook URL' },
   { value: 'telegram', label: 'Telegram', hint: 'https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>' },
   { value: 'pagerduty', label: 'PagerDuty', hint: 'https://events.pagerduty.com/v2/enqueue, with the routing key as the secret' },
+  { value: 'email', label: 'Email', hint: "mailto:ops@example.com,security@example.com, sent through the server's SMTP settings" },
 ];
 
 export const formatLabel = (f: WebhookFormat) => WEBHOOK_FORMATS.find((x) => x.value === f)?.label ?? f;
@@ -97,12 +98,25 @@ export function urlError(raw: string): string | null {
   return null;
 }
 
+const EMAIL_RE = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]+$/;
+
+/** What is wrong with the mailto: URL of an email webhook; null when it is fine. */
+export function mailtoError(raw: string): string | null {
+  const s = raw.trim();
+  if (!s.startsWith('mailto:') || s.length === 7 || /[?#]/.test(s)) return 'Enter mailto: and the addresses, such as mailto:ops@example.com,security@example.com.';
+  const addrs = s.slice(7).split(',').map((a) => a.trim());
+  const bad = addrs.find((a) => !EMAIL_RE.test(a));
+  if (bad !== undefined) return `"${bad}" is not an email address.`;
+  if (addrs.length > 20) return 'Name at most 20 addresses.';
+  return null;
+}
+
 /** Problems the server would refuse, found before sending. `stored` is the webhook being edited. */
 export function validateWebhook(f: WebhookForm, stored: Webhook | null): WebhookErrors {
   const e: WebhookErrors = {};
   if (!NAME_RE.test(f.name.trim())) e.name = 'Use 1 to 64 letters, digits, spaces, ".", "_" or "-", starting with a letter or digit.';
   if (!stored || f.replaceUrl) {
-    const u = urlError(f.url);
+    const u = f.format === 'email' ? mailtoError(f.url) : urlError(f.url);
     if (u) e.url = u;
   }
   if (f.events.length === 0) e.events = 'Choose at least one event.';

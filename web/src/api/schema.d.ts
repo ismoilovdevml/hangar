@@ -6069,10 +6069,13 @@ export interface components {
          *     `https://events.pagerduty.com/v2/enqueue` and the secret, required,
          *     is the integration's routing key, sent in the body instead of a
          *     signature.
+         *     `email`: a plain-text email through the server's `smtp` settings;
+         *     the URL is `mailto:` and up to 20 addresses separated by commas
+         *     (`mailto:ops@example.com,security@example.com`); no secret.
          * @default generic
          * @enum {string}
          */
-        WebhookFormat: "generic" | "slack" | "teams" | "discord" | "mattermost" | "telegram" | "pagerduty";
+        WebhookFormat: "generic" | "slack" | "teams" | "discord" | "mattermost" | "telegram" | "pagerduty" | "email";
         /** @enum {string} */
         WebhookEvent: "component.published" | "component.deleted" | "component.quarantined" | "component.released" | "repository.created" | "repository.deleted" | "scan.finding" | "promotion.requested" | "promotion.decided";
         WebhookDelivery: {

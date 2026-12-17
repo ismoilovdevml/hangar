@@ -2058,7 +2058,7 @@
       "anyOf": [
         {
           "default": "generic",
-          "description": "`generic`: the JSON envelope (`WebhookPayload`). `slack`: a Slack\nincoming-webhook message (`text` and blocks). `teams`: a Microsoft\nTeams message with an Adaptive Card (Workflows or incoming webhook).\n`discord`: a Discord webhook message (`content`, no mentions).\n`mattermost`: a Mattermost incoming-webhook message (`text`).\n`telegram`: a Telegram Bot API `sendMessage` body (HTML); the URL is\n`https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>`.\n`pagerduty`: a PagerDuty Events API v2 alert (one incident per event,\n`error` for quarantine and findings, `info` otherwise); the URL is\n`https://events.pagerduty.com/v2/enqueue` and the secret, required,\nis the integration's routing key, sent in the body instead of a\nsignature.\n",
+          "description": "`generic`: the JSON envelope (`WebhookPayload`). `slack`: a Slack\nincoming-webhook message (`text` and blocks). `teams`: a Microsoft\nTeams message with an Adaptive Card (Workflows or incoming webhook).\n`discord`: a Discord webhook message (`content`, no mentions).\n`mattermost`: a Mattermost incoming-webhook message (`text`).\n`telegram`: a Telegram Bot API `sendMessage` body (HTML); the URL is\n`https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>`.\n`pagerduty`: a PagerDuty Events API v2 alert (one incident per event,\n`error` for quarantine and findings, `info` otherwise); the URL is\n`https://events.pagerduty.com/v2/enqueue` and the secret, required,\nis the integration's routing key, sent in the body instead of a\nsignature.\n`email`: a plain-text email through the server's `smtp` settings;\nthe URL is `mailto:` and up to 20 addresses separated by commas\n(`mailto:ops@example.com,security@example.com`); no secret.\n",
           "enum": [
             "generic",
             "slack",
@@ -2066,7 +2066,8 @@
             "discord",
             "mattermost",
             "telegram",
-            "pagerduty"
+            "pagerduty",
+            "email"
           ],
           "type": "string"
         },

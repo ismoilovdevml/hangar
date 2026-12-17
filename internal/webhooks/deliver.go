@@ -182,6 +182,9 @@ func (s *Service) deliver(ctx context.Context, c claimed) {
 // policy first (the DNS answer may have changed since it was saved);
 // connections are checked again when dialled.
 func (s *Service) attempt(ctx context.Context, c claimed) result {
+	if c.format == FormatEmail {
+		return s.email(ctx, c)
+	}
 	if err := s.opts.Guard.ValidateRemote(ctx, c.url, false); err != nil {
 		return result{err: "refused by the outbound address policy: the host is an internal or reserved address"}
 	}
@@ -589,4 +592,31 @@ func parseCursor(c string) (*time.Time, string, error) {
 		return nil, "", fmt.Errorf("cursor %q: %w", c, core.ErrInvalid)
 	}
 	return &t, id, nil
+}
+
+// email sends c as an email through the SMTP server.
+func (s *Service) email(ctx context.Context, c claimed) result {
+	if s.opts.Mailer == nil {
+		return result{err: "email is not set up on this server: set smtp.host and smtp.from in its configuration"}
+	}
+	to, msg := mailRecipients(c.url)
+	if msg != "" {
+		return result{err: "url: " + msg}
+	}
+	subject, body, err := emailMessage(c.payload)
+	if err != nil {
+		return result{err: err.Error()}
+	}
+	actx, cancel := context.WithTimeout(ctx, s.policy.AttemptTimeout)
+	defer cancel()
+	started := time.Now()
+	err = s.opts.Mailer.Send(actx, to, subject, body)
+	latency := time.Since(started)
+	if err != nil {
+		if errors.Is(actx.Err(), context.DeadlineExceeded) {
+			return result{latency: latency, err: fmt.Sprintf("the mail server did not finish within %s", s.policy.AttemptTimeout)}
+		}
+		return result{latency: latency, err: err.Error()}
+	}
+	return result{latency: latency}
 }

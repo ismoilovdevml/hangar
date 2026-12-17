@@ -296,6 +296,8 @@ features).
 | `hangar_audit_queue_capacity` | gauge | | Size of the in-memory audit queue. |
 | `hangar_audit_events_rejected_total` | counter | | Events refused because the queue stayed full; the mutation that produced them failed. |
 | `hangar_audit_events_lost_total` | counter | | Events that could not be stored after every retry; they were written to the log instead. |
+| `hangar_audit_syslog_sent_total` | counter | | Events forwarded to the syslog receiver or SIEM (`audit.syslog`; absent without it). |
+| `hangar_audit_syslog_dropped_total` | counter | | Events not forwarded: the forwarder's queue was full while the receiver was unreachable, or a UDP datagram failed. The database still has them. |
 
 ### Health and build
 

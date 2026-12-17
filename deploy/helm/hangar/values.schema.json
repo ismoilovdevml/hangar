@@ -843,7 +843,51 @@
           "properties": {
             "retention": {
               "$ref": "#/definitions/duration"
+            },
+            "syslog": {
+              "type": "object",
+              "properties": {
+                "address": { "type": "string", "pattern": "^((udp|tcp|tls)://.+:[0-9]+)?$" },
+                "facility": { "type": "string" },
+                "app_name": { "type": "string" },
+                "framing": { "type": "string", "enum": ["", "octet-counting", "newline"] },
+                "ca_file": { "type": "string" },
+                "queue_size": { "type": "integer", "minimum": 0 }
+              },
+              "additionalProperties": false
             }
+          },
+          "additionalProperties": false
+        },
+        "vault": {
+          "type": "object",
+          "properties": {
+            "address": { "type": "string" },
+            "namespace": { "type": "string" },
+            "ca_file": { "type": "string" },
+            "auth_method": { "type": "string", "enum": ["", "token", "approle", "kubernetes"] },
+            "auth_mount": { "type": "string" },
+            "token": { "type": "string" },
+            "token_file": { "type": "string" },
+            "role_id": { "type": "string" },
+            "secret_id": { "type": "string" },
+            "secret_id_file": { "type": "string" },
+            "role": { "type": "string" },
+            "jwt_file": { "type": "string" },
+            "secrets": { "type": "object", "additionalProperties": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "smtp": {
+          "type": "object",
+          "properties": {
+            "host": { "type": "string" },
+            "port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+            "tls": { "type": "string", "enum": ["", "starttls", "tls", "none"] },
+            "ca_file": { "type": "string" },
+            "username": { "type": "string" },
+            "password": { "type": "string" },
+            "from": { "type": "string" }
           },
           "additionalProperties": false
         },

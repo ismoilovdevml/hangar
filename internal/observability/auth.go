@@ -72,6 +72,10 @@ var (
 		"Audit events refused because the queue stayed full (the mutation failed with backpressure).", nil, nil)
 	descAuditLost = prometheus.NewDesc("hangar_audit_events_lost_total",
 		"Audit events that could not be stored after every retry (written to the log instead).", nil, nil)
+	descSyslogSent = prometheus.NewDesc("hangar_audit_syslog_sent_total",
+		"Audit events forwarded to the syslog receiver (audit.syslog).", nil, nil)
+	descSyslogDropped = prometheus.NewDesc("hangar_audit_syslog_dropped_total",
+		"Audit events not forwarded to the syslog receiver: its queue was full, or a datagram failed. The database keeps them.", nil, nil)
 )
 
 type auditCollector struct{ l *audit.Log }
@@ -81,6 +85,8 @@ func (auditCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- descAuditCapacity
 	ch <- descAuditRejected
 	ch <- descAuditLost
+	ch <- descSyslogSent
+	ch <- descSyslogDropped
 }
 
 func (c auditCollector) Collect(ch chan<- prometheus.Metric) {
@@ -89,4 +95,8 @@ func (c auditCollector) Collect(ch chan<- prometheus.Metric) {
 	ch <- prometheus.MustNewConstMetric(descAuditCapacity, prometheus.GaugeValue, float64(s.Capacity))
 	ch <- prometheus.MustNewConstMetric(descAuditRejected, prometheus.CounterValue, float64(s.Rejected))
 	ch <- prometheus.MustNewConstMetric(descAuditLost, prometheus.CounterValue, float64(s.Lost))
+	if s.Syslog != nil {
+		ch <- prometheus.MustNewConstMetric(descSyslogSent, prometheus.CounterValue, float64(s.Syslog.Sent))
+		ch <- prometheus.MustNewConstMetric(descSyslogDropped, prometheus.CounterValue, float64(s.Syslog.Dropped))
+	}
 }

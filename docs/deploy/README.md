@@ -70,7 +70,8 @@ server at start. Secrets belong in the environment or in files in
 Kubernetes secret volumes), never in the file: `HANGAR_DATABASE_URL`,
 `HANGAR_SECRET_KEY`, `HANGAR_DOCKER_TOKEN_KEY`,
 `HANGAR_STORAGE_S3_SECRET_ACCESS_KEY`, `HANGAR_HTTP_PROXY_PASSWORD`,
-`HANGAR_BOOTSTRAP_ADMIN_PASSWORD`.
+`HANGAR_BOOTSTRAP_ADMIN_PASSWORD`. Or keep them in
+[HashiCorp Vault](#secrets-from-hashicorp-vault).
 
 The settings every production install sets:
 
@@ -82,3 +83,41 @@ The settings every production install sets:
 | `HANGAR_DOCKER_TOKEN_KEY` | Signs registry tokens. Must be identical on every node and stable across restarts. |
 | `database.url` | PostgreSQL 16 or newer. |
 | `storage.*` | Where blobs live: S3 or a filesystem path. |
+
+## Secrets from HashiCorp Vault
+
+Hangar can read any setting from Vault (or OpenBao) when it starts, so the
+database password, `security.secret_key`, S3 keys, the SMTP password and
+LDAP or OIDC secrets live only there. `vault.secrets` maps settings to
+`<path>#<field>`; a KV v2 secret is read at `<mount>/data/<path>`:
+
+```yaml
+vault:
+  address: https://vault.example.com:8200
+  # namespace: platform         # Vault Enterprise / HCP
+  # ca_file: /etc/hangar/vault-ca.pem
+  auth_method: approle          # token (default), approle or kubernetes
+  role_id: 5c7f0b8e-...
+  secret_id_file: /etc/hangar/vault-secret-id
+  secrets:
+    database.url: secret/data/hangar#database_url
+    security.secret_key: secret/data/hangar#secret_key
+    docker.token_key: secret/data/hangar#docker_token_key
+    storage.s3.secret_access_key: secret/data/hangar#s3_secret
+    smtp.password: secret/data/hangar#smtp_password
+```
+
+- `token`: `vault.token` (`HANGAR_VAULT_TOKEN`) or `vault.token_file`
+  (written by Vault Agent, for example).
+- `approle`: `vault.role_id` and `vault.secret_id` or `secret_id_file`
+  (`auth_mount` when AppRole is not at `approle/`).
+- `kubernetes`: `vault.role`; Hangar signs in with the pod's service
+  account token (`jwt_file`, `auth_mount` when not at `kubernetes/`).
+
+The token needs only `read` on those paths:
+`path "secret/data/hangar" { capabilities = ["read"] }`. Precedence is
+file, then `secrets_dir`, then Vault, then `HANGAR_*` variables. Values are
+read once at start: after rotating a secret in Vault, restart Hangar (or
+roll the pods). A missing field, a path without access or a failed sign-in
+stops the server with the reason, so it never starts with a half-read
+configuration. Tested against Vault 2.2 with AppRole and KV v2.

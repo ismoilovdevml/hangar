@@ -247,6 +247,21 @@ func render(format string, payload []byte, secret string) ([]byte, error) {
 	return nil, fmt.Errorf("webhooks: format %q: %w", format, core.ErrInvalid)
 }
 
+// emailMessage is the subject and plain-text body of an email delivery.
+func emailMessage(payload []byte) (subject, body string, err error) {
+	var env Envelope
+	if err := json.Unmarshal(payload, &env); err != nil {
+		return "", "", fmt.Errorf("webhooks: stored payload: %w", err)
+	}
+	title, text := summary(env)
+	body = title + "\n\n"
+	if text != "" {
+		body += text + "\n\n"
+	}
+	body += "Event: " + env.Event + "\nAt: " + env.OccurredAt.UTC().Format(time.RFC3339) + "\nDelivery: " + env.ID + "\n"
+	return "[Hangar] " + title, body, nil
+}
+
 // mdEscape keeps text that publishers choose (package names, actors) from
 // forming Markdown in Discord and Mattermost messages.
 var mdEscaper = strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`, "(", `\(`, ")", `\)`,

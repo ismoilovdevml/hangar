@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -84,7 +85,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	mfs := fstest.MapFS{}
 	for _, e := range entries {
 		n, err := strconv.Atoi(strings.SplitN(e.Name(), "_", 2)[0])
-		if err != nil || !(n <= 6 || (n >= 90 && n <= 99) || (n >= 330 && n <= 349) || n == 410 || n == 420) {
+		if err != nil || !(n <= 6 || (n >= 90 && n <= 99) || (n >= 330 && n <= 349) || n == 410 || n == 420 || n == 580) {
 			continue
 		}
 		data, err := fs.ReadFile(src, e.Name())
@@ -207,7 +208,7 @@ func fastPolicy() webhooks.Policy {
 		DisableAfter: 20, PollInterval: 20 * time.Millisecond, Concurrency: 2, EnqueueTimeout: 5 * time.Second}
 }
 
-func newEnv(t *testing.T, policy webhooks.Policy) *env {
+func newEnv(t *testing.T, policy webhooks.Policy, opts ...func(*webhooks.Options)) *env {
 	t.Helper()
 	pool := testPool(t)
 	guard, err := proxy.NewGuard([]string{"localhost"})
@@ -226,8 +227,12 @@ func newEnv(t *testing.T, policy webhooks.Policy) *env {
 	}
 	e := &env{pool: pool, audit: coretest.NewAuditLog(), authz: coretest.NewAuthZ(), cov: &coverage{read: map[string][]string{}}}
 	e.outbox = webhooks.NewOutbox(pool, webhooks.OutboxOptions{Instance: "https://hangar.test/", Policy: policy})
-	e.svc, err = webhooks.New(pool, webhooks.Options{Outbox: e.outbox, Keyring: keyring, AuthZ: e.authz, Audit: e.audit,
-		Coverage: e.cov, Guard: guard, Clients: clients, UserAgent: "Hangar-Test"})
+	o := webhooks.Options{Outbox: e.outbox, Keyring: keyring, AuthZ: e.authz, Audit: e.audit,
+		Coverage: e.cov, Guard: guard, Clients: clients, UserAgent: "Hangar-Test"}
+	for _, f := range opts {
+		f(&o)
+	}
+	e.svc, err = webhooks.New(pool, o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -862,5 +867,75 @@ func TestPagerDutyDelivery(t *testing.T) {
 		body.Payload.Severity != "error" || body.Payload.Group != "npm-hosted" || body.Payload.Component != "left-pad@1.0.0" ||
 		body.Payload.Source != "https://hangar.test" || !strings.Contains(body.Payload.Summary, "left-pad") {
 		t.Fatalf("alert = %+v", body)
+	}
+}
+
+type sentMail struct {
+	to            []string
+	subject, body string
+}
+
+type fakeMailer struct {
+	mu   sync.Mutex
+	sent []sentMail
+	fail error
+}
+
+func (m *fakeMailer) Send(_ context.Context, to []string, subject, body string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.fail != nil {
+		return m.fail
+	}
+	m.sent = append(m.sent, sentMail{to, subject, body})
+	return nil
+}
+
+func (m *fakeMailer) all() []sentMail {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Clone(m.sent)
+}
+
+// An email webhook mails its events to the addresses of its mailto: URL;
+// without a mail server its deliveries fail saying so.
+func TestEmailWebhook(t *testing.T) {
+	m := &fakeMailer{}
+	e := newEnv(t, fastPolicy(), func(o *webhooks.Options) { o.Mailer = m })
+	for _, bad := range []string{"https://example.com", "mailto:", "mailto:not-an-address", "mailto:Ops <ops@example.com>", "mailto:ops@example.com?subject=x"} {
+		_, err := e.svc.Create(as("alice"), webhooks.Input{Name: "mail", Format: webhooks.FormatEmail, URL: bad, Events: []string{core.EventComponentQuarantined}})
+		if fe := fieldErrors(t, err); fe["url"] == "" {
+			t.Errorf("%q accepted: %v", bad, err)
+		}
+	}
+	h := e.create(t, webhooks.Input{Name: "mail", Format: webhooks.FormatEmail, URL: "mailto:ops@example.com, security@example.com",
+		Events: []string{core.EventComponentQuarantined}})
+	if h.URL != "mailto:ops@example.com, security@example.com" {
+		t.Fatalf("url shown as %q", h.URL)
+	}
+	data, _ := json.Marshal(map[string]any{"reason": "malware: postinstall downloads a binary"})
+	e.outbox.Notify(as("bob"), core.Event{Type: core.EventComponentQuarantined, At: time.Now().UTC(), Actor: "bob",
+		Repository: "npm-hosted", Subject: "evil@1.0.0", Data: data})
+	eventually(t, "the email", func() bool {
+		d := e.deliveries(t, h.ID)
+		return len(d) == 1 && d[0].State == webhooks.StateSucceeded
+	})
+	sent := m.all()
+	if len(sent) != 1 || !slices.Equal(sent[0].to, []string{"ops@example.com", "security@example.com"}) ||
+		sent[0].subject != "[Hangar] Quarantined evil@1.0.0" ||
+		!strings.Contains(sent[0].body, "Reason: malware: postinstall downloads a binary") ||
+		!strings.Contains(sent[0].body, "Repository: npm-hosted") {
+		t.Fatalf("sent = %+v", sent)
+	}
+
+	// No mail server.
+	e2 := newEnv(t, fastPolicy())
+	h2 := e2.create(t, webhooks.Input{Name: "mail", Format: webhooks.FormatEmail, URL: "mailto:ops@example.com", Events: []string{core.EventComponentQuarantined}})
+	d, err := e2.svc.Test(as("alice"), h2.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.State != webhooks.StateFailed || !strings.Contains(d.LastError, "set smtp.host") {
+		t.Fatalf("without smtp = %+v", d)
 	}
 }

@@ -41,6 +41,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/formats/terraform"
 	"github.com/ismoilovdevml/hangar/internal/health"
 	"github.com/ismoilovdevml/hangar/internal/httpclient"
+	"github.com/ismoilovdevml/hangar/internal/mailer"
 	"github.com/ismoilovdevml/hangar/internal/observability"
 	"github.com/ismoilovdevml/hangar/internal/proxy"
 	"github.com/ismoilovdevml/hangar/internal/replication"
@@ -128,7 +129,18 @@ func (a *app) close() {
 // audit log so its final records are written. metrics (may be nil) counts
 // authentication failures and lockouts.
 func openAuth(cfg config.Config, pool *pgxpool.Pool, bus core.EventBus, metrics *observability.Metrics, log *slog.Logger) (*audit.Log, *auth.Service, error) {
-	auditLog := audit.New(pool, audit.Options{Logger: log})
+	opts := audit.Options{Logger: log}
+	if sl := cfg.Audit.Syslog; sl.Address != "" {
+		facility, _ := sl.FacilityNumber() // checked by config.Validate
+		sink, err := audit.NewSyslog(audit.SyslogConfig{Address: sl.Address, Facility: facility, AppName: sl.AppName,
+			Framing: sl.Framing, CAFile: sl.CAFile, QueueSize: sl.QueueSize, Logger: log})
+		if err != nil {
+			return nil, nil, err
+		}
+		opts.Sink = sink
+		log.Info("audit events are forwarded to syslog", "address", sl.Address)
+	}
+	auditLog := audit.New(pool, opts)
 	var dir auth.Directory
 	if cfg.Auth.LDAP.Enabled {
 		d, err := ldap.New(cfg.Auth.WithDefaults().LDAP, ldap.Options{Logger: log})
@@ -638,8 +650,18 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 
 	// Webhook deliveries go through the outbound clients and the SSRF guard
 	// of proxy remotes; every node runs a delivery worker.
-	hooks, err := webhooks.New(pool, webhooks.Options{Outbox: outbox, Keyring: keyring, AuthZ: authz, Audit: auditLog,
-		Coverage: authSvc, Guard: guard, Clients: clients, UserAgent: userAgent, Logger: log})
+	hookOpts := webhooks.Options{Outbox: outbox, Keyring: keyring, AuthZ: authz, Audit: auditLog,
+		Coverage: authSvc, Guard: guard, Clients: clients, UserAgent: userAgent, Logger: log}
+	if m := cfg.SMTP; m.Host != "" {
+		// Email webhooks send through it.
+		ml, err := mailer.New(mailer.Config{Host: m.Host, Port: m.Port, TLS: m.TLS, CAFile: m.CAFile,
+			Username: m.Username, Password: m.Password, From: m.From})
+		if err != nil {
+			return nil, err
+		}
+		hookOpts.Mailer = ml
+	}
+	hooks, err := webhooks.New(pool, hookOpts)
 	if err != nil {
 		return nil, err
 	}
