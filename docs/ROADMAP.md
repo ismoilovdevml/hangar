@@ -3,7 +3,7 @@
 Each milestone ends with: green `make test lint e2e`, updated `api/openapi.yaml`,
 a short `docs/changelog.md` entry, and a ticked demo checklist.
 
-Status as of v0.13.1 (2026-12-16) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
+Status as of v0.14.0 (2026-12-17) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
 **partial** (shipped with the gaps named), **in progress** (being built for
 the next release, not shipped) or **planned** (not implemented; API
 operations for it are marked `x-status: planned` in `api/openapi.yaml` and
@@ -38,6 +38,7 @@ answer 501).
 | v0.12.0 | 2026-12-14 | Hugging Face uploads through Xet (no `HF_HUB_DISABLE_XET`); cosign 3 keyed signatures; format search fix. |
 | v0.13.0 | 2026-12-15 | Security and reliability fixes from a full review of v0.12.0; replication of changed versions; macOS and Windows CLI; the web UI catches up with the server. |
 | v0.13.1 | 2026-12-16 | Moving from GitLab; migration tested against GitLab, Nexus, Artifactory, JFrog Container Registry and Harbor, with the fixes those tests found. |
+| v0.14.0 | 2026-12-17 | Alpine, CRAN and MLflow formats (21 in all); offline OSV database; model scanning and SBOMs for MLflow; Apache Ozone; RPM package for RHEL 9; replication bandwidth limits and pause windows; email alerts, audit to SIEM and secrets from Vault; a lakehouse preset. |
 
 ## v0.2.0 (2026-11-21)
 
@@ -61,7 +62,7 @@ describes what actually ships.
 | M2 | UI v1 | Login, Overview, Repositories, New repository, Package detail, Search, Blob stores match the approved design; live feed via SSE. | Done. The Overview has no recent-publications list, so it fits one screen; live updates arrive over `GET /api/v1/events`. |
 | M3 | Policies & jobs | Scheduler, cleanup policies with preview, compaction, Docker GC, reindex, backup; Tasks and Cleanup screens. | Partial: reindex is planned; database backups are a scheduled task since 0.10.0. |
 | M4 | Security | Trivy scanning, findings, waivers, quarantine, cosign verification, licence policy; OIDC, LDAP, SAML; Access, Audit log and Vulnerabilities screens. | Done: cosign signature policies and licence policies (v0.4.0); SAML 2.0 sign-in. |
-| M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, Composer, RubyGems, APT, RPM, Ansible collections, Terraform/OpenTofu, Hugging Face, MCP registries and Conda, 18 formats in all. |
+| M5 | More formats | e2e green for each. | Done: Go, Helm (classic and OCI), NuGet, PyPI, Cargo, Composer, RubyGems, APT, RPM, Ansible collections, Terraform/OpenTofu, Hugging Face, MCP registries and Conda, Alpine apk, CRAN and MLflow (0.14.0), 21 formats in all. |
 | M6 | HA & replication | Multi-node with leader lock, local cache, edge replication, Cluster screen, Helm chart, load test (k6) 5k req/s. | Partial: multi-node with a leader lock, the Helm chart and the on-disk blob cache (v0.4.0) are done, and replication of hosted repositories to edge and disaster recovery sites (v0.11.0); the measured load is about 1 100 req/s on one node (mixed traffic, a laptop), see [performance](operations/performance.md). |
 | M7 | Long tail | e2e green; dark "dusk" theme; Terraform provider. | Partial: the dark theme is in (account menu → Appearance: System, Light or Dark; System follows `prefers-color-scheme`); the Terraform/OpenTofu provider is its own repository, [terraform-provider-hangar](https://github.com/ismoilovdevml/terraform-provider-hangar), not yet on the Terraform Registry. |
 
@@ -70,10 +71,10 @@ describes what actually ships.
 | Item | Status | Notes |
 |---|---|---|
 | Multi-node (HA) | Done | Stateless nodes, PostgreSQL advisory-lock leader, job queue and events in PostgreSQL; [high availability](deploy/high-availability.md). |
-| Edge replication | Done (v0.11.0) | Hosted repositories are pushed to other Hangar servers as bundles; deletions and proxy caches are not replicated. |
+| Edge replication | Done (v0.11.0) | Hosted repositories are pushed to other Hangar servers as bundles; deletions and proxy caches are not replicated. Bandwidth limits and pause windows since 0.14.0. |
 | On-disk blob cache per node | Done (0.4.0) | `storage.cache.path` and `max_size`. |
 | Image scanning (Trivy) | Done | Optional scan adapter; [vulnerabilities](guides/vulnerabilities.md). |
-| Package scanning (OSV) | Done | npm, Maven, PyPI, NuGet, Go, Cargo, APT and RPM. |
+| Package scanning (OSV) | Done | npm, Maven, PyPI, NuGet, Go, Cargo, APT, RPM, CRAN and the requirements of MLflow models; against `api.osv.dev` or an offline copy imported into the database (0.14.0). |
 | Quarantine | Done | Docker images and scanned packages. |
 | Routing rules (dependency confusion) | Done | Since v0.1.7; [routing rules](guides/routing-rules.md). |
 | Cosign signatures | Done (0.4.0) | Stored and served like any OCI artifact; a repository's signature policy serves only images signed with its keys ([guide](guides/signature-policy.md)). |

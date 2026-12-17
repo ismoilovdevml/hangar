@@ -1,5 +1,94 @@
 # Changelog
 
+## v0.14.0 (2026-12-17)
+
+### Features
+
+- **Alpine packages (apk).** A new `apk` format proxies Alpine's CDN for
+  apk-tools 2 and 3, so `apk add` in Alpine hosts and `FROM alpine` builds
+  works on networks without internet access: indexes stay signed by
+  Alpine, packages are checked against them and cached. Hosted repositories
+  take packages built with abuild, uploaded with curl, and serve
+  `APKINDEX.tar.gz` signed with the repository's own RSA key
+  ([guide](guides/apk.md)).
+- **R packages (CRAN).** A new `cran` format serves CRAN-style R
+  repositories to `install.packages`, pak, renv and remotes: hosted
+  repositories take source packages and Windows and macOS binaries
+  uploaded with curl and generate `PACKAGES`, `PACKAGES.gz` and
+  `src/contrib/Meta/archive.rds` from each package's `DESCRIPTION`;
+  proxies cache CRAN, Posit Package Manager or Bioconductor, archived
+  versions included. Packages are checked against their `DESCRIPTION`,
+  scanned against OSV's CRAN advisories and read by license policies;
+  Nexus `r` and Artifactory `cran` repositories are planned by
+  `hangar plan-migration` ([guide](guides/cran.md)).
+- **MLflow artifact store.** A new `mlflow` format is an MLflow artifact
+  root: a tracking server started with
+  `--default-artifact-root https://<hangar>/repository/<repo>/api/2.0/mlflow-artifacts/artifacts`
+  keeps runs and the model registry in its database while clients write and
+  read the run, logged-model and registered-version files in Hangar, with
+  the credentials they send to the tracking server. Each run and logged
+  model is a component, so quarantine blocks a model version for every
+  `load_model`. Pickle and Keras model files are scanned on upload and the
+  repository setting `pickle: scan|deny` refuses unsafe ones; the pinned
+  `requirements.txt` and `conda.yaml` dependencies of a model are scanned
+  against OSV's PyPI advisories and listed in its CycloneDX SBOM
+  ([guide](guides/mlflow.md)).
+- **Offline OSV database.** Servers without internet access scan against
+  OSV's per-ecosystem exports imported into their database:
+  `hangar osv download` fetches them on a connected machine,
+  `hangar osv import` (or `PUT /api/v1/scanning/osv-database/{ecosystem}`)
+  loads them, and `scanning.osv.source: offline` makes the scanner read
+  them instead of `api.osv.dev`. Matching follows the OSV schema and gave
+  the same advisories as `api.osv.dev` for every query of a comparison
+  over the real PyPI, npm, Maven, Debian, Alpine and crates.io exports
+  ([guide](guides/vulnerabilities.md#offline-osv-database)).
+- **Apache Ozone as the blob store.** Hangar runs on Ozone's S3 Gateway:
+  `test/e2e/ozone/run.sh` starts a three-datanode Ozone 2.2 cluster and
+  passes the S3 blob store conformance test and the real-client suite
+  (Docker, OCI, PyPI, Maven, npm, Hugging Face, MLflow, raw, bundles) with
+  every blob in an Ozone bucket. The *Add blob store* form has S3 server
+  presets (AWS S3, MinIO, Apache Ozone, Ceph RGW) that fill in the
+  endpoint and addressing ([requirements](deploy/requirements.md#s3-compatible-servers)).
+- **RPM package for RHEL 9.** Releases attach `hangar-<version>-1.x86_64.rpm`
+  and `.aarch64.rpm` for RHEL, Rocky and AlmaLinux 9: `dnf install` sets up
+  the `hangar` user, the hardened systemd unit, `/etc/hangar/hangar.yaml`
+  and `hangar.env` with generated keys; upgrades keep the configuration and
+  restart the service ([guide](deploy/install-rpm.md)).
+- **Replication bandwidth limits and pause windows.** A replication target
+  takes `max_bytes_per_second`, which holds its syncs to a rate, and daily
+  `pause_windows` in its `timezone` (`02:00`-`03:00` for a nightly backup on
+  the same link, `22:00`-`06:00` across midnight) in which scheduled syncs
+  do not run; the target then shows *Paused* with the time it resumes
+  ([high availability](deploy/high-availability.md#replication-to-an-edge-site-or-a-disaster-recovery-copy)).
+- **Email alerts and audit events to a SIEM.** A webhook of the new format
+  `email` mails its events to a `mailto:` list through the server's `smtp`
+  settings (STARTTLS, implicit TLS or a trusted relay)
+  ([webhooks](guides/webhooks.md#create-a-webhook)). `audit.syslog` forwards
+  every audit event as it happens to a syslog receiver or SIEM over UDP,
+  TCP or TLS, one RFC 5424 message with the event as JSON, without ever
+  slowing a request; `hangar_audit_syslog_sent_total` and
+  `hangar_audit_syslog_dropped_total` count them
+  ([security](security.md#audit-events-to-a-siem)).
+- **Secrets from HashiCorp Vault.** `vault.secrets` maps any setting (the
+  database URL, `security.secret_key`, S3 keys, SMTP, LDAP and OIDC
+  secrets) to a field of a Vault or OpenBao secret, read at start with a
+  token, AppRole or Kubernetes sign-in, KV v1 or v2
+  ([deployment](deploy/README.md#secrets-from-hashicorp-vault)).
+- **Preset for a data and ML platform.** `deploy/presets/lakehouse` is a
+  `hangar apply` set of 33 resources for Spark, Trino, Airflow, notebooks,
+  R and MLflow on networks without internet access: Maven, PyPI, conda,
+  npm, CRAN, Docker, Helm, Alpine, Debian, Ubuntu, Rocky Linux and Hugging
+  Face proxies with hosted repositories and groups, scanning and quarantine
+  policies, roles, cleanup and a security email
+  ([preset](../deploy/presets/lakehouse/README.md)).
+
+### Upgrading
+
+- The server applies three database migrations at start (the offline OSV
+  tables, replication limits, email webhooks); nothing to do by hand.
+- `scanning.osv.source` defaults to `api`: scanning works as before until
+  you import the OSV database and switch to `offline`.
+
 ## v0.13.1 (2026-12-16)
 
 Moving from GitLab, and migration tested against the real products: GitLab
