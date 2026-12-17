@@ -175,4 +175,23 @@
       else if (document.body.classList.contains('menu')) { setMenu(false); menuBtn.focus(); }
     }
   });
+
+  /* theme: light by default; the sun/moon button switches and remembers (shared with the landing page) */
+  (function () {
+    var btn = document.getElementById('theme-btn'), html = document.documentElement;
+    if (!btn) return;
+    var show = function () {
+      var dark = html.dataset.theme === 'dark';
+      btn.setAttribute('aria-pressed', String(dark));
+      btn.setAttribute('aria-label', dark ? 'Light theme' : 'Dark theme');
+      btn.title = dark ? 'Light theme' : 'Dark theme';
+    };
+    show();
+    btn.addEventListener('click', function () {
+      var dark = html.dataset.theme !== 'dark';
+      if (dark) html.dataset.theme = 'dark'; else delete html.dataset.theme;
+      try { localStorage.setItem('hangar-theme', dark ? 'dark' : 'light'); } catch (e) { /* private mode */ }
+      show();
+    });
+  })();
 })();

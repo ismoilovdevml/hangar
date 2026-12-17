@@ -169,4 +169,23 @@
   addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
   addEventListener('resize', frame);
   frame();
+
+  /* theme: light by default; the sun/moon button switches and remembers (shared with the docs) */
+  (function () {
+    var btn = document.getElementById('theme-btn'), root = document.documentElement;
+    if (!btn) return;
+    var show = function () {
+      var dark = root.dataset.theme === 'dark';
+      btn.setAttribute('aria-pressed', String(dark));
+      btn.setAttribute('aria-label', dark ? 'Light theme' : 'Dark theme');
+      btn.title = dark ? 'Light theme' : 'Dark theme';
+    };
+    show();
+    btn.addEventListener('click', function () {
+      var dark = root.dataset.theme !== 'dark';
+      if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+      try { localStorage.setItem('hangar-theme', dark ? 'dark' : 'light'); } catch (e) { /* private mode */ }
+      show();
+    });
+  })();
 })();

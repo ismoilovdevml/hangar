@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try{if(localStorage.getItem('hangar-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('https://hangarregistry.com' + location.pathname.replace(/^\/hangar/, '') + location.search + location.hash);</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,7 +24,7 @@
 <meta name="twitter:image" content="https://hangarregistry.com/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=4b189d1183">
+<link rel="stylesheet" href="assets/site.css?v=5db22f8056">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -107,7 +108,7 @@
    "name": "How do I install Hangar?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "On a Linux host with Docker: curl -fsSL https://github.com/ismoilovdevml/hangar/releases/latest/download/install.sh | sudo bash. Helm, RPM and binary installs are in the docs."
+    "text": "On a Linux host with Docker: curl -fsSL https://hangarregistry.com/install.sh | sudo bash. Helm, RPM and binary installs are in the docs."
    }
   }
  ]
@@ -132,6 +133,7 @@
       <a class="hide-sm" href="#compare">Compare</a>
       <a href="docs/">Docs</a>
       <a class="hide-sm" href="https://github.com/ismoilovdevml/hangar">GitHub</a>
+      <button class="theme-btn" type="button" id="theme-btn" aria-label="Dark theme" aria-pressed="false" title="Dark theme"><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 14.6A8.2 8.2 0 0 1 9.4 3.8a8.2 8.2 0 1 0 10.8 10.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <a class="btn btn-dark btn-sm" href="demo/" target="_blank" rel="noopener">Try live demo</a>
     </nav>
   </div>
@@ -301,7 +303,7 @@
 
   <section class="sec wrap faq" id="faq">
     <h2 class="reveal">Questions teams ask.</h2>
-    <div class="faq-list"><details class="reveal"><summary>What is Hangar?</summary><p>Hangar is a free, Apache-2.0, self-hosted registry for packages, container images and AI models. One Go binary with PostgreSQL hosts, proxies (caches) and groups 21 formats: Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine and raw files.</p></details><details class="reveal"><summary>Is Hangar an alternative to Nexus and Artifactory?</summary><p>Yes. It has the same hosted, proxy and group repositories, and includes what those products sell separately: high availability, vulnerability scanning, SBOMs, signature, license and promotion policies, replication and SSO. hangar plan-migration plans the move from Nexus, Artifactory, Harbor or GitLab.</p></details><details class="reveal"><summary>Is Hangar free?</summary><p>Yes. It is Apache-2.0 licensed with no user, component or request limits and no paid edition.</p></details><details class="reveal"><summary>Can Hangar store AI models?</summary><p>Yes. It mirrors and hosts Hugging Face models and datasets, is the artifact store of MLflow runs and registered models, serves Ollama and Docker Model Runner models, and scans pickle files for code before anyone loads them.</p></details><details class="reveal"><summary>Does Hangar work in an air-gapped network?</summary><p>Yes. Proxies serve what they cached, offline bundles carry packages across the gap, and vulnerability scanning reads an OSV database imported into Hangar. It installs from an RPM on RHEL 9, a Helm chart or Docker Compose.</p></details><details class="reveal"><summary>How do I install Hangar?</summary><p>On a Linux host with Docker: curl -fsSL https://github.com/ismoilovdevml/hangar/releases/latest/download/install.sh | sudo bash. Helm, RPM and binary installs are in the docs.</p></details></div>
+    <div class="faq-list"><details class="reveal"><summary>What is Hangar?</summary><p>Hangar is a free, Apache-2.0, self-hosted registry for packages, container images and AI models. One Go binary with PostgreSQL hosts, proxies (caches) and groups 21 formats: Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine and raw files.</p></details><details class="reveal"><summary>Is Hangar an alternative to Nexus and Artifactory?</summary><p>Yes. It has the same hosted, proxy and group repositories, and includes what those products sell separately: high availability, vulnerability scanning, SBOMs, signature, license and promotion policies, replication and SSO. hangar plan-migration plans the move from Nexus, Artifactory, Harbor or GitLab.</p></details><details class="reveal"><summary>Is Hangar free?</summary><p>Yes. It is Apache-2.0 licensed with no user, component or request limits and no paid edition.</p></details><details class="reveal"><summary>Can Hangar store AI models?</summary><p>Yes. It mirrors and hosts Hugging Face models and datasets, is the artifact store of MLflow runs and registered models, serves Ollama and Docker Model Runner models, and scans pickle files for code before anyone loads them.</p></details><details class="reveal"><summary>Does Hangar work in an air-gapped network?</summary><p>Yes. Proxies serve what they cached, offline bundles carry packages across the gap, and vulnerability scanning reads an OSV database imported into Hangar. It installs from an RPM on RHEL 9, a Helm chart or Docker Compose.</p></details><details class="reveal"><summary>How do I install Hangar?</summary><p>On a Linux host with Docker: curl -fsSL https://hangarregistry.com/install.sh | sudo bash. Helm, RPM and binary installs are in the docs.</p></details></div>
     <p class="after reveal">Detailed comparisons: <a href="docs/compare/nexus/">Hangar vs Nexus</a> · <a href="docs/compare/artifactory/">Hangar vs Artifactory</a> · <a href="docs/compare/harbor/">Hangar vs Harbor</a> · <a href="docs/use-cases/ai-model-registry/">AI model registry</a> · <a href="docs/use-cases/air-gapped/">Air-gapped registry</a> · <a href="docs/guides/ai-agents/">For AI agents</a></p>
   </section>
 
@@ -316,7 +318,7 @@
     </div>
     <div class="panels reveal">
       <div role="tabpanel" id="panel-script" aria-labelledby="tab-script" data-panel="script">
-        <div class="code"><pre tabindex="0">curl -fsSL https://github.com/ismoilovdevml/hangar/releases/latest/download/install.sh | sudo bash</pre><button class="copy" type="button">Copy</button></div>
+        <div class="code"><pre tabindex="0">curl -fsSL https://hangarregistry.com/install.sh | sudo bash</pre><button class="copy" type="button">Copy</button></div>
         <p class="after">For a Linux host with Docker and the Compose plugin. It asks for a data directory and an optional domain, generates every secret, starts Hangar and PostgreSQL, and prints the URL (<code>http://&lt;host-ip&gt;:8080</code> without a domain), the user <code>admin</code> and a one-time password. Re-run it to upgrade. Flags, TLS and unattended installs: <a href="docs/deploy/install-compose/">Install with Docker Compose</a>.</p>
       </div>
       <div role="tabpanel" id="panel-compose" aria-labelledby="tab-compose" data-panel="compose" hidden>
@@ -390,6 +392,6 @@ hangar apply -f nexus-move/repositories.yaml      # review it first</pre><button
   <nav aria-label="Footer"><a href="docs/">Docs</a><a href="docs/guides/api/">API</a><a href="docs/deploy/verify-release/">Verify a release</a><a href="docs/changelog/">Changelog</a><a href="https://github.com/ismoilovdevml/hangar/discussions">Discussions</a><a href="https://github.com/ismoilovdevml/hangar">GitHub</a></nav>
 </footer>
 
-<script src="assets/site.js?v=4b189d1183"></script>
+<script src="assets/site.js?v=5db22f8056"></script>
 </body>
 </html>

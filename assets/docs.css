@@ -185,10 +185,16 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* Dark: follows the system setting. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0E1217; --soft: #161B22; --line: #262E38; --ink: #ECEFF3; --ink-2: #B3BCC6; --ink-3: #9AA5B1;
-    --accent: #7FB6D6; --warn: #E3B66B; --warn-bg: #2A2316; --bad: #F08F7B; --bad-bg: #2C1A17; --ok: #7CCBA2; --ok-bg: #14251D;
-    --card: #12171D; --on-ink: #0E1217; --glass: 14,18,23; --underline: #4A535D; --line-hover: #3A4450; --mark: #5A4A12; --shot: #1A222C;
-  }
+/* Dark: only when chosen with the sun/moon button (html[data-theme="dark"]). */
+html[data-theme="dark"] {
+  --bg: #0E1217; --soft: #161B22; --line: #262E38; --ink: #ECEFF3; --ink-2: #B3BCC6; --ink-3: #9AA5B1;
+  --accent: #7FB6D6; --warn: #E3B66B; --warn-bg: #2A2316; --bad: #F08F7B; --bad-bg: #2C1A17; --ok: #7CCBA2; --ok-bg: #14251D;
+  --card: #12171D; --on-ink: #0E1217; --glass: 14,18,23; --underline: #4A535D; --line-hover: #3A4450; --mark: #5A4A12; --shot: #1A222C;
 }
+
+/* Theme switch (sun/moon): the moon in the light theme, the sun in the dark one. */
+.theme-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
+.theme-btn:hover { background: var(--soft); color: var(--ink); }
+.theme-btn .i-sun { display: none; }
+html[data-theme="dark"] .theme-btn .i-sun { display: block; }
+html[data-theme="dark"] .theme-btn .i-moon { display: none; }

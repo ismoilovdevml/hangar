@@ -1,2 +1,3 @@
 /hangar/* /:splat 301
 /hangar / 301
+/install.sh https://github.com/ismoilovdevml/hangar/releases/latest/download/install.sh 302

@@ -6,6 +6,7 @@
 //         exist only on the website: introduction, FAQ, the web UI walkthroughs).
 // Output: ../docs/**/index.html, ../docs.html, ../sitemap.xml, ../robots.txt,
 //         ../assets/search-index.json, ../assets/fonts/*.woff2
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,8 @@ import { SECTIONS } from './nav.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(here, '..');
 const SITE_URL = 'https://hangarregistry.com/';
+// A content hash on the links to docs.css and docs-ui.js: browsers fetch them again when they change.
+const ASSET_V = createHash('sha256').update(readFileSync(join(ROOT, 'assets', 'docs.css'))).update(readFileSync(join(ROOT, 'assets', 'docs-ui.js'))).digest('hex').slice(0, 10);
 const REPO = 'https://github.com/ismoilovdevml/hangar';
 const SITE_NAME = 'Hangar — self-hosted package registry';
 const OG_IMAGE = { url: SITE_URL + 'assets/og.png', width: 1200, height: 630, alt: 'Hangar, the self-hosted registry for twenty-one package formats, AI models and MCP servers' };
@@ -351,6 +354,7 @@ function layout(page, body) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try{if(localStorage.getItem('hangar-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('https://hangarregistry.com' + location.pathname.replace(/^\\/hangar/, '') + location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
@@ -372,9 +376,9 @@ function layout(page, body) {
 <meta name="twitter:image" content="${OG_IMAGE.url}">
 <link rel="icon" href="${ICON}">
 <link rel="preload" href="${root}assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${root}assets/docs.css">
+<link rel="stylesheet" href="${root}assets/docs.css?v=${ASSET_V}">
 <script type="application/ld+json">${jsonLd(page)}</script>
-<script src="${root}assets/docs-ui.js" defer></script>
+<script src="${root}assets/docs-ui.js?v=${ASSET_V}" defer></script>
 </head>
 <body data-root="${root}">
 <a class="skip" href="#article">Skip to content</a>
@@ -390,6 +394,7 @@ function layout(page, body) {
     <a class="hide-sm" href="${root}">Home</a>
     <a class="hide-sm" href="${root}demo/">Demo</a>
     <a class="hide-sm" href="${REPO}">GitHub</a>
+    <button class="theme-btn" type="button" id="theme-btn" aria-label="Dark theme" aria-pressed="false" title="Dark theme"><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 14.6A8.2 8.2 0 0 1 9.4 3.8a8.2 8.2 0 1 0 10.8 10.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   </nav>
 </header>
 <div class="layout">

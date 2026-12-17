@@ -88,9 +88,9 @@ h2 { margin: 0; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.1; letter-sp
 .tabs { display: flex; gap: 4px; margin-top: 36px; }
 .tabs button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 15px; color: var(--ink-3); cursor: pointer; }
 .tabs button[aria-selected="true"] { background: var(--soft); color: var(--ink); font-weight: 500; }
-.code { position: relative; margin-top: 12px; border-radius: 14px; background: var(--soft); }
-.code pre { margin: 0; padding: 22px 84px 22px 24px; overflow-x: auto; font-family: var(--mono); font-size: 14px; line-height: 1.75; color: var(--ink); }
-.code .copy { position: absolute; top: 12px; right: 12px; }
+.code { position: relative; display: flex; align-items: flex-start; margin-top: 12px; border-radius: 14px; background: var(--soft); }
+.code pre { flex: 1; min-width: 0; margin: 0; padding: 22px 16px 22px 24px; overflow-x: auto; font-family: var(--mono); font-size: 14px; line-height: 1.75; color: var(--ink); }
+.code .copy { flex: none; margin: 12px 12px 0 0; }
 .tabs [role="tab"]:focus-visible { outline-offset: 0; }
 .panels .after { margin-top: 14px; }
 
@@ -336,3 +336,14 @@ html[data-theme="dark"] svg path[fill="#000000"] { fill: var(--ink); }
 .faq-list details { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; background: var(--card); }
 .faq-list summary { cursor: pointer; font-weight: 600; }
 .faq-list details p { margin: 10px 0 0; color: var(--ink-2); }
+
+/* Theme switch (sun/moon): the moon in the light theme, the sun in the dark one. */
+.theme-btn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
+.theme-btn:hover { background: var(--soft); color: var(--ink); }
+.theme-btn .i-sun { display: none; }
+html[data-theme="dark"] .theme-btn .i-sun { display: block; }
+html[data-theme="dark"] .theme-btn .i-moon { display: none; }
+
+/* Narrow phones: the nav keeps one line. */
+.links .btn-sm { white-space: nowrap; }
+@media (max-width: 430px) { .brand .ver { display: none; } .links { gap: 0; } }
