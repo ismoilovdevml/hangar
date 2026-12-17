@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hangar, the self-hosted registry for eighteen package formats, AI models and MCP servers">
+<meta property="og:image:alt" content="Hangar, the self-hosted registry for twenty-one package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Formats — protocols and acceptance tests">
 <meta name="twitter:description" content="Each format lives in internal/formats/&lt;name&gt;/ and has an e2e test in test/e2e/&lt;name&gt;_test.go that drives the real client in a container against a running…">
@@ -45,9 +45,9 @@
 <div class="layout">
   <nav class="side" id="side" aria-label="Documentation">
 <p class="side-h">Start here</p><ul><li><a href="../">Introduction</a></li><li><a href="../guides/getting-started/">Getting started</a></li><li><a href="../guides/">Concepts and guides</a></li><li><a href="../faq/">FAQ</a></li></ul>
-<p class="side-h">Install and run</p><ul><li><a href="../deploy/">Deploying Hangar</a></li><li><a href="../deploy/requirements/">Requirements and sizing</a></li><li><a href="../deploy/install-compose/">Docker Compose</a></li><li><a href="../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../deploy/install-binary/">Binary and systemd</a></li><li><a href="../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../deploy/first-admin/">First administrator</a></li><li><a href="../deploy/backup-restore/">Backup and restore</a></li><li><a href="../deploy/upgrade/">Upgrades</a></li><li><a href="../deploy/verify-release/">Verify a release</a></li><li><a href="../deploy/high-availability/">High availability</a></li><li><a href="../deploy/disaster-recovery/">Disaster recovery</a></li><li><a href="../deploy/troubleshooting/">Troubleshooting</a></li></ul>
+<p class="side-h">Install and run</p><ul><li><a href="../deploy/">Deploying Hangar</a></li><li><a href="../deploy/requirements/">Requirements and sizing</a></li><li><a href="../deploy/install-compose/">Docker Compose</a></li><li><a href="../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../deploy/install-binary/">Binary and systemd</a></li><li><a href="../deploy/install-rpm/">RPM package (RHEL 9)</a></li><li><a href="../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../deploy/first-admin/">First administrator</a></li><li><a href="../deploy/backup-restore/">Backup and restore</a></li><li><a href="../deploy/upgrade/">Upgrades</a></li><li><a href="../deploy/verify-release/">Verify a release</a></li><li><a href="../deploy/high-availability/">High availability</a></li><li><a href="../deploy/disaster-recovery/">Disaster recovery</a></li><li><a href="../deploy/troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../ui/">The web UI</a></li><li><a href="../ui/repositories/">Repositories</a></li><li><a href="../ui/packages/">Packages &amp; search</a></li><li><a href="../ui/connect/">Connect a client</a></li><li><a href="../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../ui/access/">Access &amp; tokens</a></li><li><a href="../ui/tasks/">Scheduled tasks</a></li><li><a href="../ui/blob-stores/">Blob stores</a></li><li><a href="../ui/system/">Status, logs &amp; audit</a></li><li><a href="../ui/settings/">Settings</a></li></ul>
-<p class="side-h">Package formats</p><ul><li><a href="../guides/docker/">Docker &amp; OCI</a></li><li><a href="../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../guides/pypi/">PyPI</a></li><li><a href="../guides/nuget/">NuGet</a></li><li><a href="../guides/go/">Go modules</a></li><li><a href="../guides/helm/">Helm charts</a></li><li><a href="../guides/cargo/">Cargo</a></li><li><a href="../guides/composer/">Composer (PHP)</a></li><li><a href="../guides/rubygems/">RubyGems</a></li><li><a href="../guides/mcp/">MCP registry</a></li><li><a href="../guides/ansible/">Ansible</a></li><li><a href="../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../guides/ai-models/">AI models</a></li><li><a href="../guides/conda/">Conda</a></li><li><a href="../guides/apt/">APT</a></li><li><a href="../guides/rpm/">RPM</a></li><li><a href="../guides/raw/">Raw files</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../guides/docker/">Docker &amp; OCI</a></li><li><a href="../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../guides/pypi/">PyPI</a></li><li><a href="../guides/nuget/">NuGet</a></li><li><a href="../guides/go/">Go modules</a></li><li><a href="../guides/helm/">Helm charts</a></li><li><a href="../guides/cargo/">Cargo</a></li><li><a href="../guides/composer/">Composer (PHP)</a></li><li><a href="../guides/rubygems/">RubyGems</a></li><li><a href="../guides/mcp/">MCP registry</a></li><li><a href="../guides/ansible/">Ansible</a></li><li><a href="../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../guides/ai-models/">AI models</a></li><li><a href="../guides/mlflow/">MLflow</a></li><li><a href="../guides/conda/">Conda</a></li><li><a href="../guides/cran/">R (CRAN)</a></li><li><a href="../guides/apt/">APT</a></li><li><a href="../guides/rpm/">RPM</a></li><li><a href="../guides/apk/">Alpine (apk)</a></li><li><a href="../guides/raw/">Raw files</a></li></ul>
 <p class="side-h">Guides</p><ul><li><a href="../guides/migrate/">Move to Hangar</a></li><li><a href="../guides/ci/">CI integration</a></li><li><a href="../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../guides/config-as-code/">Configuration as code</a></li><li><a href="../guides/webhooks/">Webhooks</a></li><li><a href="../guides/access/">Access management</a></li><li><a href="../guides/projects/">Projects and teams</a></li><li><a href="../guides/sso/">Single sign-on</a></li><li><a href="../guides/routing-rules/">Routing rules</a></li><li><a href="../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../guides/promotion/">Promotion</a></li><li><a href="../guides/signature-policy/">Signature policies</a></li><li><a href="../guides/license-policy/">License policies</a></li><li><a href="../guides/offline-bundles/">Offline bundles</a></li><li><a href="../guides/cli/">Command line</a></li><li><a href="../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../security/">Security</a></li><li><a href="../operations/monitoring/">Monitoring</a></li><li><a href="../operations/runbooks/">Alert runbooks</a></li><li><a href="../operations/performance/">Performance</a></li><li><a href="../guides/move-blob-store/">Move to another blob store</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../architecture/">Architecture</a></li><li><a href="./" aria-current="page">Format protocols</a></li><li><a href="../adr/">Decision records</a></li><li><a href="../product-spec/">Product specification</a></li><li><a href="../design-system/">Design system</a></li><li><a href="../roadmap/">Roadmap</a></li><li><a href="../changelog/">Changelog</a></li></ul>
@@ -185,6 +185,62 @@ and <code>channeldata.json</code> for <code>metadata_ttl</code>, stale while the
 <li>Acceptance: a <code>.conda</code> uploaded with <code>rattler-build upload artifactory</code>, installed with its dependency from
 conda-forge through a proxy by <code>micromamba create</code> and by <code>pixi install</code>.</li>
 </ul>
+<h2 id="cran-cran">CRAN (<code>cran</code>)<a class="anchor" href="#cran-cran" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>R repositories as install.packages, pak, renv and remotes read them
+(https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Setting-up-a-package-repository): contrib directories
+<code>src/contrib</code>, <code>bin/windows/contrib/{R x.y}</code>, <code>bin/macosx[/{flavour}]/contrib/{R x.y}</code>, each with <code>PACKAGES</code> and
+<code>PACKAGES.gz</code> and the packages <code>{name}_{version}.tar.gz|.zip|.tgz</code>; <code>src/contrib/Archive/{name}/{file}</code> and
+<code>src/contrib/Meta/archive.rds</code>.</li>
+<li>Auth: HTTP Basic from the repository URL in <code>options(repos)</code>, or a bearer token.</li>
+<li>Hosted: <code>PUT {contrib}/{file}</code> (curl -T); <code>{name}/DESCRIPTION</code> read from the package (gzipped tar, or zip for Windows
+binaries) must name the file's package and version, and a binary's must have <code>Built</code>. One component per name and
+version, one file per type; <code>allow_once</code> refuses other bytes. <code>PACKAGES</code> generated per contrib directory from the
+<code>DESCRIPTION</code> fields <code>tools::write_PACKAGES</code> writes, with <code>MD5sum</code>, every version listed (R's duplicates filter
+installs the newest), quarantined versions left out, an empty index for a directory without packages;
+<code>PACKAGES.rds</code> answers 404 (R reads <code>PACKAGES.gz</code>). <code>Meta/archive.rds</code> (R's XDR serialization, file.info columns as
+CRAN writes them) lists every source version for <code>remotes::install_version</code>; <code>Archive/</code> paths serve them.</li>
+<li>Proxy: cloud.r-project.org (any repository root: Posit Package Manager, Bioconductor); indexes and <code>Meta/*.rds</code> for
+<code>metadata_ttl</code>, stale while the remote fails; packages checked against their own <code>DESCRIPTION</code> and cached forever,
+an <code>Archive/</code> download stored under the current path.</li>
+<li>Groups: not offered; R combines repositories in the order of <code>repos</code>.</li>
+<li>Acceptance: two versions of a package built with <code>R CMD build</code> uploaded with curl; <code>install.packages</code> installs the
+newest with its dependency (R6) from CRAN through a proxy, <code>remotes::install_version</code> the older one; an archived
+CRAN version installed from its <code>Archive/</code> URL.</li>
+</ul>
+<h2 id="alpine-apk">Alpine (<code>apk</code>)<a class="anchor" href="#alpine-apk" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Alpine repositories as apk-tools 2 and 3 read them (https://wiki.alpinelinux.org/wiki/Apk_spec):
+<code>[{dir}/]{arch}/APKINDEX.tar.gz</code> (a gzip member with <code>.SIGN.RSA.{key}</code> over the next member, then a tar of
+<code>DESCRIPTION</code> and <code>APKINDEX</code>), <code>[{dir}/]{arch}/{name}-{version}.apk</code> (gzip members: signature, control with
+<code>.PKGINFO</code>, data); apk-tools 3's <code>Packages.adb</code> passed through by proxies.</li>
+<li>Auth: HTTP Basic from the URL in <code>/etc/apk/repositories</code>, or a bearer token.</li>
+<li>Hosted: <code>PUT [{dir}/]{arch}/{file}</code> (curl -T); <code>.PKGINFO</code> must match the file name and the directory's
+architecture (or be <code>noarch</code>). One component per name and version, one file per architecture directory;
+<code>allow_once</code> refuses other bytes. <code>APKINDEX.tar.gz</code> generated per directory (C: the SHA-1 of the control member,
+A: the directory's architecture, as apk fetches <code>{A}/{file}</code>), quarantined versions left out, signed with the
+repository's RSA key (RSA whatever <code>signing.algorithm</code>), served at <code>keys/hangar-{host}-{repo}.rsa.pub</code>.</li>
+<li>Proxy: cdn.alpinelinux.org (any mirror root); indexes for <code>metadata_ttl</code>, stale while the remote fails, passed
+through with Alpine's signatures; packages checked against <code>.PKGINFO</code> and the cached index's C: and cached forever.</li>
+<li>Groups: not offered; apk reads every repository line.</li>
+<li>Acceptance: an Alpine 3.25 container (apk-tools 3) installs abuild and curl through a proxy, builds a package with
+abuild, uploads it with curl and installs it with <code>apk add</code> from the hosted repository with Hangar's key.</li>
+</ul>
+<h2 id="mlflow-mlflow">MLflow (<code>mlflow</code>)<a class="anchor" href="#mlflow-mlflow" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>MLflow's artifact service API as clients use it for an http(s) artifact root
+(https://mlflow.org/docs/latest/api_reference/rest-api.html, <code>mlflow-artifacts</code>):
+<code>GET api/2.0/mlflow-artifacts/artifacts?path=</code> (entries relative to the directory, files with <code>file_size</code>),
+<code>GET|PUT|DELETE api/2.0/mlflow-artifacts/artifacts/{path}</code>. Server info, multipart and presigned routes answer 404;
+clients fall back to single-request transfers.</li>
+<li>Auth: HTTP Basic (<code>MLFLOW_TRACKING_USERNAME</code>/<code>PASSWORD</code>) or a bearer token (<code>MLFLOW_TRACKING_TOKEN</code>).</li>
+<li>Hosted only. One component per run (<code>{experiment}/{run}/artifacts/...</code>) and per logged model
+(<code>{experiment}/models/{model}/artifacts/...</code>); a file over a directory or under a file is refused; <code>allow_once</code>
+refuses other bytes. Deleting a directory deletes its files and the components left empty; the root is refused.</li>
+<li>Acceptance: an <code>mlflow server</code> (SQLite) with the repository as <code>--default-artifact-root</code>: a run with a text
+artifact and a pyfunc model registered as a version, <code>models:/{name}/1</code> loaded and predicting, artifacts listed,
+downloaded and deleted.</li>
+</ul>
 <h2 id="mcp-registry-mcp">MCP registry (<code>mcp</code>)<a class="anchor" href="#mcp-registry-mcp" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>Registry API v0.1 of github.com/modelcontextprotocol/registry (<code>docs/reference/api/openapi.yaml</code>):
@@ -292,7 +348,7 @@ remote's <code>repomd.xml.asc</code>); repomd.xml is re-signed with the group ke
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../architecture/" rel="prev"><small>Previous</small><b>Architecture</b></a><a class="next" href="../adr/" rel="next"><small>Next</small><b>Decision records</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#docker--oci-docker--milestone-m1">Docker / OCI (docker) — milestone M1</a></li><li class="l2"><a href="#npm-npm--m1">npm (npm) — M1</a></li><li class="l2"><a href="#maven-maven--m1">Maven (maven) — M1</a></li><li class="l2"><a href="#pypi-pypi--m2">PyPI (pypi) — M2</a></li><li class="l2"><a href="#go-go--m2">Go (go) — M2</a></li><li class="l2"><a href="#helm-helm--m2">Helm (helm) — M2</a></li><li class="l2"><a href="#nuget-nuget--m3">NuGet (nuget) — M3</a></li><li class="l2"><a href="#cargo-cargo--m3">Cargo (cargo) — M3</a></li><li class="l2"><a href="#composer-composer">Composer (composer)</a></li><li class="l2"><a href="#rubygems-rubygems">RubyGems (rubygems)</a></li><li class="l2"><a href="#conda-conda">Conda (conda)</a></li><li class="l2"><a href="#mcp-registry-mcp">MCP registry (mcp)</a></li><li class="l2"><a href="#ansible-ansible">Ansible (ansible)</a></li><li class="l2"><a href="#terraform-terraform">Terraform (terraform)</a></li><li class="l2"><a href="#hugging-face-huggingface">Hugging Face (huggingface)</a></li><li class="l2"><a href="#apt-apt--m3">APT (apt) — M3</a></li><li class="l2"><a href="#rpm-rpm--m3">RPM (rpm) — M3</a></li><li class="l2"><a href="#raw-raw--m1">Raw (raw) — M1</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#docker--oci-docker--milestone-m1">Docker / OCI (docker) — milestone M1</a></li><li class="l2"><a href="#npm-npm--m1">npm (npm) — M1</a></li><li class="l2"><a href="#maven-maven--m1">Maven (maven) — M1</a></li><li class="l2"><a href="#pypi-pypi--m2">PyPI (pypi) — M2</a></li><li class="l2"><a href="#go-go--m2">Go (go) — M2</a></li><li class="l2"><a href="#helm-helm--m2">Helm (helm) — M2</a></li><li class="l2"><a href="#nuget-nuget--m3">NuGet (nuget) — M3</a></li><li class="l2"><a href="#cargo-cargo--m3">Cargo (cargo) — M3</a></li><li class="l2"><a href="#composer-composer">Composer (composer)</a></li><li class="l2"><a href="#rubygems-rubygems">RubyGems (rubygems)</a></li><li class="l2"><a href="#conda-conda">Conda (conda)</a></li><li class="l2"><a href="#cran-cran">CRAN (cran)</a></li><li class="l2"><a href="#alpine-apk">Alpine (apk)</a></li><li class="l2"><a href="#mlflow-mlflow">MLflow (mlflow)</a></li><li class="l2"><a href="#mcp-registry-mcp">MCP registry (mcp)</a></li><li class="l2"><a href="#ansible-ansible">Ansible (ansible)</a></li><li class="l2"><a href="#terraform-terraform">Terraform (terraform)</a></li><li class="l2"><a href="#hugging-face-huggingface">Hugging Face (huggingface)</a></li><li class="l2"><a href="#apt-apt--m3">APT (apt) — M3</a></li><li class="l2"><a href="#rpm-rpm--m3">RPM (rpm) — M3</a></li><li class="l2"><a href="#raw-raw--m1">Raw (raw) — M1</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

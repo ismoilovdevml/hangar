@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://ismoilovdevml.github.io/hangar/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Hangar, the self-hosted registry for eighteen package formats, AI models and MCP servers">
+<meta property="og:image:alt" content="Hangar, the self-hosted registry for twenty-one package formats, AI models and MCP servers">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="High availability">
 <meta name="twitter:description" content="Hangar nodes are stateless: any node serves any request, and no sticky sessions are needed. Availability comes from running two or more nodes on shared…">
@@ -45,9 +45,9 @@
 <div class="layout">
   <nav class="side" id="side" aria-label="Documentation">
 <p class="side-h">Start here</p><ul><li><a href="../../">Introduction</a></li><li><a href="../../guides/getting-started/">Getting started</a></li><li><a href="../../guides/">Concepts and guides</a></li><li><a href="../../faq/">FAQ</a></li></ul>
-<p class="side-h">Install and run</p><ul><li><a href="../">Deploying Hangar</a></li><li><a href="../requirements/">Requirements and sizing</a></li><li><a href="../install-compose/">Docker Compose</a></li><li><a href="../install-helm/">Helm (Kubernetes)</a></li><li><a href="../install-binary/">Binary and systemd</a></li><li><a href="../reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../first-admin/">First administrator</a></li><li><a href="../backup-restore/">Backup and restore</a></li><li><a href="../upgrade/">Upgrades</a></li><li><a href="../verify-release/">Verify a release</a></li><li><a href="./" aria-current="page">High availability</a></li><li><a href="../disaster-recovery/">Disaster recovery</a></li><li><a href="../troubleshooting/">Troubleshooting</a></li></ul>
+<p class="side-h">Install and run</p><ul><li><a href="../">Deploying Hangar</a></li><li><a href="../requirements/">Requirements and sizing</a></li><li><a href="../install-compose/">Docker Compose</a></li><li><a href="../install-helm/">Helm (Kubernetes)</a></li><li><a href="../install-binary/">Binary and systemd</a></li><li><a href="../install-rpm/">RPM package (RHEL 9)</a></li><li><a href="../reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../first-admin/">First administrator</a></li><li><a href="../backup-restore/">Backup and restore</a></li><li><a href="../upgrade/">Upgrades</a></li><li><a href="../verify-release/">Verify a release</a></li><li><a href="./" aria-current="page">High availability</a></li><li><a href="../disaster-recovery/">Disaster recovery</a></li><li><a href="../troubleshooting/">Troubleshooting</a></li></ul>
 <p class="side-h">Using the UI</p><ul><li><a href="../../ui/">The web UI</a></li><li><a href="../../ui/repositories/">Repositories</a></li><li><a href="../../ui/packages/">Packages &amp; search</a></li><li><a href="../../ui/connect/">Connect a client</a></li><li><a href="../../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../../ui/access/">Access &amp; tokens</a></li><li><a href="../../ui/tasks/">Scheduled tasks</a></li><li><a href="../../ui/blob-stores/">Blob stores</a></li><li><a href="../../ui/system/">Status, logs &amp; audit</a></li><li><a href="../../ui/settings/">Settings</a></li></ul>
-<p class="side-h">Package formats</p><ul><li><a href="../../guides/docker/">Docker &amp; OCI</a></li><li><a href="../../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../../guides/pypi/">PyPI</a></li><li><a href="../../guides/nuget/">NuGet</a></li><li><a href="../../guides/go/">Go modules</a></li><li><a href="../../guides/helm/">Helm charts</a></li><li><a href="../../guides/cargo/">Cargo</a></li><li><a href="../../guides/composer/">Composer (PHP)</a></li><li><a href="../../guides/rubygems/">RubyGems</a></li><li><a href="../../guides/mcp/">MCP registry</a></li><li><a href="../../guides/ansible/">Ansible</a></li><li><a href="../../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../../guides/ai-models/">AI models</a></li><li><a href="../../guides/conda/">Conda</a></li><li><a href="../../guides/apt/">APT</a></li><li><a href="../../guides/rpm/">RPM</a></li><li><a href="../../guides/raw/">Raw files</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../../guides/docker/">Docker &amp; OCI</a></li><li><a href="../../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../../guides/pypi/">PyPI</a></li><li><a href="../../guides/nuget/">NuGet</a></li><li><a href="../../guides/go/">Go modules</a></li><li><a href="../../guides/helm/">Helm charts</a></li><li><a href="../../guides/cargo/">Cargo</a></li><li><a href="../../guides/composer/">Composer (PHP)</a></li><li><a href="../../guides/rubygems/">RubyGems</a></li><li><a href="../../guides/mcp/">MCP registry</a></li><li><a href="../../guides/ansible/">Ansible</a></li><li><a href="../../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../../guides/ai-models/">AI models</a></li><li><a href="../../guides/mlflow/">MLflow</a></li><li><a href="../../guides/conda/">Conda</a></li><li><a href="../../guides/cran/">R (CRAN)</a></li><li><a href="../../guides/apt/">APT</a></li><li><a href="../../guides/rpm/">RPM</a></li><li><a href="../../guides/apk/">Alpine (apk)</a></li><li><a href="../../guides/raw/">Raw files</a></li></ul>
 <p class="side-h">Guides</p><ul><li><a href="../../guides/migrate/">Move to Hangar</a></li><li><a href="../../guides/ci/">CI integration</a></li><li><a href="../../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../../guides/config-as-code/">Configuration as code</a></li><li><a href="../../guides/webhooks/">Webhooks</a></li><li><a href="../../guides/access/">Access management</a></li><li><a href="../../guides/projects/">Projects and teams</a></li><li><a href="../../guides/sso/">Single sign-on</a></li><li><a href="../../guides/routing-rules/">Routing rules</a></li><li><a href="../../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../../guides/promotion/">Promotion</a></li><li><a href="../../guides/signature-policy/">Signature policies</a></li><li><a href="../../guides/license-policy/">License policies</a></li><li><a href="../../guides/offline-bundles/">Offline bundles</a></li><li><a href="../../guides/cli/">Command line</a></li><li><a href="../../guides/api/">REST API</a></li></ul>
 <p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li><li><a href="../../guides/move-blob-store/">Move to another blob store</a></li></ul>
 <p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../../adr/">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
@@ -415,12 +415,15 @@ from. <strong>System → Nodes → Replication → Add target</strong>, or:</p>
   -d <span class="hljs-string">&#x27;{&quot;name&quot;: &quot;edge-samarkand&quot;, &quot;kind&quot;: &quot;edge&quot;, &quot;url&quot;: &quot;https://hangar-sam.example.com&quot;,
        &quot;repositories&quot;: [&quot;docker-prod&quot;, &quot;helm-*&quot;], &quot;token&quot;: &quot;&lt;a token of the edge Hangar&gt;&quot;}&#x27;</span></code></pre></div>
 <ul>
-<li>On the target, create hosted repositories of the same names and formats,
+<li>
+<p>On the target, create hosted repositories of the same names and formats,
 and a service account token with write on them (admin on those whose
 promotions need approval: versions enter them only through an approved
 promotion or their admin); give that token to the source. It is stored
-sealed with <code>security.secret_key</code>.</li>
-<li>Every minute the built-in <code>replication</code> task sends what each target lacks
+sealed with <code>security.secret_key</code>.</p>
+</li>
+<li>
+<p>Every minute the built-in <code>replication</code> task sends what each target lacks
 as <a href="../../guides/offline-bundles/">offline bundles</a> to the target's
 <code>POST /api/v1/repositories/{name}/bundle:import</code>: every blob is checked
 against its digest there, versions keep their attributes, and the target's
@@ -429,18 +432,41 @@ changes after it was sent (a tag moved to another image, a file added to
 a SNAPSHOT); a version the target itself sent is not sent back, so two
 sites can replicate to each other. <strong>Sync now</strong> does not wait for the
 task; a target is synced by one node at a time (a second sync answers
-409).</li>
-<li><code>GET</code> and <code>PUT /api/v1/replication/targets/{name}</code> read and change a
+409).</p>
+</li>
+<li>
+<p><code>GET</code> and <code>PUT /api/v1/replication/targets/{name}</code> read and change a
 target (its address, repositories, enabled, and its token when one is
-given) without losing what it was sent; a new address starts afresh.</li>
-<li>The panel shows each target's state (in sync, catching up, failing),
+given) without losing what it was sent; a new address starts afresh.</p>
+</li>
+<li>
+<p><strong>Bandwidth and quiet hours.</strong> <code>max_bytes_per_second</code> caps what a
+target's syncs send (64 KiB/s at least; the form takes Mbit/s), so a
+narrow link to a branch keeps room for other traffic. <code>pause_windows</code> are
+daily times without scheduled syncs, in the target's <code>timezone</code>, for a
+nightly backup on the same link or business hours: a sync that is running
+when a window starts stops after the bundle on its way, and the next one
+after the window carries on. An end before the start runs across
+midnight. <strong>Sync now</strong> runs inside a window (the limit still holds). A
+<code>PUT</code> without these keys keeps them.</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code>curl -X PUT https://hangar.example.com/api/v1/replication/targets/edge-samarkand \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;url&quot;: &quot;https://hangar-sam.example.com&quot;, &quot;repositories&quot;: [&quot;docker-prod&quot;, &quot;helm-*&quot;],
+       &quot;max_bytes_per_second&quot;: 12500000,
+       &quot;pause_windows&quot;: [{&quot;start&quot;: &quot;02:00&quot;, &quot;end&quot;: &quot;03:00&quot;}], &quot;timezone&quot;: &quot;Asia/Tashkent&quot;}&#x27;</span></code></pre></div>
+</li>
+<li>
+<p>The panel shows each target's state (in sync, catching up, paused, failing),
 versions waiting and the age of the oldest, versions sent today and the
 last error. A failing target is retried after 1, 2, 4 ... minutes, up to an
-hour, and catches up from where it stopped.</li>
-<li>Quarantined versions are not sent; deletions and cleanup are not
+hour, and catches up from where it stopped.</p>
+</li>
+<li>
+<p>Quarantined versions are not sent; deletions and cleanup are not
 replicated: each site runs its own cleanup policies. Proxy repositories
 are not replicated: an edge site proxies its own upstreams (or the main
-site's group).</li>
+site's group).</p>
+</li>
 </ul>
 <p>For a full disaster recovery copy of everything (settings, users, proxy
 caches), use the database's and the object store's own replication instead,

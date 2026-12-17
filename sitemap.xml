@@ -10,6 +10,7 @@
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/deploy/install-compose/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/deploy/install-helm/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/deploy/install-binary/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/deploy/install-rpm/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/deploy/reverse-proxy/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/deploy/corporate-proxy/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/deploy/first-admin/</loc></url>
@@ -43,9 +44,12 @@
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/ansible/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/terraform/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/ai-models/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/mlflow/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/conda/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/cran/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/apt/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/rpm/</loc></url>
+  <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/apk/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/raw/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/migrate/</loc></url>
   <url><loc>https://ismoilovdevml.github.io/hangar/docs/guides/ci/</loc></url>
