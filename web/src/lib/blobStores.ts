@@ -60,9 +60,42 @@ export const QUOTA_UNITS: { value: QuotaUnit; label: string }[] = [
   { value: 'TiB', label: 'TiB' },
 ];
 
+/** The S3 server a store is created for: fills in the settings it needs. */
+export type S3Server = 'aws' | 'minio' | 'ozone' | 'ceph' | 'other';
+
+export interface S3Preset {
+  value: S3Server;
+  label: string;
+  /** Example endpoint; empty for AWS, which needs none. */
+  endpoint: string;
+  /** Hint under the endpoint field. */
+  hint: string;
+  usePathStyle: boolean;
+}
+
+const AWS: S3Preset = { value: 'aws', label: 'AWS S3', endpoint: '', hint: 'Leave empty for AWS S3.', usePathStyle: false };
+
+export const S3_PRESETS: readonly S3Preset[] = [
+  AWS,
+  { value: 'minio', label: 'MinIO', endpoint: 'https://minio.internal:9000', hint: 'The MinIO API address, not the console.', usePathStyle: true },
+  {
+    value: 'ozone',
+    label: 'Apache Ozone',
+    endpoint: 'http://ozone-s3g.internal:9878',
+    hint: 'The Ozone S3 Gateway (port 9878). Its buckets are in the s3v volume: ozone sh bucket create /s3v/<bucket>. A Kerberos cluster gives keys with ozone s3 getsecret.',
+    usePathStyle: true,
+  },
+  { value: 'ceph', label: 'Ceph RGW', endpoint: 'https://rgw.internal:7480', hint: 'The RADOS Gateway address; keys from radosgw-admin user create.', usePathStyle: true },
+  { value: 'other', label: 'Other S3-compatible', endpoint: 'https://s3.internal', hint: 'The S3 API address of the server.', usePathStyle: true },
+];
+
+export const s3Preset = (v: S3Server): S3Preset => S3_PRESETS.find((p) => p.value === v) ?? AWS;
+
 export interface BlobStoreForm {
   name: string;
   kind: StoreKind;
+  /** Which S3 server the settings are for (form only, not sent). */
+  server: S3Server;
   quota: string;
   quotaUnit: QuotaUnit;
   path: string;
@@ -81,6 +114,7 @@ export interface BlobStoreForm {
 export const initialBlobStoreForm = (): BlobStoreForm => ({
   name: '',
   kind: 'fs',
+  server: 'aws',
   quota: '',
   quotaUnit: 'TB',
   path: '',

@@ -41,7 +41,7 @@ describe('blob stores', () => {
     await user.click(await screen.findByRole('button', { name: 'Add blob store' }));
     expect(history.location.search).toContain('add=true');
     const form = screen.getByRole('form', { name: 'Add a blob store' });
-    await user.click(within(form).getByRole('radio', { name: 'S3 / MinIO' }));
+    await user.click(within(form).getByRole('radio', { name: 'S3-compatible' }));
     await user.type(within(form).getByLabelText('Name'), 'minio-onprem');
     await user.type(within(form).getByLabelText('Access key id'), 'AKIA1');
     await user.click(within(form).getByRole('button', { name: 'Add blob store' }));
@@ -70,6 +70,31 @@ describe('blob stores', () => {
     expect(await screen.findByText('Stored encrypted, write-only')).toBeInTheDocument();
     expect(screen.queryByText('top-secret')).not.toBeInTheDocument();
     expect(catalogState.blobStores.find((b) => b.name === 'minio-onprem')?.s3).not.toHaveProperty('secret_access_key', 'top-secret');
+  });
+
+  it('fills in what an Apache Ozone S3 Gateway needs', async () => {
+    const posts: BlobStoreInput[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'POST' && new URL(request.url).pathname === '/api/v1/blob-stores') posts.push((await request.clone().json()) as BlobStoreInput);
+    });
+    const user = userEvent.setup();
+    renderApp('/blob-stores?add=true');
+    const form = await screen.findByRole('form', { name: 'Add a blob store' });
+    await user.click(within(form).getByRole('radio', { name: 'S3-compatible' }));
+    const pathStyle = within(form).getByLabelText('Path-style addressing (MinIO and most S3-compatible servers)');
+    expect(pathStyle).not.toBeChecked();
+    await user.click(within(form).getByLabelText('S3 server'));
+    await user.click(screen.getByRole('option', { name: 'Apache Ozone' }));
+    expect(pathStyle).toBeChecked();
+    expect(within(form).getByLabelText('Endpoint')).toHaveAttribute('placeholder', 'http://ozone-s3g.internal:9878');
+    expect(within(form).getByText(/ozone sh bucket create \/s3v\/<bucket>/)).toBeInTheDocument();
+
+    await user.type(within(form).getByLabelText('Name'), 'ozone');
+    await user.type(within(form).getByLabelText('Bucket'), 'hangar');
+    await user.type(within(form).getByLabelText('Endpoint'), 'http://ozone-s3g.internal:9878');
+    await user.click(within(form).getByRole('button', { name: 'Add blob store' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual({ name: 'ozone', kind: 's3', s3: { bucket: 'hangar', endpoint: 'http://ozone-s3g.internal:9878', use_path_style: true } });
   });
 
   it('reports a name that is already taken', async () => {
@@ -165,7 +190,7 @@ describe('blob stores', () => {
     const user = userEvent.setup();
     renderApp('/blob-stores?add=true');
     const form = await screen.findByRole('form', { name: 'Add a blob store' });
-    await user.click(within(form).getByRole('radio', { name: 'S3 / MinIO' }));
+    await user.click(within(form).getByRole('radio', { name: 'S3-compatible' }));
     await user.type(within(form).getByLabelText('Name'), 'ux-s3bad');
     await user.type(within(form).getByLabelText('Bucket'), 'no-such-bucket');
     await user.type(within(form).getByLabelText('Endpoint'), 'http://minio:9000');

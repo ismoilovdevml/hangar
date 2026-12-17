@@ -8,12 +8,15 @@ import { Select } from '../../components/Select';
 import {
   initialBlobStoreForm,
   QUOTA_UNITS,
+  S3_PRESETS,
+  s3Preset,
   toBlobStoreInput,
   validateBlobStoreForm,
   type BlobStoreErrors,
   type BlobStoreField,
   type BlobStoreForm,
   type QuotaUnit,
+  type S3Server,
   type StoreKind,
 } from '../../lib/blobStores';
 import { TestOutcome } from './TestOutcome';
@@ -53,6 +56,12 @@ export function BlobStoreCreate({ onClose }: { onClose: () => void }) {
     if (form.kind === 's3') check.submit(input, save);
     else save();
   };
+  // A server preset sets the addressing that server needs; the user can still change it.
+  const setServer = (v: S3Server) => {
+    if (create.isError) create.reset();
+    setForm((f) => ({ ...f, server: v, usePathStyle: s3Preset(v).usePathStyle }));
+  };
+  const preset = s3Preset(form.server);
   const s3Input = form.kind === 's3' ? toBlobStoreInput(form) : null;
   const tested = s3Input ? check.resultFor(s3Input) : null;
   const onTest = () => {
@@ -109,7 +118,7 @@ export function BlobStoreCreate({ onClose }: { onClose: () => void }) {
           label="Storage kind"
           options={[
             { value: 'fs', label: 'Filesystem' },
-            { value: 's3', label: 'S3 / MinIO' },
+            { value: 's3', label: 'S3-compatible' },
           ]}
           value={form.kind}
           onChange={(k) => set('kind', k)}
@@ -142,6 +151,12 @@ export function BlobStoreCreate({ onClose }: { onClose: () => void }) {
             field('path', 'Directory on the server', text('path', '/var/lib/hangar/blobs', true), 'Absolute path; the hangar process needs write access.', true)
           ) : (
             <>
+              <div className="field field--wide">
+                <label htmlFor="store-server" className="field__label">
+                  S3 server
+                </label>
+                <Select<S3Server> id="store-server" value={form.server} options={S3_PRESETS.map(({ value, label }) => ({ value, label }))} onChange={setServer} />
+              </div>
               {field('bucket', 'Bucket', text('bucket', 'acme-artifacts'))}
               <div className="field">
                 <label htmlFor="store-prefix" className="field__label">
@@ -149,7 +164,7 @@ export function BlobStoreCreate({ onClose }: { onClose: () => void }) {
                 </label>
                 <input id="store-prefix" className="input input--mono" type="text" autoComplete="off" spellCheck={false} placeholder="hangar/" value={form.prefix} onChange={(e) => set('prefix', e.target.value)} />
               </div>
-              {field('endpoint', 'Endpoint', text('endpoint', 'https://minio.internal:9000', true), 'Leave empty for AWS S3.')}
+              {field('endpoint', 'Endpoint', text('endpoint', preset.endpoint || undefined, true), preset.hint)}
               <div className="field">
                 <label htmlFor="store-region" className="field__label">
                   Region <span className="field__optional">optional</span>

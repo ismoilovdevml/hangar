@@ -6,7 +6,7 @@
 |---|---|---|
 | Hangar | yes | One static binary (`linux/amd64`, `linux/arm64`) or the container image `ghcr.io/ismoilovdevml/hangar` (distroless, runs as UID 65532). Stateless apart from the filesystem blob option. |
 | PostgreSQL | yes | Version 16 or newer. Holds repositories, components, assets, users, tokens, audit log, task state, the job queue, and carries the events between nodes (LISTEN/NOTIFY: needs session-mode connections, not PgBouncer transaction pooling). Hangar applies its own schema migrations. |
-| Blob storage | yes | **S3-compatible** (AWS S3, MinIO, Ceph RGW, ...) or a **filesystem path**. Blobs are content-addressed and immutable. Several nodes need S3 or a shared ReadWriteMany volume. |
+| Blob storage | yes | **S3-compatible** (AWS S3, MinIO, Apache Ozone, Ceph RGW, ...; [tested servers](#s3-compatible-servers)) or a **filesystem path**. Blobs are content-addressed and immutable. Several nodes need S3 or a shared ReadWriteMany volume. |
 | Reverse proxy / ingress | for TLS | Hangar serves plain HTTP. Terminate TLS in Caddy, Traefik, a cloud load balancer or an ingress controller. |
 | OSV API (`api.osv.dev:443`) or a mirror | no | Vulnerability scanning of npm, Maven, PyPI, NuGet and Go packages (`scanning.osv.url`); without it scans fail and are retried. |
 | Trivy server and the scan adapter | no | Container image scanning (`scanner.trivy_url`, `install.sh --with-trivy`, Helm `imageScanning`). The Trivy server downloads its database from `mirror.gcr.io:443` (or `ghcr.io`) through `HTTPS_PROXY`; about 1 GiB of disk and 2 GiB of memory. Without it images show *Image scanning not configured*. |
@@ -38,6 +38,35 @@ S3 rights for the bucket: `s3:ListBucket`, `s3:GetBucketLocation`,
 `s3:PutObject`, `s3:DeleteObject`, `s3:AbortMultipartUpload`,
 `s3:ListMultipartUploadParts` on its objects. The compose stack creates a
 MinIO user with exactly this policy.
+
+### S3-compatible servers
+
+| Server | Settings | Tested by |
+|---|---|---|
+| AWS S3 | no `endpoint`; virtual-hosted addressing | the conformance test, against a real bucket |
+| MinIO | `endpoint` the API address, `use_path_style: true` | every CI run (`test/e2e/run-docker.sh`) |
+| Apache Ozone (S3 Gateway) | `endpoint` the gateway, port 9878; `use_path_style: true` | `test/e2e/ozone/run.sh`: a three-datanode cluster, the conformance test and real clients |
+| Ceph RGW and others | `endpoint`, usually `use_path_style: true` | not in CI; run the conformance test once (CONTRIBUTING.md) |
+
+On Ozone, S3 buckets live in the `s3v` volume: create the bucket with
+`ozone sh bucket create /s3v/hangar` (or point Ozone's
+`ozone.s3g.volume.name` at another volume). On a Kerberos-secured cluster
+`ozone s3 getsecret` prints the access key and secret for the Hangar
+service principal; without Kerberos the gateway takes any key.
+
+```yaml
+storage:
+  kind: s3
+  s3:
+    endpoint: http://ozone-s3g.internal:9878
+    bucket: hangar
+    use_path_style: true
+    access_key_id: hangar@EXAMPLE.COM   # from ozone s3 getsecret
+    # secret_access_key from HANGAR_STORAGE_S3_SECRET_ACCESS_KEY
+```
+
+The web UI's *Add blob store* form fills these in when *Apache Ozone* is
+chosen as the S3 server.
 
 ## Sizing
 

@@ -172,7 +172,7 @@ function Configuration({ s }: { s: BlobStore }) {
     >
       <dl className="summary__list">
         <dt>Kind</dt>
-        <dd>{s.kind === 's3' ? 'S3 / MinIO' : 'Filesystem'}</dd>
+        <dd>{s.kind === 's3' ? 'S3-compatible' : 'Filesystem'}</dd>
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
             <dt>{k}</dt>

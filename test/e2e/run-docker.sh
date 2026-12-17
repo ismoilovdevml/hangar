@@ -22,6 +22,10 @@
 #                    (default ${RUNNER_TEMP:-/tmp}/hangar-e2e)
 #   HANGAR_E2E_ALLOW_MISSING  clients that may be absent (see test/e2e/doc.go); default ollama
 #   HANGAR_E2E_SERVER_<NAME>  passed to the server as HANGAR_<NAME>
+#   E2E_S3_ENDPOINT, E2E_S3_BUCKET, E2E_S3_ACCESS_KEY, E2E_S3_SECRET_KEY
+#                    the S3 server of the blob store conformance test
+#                    (default the MinIO container; test/e2e/ozone/run.sh
+#                    points it at Apache Ozone)
 #   KEEP=1           leave the containers running afterwards
 #
 # TestImageScan (needs a Trivy server) and TestLDAP (needs directories) have
@@ -138,12 +142,14 @@ docker run --rm --network host \
   -e HANGAR_E2E_URL="http://localhost:$port" \
   -e HANGAR_E2E_TOKEN="$token" \
   -e HANGAR_E2E_USER=admin -e HANGAR_E2E_PASSWORD="$admin_password" \
-  -e HANGAR_TEST_S3_ENDPOINT="http://127.0.0.1:$minio_port" \
-  -e HANGAR_TEST_S3_ACCESS_KEY_ID=hangar -e HANGAR_TEST_S3_SECRET_ACCESS_KEY=hangar-secret \
+  -e HANGAR_TEST_S3_ENDPOINT="${E2E_S3_ENDPOINT:-http://127.0.0.1:$minio_port}" \
+  -e HANGAR_TEST_S3_BUCKET="${E2E_S3_BUCKET:-hangar-test}" \
+  -e HANGAR_TEST_S3_ACCESS_KEY_ID="${E2E_S3_ACCESS_KEY:-hangar}" \
+  -e HANGAR_TEST_S3_SECRET_ACCESS_KEY="${E2E_S3_SECRET_KEY:-hangar-secret}" \
   "${source_env[@]}" \
   "$runner_image" bash -euo pipefail -c '
     git config --global --add safe.directory "$PWD"
-    echo "--- S3 blob store conformance against MinIO"
+    echo "--- S3 blob store conformance against $HANGAR_TEST_S3_ENDPOINT"
     go test -count=1 -v -run TestConformanceRealS3 ./internal/storage/s3/
     echo "--- real-client acceptance tests (HANGAR_E2E_STRICT=1)"
     go build -o "$TMPDIR/hangar" ./cmd/hangar

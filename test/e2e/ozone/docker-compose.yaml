@@ -1,0 +1,44 @@
+# An Apache Ozone cluster with three datanodes (keys are replicated three
+# times, as in production) and its S3 Gateway, for test/e2e/ozone/run.sh.
+# Based on the compose file of apache/ozone-docker.
+x-image: &image
+  image: ${OZONE_IMAGE:-apache/ozone:2.2.1}
+
+x-config: &config
+  OZONE-SITE.XML_hdds.datanode.dir: /data/hdds
+  OZONE-SITE.XML_ozone.metadata.dirs: /data/metadata
+  OZONE-SITE.XML_ozone.om.address: om
+  OZONE-SITE.XML_ozone.om.http-address: om:9874
+  OZONE-SITE.XML_ozone.scm.block.client.address: scm
+  OZONE-SITE.XML_ozone.scm.client.address: scm
+  OZONE-SITE.XML_ozone.scm.datanode.id.dir: /data/metadata
+  OZONE-SITE.XML_ozone.scm.names: scm
+  no_proxy: om,scm,s3g,localhost,127.0.0.1
+
+services:
+  scm:
+    <<: *image
+    command: [ozone, scm]
+    environment:
+      <<: *config
+      ENSURE_SCM_INITIALIZED: /data/metadata/scm/current/VERSION
+  om:
+    <<: *image
+    command: [ozone, om]
+    environment:
+      <<: *config
+      ENSURE_OM_INITIALIZED: /data/metadata/om/current/VERSION
+      WAITFOR: scm:9876
+  datanode:
+    <<: *image
+    scale: 3
+    command: [ozone, datanode]
+    environment:
+      <<: *config
+  s3g:
+    <<: *image
+    command: [ozone, s3g]
+    environment:
+      <<: *config
+    ports:
+      - 127.0.0.1:${OZONE_S3_PORT:-59878}:9878
