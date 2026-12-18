@@ -192,6 +192,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: web/.nvmrc
+          # The newest 26.x, not the runner's cached one (CVE-2026-143945 is fixed in 26.15.1).
+          check-latest: true
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm --prefix web ci --no-audit --no-fund
@@ -887,6 +889,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: web/.nvmrc
+          # The newest 26.x, not the runner's cached one (CVE-2026-143945 is fixed in 26.15.1).
+          check-latest: true
           cache: npm
           cache-dependency-path: web/package-lock.json
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
