@@ -14,6 +14,7 @@ export const SECTIONS = [
   ['Compare and use cases', [
     ['docs/compare/README.md', 'Hangar vs Nexus, Artifactory, Harbor'],
     ['docs/compare/nexus.md', 'Nexus alternative'],
+    ['docs/compare/nexus-community-edition-limits.md', 'Nexus Community limits'],
     ['docs/compare/artifactory.md', 'Artifactory alternative'],
     ['docs/compare/harbor.md', 'Harbor and more'],
     ['docs/compare/gitlab.md', 'GitLab package registry'],

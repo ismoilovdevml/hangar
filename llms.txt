@@ -28,6 +28,7 @@ Website: https://hangarregistry.com/ · Live demo: https://hangarregistry.com/de
 
 - [Hangar vs Nexus, Artifactory, Harbor](https://hangarregistry.com/docs/compare/): Hangar Registry compared with Sonatype Nexus, JFrog Artifactory, Harbor and GitLab: formats, high availability, scanning, policies, limits and licences.
 - [Nexus alternative](https://hangarregistry.com/docs/compare/nexus/): An open-source Nexus alternative: the same hosted, proxy and group repositories, with high availability, scanning and policies included and no component limits.
+- [Nexus Community limits](https://hangarregistry.com/docs/compare/nexus-community-edition-limits/): Nexus Repository Community Edition stops adding components above 40,000 components or 100,000 requests a day. What counts, how to check, what to do.
 - [Artifactory alternative](https://hangarregistry.com/docs/compare/artifactory/): An open-source Artifactory alternative: 21 formats in one Go binary, with high availability, vulnerability scanning, SBOMs and policies included.
 - [Harbor and more](https://hangarregistry.com/docs/compare/harbor/): Hangar vs Harbor: container images with Trivy scanning and cosign policies, plus npm, Maven, PyPI, Hugging Face and 16 more formats in one registry.
 - [GitLab package registry](https://hangarregistry.com/docs/compare/gitlab/): Hangar vs the GitLab package and container registry: one Apache-2.0 registry for 21 formats with proxies and policies, next to GitLab's code and CI.
