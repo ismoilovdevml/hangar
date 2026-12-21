@@ -4,7 +4,7 @@
  * live in findings.ts.
  */
 import { http, HttpResponse, type HttpResponseResolver } from 'msw';
-import type { ApiError, Asset, AssetDetail, BlobStore, BlobStoreInput, BrowseEntry, ComponentDetail, ComponentInfo, FacetValue, Format, PendingPromotion, PublishedComponent, Repository, ScanSummary, SearchHit } from '../api/types';
+import type { ApiError, Asset, AssetDetail, BlobStore, BlobStoreInput, BrowseEntry, ComponentDetail, ComponentInfo, DataPreview, FacetValue, Format, PendingPromotion, PublishedComponent, Repository, ScanSummary, SearchHit } from '../api/types';
 import { tokenize } from '../lib/searchQuery';
 import { blobStoreList, blobStores } from './data';
 
@@ -59,6 +59,9 @@ const SEEDS: Seed[] = [
   // The scan states below match the findings mock: ledger-core's critical finding quarantined it.
   { id: 'c_ledger', repo: 'maven-releases', format: 'maven', ns: 'com.acme', name: 'ledger-core', version: '7.0.0', daysAgo: 3, size: 2.4e6, downloads: 9000, by: { kind: 'user', display_name: 'Jasur Karimov' },
     scan: { state: 'quarantined', critical: 1, high: 0, medium: 0, low: 0 }, extra: { quarantined: true } },
+  // A Scala library: the artifact name carries the Scala version (sbt's %%).
+  { id: 'c_scala_etl', repo: 'maven-releases', format: 'maven', ns: 'com.acme.data', name: 'spark-etl_2.13', version: '1.6.0', daysAgo: 2, size: 1.1e6, downloads: 310, by: ci(6240),
+    extra: { license: 'Apache-2.0', attributes: { description: 'Shared Spark transformations for the nightly jobs', license: 'Apache-2.0' } } },
   { id: 'c_log4j', repo: 'maven-central', format: 'maven', ns: 'org.apache.logging.log4j', name: 'log4j-core', version: '2.24.1', daysAgo: 30, size: 1.9e6, downloads: 84_000, by: { kind: 'service_account', display_name: 'proxy' },
     scan: { state: 'findings', critical: 0, high: 0, medium: 1, low: 0 } },
   { id: 'c_1207', repo: 'pypi-internal', format: 'pypi', name: 'acme-ml-utils', version: '0.9.4', daysAgo: 1, size: 88_000, downloads: 310, by: ci(1207), scan: { state: 'findings', critical: 0, high: 0, medium: 0, low: 1 } },
@@ -77,6 +80,8 @@ const SEEDS: Seed[] = [
     scan: noAdvisories('huggingface'), extra: { license: 'apache-2.0', attributes: { kind: 'model', pipeline_tag: 'text-generation', library_name: 'transformers', weights_bytes: 1.5e9, license: 'apache-2.0' } } },
   { id: 'c_hf_intent', repo: 'models-internal', format: 'huggingface', ns: 'acme', name: 'support-intent-classifier', version: '4e7a1b2', daysAgo: 0, size: 438e6, downloads: 96, by: ci(5012),
     scan: noAdvisories('huggingface'), extra: { license: 'apache-2.0', attributes: { kind: 'model', pipeline_tag: 'text-classification', library_name: 'transformers', weights_bytes: 4.38e8, license: 'apache-2.0', description: 'Routes support tickets to the right team; fine-tuned from Qwen3-0.6B' } } },
+  { id: 'c_hf_tickets', repo: 'models-internal', format: 'huggingface', ns: 'acme', name: 'support-tickets', version: '9b03d5c', daysAgo: 3, size: 24.6e6, downloads: 41, by: { kind: 'user', display_name: 'Malika Yusupova' },
+    scan: noAdvisories('huggingface'), extra: { license: 'cc-by-4.0', attributes: { kind: 'dataset', license: 'cc-by-4.0', description: 'Labelled support tickets the intent classifier is trained on' } } },
   { id: 'c_ollama', repo: 'models-oci', format: 'docker', ns: 'library', name: 'qwen2.5', version: '0.5b', daysAgo: 5, size: 398e6, downloads: 410, by: { kind: 'user', display_name: 'Malika Yusupova' },
     scan: noAdvisories('docker'),
     extra: { attributes: { model: { runtime: 'ollama', format: 'gguf', name: 'qwen2.5', family: 'qwen2', architecture: 'qwen2', parameters: '494.03M', quantization: 'Q4_K_M', context_length: 32768, weights_bytes: 397_808_192, weight_files: 1 } } } },
@@ -163,6 +168,45 @@ function imageOf(s: Seed): ComponentDetail['image'] {
   };
 }
 
+/** The files of a Hugging Face commit, adding up to its size. */
+function hubFiles(c: ComponentDetail): [string, number][] {
+  const small: [string, number][] =
+    c.attributes?.kind === 'dataset'
+      ? [['README.md', 2_100], ['data/labels.csv', 640]]
+      : [['README.md', 5_200], ['config.json', 730], ['tokenizer.json', 11.4e6]];
+  const rest = c.size_bytes - small.reduce((n, [, size]) => n + size, 0);
+  return [...small, [c.attributes?.kind === 'dataset' ? TICKETS : 'model.safetensors', rest]];
+}
+
+const TICKETS = 'data/train-00000-of-00001.parquet';
+
+/** What the server reads from the demo dataset's files. */
+const PREVIEWS: Record<string, DataPreview> = {
+  [TICKETS]: {
+    path: TICKETS,
+    format: 'parquet',
+    columns: [{ name: 'ticket_id', type: 'int64' }, { name: 'created_at', type: 'timestamp[ms]' }, { name: 'subject', type: 'string' }, { name: 'language', type: 'string' }, { name: 'intent', type: 'string' }],
+    rows: [
+      ['104211', '2026-10-02 08:14:09', 'Card payment declined twice', 'en', 'payments'],
+      ['104212', '2026-10-02 08:16:41', 'Cannot sign in after password reset', 'en', 'access'],
+      ['104213', '2026-10-02 08:21:30', 'Rechnung für September fehlt', 'de', 'billing'],
+      ['104214', '2026-10-02 08:22:05', 'App closes when I open the map', 'en', 'bug'],
+      ['104215', '2026-10-02 08:29:57', 'Cambiar la dirección de entrega', 'es', 'delivery'],
+      ['104216', '2026-10-02 08:31:12', 'Please delete my account', 'en', 'privacy'],
+    ],
+    total_rows: 182_440,
+    truncated: true,
+  },
+  'data/labels.csv': {
+    path: 'data/labels.csv',
+    format: 'csv',
+    columns: [{ name: 'intent' }, { name: 'team' }],
+    rows: [['payments', 'Payments'], ['access', 'Identity'], ['billing', 'Finance'], ['bug', 'Mobile'], ['delivery', 'Logistics'], ['privacy', 'Legal']],
+    total_rows: -1,
+    truncated: false,
+  },
+};
+
 function assetsFor(c: ComponentDetail): Asset[] {
   const created = c.published_at;
   if (c.format === 'docker') {
@@ -194,6 +238,19 @@ function assetsFor(c: ComponentDetail): Asset[] {
                 ? `linux-64/${c.name}-${c.version}-py312_0.conda`
                 : full;
   const sha = c.checksums.sha256 ?? hex(c.id);
+  if (c.format === 'huggingface') {
+    return hubFiles(c).map(([path, size], i) => ({
+      id: `${c.id}_a${i}`,
+      path,
+      kind: 'content',
+      blob_digest: `sha256:${hex(`${c.id}${path}`)}`,
+      content_type: 'application/octet-stream',
+      size_bytes: size,
+      checksums: { sha256: hex(`${c.id}${path}`) },
+      created_at: created,
+      last_downloaded_at: c.last_downloaded_at ?? null,
+    }));
+  }
   return [
     {
       id: `${c.id}_a0`,
@@ -732,13 +789,42 @@ export function catalogHandlers(guard: Guard, readableRepos: () => string[], rep
       }),
     ),
 
-    // GET /components/{id}/lineage: no model in the mock catalog has a card naming a base.
+    // GET /components/{id}/preview: the first rows of a data file.
+    http.get(
+      api('/components/:id/preview'),
+      withGuard(({ request, params }) => {
+        const c = find(String(params.id));
+        const path = new URL(request.url).searchParams.get('path') ?? '';
+        const preview = c?.attributes?.kind === 'dataset' ? PREVIEWS[path] : undefined;
+        if (!preview) return error(404, { code: 'not_found', message: 'file not found' });
+        return HttpResponse.json(preview);
+      }),
+    ),
+
+    // GET /assets/{id}/preview: the same, for a file opened by itself.
+    http.get(
+      api('/assets/:id/preview'),
+      withGuard(({ params }) => {
+        const asset = state.components.flatMap(assetsFor).find((x) => x.id === String(params.id));
+        const preview = asset && PREVIEWS[asset.path];
+        if (!preview) return error(404, { code: 'not_found', message: 'file not found' });
+        return HttpResponse.json(preview);
+      }),
+    ),
+
+    // GET /components/{id}/lineage: the classifier's card names Qwen3-0.6B as its base.
     http.get(
       api('/components/:id/lineage'),
       withGuard(({ params }) => {
         const c = find(String(params.id));
         if (!c) return error(404, { code: 'not_found', message: 'component not found' });
-        return HttpResponse.json({ bases: [], derivatives: [] });
+        const link = (m: ComponentDetail) => ({ component_id: m.id, repository: m.repository, namespace: m.namespace, name: m.name, version: m.version, created_at: m.published_at });
+        const base = find('c_hf_qwen');
+        const tuned = find('c_hf_intent');
+        return HttpResponse.json({
+          bases: c.id === 'c_hf_intent' ? [{ name: 'Qwen/Qwen3-0.6B', relation: 'finetune', models: base ? [link(base)] : [] }] : [],
+          derivatives: c.id === 'c_hf_qwen' && tuned ? [{ ...link(tuned), relation: 'finetune' }] : [],
+        });
       }),
     ),
 

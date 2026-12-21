@@ -83,7 +83,7 @@ describe('search', () => {
     await user.keyboard('{Enter}');
     await waitFor(() => expect(q(history)).toBe('format:maven'));
     const results = await screen.findByRole('list', { name: 'Search results' });
-    expect(within(results).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(results).getAllByRole('listitem')).toHaveLength(3);
 
     // ArrowDown moves from the box into the results, Escape returns.
     box.focus();
