@@ -1,1 +1,0 @@
-import{Bo as e,Wa as t}from"./index-B_8e-YCF.js";import{t as n}from"./FormatIcon-B8MjmPAr.js";var r=e();function i(e,i){let a=e.map(e=>({value:e,label:t[e].label,icon:(0,r.jsx)(n,{format:e,size:16,label:null})}));return i===void 0?a:[{value:``,label:i},...a]}export{i as t};
