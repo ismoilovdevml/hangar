@@ -130,8 +130,8 @@ function initialNodes(): SystemNode[] {
 }
 
 const MESSAGES: [LogLevel, string, Record<string, unknown>][] = [
-  ['info', 'http request', { method: 'GET', path: '/repository/nuget-group/v3/index.json', route: '/repository/{repo}/*', status: 200, duration_ms: 4, principal: 'ci-runner', repository: 'nuget-group' }],
-  ['info', 'http request', { method: 'PUT', path: '/repository/nuget-hosted/', route: '/repository/{repo}/*', status: 201, duration_ms: 182, principal: 'release-bot', repository: 'nuget-hosted' }],
+  ['info', 'http request', { method: 'GET', path: '/repository/nuget-proxy/index.json', route: '/repository/{repo}/*', status: 200, duration_ms: 4, principal: 'ci-runner', repository: 'nuget-proxy' }],
+  ['info', 'http request', { method: 'PUT', path: '/repository/nuget-internal/', route: '/repository/{repo}/*', status: 201, duration_ms: 182, principal: 'release-bot', repository: 'nuget-internal' }],
   ['debug', 'proxy cache hit', { repository: 'nuget-proxy', path: 'newtonsoft.json/13.0.3/newtonsoft.json.13.0.3.nupkg' }],
   ['warn', 'upstream slow', { repository: 'nuget-proxy', remote: 'https://api.nuget.org/v3/index.json', latency_ms: 2140 }],
   ['info', 'task run finished', { task: 'blob-compaction', run_id: 'r_0192', freed_bytes: 104857600 }],

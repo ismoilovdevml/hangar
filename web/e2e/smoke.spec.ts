@@ -69,7 +69,7 @@ test('overview renders live data at desktop and phone width', async ({ page }) =
   for (const [name, size] of [['overview-1440', DESKTOP], ['overview-390', PHONE]] as const) {
     await page.setViewportSize(size);
     await page.goto('/');
-    await expect(page.getByText('6.13 TiB', { exact: true })).toBeVisible();
+    await expect(page.getByText('6.14 TiB', { exact: true })).toBeVisible();
     await expect(page.getByText('98.3%', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: /Review 1 critical vulnerability/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /log4j-core/ })).toBeVisible();
@@ -112,7 +112,7 @@ test('repositories list filters through the URL at desktop and phone width', asy
     await page.setViewportSize(size);
     await page.goto('/repositories');
     await expect(page.getByRole('link', { name: 'docker-prod', exact: true })).toBeVisible();
-    await expect(page.getByText('Slow upstream')).toBeVisible();
+    await expect(page.getByText('Authentication failed (401)')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: shot(name), fullPage: true });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

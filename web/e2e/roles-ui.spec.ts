@@ -150,7 +150,7 @@ test('repositories are cards on a phone, with totals that ignore the filter', as
   await expect(cards).toBeVisible();
   await expect(page.getByRole('table', { name: 'Repositories' })).toHaveCount(0);
   const first = cards.getByRole('listitem').first();
-  for (const text of ['docker-all', 'Docker', 'Group', 'Online']) await expect(first).toContainText(text);
+  for (const text of ['alpine-proxy', 'Alpine', 'Proxy', 'Online']) await expect(first).toContainText(text);
   const box = (await first.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
   await frame(page, 'repositories-cards-390');

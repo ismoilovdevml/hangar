@@ -336,6 +336,8 @@ const REPO_SEEDS: RepoSeed[] = [
   ['alpine-proxy', 'apk', 'proxy', 'Alpine packages for image builds', 18 * GB, 'online', { proxy: { remote_url: 'https://dl-cdn.alpinelinux.org/alpine/', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['cran-proxy', 'cran', 'proxy', '', 9 * GB, 'online', { proxy: { remote_url: 'https://cloud.r-project.org/', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['crates-proxy', 'cargo', 'proxy', '', 6 * GB, 'online', { proxy: { remote_url: 'https://index.crates.io/', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['packagist-proxy', 'composer', 'proxy', '', 1.6 * GB, 'online', { proxy: { remote_url: 'https://repo.packagist.org', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['rubygems-proxy', 'rubygems', 'proxy', '', 2.2 * GB, 'online', { proxy: { remote_url: 'https://rubygems.org', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['terraform-proxy', 'terraform', 'proxy', 'Providers for Terraform and OpenTofu', 22 * GB, 'online', { proxy: { remote_url: 'https://registry.terraform.io', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
 ];
 
@@ -353,6 +355,7 @@ const ACTIVITY_MINUTES: Record<string, number> = {
   'python-conda': 3 * 60, 'python-conda-forge': 8,
   'huggingface-proxy': 4, 'models-internal': 2 * 60, 'models-oci': 50, 'mlflow-artifacts': 25, 'mcp-servers': 5 * 1440,
   'alpine-proxy': 6, 'cran-proxy': 3 * 60, 'crates-proxy': 70, 'terraform-proxy': 15,
+  'packagist-proxy': 4 * 60, 'rubygems-proxy': 90, 'go-proxy': 45, 'internal-apt': 5 * 60, 'internal-rpm': 5 * 60,
 };
 
 export function repositories(): Repository[] {

@@ -63,8 +63,8 @@ describe('overview', () => {
     const storage = card(/^Storage/);
     expect(storage).toHaveAttribute('href', '/blob-stores');
     // The blob stores' total (see mocks/consistency.test.ts); fs-local has no quota, so there is no share of one.
-    expect(within(storage).getByText('6.13 TiB')).toBeInTheDocument();
-    expect(within(storage).getByText('Docker 56% · 19 formats · no quota on fs-local')).toBeInTheDocument();
+    expect(within(storage).getByText('6.14 TiB')).toBeInTheDocument();
+    expect(within(storage).getByText('Docker 56% · 21 formats · no quota on fs-local')).toBeInTheDocument();
 
     const security = card(/^Security/);
     expect(security).toHaveAttribute('href', '/vulnerabilities');

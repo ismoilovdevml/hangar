@@ -62,6 +62,10 @@ const SEEDS: Seed[] = [
   // A Scala library: the artifact name carries the Scala version (sbt's %%).
   { id: 'c_scala_etl', repo: 'maven-releases', format: 'maven', ns: 'com.acme.data', name: 'spark-etl_2.13', version: '1.6.0', daysAgo: 2, size: 1.1e6, downloads: 310, by: ci(6240),
     extra: { license: 'Apache-2.0', attributes: { description: 'Shared Spark transformations for the nightly jobs', license: 'Apache-2.0' } } },
+  { id: 'c_scala_etl_212', repo: 'maven-releases', format: 'maven', ns: 'com.acme.data', name: 'spark-etl_2.12', version: '1.6.0', daysAgo: 2, size: 1.1e6, downloads: 140, by: ci(6240),
+    extra: { license: 'Apache-2.0', attributes: { description: 'Shared Spark transformations for the nightly jobs', license: 'Apache-2.0' } } },
+  { id: 'c_scala_etl_3', repo: 'maven-releases', format: 'maven', ns: 'com.acme.data', name: 'spark-etl_3', version: '1.6.0', daysAgo: 2, size: 1.0e6, downloads: 26, by: ci(6240),
+    extra: { license: 'Apache-2.0', attributes: { description: 'Shared Spark transformations for the nightly jobs', license: 'Apache-2.0' } } },
   { id: 'c_log4j', repo: 'maven-central', format: 'maven', ns: 'org.apache.logging.log4j', name: 'log4j-core', version: '2.24.1', daysAgo: 30, size: 1.9e6, downloads: 84_000, by: { kind: 'service_account', display_name: 'proxy' },
     scan: { state: 'findings', critical: 0, high: 0, medium: 1, low: 0 } },
   { id: 'c_1207', repo: 'pypi-internal', format: 'pypi', name: 'acme-ml-utils', version: '0.9.4', daysAgo: 1, size: 88_000, downloads: 310, by: ci(1207), scan: { state: 'findings', critical: 0, high: 0, medium: 0, low: 1 } },
@@ -85,15 +89,20 @@ const SEEDS: Seed[] = [
   { id: 'c_ollama', repo: 'models-oci', format: 'docker', ns: 'library', name: 'qwen2.5', version: '0.5b', daysAgo: 5, size: 398e6, downloads: 410, by: { kind: 'user', display_name: 'Malika Yusupova' },
     scan: noAdvisories('docker'),
     extra: { attributes: { model: { runtime: 'ollama', format: 'gguf', name: 'qwen2.5', family: 'qwen2', architecture: 'qwen2', parameters: '494.03M', quantization: 'Q4_K_M', context_length: 32768, weights_bytes: 397_808_192, weight_files: 1 } } } },
-  { id: 'c_mlflow', repo: 'mlflow-artifacts', format: 'mlflow', name: 'churn-model', version: '7', daysAgo: 1, size: 212e6, downloads: 38, by: { kind: 'user', display_name: 'Jasur Karimov' },
-    scan: noAdvisories('mlflow'), extra: { attributes: { description: 'Registered model version 7, logged by run 3f2c9a' } } },
+  { id: 'c_mlflow', repo: 'mlflow-artifacts', format: 'mlflow', ns: '4', name: 'm-7c1e9a20b4d84f0e', version: '', daysAgo: 1, size: 212e6, downloads: 38, by: { kind: 'user', display_name: 'Jasur Karimov' },
+    scan: noAdvisories('mlflow'), extra: { attributes: { kind: 'model', experiment: '4', python_requirements: ['scikit-learn==1.6.1', 'pandas==2.2.3'] } } },
   // Packages from the other formats.
   { id: 'c_mcp', repo: 'mcp-servers', format: 'mcp', ns: 'io.github.acme', name: 'jira-mcp', version: '1.3.0', daysAgo: 6, size: 64_000, downloads: 212, by: ci(6110),
     scan: noAdvisories('mcp'), extra: { attributes: { description: 'Jira issues and sprints for coding agents' } } },
   { id: 'c_apk', repo: 'alpine-proxy', format: 'apk', name: 'curl', version: '8.11.1-r0', daysAgo: 1, size: 260_000, downloads: 5400, by: { kind: 'service_account', display_name: 'proxy' } },
   { id: 'c_cran', repo: 'cran-proxy', format: 'cran', name: 'data.table', version: '1.16.4', daysAgo: 8, size: 5.9e6, downloads: 120, by: { kind: 'service_account', display_name: 'proxy' }, extra: { license: 'MPL-2.0' } },
   { id: 'c_cargo', repo: 'crates-proxy', format: 'cargo', name: 'serde', version: '1.0.217', daysAgo: 11, size: 79_000, downloads: 860, by: { kind: 'service_account', display_name: 'proxy' }, extra: { license: 'MIT OR Apache-2.0' } },
-  { id: 'c_tf_aws', repo: 'terraform-proxy', format: 'terraform', ns: 'hashicorp', name: 'aws', version: '5.82.2', daysAgo: 4, size: 140e6, downloads: 64, by: { kind: 'service_account', display_name: 'proxy' }, scan: noAdvisories('terraform') },
+  { id: 'c_tf_aws', repo: 'terraform-proxy', format: 'terraform', ns: 'registry.terraform.io/hashicorp', name: 'aws', version: '5.82.2', daysAgo: 4, size: 140e6, downloads: 64, by: { kind: 'service_account', display_name: 'proxy' }, scan: noAdvisories('terraform') },
+  { id: 'c_go_text', repo: 'go-proxy', format: 'go', name: 'golang.org/x/text', version: 'v0.31.0', daysAgo: 5, size: 8.4e6, downloads: 730, by: { kind: 'service_account', display_name: 'proxy' }, extra: { license: 'BSD-3-Clause' } },
+  { id: 'c_monolog', repo: 'packagist-proxy', format: 'composer', ns: 'monolog', name: 'monolog', version: '3.9.0', daysAgo: 12, size: 182_000, downloads: 290, by: { kind: 'service_account', display_name: 'proxy' }, extra: { license: 'MIT' } },
+  { id: 'c_nokogiri', repo: 'rubygems-proxy', format: 'rubygems', name: 'nokogiri', version: '1.18.10', daysAgo: 9, size: 4.3e6, downloads: 175, by: { kind: 'service_account', display_name: 'proxy' }, extra: { license: 'MIT' } },
+  { id: 'c_apt_agent', repo: 'internal-apt', format: 'apt', name: 'acme-agent', version: '1.4.0', daysAgo: 3, size: 6.8e6, downloads: 512, by: ci(6302), scan: noAdvisories('apt') },
+  { id: 'c_rpm_agent', repo: 'internal-rpm', format: 'rpm', name: 'acme-agent', version: '1.4.0-1.el9', daysAgo: 3, size: 7.1e6, downloads: 388, by: ci(6302), scan: noAdvisories('rpm') },
 ];
 
 const repoUrl = (format: string, repo: string) => (format === 'docker' ? `${HOST}/${repo}` : `${BASE_URL}/repository/${repo}/`);
@@ -178,6 +187,9 @@ function hubFiles(c: ComponentDetail): [string, number][] {
   return [...small, [c.attributes?.kind === 'dataset' ? TICKETS : 'model.safetensors', rest]];
 }
 
+/** The folder of a Hugging Face repository: models and datasets live apart. */
+const hubFolder = (c: ComponentDetail) => `${c.attributes?.kind === 'dataset' ? 'datasets' : 'models'}/${c.namespace}/${c.name}/`;
+
 const TICKETS = 'data/train-00000-of-00001.parquet';
 
 /** What the server reads from the demo dataset's files. */
@@ -207,13 +219,65 @@ const PREVIEWS: Record<string, DataPreview> = {
   },
 };
 
+/** Where the server stores the package file of a version (internal/formats/<format>). */
+function packageFile(c: ComponentDetail): string {
+  const { name, version, namespace: ns = '' } = c;
+  const full = ns ? `${ns}/${name}` : name;
+  switch (c.format) {
+    case 'npm':
+      return `${full}/-/${name}-${version}.tgz`;
+    case 'maven':
+      return `${ns.replace(/\./g, '/')}/${name}/${version}/${name}-${version}.jar`;
+    case 'pypi':
+      return `packages/${name}/${name.replace(/-/g, '_')}-${version}-py3-none-any.whl`;
+    case 'nuget':
+      return `v3-flatcontainer/${name}/${version}/${name}.${version}.nupkg`;
+    case 'ansible':
+      return `collections/${ns}/${name}/${ns}-${name}-${version}.tar.gz`;
+    case 'conda':
+      return `linux-64/${name}-${version}-py312_0.conda`;
+    case 'helm':
+      return `${name}/${version}/${name}-${version}.tgz`;
+    case 'cargo':
+      return `crates/${name}/${version}/${name}-${version}.crate`;
+    case 'composer':
+      return `dists/${full}/${version}/${hex(c.id, 40)}.zip`;
+    case 'mcp':
+      return `servers/${full}/${version}/server.json`;
+    case 'terraform':
+      return `providers/${full}/${version}/terraform-provider-${name}_${version}_linux_amd64.zip`;
+    case 'go':
+      return `${name}/@v/${version}.zip`;
+    case 'mlflow':
+      return `${ns}/models/${name}/artifacts/model.pkl`;
+    case 'apk':
+      return `v3.22/main/x86_64/${name}-${version}.apk`;
+    case 'cran':
+      return `src/contrib/${name}_${version}.tar.gz`;
+    case 'rubygems':
+      return `gems/${name}-${version}.gem`;
+    case 'apt':
+      return `pool/main/${name.charAt(0)}/${name}/${name}_${version}_amd64.deb`;
+    case 'rpm':
+      return `9/x86_64/${name}-${version}.x86_64.rpm`;
+    default:
+      return full;
+  }
+}
+
+/** The preview of a stored file: the path ends in the file's name inside its repository. */
+function previewOf(path: string): DataPreview | undefined {
+  const key = Object.keys(PREVIEWS).find((k) => path === k || path.endsWith(`/${k}`));
+  return key ? { ...PREVIEWS[key]!, path } : undefined;
+}
+
 function assetsFor(c: ComponentDetail): Asset[] {
   const created = c.published_at;
   if (c.format === 'docker') {
     const layers: [string, number][] = [['manifest', 1_800], ['config', 7_400], ['layer-1', 92e6], ['layer-2', 71e6], ['layer-3', 18e6]];
     return layers.map(([p, size], i) => ({
       id: `${c.id}_a${i}`,
-      path: `${c.name}/blobs/sha256:${hex(`${c.id}${p}`)}`,
+      path: `${c.namespace ? `${c.namespace}/` : ''}${c.name}/blobs/sha256:${hex(`${c.id}${p}`)}`,
       kind: i < 2 ? 'metadata' : 'content',
       blob_digest: `sha256:${hex(`${c.id}${p}`)}`,
       content_type: i === 0 ? 'application/vnd.oci.image.manifest.v1+json' : 'application/vnd.oci.image.layer.v1.tar+gzip',
@@ -222,26 +286,12 @@ function assetsFor(c: ComponentDetail): Asset[] {
       last_downloaded_at: null,
     }));
   }
-  const full = c.namespace ? `${c.namespace}/${c.name}` : c.name;
-  const file =
-    c.format === 'npm'
-      ? `${full}/-/${c.name}-${c.version}.tgz`
-      : c.format === 'maven'
-        ? `${(c.namespace ?? '').replace(/\./g, '/')}/${c.name}/${c.version}/${c.name}-${c.version}.jar`
-        : c.format === 'pypi'
-          ? `packages/${c.name}/${c.name.replace(/-/g, '_')}-${c.version}-py3-none-any.whl`
-          : c.format === 'nuget'
-            ? `v3-flatcontainer/${c.name}/${c.version}/${c.name}.${c.version}.nupkg`
-            : c.format === 'ansible'
-              ? `collections/${c.namespace}/${c.name}/${c.namespace}-${c.name}-${c.version}.tar.gz`
-              : c.format === 'conda'
-                ? `linux-64/${c.name}-${c.version}-py312_0.conda`
-                : full;
+  const file = packageFile(c);
   const sha = c.checksums.sha256 ?? hex(c.id);
   if (c.format === 'huggingface') {
     return hubFiles(c).map(([path, size], i) => ({
       id: `${c.id}_a${i}`,
-      path,
+      path: `${hubFolder(c)}${c.version}/${path}`,
       kind: 'content',
       blob_digest: `sha256:${hex(`${c.id}${path}`)}`,
       content_type: 'application/octet-stream',
@@ -447,7 +497,7 @@ function browseAssets(c: ComponentDetail): StoredAsset[] {
     case 'maven':
       return [...own, meta(`${(c.namespace ?? '').replace(/\./g, '/')}/${c.name}/maven-metadata.xml`, 'application/xml')];
     case 'docker': {
-      const manifest: StoredAsset = { ...meta(`${c.name}/manifests/${c.version}`, 'application/vnd.oci.image.manifest.v1+json'), kind: 'content', component: c };
+      const manifest: StoredAsset = { ...meta(`${full}/manifests/${c.version}`, 'application/vnd.oci.image.manifest.v1+json'), kind: 'content', component: c };
       return [...own, manifest].map((a) => ({ ...a, download_url: undefined }));
     }
     case 'nuget': {
@@ -468,7 +518,12 @@ function storedAssets(repo: string): StoredAsset[] {
   return [...seen.values()];
 }
 
-const BROWSE_ROOT: Partial<Record<string, string>> = { nuget: 'v3-flatcontainer/', pypi: 'packages/' };
+const BROWSE_ROOT: Partial<Record<string, string>> = { nuget: 'v3-flatcontainer/', pypi: 'packages/', cargo: 'crates/', ansible: 'collections/', composer: 'dists/', mcp: 'servers/' };
+
+/** Formats without package folders: their packages view lists names at the root. */
+const BY_NAME = new Set(['apk', 'apt', 'rpm', 'rubygems', 'conda', 'cran']);
+/** Formats with a folder per version inside the package's folder. */
+const VERSION_FOLDERS = new Set(['maven', 'nuget', 'helm', 'cargo', 'composer', 'mcp', 'huggingface', 'terraform']);
 
 /** The server's mapping from a browse tree folder to a storage folder. */
 function storageDir(format: string, tree: string): string {
@@ -484,7 +539,7 @@ function folderKind(format: string, tree: string, c: ComponentDetail | undefined
   if (!c) return 'folder';
   const pkg = packageFolder(format, c);
   if (pkg && tree.toLowerCase() === pkg.toLowerCase()) return 'package';
-  if ((format === 'maven' || format === 'nuget') && tree.toLowerCase() === `${pkg}${c.version}/`.toLowerCase()) return 'version';
+  if (VERSION_FOLDERS.has(format) && tree.toLowerCase() === `${pkg}${c.version}/`.toLowerCase()) return 'version';
   return 'folder';
 }
 
@@ -534,7 +589,7 @@ function browse(repos: readonly Repository[], name: string, tree: string, params
     }
   }
   const packagesView = params.get('view') === 'packages' && repo.format !== 'raw';
-  if (packagesView && (repo.format === 'apt' || repo.format === 'rpm')) {
+  if (packagesView && BY_NAME.has(repo.format)) {
     // No package folders in pool/ paths: one entry per package name at the root.
     const names = new Map<string, BrowseEntry>();
     if (!tree) {
@@ -561,8 +616,29 @@ function browse(repos: readonly Repository[], name: string, tree: string, params
 /** The tree folder of c's package ("" when the format has none). */
 function packageFolder(format: string, c: ComponentDetail): string {
   const full = c.namespace ? `${c.namespace}/${c.name}` : c.name;
-  if (format === 'ansible') return `collections/${full}/`;
-  return format === 'maven' ? `${(c.namespace ?? '').replace(/\./g, '/')}/${c.name}/` : format === 'npm' || format === 'docker' || format === 'nuget' || format === 'pypi' ? `${full}/` : '';
+  switch (format) {
+    case 'maven':
+      return `${(c.namespace ?? '').replace(/\./g, '/')}/${c.name}/`;
+    case 'huggingface':
+      return hubFolder(c);
+    case 'terraform':
+      return `providers/${full}/`;
+    case 'mlflow':
+      return `${c.namespace}/models/${c.name}/`;
+    case 'npm':
+    case 'docker':
+    case 'nuget':
+    case 'pypi':
+    case 'helm':
+    case 'go':
+    case 'cargo':
+    case 'ansible':
+    case 'composer':
+    case 'mcp':
+      return `${full}/`;
+    default:
+      return '';
+  }
 }
 
 /** Whether a tree folder lies inside c's own package folder (its versions and files). */
@@ -795,7 +871,7 @@ export function catalogHandlers(guard: Guard, readableRepos: () => string[], rep
       withGuard(({ request, params }) => {
         const c = find(String(params.id));
         const path = new URL(request.url).searchParams.get('path') ?? '';
-        const preview = c?.attributes?.kind === 'dataset' ? PREVIEWS[path] : undefined;
+        const preview = c?.attributes?.kind === 'dataset' ? previewOf(path) : undefined;
         if (!preview) return error(404, { code: 'not_found', message: 'file not found' });
         return HttpResponse.json(preview);
       }),
@@ -806,7 +882,7 @@ export function catalogHandlers(guard: Guard, readableRepos: () => string[], rep
       api('/assets/:id/preview'),
       withGuard(({ params }) => {
         const asset = state.components.flatMap(assetsFor).find((x) => x.id === String(params.id));
-        const preview = asset && PREVIEWS[asset.path];
+        const preview = asset && previewOf(asset.path);
         if (!preview) return error(404, { code: 'not_found', message: 'file not found' });
         return HttpResponse.json(preview);
       }),
