@@ -208,7 +208,7 @@ export function packageTreePath(format: string, ns: string | undefined, name: st
     case 'mlflow':
       // {experiment}/{run}/artifacts/... ; {experiment}/models/{model}/artifacts/...
       if (!ns) return undefined;
-      return kind === 'model' ? `${ns}/models/${name}/` : `${ns}/${name}/`;
+      return name.startsWith('m-') ? `${ns}/models/${name}/` : `${ns}/${name}/`;
     default:
       return undefined;
   }

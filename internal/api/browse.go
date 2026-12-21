@@ -154,9 +154,11 @@ func componentFolders(format string, c *catalog.BrowseComponent) (pkg, version s
 	case "composer", "mcp": // vendor (or namespace), package (or server), version, files
 		pkg = c.Namespace + "/" + c.Name + "/"
 		return pkg, pkg + c.Version + "/"
-	case "huggingface": // models|datasets, org, name, commit, files (models/ here; see hfFolders)
+	case "huggingface": // models|datasets, org, name, commit, files (models/ here; see treeFolders)
 		pkg = "models/" + full + "/"
 		return pkg, pkg + c.Version + "/"
+	case "mlflow": // experiment, run, artifacts (a run's folder here; see treeFolders)
+		return full + "/", ""
 	case "terraform":
 		if strings.Contains(c.Namespace, "/") { // a provider: hostname/namespace/type/version/archives
 			pkg = "providers/" + c.Namespace + "/" + c.Name + "/"
@@ -173,7 +175,7 @@ func folderKind(format, tree string, c *catalog.BrowseComponent) string {
 	if c == nil {
 		return nodeFolder
 	}
-	pkg, ver := hfFolders(format, tree, c)
+	pkg, ver := treeFolders(format, tree, c)
 	norm := tree
 	if format == "pypi" {
 		norm = pypiSeparators.ReplaceAllString(strings.ToLower(tree), "-")
@@ -191,7 +193,7 @@ func folderKind(format, tree string, c *catalog.BrowseComponent) string {
 // package folder of c (its version folders, @v, manifests, blobs): storage
 // of that package, not a package of its own.
 func insidePackage(format, tree string, c *catalog.BrowseComponent) bool {
-	pkg, _ := hfFolders(format, tree, c)
+	pkg, _ := treeFolders(format, tree, c)
 	if pkg == "" {
 		return false
 	}
@@ -203,13 +205,17 @@ func insidePackage(format, tree string, c *catalog.BrowseComponent) bool {
 	return len(norm) > len(pkg) && strings.HasPrefix(norm, pkg)
 }
 
-// hfFolders is componentFolders, with a Hugging Face dataset's folders
-// under datasets/ when tree is there (a model's and a dataset's names
-// look alike).
-func hfFolders(format, tree string, c *catalog.BrowseComponent) (pkg, version string) {
+// treeFolders is componentFolders for a component found below tree, for
+// formats that keep two kinds of components apart whose names look alike: a
+// Hugging Face dataset is under datasets/ rather than models/, and a model
+// logged to MLflow under {experiment}/models/ rather than {experiment}/.
+func treeFolders(format, tree string, c *catalog.BrowseComponent) (pkg, version string) {
 	pkg, version = componentFolders(format, c)
-	if format == "huggingface" && strings.HasPrefix(tree, "datasets/") {
+	switch {
+	case format == "huggingface" && strings.HasPrefix(tree, "datasets/"):
 		pkg, version = "datasets/"+strings.TrimPrefix(pkg, "models/"), "datasets/"+strings.TrimPrefix(version, "models/")
+	case format == "mlflow" && strings.HasPrefix(tree, c.Namespace+"/models/"):
+		pkg = c.Namespace + "/models/" + c.Name + "/"
 	}
 	return pkg, version
 }

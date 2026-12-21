@@ -74,6 +74,12 @@ func TestFolderKind(t *testing.T) {
 		{"huggingface", "models/acme/bot/", c("acme", "bot", "abc123"), nodePackage},
 		{"huggingface", "datasets/acme/tickets/", c("acme", "tickets", "def456"), nodePackage},
 		{"huggingface", "datasets/acme/tickets/def456/", c("acme", "tickets", "def456"), nodeVersion},
+		{"mlflow", "4/", c("4", "3f2c9a", ""), nodeFolder},
+		{"mlflow", "4/3f2c9a/", c("4", "3f2c9a", ""), nodePackage},
+		{"mlflow", "4/3f2c9a/artifacts/", c("4", "3f2c9a", ""), nodeFolder},
+		{"mlflow", "4/models/", c("4", "m-7c1e", ""), nodeFolder},
+		{"mlflow", "4/models/m-7c1e/", c("4", "m-7c1e", ""), nodePackage},
+		{"mlflow", "4/models/m-7c1e/artifacts/", c("4", "m-7c1e", ""), nodeFolder},
 	} {
 		if got := folderKind(tc.format, tc.tree, tc.c); got != tc.want {
 			t.Errorf("folderKind(%s, %q) = %s, want %s", tc.format, tc.tree, got, tc.want)
