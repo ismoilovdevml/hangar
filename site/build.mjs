@@ -311,9 +311,11 @@ function describe(page, max = 160) {
   if (text.length <= max) return text;
   // Whole sentences when they fit, so a description never stops mid-sentence.
   let out = '';
-  for (const s of text.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? []) {
-    if ((out + s).trim().length > max) break;
-    out += s;
+  // A sentence ends at a full stop before a space and a capital: not inside
+  // "Apache-2.0", "init.d" or "e.g. this".
+  for (const s of text.split(/(?<=[^.\s]{2}[.!?])\s+(?=[A-Z0-9])/)) {
+    if (!/[.!?]$/.test(s) || `${out} ${s}`.trim().length > max) break;
+    out = `${out} ${s}`.trim();
   }
   if (out.trim().length >= max * 0.45) return out.trim();
   // One long sentence: stop at its last clause break that fits.
