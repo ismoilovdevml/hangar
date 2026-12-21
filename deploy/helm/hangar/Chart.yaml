@@ -51,6 +51,7 @@ keywords:
   - nexus
   - artifactory
   - harbor
+  - ai
   - ai-models
   - llm
   - ollama
@@ -59,6 +60,8 @@ keywords:
   - vulnerability-scanning
   - self-hosted
   - apk
+  - scala
+  - open-source
   - air-gapped
 maintainers:
   - name: ismoilovdevml
@@ -69,6 +72,13 @@ annotations:
   artifacthub.io/category: integration-delivery
   artifacthub.io/license: Apache-2.0
   artifacthub.io/prerelease: "false"
+  artifacthub.io/operator: "false"
+  artifacthub.io/changes: |
+    - kind: changed
+      description: Every change of this release is in the changelog
+      links:
+        - name: Changelog
+          url: https://hangarregistry.com/docs/changelog/
   # The images a default install runs, for Artifact Hub's image list and
   # security report (the chart does not render without a database, so it
   # cannot find them itself). check-chart-version.sh keeps the tags in step.
@@ -89,6 +99,8 @@ annotations:
       url: https://hangarregistry.com/docs/
     - name: Live demo
       url: https://hangarregistry.com/demo/
+    - name: Pricing and commercial support
+      url: https://hangarregistry.com/pricing/
     - name: support
       url: https://github.com/ismoilovdevml/hangar/issues
   artifacthub.io/screenshots: |
