@@ -1,3 +1,4 @@
+<!-- description: Hangar Registry compared with Sonatype Nexus, JFrog Artifactory, Harbor and GitLab: formats, high availability, scanning, policies, limits and licences. -->
 # Hangar compared with Nexus, Artifactory and Harbor
 
 **Hangar is a free, Apache-2.0, self-hosted registry for packages, container
@@ -17,18 +18,22 @@ you move.
 | Vulnerability scanning | Included: OSV for packages (online or an offline copy), Trivy for images | Separate paid Sonatype products | JFrog Xray, a separate paid product | Trivy for images, included |
 | Supply-chain policies | Included: promotion with a vulnerability gate, signature, license and pickle policies, SBOMs | Sonatype Repository Firewall and Lifecycle, separate paid products | JFrog Xray and Curation, separate paid products | Cosign signature enforcement and immutable tags |
 | Usage limits | None | Community Edition: 40 000 components and 100 000 requests a day | Open-source edition: few formats | None |
+| Enterprise sign-in | Included: SAML 2.0, OIDC, LDAP, Kerberos, SCIM 2.0 | LDAP; SAML in Pro | SAML and SCIM in Enterprise X | OIDC and LDAP / Active Directory |
+| Replication to other sites | Included, with bandwidth limits and quiet hours | Pro | Enterprise X | Included, between OCI registries |
 | Licence | Apache-2.0, free | Community Edition free with limits, Pro paid | AGPL-3.0 open-source edition, paid subscriptions | Apache-2.0, CNCF graduated |
 
 ¹ From the vendors' public documentation as we understand it in December
 2026; not tested by this project. Editions, limits and licences change:
 check with the vendor ([Sonatype](https://help.sonatype.com/en/ce-onboarding.html),
-[JFrog](https://jfrog.com/open-source/), [Harbor](https://goharbor.io/)).
+[feature matrix](https://help.sonatype.com/en/nexus-repository-feature-matrix.html),
+[JFrog](https://jfrog.com/open-source/), [pricing](https://jfrog.com/pricing/), [Harbor](https://goharbor.io/)).
 
 ## Detailed comparisons
 
 - [Hangar vs Sonatype Nexus Repository](nexus.md): an open-source Nexus alternative
 - [Hangar vs JFrog Artifactory](artifactory.md): an open-source Artifactory alternative
 - [Hangar vs Harbor](harbor.md): when you need more than container images
+- [Hangar vs the GitLab package registry](gitlab.md): one registry next to GitLab's code and CI
 
 ## Use cases
 

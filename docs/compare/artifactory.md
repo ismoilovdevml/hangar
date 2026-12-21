@@ -1,3 +1,4 @@
+<!-- description: An open-source Artifactory alternative: 21 formats in one Go binary, with high availability, vulnerability scanning, SBOMs and policies included. -->
 # Hangar vs JFrog Artifactory: an open-source Artifactory alternative
 
 **Hangar is an Apache-2.0, self-hosted alternative to JFrog Artifactory:
@@ -41,7 +42,7 @@ on JFrog Pipelines or Distribution, or on JFrog's commercial support.
 
 ```bash
 echo "$ARTIFACTORY_TOKEN" | hangar plan-migration --from artifactory \
-  --url https://acme.jfrog.io/artifactory --username mover --password-stdin -o artifactory-move
+  --url https://northwind.jfrog.io/artifactory --username mover --password-stdin -o artifactory-move
 hangar apply -f artifactory-move/repositories.yaml
 ```
 

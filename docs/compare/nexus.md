@@ -1,3 +1,4 @@
+<!-- description: An open-source Nexus alternative: the same hosted, proxy and group repositories, with high availability, scanning and policies included and no component limits. -->
 # Hangar vs Sonatype Nexus Repository: an open-source Nexus alternative
 
 **Hangar is an Apache-2.0 alternative to Sonatype Nexus Repository: the
@@ -19,7 +20,7 @@ Nexus server.
   files, plus Alpine apk, Ansible, Terraform, Hugging Face, MLflow and MCP
   registries ([formats](../FORMATS.md)).
 - **Cleanup policies, tasks, blob stores** (filesystem or S3) and
-  **LDAP, SAML and OIDC** sign-in.
+  **LDAP** sign-in.
 
 ## What is different
 
@@ -28,12 +29,16 @@ Nexus server.
 | Price and licence | Free, Apache-2.0 | Free, with usage limits | Paid |
 | Limits | None | 40 000 components, 100 000 requests a day¹ | None |
 | High availability | Included | — | Included |
+| SAML sign-in | Included, with OIDC, Kerberos and SCIM | — | SAML |
+| Replication to other sites | Included | — | Included |
+| Staging and promotion | Included, with a second approval | — | Staging |
 | Vulnerability scanning | Included (OSV for packages, also offline; Trivy for images) | Separate products | Separate products |
 | Policies: promotion gates, signatures, licenses, pickle files | Included | Separate products (Firewall, Lifecycle) | Separate products |
 | Runtime | One Go binary, PostgreSQL 16+ | JVM, embedded or external database | JVM, PostgreSQL |
 | Formats | 21 | More (Conan, CocoaPods, ...) | More |
 
-¹ [Sonatype Community Edition onboarding](https://help.sonatype.com/en/ce-onboarding.html),
+¹ [Sonatype Community Edition onboarding](https://help.sonatype.com/en/ce-onboarding.html)
+and [feature matrix](https://help.sonatype.com/en/nexus-repository-feature-matrix.html),
 as of December 2026. Check the current terms with Sonatype.
 
 ## When to choose Hangar
@@ -42,7 +47,7 @@ as of December 2026. Check the current terms with Sonatype.
   Pro is not in the budget.
 - You want high availability, scanning, SBOMs and promotion gates without
   extra products, or a registry that runs well on a small VM (one node
-  served 28 000 Maven requests a second in our
+  of v0.1 served 28 000 Maven requests a second in our
   [benchmark](../operations/performance.md)).
 - You also need AI models (Hugging Face, MLflow, Ollama) or an MCP
   registry next to your packages.

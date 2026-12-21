@@ -1,3 +1,4 @@
+<!-- description: Check that a Hangar release is genuine: cosign signatures, SBOMs and SLSA build provenance of the images, the chart, the RPMs and the binaries. -->
 # Verify a release
 
 Every release is built by the repository's release workflow

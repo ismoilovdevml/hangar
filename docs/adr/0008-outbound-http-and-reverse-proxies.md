@@ -1,3 +1,4 @@
+<!-- description: Decision record: how Hangar reaches upstream registries through corporate proxies and runs behind reverse proxies. -->
 # 0008. Outbound HTTP proxies and running behind reverse proxies
 
 Date: 2026-11-03 · Status: Accepted

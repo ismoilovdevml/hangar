@@ -1,3 +1,4 @@
+<!-- description: Decision record: why Hangar keeps its metadata in PostgreSQL, through pgx, with goose migrations. -->
 # 0002. PostgreSQL with pgx and goose migrations
 
 Date: 2026-11-03 · Status: Accepted

@@ -1,3 +1,4 @@
+<!-- description: Alpine package repositories for apk-tools 2 and 3: a caching proxy of Alpine's CDN and hosted repositories for your own packages, with signed indexes. -->
 # Alpine packages (apk)
 
 Hangar serves Alpine Linux package repositories for apk-tools 2 and 3: a

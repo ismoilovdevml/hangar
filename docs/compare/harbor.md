@@ -1,3 +1,4 @@
+<!-- description: Hangar vs Harbor: container images with Trivy scanning and cosign policies, plus npm, Maven, PyPI, Hugging Face and 16 more formats in one registry. -->
 # Hangar vs Harbor: container images and every other package
 
 **Harbor is an excellent CNCF registry for container images and other OCI

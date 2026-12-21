@@ -1,3 +1,4 @@
+<!-- description: How Hangar scans packages with OSV and images with Trivy, also offline: what is checked and when, fix plans, quarantine, waivers and alerts. -->
 # Vulnerability scanning
 
 Hangar checks every npm, Maven, PyPI, NuGet, Go, Cargo, Composer, RubyGems and CRAN

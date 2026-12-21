@@ -1,3 +1,4 @@
+<!-- description: The design system of the Hangar web UI: colours, type, panels, states and the light and dark themes. -->
 # Hangar · Dawn — design system
 
 Calm, easy on the eyes: a misty lake-at-dawn wallpaper behind frosted-glass panels
