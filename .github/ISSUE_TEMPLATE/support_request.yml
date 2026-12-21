@@ -1,0 +1,35 @@
+name: Support plan or migration
+description: Ask about a support plan, a migration, a production setup or an architecture review
+title: "Support request: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Plans and prices: <https://hangarregistry.com/pricing/>. This issue is public: leave out host names, credentials and anything confidential.
+  - type: dropdown
+    id: topic
+    attributes:
+      label: What do you need?
+      options:
+        - Team Support
+        - Production Support
+        - Enterprise
+        - Migration from another registry
+        - Production setup and hardening
+        - Architecture and sizing review
+        - Support retainer
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: situation
+    attributes:
+      label: Your situation
+      description: The registry you use today, the formats, roughly how many repositories and how much data, and when you need it.
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: How to reach you
+      description: Optional, and public. Without it we answer in this issue.
