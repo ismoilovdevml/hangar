@@ -9,7 +9,7 @@ make help    # every target
 ```
 
 Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
-Questions go to Discussions, bugs and feature requests to the issue forms,
+Questions, bugs and feature requests go to the issue forms,
 and vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 Changes come in small pull requests with tests. Before you open one, run the

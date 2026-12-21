@@ -3,6 +3,9 @@ contact_links:
   - name: Report a security vulnerability
     url: https://github.com/ismoilovdevml/hangar/security/advisories/new
     about: Privately, never in a public issue. See SECURITY.md for what to include and what to expect.
+  - name: Support plans and migrations, privately
+    url: https://hangarregistry.com/pricing/#contact
+    about: Prices and the e-mail address for requests that should not be public.
   - name: Documentation
     url: https://hangarregistry.com/docs/
     about: Client guides, deployment, operations and the REST API reference.

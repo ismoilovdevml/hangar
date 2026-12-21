@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Plans and prices: <https://hangarregistry.com/pricing/>. This issue is public: leave out host names, credentials and anything confidential.
+        Plans and prices: <https://hangarregistry.com/pricing/>. **This issue is public.** To write privately, send an e-mail to <sales@hangarregistry.com> instead. Leave host names, credentials and anything confidential out of this form.
   - type: dropdown
     id: topic
     attributes:

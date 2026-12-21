@@ -212,8 +212,8 @@ make help    # everything else
 ```
 
 Tests, the real-client e2e suite and Playwright: [CONTRIBUTING.md](CONTRIBUTING.md).
-Questions and ideas: GitHub Discussions; bugs and feature requests: the issue
-forms. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+Questions, bugs and feature requests: the
+[issue forms](https://github.com/ismoilovdevml/hangar/issues/new/choose). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

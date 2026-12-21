@@ -6,8 +6,8 @@ body:
     attributes:
       value: |
         Check the [roadmap](https://github.com/ismoilovdevml/hangar/blob/main/docs/ROADMAP.md)
-        first: the feature may be planned already. Open questions and ideas
-        that are not yet a concrete proposal fit better in Discussions.
+        first: the feature may be planned already. An open
+        question or a rough idea is welcome too: say so in the title.
   - type: textarea
     id: problem
     attributes:
