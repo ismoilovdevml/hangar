@@ -1,13 +1,14 @@
 # Hangar Registry
 
-Hangar Registry (Hangar for short) is a self-hosted registry for packages, container images and AI models: one Go binary with PostgreSQL that can take the place of Nexus, Artifactory and Harbor for 21 formats, from Docker, npm, Maven and PyPI to Helm, Hugging Face models and MLflow. Vulnerability scanning, SBOMs, signature and license policies, SSO and high availability are included. Apache-2.0, with no seat or component limits.
+**An open-source alternative to Sonatype Nexus, JFrog Artifactory and Harbor, for packages, container images and AI models.** One Go binary and PostgreSQL, with high availability, SSO, vulnerability scanning and supply-chain policies included, and no seat, component or request limits.
 
 [![Release](https://img.shields.io/github/v/release/ismoilovdevml/hangar)](https://github.com/ismoilovdevml/hangar/releases/latest)
 [![License](https://img.shields.io/github/license/ismoilovdevml/hangar)](LICENSE)
 [![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/hangar-registry)](https://artifacthub.io/packages/helm/hangar-registry/hangar)
+[![Live demo](https://img.shields.io/badge/demo-live-2E9E5B)](https://hangarregistry.com/demo/)
 [![Go version](https://img.shields.io/github/go-mod/go-version/ismoilovdevml/hangar)](go.mod)
 
-**[Website](https://hangarregistry.com/)** · **[Live demo](https://hangarregistry.com/demo/)** (runs in your browser, nothing to install) · **[Documentation](https://hangarregistry.com/docs/)** · [Releases](https://github.com/ismoilovdevml/hangar/releases)
+**[Website](https://hangarregistry.com/)** · **[Live demo](https://hangarregistry.com/demo/)** (runs in your browser, nothing to install) · **[Documentation](https://hangarregistry.com/docs/)** · **[Support and migration help](https://hangarregistry.com/pricing/)** · [Releases](https://github.com/ismoilovdevml/hangar/releases)
 
 ```bash
 # Linux with Docker: Hangar and PostgreSQL, secrets generated, an admin printed at the end
@@ -17,23 +18,28 @@ curl -fsSL https://hangarregistry.com/install.sh | sudo bash
 helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar -n hangar --create-namespace -f values.yaml
 ```
 
+There is also an [RPM for RHEL 9](docs/deploy/install-rpm.md) and a [single binary](docs/deploy/install-binary.md).
+
 Moving from Nexus 3, Artifactory, Harbor or GitLab: `hangar plan-migration` reads the old server and writes its repositories as YAML you review and apply ([Move to Hangar](docs/guides/migrate.md)).
 
 ![Hangar overview](docs/screenshots/overview.jpg)
 
 ## What it does
 
+Hangar Registry is Hangar for short; the binary and its commands are `hangar`.
+
 - **Formats (21):** Docker/OCI (including OCI Helm charts, stored cosign signatures and AI model artifacts for Ollama, Docker Model Runner and ModelPack), npm, Maven/Gradle, PyPI, NuGet, Go modules, Helm chart repositories, Cargo, Composer (PHP), RubyGems, Conda (conda, mamba, pixi), CRAN (R: install.packages, pak, renv), MLflow artifact stores (runs, logged models and registered versions), Ansible collections, Terraform/OpenTofu providers and modules, Hugging Face Hub (proxy and hosted), MCP registries (your MCP servers and the official registry filtered to approved ones), APT (Debian/Ubuntu), RPM (dnf/yum), Alpine apk (proxy of Alpine's CDN, hosted with signed indexes) and raw files. Each is tested with its real clients ([FORMATS.md](docs/FORMATS.md)).
 - **Repository types:** hosted (your own packages), proxy (a cache of a public registry) and group (several repositories behind one URL), with [routing rules](docs/guides/routing-rules.md) against dependency confusion and storage quotas.
 - **Supply chain:** [promotion](docs/guides/promotion.md) from staging to prod without copying bytes, gated on open vulnerabilities; [signature policies](docs/guides/signature-policy.md) that serve only cosign-signed images, by key or keyless (Fulcio and Rekor) identity; [license policies](docs/guides/license-policy.md) that quarantine what your legal team refuses; CycloneDX and SPDX SBOMs of images, and "Used by": which images contain a vulnerable package and who pulled it.
 - **AI models:** Hugging Face Hub (proxy and hosted, `hf download` and `hf upload`, Xet included), Ollama, Docker Model Runner and ModelPack; [pickle policies](docs/guides/ai-models.md#pickle-files) refuse PyTorch checkpoints that run code when loaded, or accept only safetensors and GGUF; model lineage (fine-tunes, quantizations) and dataset previews.
 - **Access:** users, roles and scoped access tokens for people and CI, [projects](docs/guides/projects.md) that give each team its repositories, members and quota, OIDC, SAML 2.0, LDAP / Active Directory and Kerberos sign-in, SCIM provisioning, [keyless CI sign-in](docs/guides/ci-oidc.md) from GitHub Actions and GitLab CI (OIDC trust policies), and an audit log of every change and failed sign-in.
-- **Security:** every request needs sign-in unless a repository allows anonymous read; upstream credentials and S3 keys are encrypted in the database; vulnerability scanning against OSV advisories and, for images, Trivy.
-- **Automation:** [config as code](docs/guides/config-as-code.md) (`hangar apply`, `diff`, `export`), [webhooks](docs/guides/webhooks.md) for Slack, Teams, Discord, Mattermost, Telegram and PagerDuty, a [CLI](docs/guides/cli.md) (`hangar login`, `search`, `promote`, `upload`, `doctor`) and a REST API.
+- **Security:** every request needs sign-in unless a repository allows anonymous read; upstream credentials and S3 keys are encrypted in the database; vulnerability scanning against OSV advisories (online, or an [offline copy](docs/guides/vulnerabilities.md#offline-osv-database) for closed networks) and, for images, Trivy; secrets from [HashiCorp Vault](docs/deploy/README.md#secrets-from-hashicorp-vault) and [audit events to a SIEM](docs/security.md#audit-events-to-a-siem).
+- **Automation:** [config as code](docs/guides/config-as-code.md) (`hangar apply`, `diff`, `export`), a [Terraform provider](https://github.com/ismoilovdevml/terraform-provider-hangar), [webhooks](docs/guides/webhooks.md) for Slack, Teams, Discord, Mattermost, Telegram, PagerDuty and e-mail, a [CLI](docs/guides/cli.md) (`hangar login`, `search`, `promote`, `upload`, `doctor`) and a REST API.
 - **Moving and air gaps:** [`hangar plan-migration`](docs/guides/migrate.md) turns a Nexus 3, Artifactory, Harbor or GitLab server into Hangar repositories, and a proxy copy task moves what clients pull while they keep working; [offline bundles](docs/guides/offline-bundles.md) carry versions into networks without internet.
+- **Data platforms:** a [lakehouse preset](deploy/presets/lakehouse) with Maven, PyPI, Conda, CRAN, Hugging Face and MLflow repositories for Spark and notebook teams.
 - **Cleanup policies:** delete old or unused versions on a schedule, with a preview before anything is removed.
 - **Observability:** Prometheus metrics, JSON logs, OpenTelemetry traces, Grafana dashboards and alert rules in [`deploy/observability`](deploy/observability).
-- **Simple to run:** a single Go binary with the web UI built in, PostgreSQL for metadata, blobs on a filesystem or S3 (with a per-node disk cache), several nodes for high availability, [replication](docs/deploy/high-availability.md#replication-to-an-edge-site-or-a-disaster-recovery-copy) to edge and disaster recovery sites.
+- **Simple to run:** a single Go binary with the web UI built in, PostgreSQL for metadata, blobs on a filesystem, S3 or [Apache Ozone](docs/deploy/requirements.md#s3-compatible-servers) (with a per-node disk cache), several nodes for high availability, [replication](docs/deploy/high-availability.md#replication-to-an-edge-site-or-a-disaster-recovery-copy) to edge and disaster recovery sites.
 
 ## Why Hangar
 
