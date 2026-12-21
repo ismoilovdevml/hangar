@@ -43,8 +43,9 @@ as of December 2026. Check the current terms with Sonatype.
 
 ## When to choose Hangar
 
-- Your Nexus Community Edition is near its component or request limit and
-  Pro is not in the budget.
+- Your Nexus Community Edition is near its
+  [component or request limit](nexus-community-edition-limits.md) and Pro is
+  not in the budget.
 - You want high availability, scanning, SBOMs and promotion gates without
   extra products, or a registry that runs well on a small VM (one node
   of v0.1 served 28 000 Maven requests a second in our

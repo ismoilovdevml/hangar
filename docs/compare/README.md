@@ -31,6 +31,7 @@ check with the vendor ([Sonatype](https://help.sonatype.com/en/ce-onboarding.htm
 ## Detailed comparisons
 
 - [Hangar vs Sonatype Nexus Repository](nexus.md): an open-source Nexus alternative
+- [Nexus Community Edition limits](nexus-community-edition-limits.md): what counts, how to check, what to do
 - [Hangar vs JFrog Artifactory](artifactory.md): an open-source Artifactory alternative
 - [Hangar vs Harbor](harbor.md): when you need more than container images
 - [Hangar vs the GitLab package registry](gitlab.md): one registry next to GitLab's code and CI
