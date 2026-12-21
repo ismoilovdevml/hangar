@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://hangarregistry.com/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/</loc></url>
+  <url><loc>https://hangarregistry.com/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/pricing/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/getting-started/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/</loc><lastmod>2026-12-17</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/faq/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/compare/</loc><lastmod>2026-12-17</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/compare/nexus/</loc><lastmod>2026-12-17</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/compare/artifactory/</loc><lastmod>2026-12-17</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/compare/harbor/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/faq/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/compare/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/compare/nexus/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/compare/artifactory/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/compare/harbor/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/compare/gitlab/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/use-cases/ai-model-registry/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/use-cases/air-gapped/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/ai-agents/</loc><lastmod>2026-12-17</lastmod></url>
@@ -23,20 +25,20 @@
   <url><loc>https://hangarregistry.com/docs/deploy/first-admin/</loc><lastmod>2026-11-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/deploy/backup-restore/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/deploy/upgrade/</loc><lastmod>2026-12-12</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/deploy/verify-release/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/deploy/verify-release/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/deploy/high-availability/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/deploy/disaster-recovery/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/deploy/troubleshooting/</loc><lastmod>2026-12-12</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/ui/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/ui/repositories/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/ui/packages/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/ui/connect/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/ui/vulnerabilities/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/ui/access/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/ui/tasks/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/ui/blob-stores/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/ui/system/</loc></url>
-  <url><loc>https://hangarregistry.com/docs/ui/settings/</loc></url>
+  <url><loc>https://hangarregistry.com/docs/ui/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/ui/repositories/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/ui/packages/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/ui/connect/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/ui/vulnerabilities/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/ui/access/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/ui/tasks/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/ui/blob-stores/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/ui/system/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/ui/settings/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/docker/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/npm/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/maven/</loc><lastmod>2026-12-17</lastmod></url>
@@ -56,7 +58,7 @@
   <url><loc>https://hangarregistry.com/docs/guides/cran/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/apt/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/rpm/</loc><lastmod>2026-12-17</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/guides/apk/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/guides/apk/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/raw/</loc><lastmod>2026-11-09</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/migrate/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/ci/</loc><lastmod>2026-12-06</lastmod></url>
@@ -67,7 +69,7 @@
   <url><loc>https://hangarregistry.com/docs/guides/projects/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/sso/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/routing-rules/</loc><lastmod>2026-12-17</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/guides/vulnerabilities/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/guides/vulnerabilities/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/promotion/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/signature-policy/</loc><lastmod>2026-12-15</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/guides/license-policy/</loc><lastmod>2026-12-12</lastmod></url>
@@ -83,18 +85,18 @@
   <url><loc>https://hangarregistry.com/docs/formats/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/</loc><lastmod>2026-11-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/0001-go-chi-single-binary/</loc><lastmod>2026-11-03</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/adr/0002-postgresql-pgx-goose/</loc><lastmod>2026-11-03</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/adr/0002-postgresql-pgx-goose/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/0003-content-addressed-blobs/</loc><lastmod>2026-11-03</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/0004-nats-jetstream/</loc><lastmod>2026-11-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/0005-react-spa-embedded/</loc><lastmod>2026-11-03</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/0006-clean-room/</loc><lastmod>2026-11-03</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/0007-format-contract-and-routing/</loc><lastmod>2026-11-03</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/adr/0008-outbound-http-and-reverse-proxies/</loc><lastmod>2026-11-04</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/adr/0008-outbound-http-and-reverse-proxies/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/0009-rest-api-conventions/</loc><lastmod>2026-11-03</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/0010-context-bound-sealed-secrets/</loc><lastmod>2026-11-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/adr/0011-postgresql-events-and-jobs/</loc></url>
   <url><loc>https://hangarregistry.com/docs/product-spec/</loc><lastmod>2026-12-12</lastmod></url>
-  <url><loc>https://hangarregistry.com/docs/design-system/</loc><lastmod>2026-12-12</lastmod></url>
+  <url><loc>https://hangarregistry.com/docs/design-system/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/roadmap/</loc><lastmod>2026-12-17</lastmod></url>
   <url><loc>https://hangarregistry.com/docs/changelog/</loc><lastmod>2026-12-17</lastmod></url>
 </urlset>

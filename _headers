@@ -1,0 +1,5 @@
+# The Markdown copies of the docs are for agents; search engines index the HTML pages.
+/docs/*/index.md
+  X-Robots-Tag: noindex
+/docs/index.md
+  X-Robots-Tag: noindex

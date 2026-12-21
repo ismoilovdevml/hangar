@@ -5,13 +5,13 @@
 <script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('https://hangarregistry.com' + location.pathname.replace(/^\/hangar/, '') + location.search + location.hash);</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hangar Registry: open-source package and AI model registry, a Nexus and Artifactory alternative</title>
+<title>Hangar Registry: open-source Nexus &amp; Artifactory alternative</title>
 <meta name="description" content="Free, open-source registry for packages, Docker images and AI models: npm, Maven, PyPI, Hugging Face, MLflow and more. A self-hosted Nexus and Artifactory alternative.">
 <link rel="canonical" href="https://hangarregistry.com/">
 <meta name="theme-color" content="#C9D5E7">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hangar Registry">
-<meta property="og:title" content="Hangar Registry: self-hosted package and AI model registry">
+<meta property="og:title" content="Hangar Registry: open-source Nexus &amp; Artifactory alternative">
 <meta property="og:description" content="One registry for twenty-one package formats and AI models. Cache what you download, store what you publish, see what is unsafe, and promote only what you trust.">
 <meta property="og:url" content="https://hangarregistry.com/">
 <meta property="og:image" content="https://hangarregistry.com/assets/og.png">
@@ -19,12 +19,12 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Hangar Registry, the self-hosted registry for twenty-one package formats and AI models">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Hangar Registry: self-hosted package and AI model registry">
+<meta name="twitter:title" content="Hangar Registry: open-source Nexus &amp; Artifactory alternative">
 <meta name="twitter:description" content="One registry for twenty-one package formats and AI models. Cache what you download, store what you publish, see what is unsafe, and promote only what you trust.">
 <meta name="twitter:image" content="https://hangarregistry.com/assets/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=2450fc1f06">
+<link rel="stylesheet" href="assets/site.css?v=a176f1a312">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -84,7 +84,15 @@
    "name": "Is Hangar free?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Yes. It is Apache-2.0 licensed with no user, component or request limits and no paid edition."
+    "text": "Yes. It is Apache-2.0 licensed with no user, component or request limits and no paid edition. Paid support, migration and setup are optional."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Is there commercial support?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. Support plans start at $149 a month, and migrations, production setup and architecture reviews have fixed prices. The software is the same for everyone."
    }
   },
   {
@@ -121,19 +129,21 @@
 <div class="progress" aria-hidden="true"></div>
 
 <header class="nav" id="nav">
-  <div class="wrap nav-in">
+  <div class="wrap wrap-wide nav-in">
     <a class="brand" href="#top">
       <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#111"/><path d="M8 24V13l8-5 8 5v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
-      Hangar <span class="ver">v0.14</span>
+      <span>Hangar<span class="brand-long"> Registry</span></span> <span class="ver">v0.14</span>
     </a>
     <nav class="links" aria-label="Main">
       <a class="hide-sm" href="#solutions">Solutions</a>
       <a class="hide-sm" href="#formats">Formats</a>
-      <a class="hide-sm" href="#ai">AI models</a>
+      <a class="hide-sm" href="#ai">AI &amp; ML</a>
       <a class="hide-sm" href="#compare">Compare</a>
+      <a class="hide-sm" href="pricing/">Pricing</a>
       <a href="docs/">Docs</a>
       <a class="hide-sm" href="https://github.com/ismoilovdevml/hangar">GitHub</a>
       <button class="theme-btn" type="button" id="theme-btn" aria-label="Dark theme" aria-pressed="false" title="Dark theme"><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 14.6A8.2 8.2 0 0 1 9.4 3.8a8.2 8.2 0 1 0 10.8 10.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <a class="btn btn-light btn-sm btn-sm-light hide-md" href="pricing/#services">Get support</a>
       <a class="btn btn-dark btn-sm" href="demo/" target="_blank" rel="noopener">Try live demo</a>
     </nav>
   </div>
@@ -141,20 +151,29 @@
 
 <main id="top">
   <section class="hero wrap">
-    <p class="eyebrow reveal">Apache-2.0 · One Go binary and PostgreSQL · 21 formats, AI models and MCP servers</p>
+    <p class="eyebrow reveal">Open-source Nexus, Artifactory and Harbor alternative</p>
     <h1 class="reveal">One self-hosted registry for every package and AI model.</h1>
-    <p class="lead reveal">Replace Nexus, Artifactory and Harbor with one fast binary: Docker, npm, Maven, PyPI, Helm, Hugging Face, MLflow and 14 more formats, with vulnerability scanning, SBOMs and policies built in. Works air-gapped. No JVM, no seat or component limits.</p>
+    <p class="lead reveal">An Apache-2.0 replacement for Sonatype Nexus, JFrog Artifactory and Harbor. Host, proxy and scan 21 package formats, container images, AI models (Hugging Face, MLflow, Ollama) and MCP servers, with high availability, offline scanning and supply-chain policies built in. No JVM, no seat or component limits.</p>
+    <div class="quick reveal" data-tabs>
+      <div class="quick-tabs" role="tablist" aria-label="Quick start">
+        <button role="tab" type="button" id="qt-compose" aria-controls="qp-compose" aria-selected="true">Docker Compose</button>
+        <button role="tab" type="button" id="qt-helm" aria-controls="qp-helm" aria-selected="false" tabindex="-1">Helm</button>
+        <button role="tab" type="button" id="qt-rpm" aria-controls="qp-rpm" aria-selected="false" tabindex="-1">RHEL 9 RPM</button>
+      </div>
+      <div class="cmd" role="tabpanel" id="qp-compose" aria-labelledby="qt-compose"><code id="q-compose">curl -fsSL https://hangarregistry.com/install.sh | sudo bash</code><button class="copy" type="button" data-copy="#q-compose">Copy</button></div>
+      <div class="cmd" role="tabpanel" id="qp-helm" aria-labelledby="qt-helm" hidden><code id="q-helm">helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar -n hangar --create-namespace -f values.yaml</code><button class="copy" type="button" data-copy="#q-helm">Copy</button></div>
+      <div class="cmd" role="tabpanel" id="qp-rpm" aria-labelledby="qt-rpm" hidden><code id="q-rpm">sudo dnf install https://github.com/ismoilovdevml/hangar/releases/download/v0.14.2/hangar-0.14.2-1.x86_64.rpm</code><button class="copy" type="button" data-copy="#q-rpm">Copy</button></div>
+    </div>
     <div class="actions reveal">
-      <a class="btn btn-dark" href="#demo">Try the interactive demo</a>
-      <a class="btn btn-light" href="#install">Install in a minute</a>
+      <a class="btn btn-dark" href="#demo">Try the live demo</a>
+      <a class="btn btn-light" href="pricing/">Migration &amp; support</a>
       <a class="btn btn-ghost" href="https://github.com/ismoilovdevml/hangar">★ Star on GitHub</a>
     </div>
     <ul class="trust reveal" aria-label="At a glance">
-      <li><b>Apache-2.0</b><span>No seat or component limits</span></li>
+      <li><b>Apache-2.0</b><span>No seat, component or request limits</span></li>
       <li><b>One binary</b><span>and PostgreSQL; no JVM, Redis or broker</span></li>
-      <li><b>Easy to switch</b><span>Plans the move from Nexus, Artifactory, Harbor or GitLab</span></li>
-      <li><b>Signed releases</b><span>Cosign, SBOMs, SLSA provenance</span></li>
-      <li><b>21 formats</b><span>Each tested with its real clients</span></li>
+      <li><b>Planned migration</b><span>From Nexus, Artifactory, Harbor and GitLab</span></li>
+      <li><b>Air-gap ready</b><span>Offline OSV, bundles and a RHEL 9 RPM</span></li>
     </ul>
   </section>
 
@@ -177,7 +196,7 @@
       <div class="app-view" id="app-view">
         <img class="app-poster" id="app-poster" src="assets/img/ui/overview.jpg" alt="The Hangar Overview page: repositories, storage, downloads and vulnerabilities" width="1440" height="900" fetchpriority="high">
         <iframe id="app-frame" data-src="demo/" title="Hangar live demo: the web UI with sample data" tabindex="0"></iframe>
-        <button class="demo-load" id="demo-load" type="button"><span>▶ Try the live UI — click anything</span></button>
+        <button class="demo-load" id="demo-load" type="button"><span><i aria-hidden="true">▶</i> Launch the interactive demo</span></button>
         <a class="app-card" href="demo/">
           <img src="assets/img/ui/overview-phone.jpg" alt="The Hangar Overview page on a phone" width="390" height="844" loading="lazy">
           <span class="app-card-cta">Open the live demo</span>
@@ -190,10 +209,10 @@
     <h2 class="reveal">What it solves.</h2>
     <p class="sub reveal">Five problems teams bring to Hangar, and what they get.</p>
     <div class="solutions">
-      <article class="reveal"><h3>Leave Nexus without a migration project</h3><p class="pain">Nexus Community Edition caps components and requests a day; high availability and SSO are paid.</p><p>One Go binary with high availability and OIDC/LDAP included. <code>hangar plan-migration --from nexus</code> turns your Nexus repositories into a plan you apply. <a href="docs/guides/migrate/">Move to Hangar</a></p></article>
-      <article class="reveal"><h3>A private hub for AI models</h3><p class="pain">Every GPU node pulls the same 20 GB model from the internet, and a pickle checkpoint can run code when it loads.</p><p>Hugging Face proxy and hosted repositories, Ollama and Docker Model Runner, a disk cache per node, and pickle policies. <a href="#ai">AI models</a></p></article>
+      <article class="reveal"><h3>Leave Nexus without a migration project</h3><p class="pain">Nexus Community Edition caps components and requests a day; high availability and SSO are paid.</p><p>One Go binary with high availability and SAML, OIDC, LDAP, Kerberos and SCIM included. <code>hangar plan-migration</code> turns a Nexus, Artifactory, Harbor or GitLab server into a plan you review and apply. <a href="docs/guides/migrate/">Move to Hangar</a></p></article>
+      <article class="reveal"><h3>A private hub for AI models</h3><p class="pain">Every GPU node pulls the same 20 GB model from the internet, and a pickle checkpoint can run code when it loads.</p><p>Hugging Face proxy and hosted repositories, an MLflow artifact store, Ollama and Docker Model Runner, a disk cache per node, and pickle policies. <a href="#ai">AI models</a></p></article>
       <article class="reveal"><h3>A supply-chain firewall, included</h3><p class="pain">Vulnerability and license gates are separate paid products elsewhere.</p><p>OSV and Trivy scanning, quarantine, cosign signature and SPDX license policies, image SBOMs, "Used by" and routing rules against dependency confusion. <a href="docs/guides/vulnerabilities/">Vulnerabilities</a></p></article>
-      <article class="reveal"><h3>Air-gapped and regulated networks</h3><p class="pain">Packages have to cross into networks without internet, checked and complete.</p><p><code>hangar bundle export</code> and <code>import</code>: one archive of versions with their files, checked by sha256 on the way in. Nothing to run but PostgreSQL. <a href="docs/guides/offline-bundles/">Offline bundles</a></p></article>
+      <article class="reveal"><h3>Air-gapped and regulated networks</h3><p class="pain">Packages have to cross into networks without internet, checked and complete.</p><p><code>hangar bundle export</code> and <code>import</code>: one archive of versions, checked by sha256 on the way in. Scanning reads an offline OSV database; install from an RPM on RHEL 9, keep secrets in Vault, send audit events to your SIEM and replicate to edge sites. <a href="docs/use-cases/air-gapped/">Air-gapped registry</a></p></article>
       <article class="reveal"><h3>CI without stored secrets</h3><p class="pain">Long-lived CI tokens leak, and repositories set up by hand drift.</p><p>GitHub Actions and GitLab CI sign in with their OIDC token, versions move to prod by promotion, and <code>hangar apply</code> keeps repositories as code. <a href="docs/guides/ci-oidc/">CI sign-in</a></p></article>
     </div>
   </section>
@@ -220,7 +239,7 @@
 <span class="p">$</span> hf download Qwen/Qwen3-0.6B model.safetensors
 <span class="ok">✓</span> served from the cache · sha256 checked
 
-<span class="p">$</span> hf download acme/old-model pytorch_model.bin
+<span class="p">$</span> hf download northwind/old-model pytorch_model.bin
 <span class="err">403</span> refused: the pickle imports os.system
     (model security policy)
 
@@ -233,9 +252,44 @@
   <section class="sec wrap" id="tour">
     <h2 class="reveal">See it work.</h2>
     <p class="sub reveal">The real UI, as your team will use it.</p>
-    <div class="scrolly">
-      <ol class="steps"><li class="step" data-step="0"><span class="num">01</span><h3>Find any package, anywhere</h3><p>Search every repository you may read at once, by name, digest or qualifier such as format, license or vulnerable versions. <a href="docs/guides/getting-started/">Getting started</a></p><img class="step-shot" src="assets/img/ui/search.jpg" alt="Search across all repositories with filters" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="1"><span class="num">02</span><h3>Every version, one page</h3><p>A package from any repository or group: its versions, who published them, downloads, findings, licenses, its README, and the command your client needs. <a href="docs/guides/getting-started/">Getting started</a></p><img class="step-shot" src="assets/img/ui/browse-package.jpg" alt="A package page with its versions, scan state and README" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="2"><span class="num">03</span><h3>Repositories in a minute, and as code</h3><p>Create hosted, proxy and group repositories in the UI, and copy the same settings as YAML for hangar apply. <a href="docs/guides/config-as-code/">Configuration as code</a></p><img class="step-shot" src="assets/img/ui/repo-new-proxy.jpg" alt="Creating an npm proxy, with the same settings as YAML" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="3"><span class="num">04</span><h3>CI that signs in with its own token</h3><p>A trust policy admits GitHub Actions or GitLab CI jobs by their OIDC claims: no long-lived token in CI secrets. <a href="docs/guides/ci-oidc/">CI trusted publishing</a></p><img class="step-shot" src="assets/img/ui/trust-policy-new.jpg" alt="A CI OIDC trust policy for GitHub Actions" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="4"><span class="num">05</span><h3>Cleanup you can read before it runs</h3><p>Rules in plain words, and a preview of the versions they would delete, before anything is removed. <a href="docs/guides/">Concepts and guides</a></p><img class="step-shot" src="assets/img/ui/cleanup-new.jpg" alt="A cleanup policy with a preview of what it deletes" width="1440" height="900" loading="lazy" decoding="async"></li><li class="step" data-step="5"><span class="num">06</span><h3>No dependency confusion</h3><p>Routing rules keep your internal package names off public proxies, so a look-alike on npm or PyPI never reaches a build. <a href="docs/guides/routing-rules/">Routing rules</a></p><img class="step-shot" src="assets/img/ui/routing-rules.jpg" alt="Routing rules of a proxy repository" width="1440" height="900" loading="lazy" decoding="async"></li></ol>
-      <div class="shots" aria-hidden="false"><div class="shot-frame"><img src="assets/img/ui/search.jpg" alt="Search across all repositories with filters" width="1440" height="900" loading="lazy" data-step="0" class="on"><img src="assets/img/ui/browse-package.jpg" alt="A package page with its versions, scan state and README" width="1440" height="900" loading="lazy" data-step="1"><img src="assets/img/ui/repo-new-proxy.jpg" alt="Creating an npm proxy, with the same settings as YAML" width="1440" height="900" loading="lazy" data-step="2"><img src="assets/img/ui/trust-policy-new.jpg" alt="A CI OIDC trust policy for GitHub Actions" width="1440" height="900" loading="lazy" data-step="3"><img src="assets/img/ui/cleanup-new.jpg" alt="A cleanup policy with a preview of what it deletes" width="1440" height="900" loading="lazy" data-step="4"><img src="assets/img/ui/routing-rules.jpg" alt="Routing rules of a proxy repository" width="1440" height="900" loading="lazy" data-step="5"></div></div>
+    <div class="show reveal" data-tabs>
+      <div class="show-tabs" role="tablist" aria-label="Pages of the web UI">
+        <button role="tab" type="button" id="st-0" aria-controls="sp-0" aria-selected="true">Search</button>
+        <button role="tab" type="button" id="st-1" aria-controls="sp-1" aria-selected="false" tabindex="-1">Package page</button>
+        <button role="tab" type="button" id="st-2" aria-controls="sp-2" aria-selected="false" tabindex="-1">Vulnerabilities</button>
+        <button role="tab" type="button" id="st-3" aria-controls="sp-3" aria-selected="false" tabindex="-1">New repository</button>
+        <button role="tab" type="button" id="st-4" aria-controls="sp-4" aria-selected="false" tabindex="-1">CI sign-in</button>
+        <button role="tab" type="button" id="st-5" aria-controls="sp-5" aria-selected="false" tabindex="-1">Cleanup</button>
+        <button role="tab" type="button" id="st-6" aria-controls="sp-6" aria-selected="false" tabindex="-1">Routing rules</button>
+      </div>
+      <div class="show-panel" role="tabpanel" id="sp-0" aria-labelledby="st-0">
+        <div class="show-text"><h3>Find any package, anywhere</h3><p>Search every repository you may read at once, by name, digest or qualifier such as format, license or vulnerable versions. <a href="docs/ui/packages/">Packages and search</a></p></div>
+        <a class="show-shot" href="assets/img/ui/search.jpg" target="_blank" rel="noopener"><img src="assets/img/ui/search.jpg" alt="Search across all repositories with filters" width="1440" height="900" loading="lazy" decoding="async"></a>
+      </div>
+      <div class="show-panel" role="tabpanel" id="sp-1" aria-labelledby="st-1" hidden>
+        <div class="show-text"><h3>Every version, one page</h3><p>A package from any repository or group: its versions, who published them, downloads, findings, licenses, its README, and the command your client needs. <a href="docs/ui/packages/">Packages and search</a></p></div>
+        <a class="show-shot" href="assets/img/ui/browse-package.jpg" target="_blank" rel="noopener"><img src="assets/img/ui/browse-package.jpg" alt="A package page with its versions, scan state and README" width="1440" height="900" loading="lazy" decoding="async"></a>
+      </div>
+      <div class="show-panel" role="tabpanel" id="sp-2" aria-labelledby="st-2" hidden>
+        <div class="show-text"><h3>What to fix first</h3><p>Findings grouped into upgrades, with severity, trend and the packages your builds really download. <a href="docs/ui/vulnerabilities/">Vulnerabilities</a></p></div>
+        <a class="show-shot" href="assets/img/ui/vulnerabilities.jpg" target="_blank" rel="noopener"><img src="assets/img/ui/vulnerabilities.jpg" alt="Vulnerabilities with severity, trend and the fix plan" width="1440" height="900" loading="lazy" decoding="async"></a>
+      </div>
+      <div class="show-panel" role="tabpanel" id="sp-3" aria-labelledby="st-3" hidden>
+        <div class="show-text"><h3>Repositories in a minute, and as code</h3><p>Create hosted, proxy and group repositories in the UI, and copy the same settings as YAML for hangar apply. <a href="docs/ui/repositories/">Repositories</a></p></div>
+        <a class="show-shot" href="assets/img/ui/repo-new-proxy.jpg" target="_blank" rel="noopener"><img src="assets/img/ui/repo-new-proxy.jpg" alt="Creating an npm proxy, with the same settings as YAML" width="1440" height="900" loading="lazy" decoding="async"></a>
+      </div>
+      <div class="show-panel" role="tabpanel" id="sp-4" aria-labelledby="st-4" hidden>
+        <div class="show-text"><h3>CI that signs in with its own token</h3><p>A trust policy admits GitHub Actions or GitLab CI jobs by their OIDC claims: no long-lived token in CI secrets. <a href="docs/ui/access/">Access and tokens</a></p></div>
+        <a class="show-shot" href="assets/img/ui/trust-policy-new.jpg" target="_blank" rel="noopener"><img src="assets/img/ui/trust-policy-new.jpg" alt="A CI OIDC trust policy for GitHub Actions" width="1440" height="900" loading="lazy" decoding="async"></a>
+      </div>
+      <div class="show-panel" role="tabpanel" id="sp-5" aria-labelledby="st-5" hidden>
+        <div class="show-text"><h3>Cleanup you can read before it runs</h3><p>Rules in plain words, and a preview of the versions they would delete, before anything is removed. <a href="docs/ui/repositories/">Repositories</a></p></div>
+        <a class="show-shot" href="assets/img/ui/cleanup-new.jpg" target="_blank" rel="noopener"><img src="assets/img/ui/cleanup-new.jpg" alt="A cleanup policy with a preview of what it deletes" width="1440" height="900" loading="lazy" decoding="async"></a>
+      </div>
+      <div class="show-panel" role="tabpanel" id="sp-6" aria-labelledby="st-6" hidden>
+        <div class="show-text"><h3>No dependency confusion</h3><p>Routing rules keep your internal package names off public proxies, so a look-alike on npm or PyPI never reaches a build. <a href="docs/guides/routing-rules/">Routing rules</a></p></div>
+        <a class="show-shot" href="assets/img/ui/routing-rules.jpg" target="_blank" rel="noopener"><img src="assets/img/ui/routing-rules.jpg" alt="Routing rules of a proxy repository" width="1440" height="900" loading="lazy" decoding="async"></a>
+      </div>
     </div>
   </section>
 
@@ -286,44 +340,47 @@
         <thead><tr><th scope="col"></th><th scope="col" class="us">Hangar</th><th scope="col">Nexus Community<sup><a href="#src-1">1</a></sup></th><th scope="col">Artifactory OSS<sup><a href="#src-2">2</a></sup></th><th scope="col">Harbor<sup><a href="#src-3">3</a></sup></th></tr></thead>
         <tbody>
           <tr><th scope="row">Formats</th><td class="us">21, with AI models</td><td>Many</td><td>Maven/Gradle and generic</td><td>OCI artifacts</td></tr>
-          <tr><th scope="row">Hugging Face, Ollama and MLflow models, model security policies, MCP registry</th><td class="us">✓</td><td>—</td><td>—</td><td>OCI artifacts only</td></tr>
+          <tr><th scope="row">AI models: Hugging Face, MLflow and Ollama, model security policies, MCP registry</th><td class="us">✓ Included</td><td>Hugging Face proxy</td><td>—</td><td>As OCI artifacts</td></tr>
           <tr><th scope="row">Component or request limits</th><td class="us">None</td><td>40,000 components, 100,000 requests a day</td><td>—</td><td>None</td></tr>
           <tr><th scope="row">High availability</th><td class="us">✓ Included</td><td>Pro (paid)</td><td>Paid editions</td><td>✓ with PostgreSQL and Redis</td></tr>
           <tr><th scope="row">Vulnerability scanning, SBOMs, signature and license policies</th><td class="us">✓ Included</td><td>Separate products</td><td>Separate products (Xray)</td><td>Trivy, SBOMs and signing</td></tr>
+          <tr><th scope="row">Enterprise sign-in</th><td class="us">SAML, OIDC, LDAP, Kerberos and SCIM</td><td>LDAP; SAML in Pro</td><td>SAML and SCIM in Enterprise X</td><td>OIDC and LDAP</td></tr>
+          <tr><th scope="row">Air-gapped scanning</th><td class="us">Offline OSV and Trivy databases</td><td>Separate products</td><td>Separate products (Xray)</td><td>Trivy database imported by hand</td></tr>
+          <tr><th scope="row">Replication to other sites</th><td class="us">✓ With bandwidth limits and quiet hours</td><td>Pro (paid)</td><td>Enterprise X (paid)</td><td>✓ Between registries, OCI only</td></tr>
+          <tr><th scope="row">Promotion with a second approval</th><td class="us">✓ Included</td><td>Staging in Pro (paid)</td><td>—</td><td>—</td></tr>
           <tr><th scope="row">Runtime</th><td class="us">One Go binary and PostgreSQL</td><td>Java 21</td><td>Java</td><td>Several services, PostgreSQL and Redis</td></tr>
           <tr><th scope="row">Licence</th><td class="us">Apache-2.0</td><td>Community Edition terms</td><td>AGPL-3.0</td><td>Apache-2.0</td></tr>
         </tbody>
       </table>
     </div>
+    <p class="cmp-links reveal">Side by side: <a href="docs/compare/nexus/">vs Nexus</a><a href="docs/compare/artifactory/">vs Artifactory</a><a href="docs/compare/harbor/">vs Harbor</a><a href="docs/compare/gitlab/">vs GitLab</a><a href="pricing/">Pricing and support</a></p>
     <ol class="sources">
-      <li id="src-1">Sonatype, <a href="https://help.sonatype.com/en/ce-onboarding.html">Community Edition Onboarding</a> and <a href="https://help.sonatype.com/en/sonatype-nexus-repository-system-requirements.html">System Requirements</a>.</li>
-      <li id="src-2">JFrog, <a href="https://jfrog.com/open-source/">Downloads &amp; Open Source</a>.</li>
-      <li id="src-3">Harbor, <a href="https://goharbor.io/">goharbor.io</a>, <a href="https://goharbor.io/docs/main/working-with-projects/working-with-oci/">Working with OCI Artifacts</a> and <a href="https://goharbor.io/docs/main/install-config/installation-prereqs/">Harbor Installation Prerequisites</a>.</li>
+      <li id="src-1">Sonatype, <a href="https://help.sonatype.com/en/ce-onboarding.html">Community Edition Onboarding</a>, <a href="https://help.sonatype.com/en/nexus-repository-feature-matrix.html">Feature Matrix</a>, <a href="https://help.sonatype.com/en/staging.html">Staging</a> and <a href="https://help.sonatype.com/en/sonatype-nexus-repository-system-requirements.html">System Requirements</a>.</li>
+      <li id="src-2">JFrog, <a href="https://jfrog.com/open-source/">Downloads &amp; Open Source</a> and <a href="https://jfrog.com/pricing/">Pricing</a>.</li>
+      <li id="src-3">Harbor, <a href="https://goharbor.io/">goharbor.io</a>, <a href="https://goharbor.io/docs/main/working-with-projects/working-with-oci/">Working with OCI Artifacts</a>, <a href="https://goharbor.io/docs/main/administration/configure-authentication/">Authentication</a>, <a href="https://goharbor.io/docs/main/administration/configuring-replication/">Replication</a>, <a href="https://goharbor.io/docs/main/install-config/configure-yml-file/">harbor.yml</a> and <a href="https://goharbor.io/docs/main/install-config/installation-prereqs/">Harbor Installation Prerequisites</a>.</li>
     </ol>
-    <p class="fine">Facts about other products are taken from the vendors' pages above, as published on 20 November 2026. Editions and limits change: check with the vendor.</p>
+    <p class="fine">Facts about other products are taken from the vendors' pages above, read in November and December 2026. Editions and limits change: check with the vendor.</p>
   </section>
 
   <section class="sec wrap faq" id="faq">
     <h2 class="reveal">Questions teams ask.</h2>
-    <div class="faq-list"><details class="reveal"><summary>What is Hangar Registry?</summary><p>Hangar Registry (Hangar for short) is a free, Apache-2.0, self-hosted registry for packages, container images and AI models. One Go binary with PostgreSQL hosts, proxies (caches) and groups 21 formats: Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine and raw files.</p></details><details class="reveal"><summary>Is Hangar an alternative to Nexus and Artifactory?</summary><p>Yes. It has the same hosted, proxy and group repositories, and includes what those products sell separately: high availability, vulnerability scanning, SBOMs, signature, license and promotion policies, replication and SSO. hangar plan-migration plans the move from Nexus, Artifactory, Harbor or GitLab.</p></details><details class="reveal"><summary>Is Hangar free?</summary><p>Yes. It is Apache-2.0 licensed with no user, component or request limits and no paid edition.</p></details><details class="reveal"><summary>Can Hangar store AI models?</summary><p>Yes. It mirrors and hosts Hugging Face models and datasets, is the artifact store of MLflow runs and registered models, serves Ollama and Docker Model Runner models, and scans pickle files for code before anyone loads them.</p></details><details class="reveal"><summary>Does Hangar work in an air-gapped network?</summary><p>Yes. Proxies serve what they cached, offline bundles carry packages across the gap, and vulnerability scanning reads an OSV database imported into Hangar. It installs from an RPM on RHEL 9, a Helm chart or Docker Compose.</p></details><details class="reveal"><summary>How do I install Hangar?</summary><p>On a Linux host with Docker: curl -fsSL https://hangarregistry.com/install.sh | sudo bash. Helm, RPM and binary installs are in the docs.</p></details></div>
-    <p class="after reveal">Detailed comparisons: <a href="docs/compare/nexus/">Hangar vs Nexus</a> · <a href="docs/compare/artifactory/">Hangar vs Artifactory</a> · <a href="docs/compare/harbor/">Hangar vs Harbor</a> · <a href="docs/use-cases/ai-model-registry/">AI model registry</a> · <a href="docs/use-cases/air-gapped/">Air-gapped registry</a> · <a href="docs/guides/ai-agents/">For AI agents</a></p>
+    <div class="faq-list"><details class="reveal"><summary>What is Hangar Registry?</summary><p>Hangar Registry (Hangar for short) is a free, Apache-2.0, self-hosted registry for packages, container images and AI models. One Go binary with PostgreSQL hosts, proxies (caches) and groups 21 formats: Docker/OCI, npm, Maven, PyPI, NuGet, Go, Helm, Cargo, Composer, RubyGems, Conda, CRAN, Ansible, Terraform, Hugging Face, MLflow, MCP, APT, RPM, Alpine and raw files.</p></details><details class="reveal"><summary>Is Hangar an alternative to Nexus and Artifactory?</summary><p>Yes. It has the same hosted, proxy and group repositories, and includes what those products sell separately: high availability, vulnerability scanning, SBOMs, signature, license and promotion policies, replication and SSO. hangar plan-migration plans the move from Nexus, Artifactory, Harbor or GitLab.</p></details><details class="reveal"><summary>Is Hangar free?</summary><p>Yes. It is Apache-2.0 licensed with no user, component or request limits and no paid edition. Paid support, migration and setup are optional.</p></details><details class="reveal"><summary>Is there commercial support?</summary><p>Yes. Support plans start at $149 a month, and migrations, production setup and architecture reviews have fixed prices. The software is the same for everyone. <a href="pricing/">Pricing and support</a></p></details><details class="reveal"><summary>Can Hangar store AI models?</summary><p>Yes. It mirrors and hosts Hugging Face models and datasets, is the artifact store of MLflow runs and registered models, serves Ollama and Docker Model Runner models, and scans pickle files for code before anyone loads them.</p></details><details class="reveal"><summary>Does Hangar work in an air-gapped network?</summary><p>Yes. Proxies serve what they cached, offline bundles carry packages across the gap, and vulnerability scanning reads an OSV database imported into Hangar. It installs from an RPM on RHEL 9, a Helm chart or Docker Compose.</p></details><details class="reveal"><summary>How do I install Hangar?</summary><p>On a Linux host with Docker: curl -fsSL https://hangarregistry.com/install.sh | sudo bash. Helm, RPM and binary installs are in the docs.</p></details></div>
+    <p class="after reveal">Detailed comparisons: <a href="docs/compare/nexus/">Hangar vs Nexus</a> · <a href="docs/compare/artifactory/">Hangar vs Artifactory</a> · <a href="docs/compare/harbor/">Hangar vs Harbor</a> · <a href="docs/compare/gitlab/">Hangar vs GitLab</a> · <a href="docs/use-cases/ai-model-registry/">AI model registry</a> · <a href="docs/use-cases/air-gapped/">Air-gapped registry</a> · <a href="docs/guides/ai-agents/">For AI agents</a></p>
   </section>
 
   <section class="sec wrap install" id="install">
     <h2 class="reveal">Start in a minute.</h2>
+    <div data-tabs>
     <div class="tabs reveal" role="tablist" aria-label="Install method">
-      <button role="tab" type="button" id="tab-script" aria-controls="panel-script" aria-selected="true" data-tab="script">Script</button>
-      <button role="tab" type="button" id="tab-compose" aria-controls="panel-compose" aria-selected="false" tabindex="-1" data-tab="compose">Docker Compose</button>
-      <button role="tab" type="button" id="tab-docker" aria-controls="panel-docker" aria-selected="false" tabindex="-1" data-tab="docker">Docker</button>
+      <button role="tab" type="button" id="tab-compose" aria-controls="panel-compose" aria-selected="true" data-tab="compose">Docker Compose</button>
+      <button role="tab" type="button" id="tab-script" aria-controls="panel-script" aria-selected="false" tabindex="-1" data-tab="script">Install script</button>
       <button role="tab" type="button" id="tab-helm" aria-controls="panel-helm" aria-selected="false" tabindex="-1" data-tab="helm">Kubernetes</button>
-      <button role="tab" type="button" id="tab-nexus" aria-controls="panel-nexus" aria-selected="false" tabindex="-1" data-tab="nexus">From Nexus 3</button>
+      <button role="tab" type="button" id="tab-rpm" aria-controls="panel-rpm" aria-selected="false" tabindex="-1" data-tab="rpm">RHEL 9 RPM</button>
+      <button role="tab" type="button" id="tab-binary" aria-controls="panel-binary" aria-selected="false" tabindex="-1" data-tab="binary">Single binary</button>
+      <button role="tab" type="button" id="tab-migrate" aria-controls="panel-migrate" aria-selected="false" tabindex="-1" data-tab="migrate">Migrate</button>
     </div>
     <div class="panels reveal">
-      <div role="tabpanel" id="panel-script" aria-labelledby="tab-script" data-panel="script">
-        <div class="code"><pre tabindex="0">curl -fsSL https://hangarregistry.com/install.sh | sudo bash</pre><button class="copy" type="button">Copy</button></div>
-        <p class="after">For a Linux host with Docker and the Compose plugin. It asks for a data directory and an optional domain, generates every secret, starts Hangar and PostgreSQL, and prints the URL (<code>http://&lt;host-ip&gt;:8080</code> without a domain), the user <code>admin</code> and a one-time password. Re-run it to upgrade. Flags, TLS and unattended installs: <a href="docs/deploy/install-compose/">Install with Docker Compose</a>.</p>
-      </div>
-      <div role="tabpanel" id="panel-compose" aria-labelledby="tab-compose" data-panel="compose" hidden>
+      <div role="tabpanel" id="panel-compose" aria-labelledby="tab-compose" data-panel="compose">
         <div class="code"><pre tabindex="0">cat &gt; compose.yaml &lt;&lt;'EOF'
 services:
   postgres:
@@ -353,30 +410,60 @@ docker compose up -d --wait
 docker compose logs hangar | grep -A4 'first administrator'</pre><button class="copy" type="button">Copy</button></div>
         <p class="after">A local trial: Hangar and PostgreSQL 16; package files in the <code>hangar</code> volume, everything else in PostgreSQL. The last command shows the user <code>admin</code> and its one-time password; open <code>http://localhost:8080</code>. Before real use, set <code>HANGAR_SECRET_KEY</code> and <code>HANGAR_DOCKER_TOKEN_KEY</code> (<a href="docs/guides/getting-started/#configuration">Getting started</a>), or use the script, which does it for you.</p>
       </div>
-      <div role="tabpanel" id="panel-docker" aria-labelledby="tab-docker" data-panel="docker" hidden>
-        <div class="code"><pre tabindex="0">docker run -d --name hangar -p 8080:8080 \
-  -v hangar-data:/var/lib/hangar \
-  -e HANGAR_DATABASE_URL='postgres://hangar:secret@db.example.com:5432/hangar' \
-  -e HANGAR_DATABASE_MIGRATE_ON_START=true \
-  ghcr.io/ismoilovdevml/hangar:0.14.2</pre><button class="copy" type="button">Copy</button></div>
-        <p class="after">Needs a PostgreSQL 16+ database. <code>docker logs hangar</code> shows the first administrator's one-time password. Settings and secrets: <a href="docs/deploy/#configuration-in-one-paragraph">Configuration</a>.</p>
+      <div role="tabpanel" id="panel-script" aria-labelledby="tab-script" data-panel="script" hidden>
+        <div class="code"><pre tabindex="0">curl -fsSL https://hangarregistry.com/install.sh | sudo bash</pre><button class="copy" type="button">Copy</button></div>
+        <p class="after">For a Linux host with Docker and the Compose plugin. It asks for a data directory and an optional domain, generates every secret, starts Hangar and PostgreSQL, and prints the URL (<code>http://&lt;host-ip&gt;:8080</code> without a domain), the user <code>admin</code> and a one-time password. Re-run it to upgrade. Flags, TLS and unattended installs: <a href="docs/deploy/install-compose/">Install with Docker Compose</a>.</p>
       </div>
       <div role="tabpanel" id="panel-helm" aria-labelledby="tab-helm" data-panel="helm" hidden>
         <div class="code"><pre tabindex="0">helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar --version 0.14.2 \
   --namespace hangar --create-namespace -f values.yaml</pre><button class="copy" type="button">Copy</button></div>
-        <p class="after">Two or more replicas against your PostgreSQL 16+ and S3 bucket. <code>values.yaml</code> holds the public URL, the database and storage secrets and the ingress; the <a href="docs/deploy/install-helm/">Helm guide</a> has a complete example and every option.</p>
+        <p class="after">Two or more replicas against your PostgreSQL 16+ and S3 bucket. <code>values.yaml</code> holds the public URL, the database and storage secrets and the ingress; the <a href="docs/deploy/install-helm/">Helm guide</a> has a complete example and every option. The chart is signed and listed on <a href="https://artifacthub.io/packages/helm/hangar-registry/hangar">Artifact Hub</a>.</p>
       </div>
-      <div role="tabpanel" id="panel-nexus" aria-labelledby="tab-nexus" data-panel="nexus" hidden>
-        <div class="code"><pre tabindex="0">echo "$NEXUS_PASSWORD" | hangar plan-migration --from nexus \
-  --url https://nexus.example.com --username mover --password-stdin -o nexus-move
-hangar apply -f nexus-move/repositories.yaml      # review it first</pre><button class="copy" type="button">Copy</button></div>
-        <p class="after">Reads a Nexus Repository 3 server's repositories and writes them as Hangar documents: hosted with their write policies, proxies with their remotes, groups with their members. Then import the packages and pre-warm the proxy caches: <a href="docs/guides/migrate/">Move to Hangar</a>.</p>
+      <div role="tabpanel" id="panel-rpm" aria-labelledby="tab-rpm" data-panel="rpm" hidden>
+        <div class="code"><pre tabindex="0">version=0.14.2
+base=https://github.com/ismoilovdevml/hangar/releases/download/v$version
+curl -fsSLO "$base/hangar-$version-1.x86_64.rpm"
+curl -fsSLO "$base/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS
+sudo dnf install ./hangar-$version-1.x86_64.rpm</pre><button class="copy" type="button">Copy</button></div>
+        <p class="after">For RHEL, Rocky Linux, AlmaLinux and Oracle Linux 9, also without internet access: copy the file over and install it. It brings a hardened systemd unit and generates the keys; set <code>HANGAR_DATABASE_URL</code> in <code>/etc/hangar/hangar.env</code> and start the service. <a href="docs/deploy/install-rpm/">Install the RPM package</a>.</p>
+      </div>
+      <div role="tabpanel" id="panel-binary" aria-labelledby="tab-binary" data-panel="binary" hidden>
+        <div class="code"><pre tabindex="0">version=0.14.2
+base=https://github.com/ismoilovdevml/hangar/releases/download/v$version
+curl -fsSLO "$base/hangar-linux-amd64"
+curl -fsSLO "$base/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS
+sudo install -m 0755 hangar-linux-amd64 /usr/local/bin/hangar
+hangar version</pre><button class="copy" type="button">Copy</button></div>
+        <p class="after">One static binary with the web UI inside, for amd64 and arm64. It needs a PostgreSQL 16+ database and a directory or an S3 bucket; the guide has the systemd unit and the settings. <a href="docs/deploy/install-binary/">Binary and systemd</a>.</p>
+      </div>
+      <div role="tabpanel" id="panel-migrate" aria-labelledby="tab-migrate" data-panel="migrate" hidden>
+        <div class="code"><pre tabindex="0"># --from nexus | artifactory | harbor | gitlab
+echo "$OLD_PASSWORD" | hangar plan-migration --from nexus \
+  --url https://nexus.example.com --username mover --password-stdin -o move
+hangar apply -f move/repositories.yaml      # review it first</pre><button class="copy" type="button">Copy</button></div>
+        <p class="after">Reads the repositories of a Nexus 3, Artifactory, Harbor or GitLab server and writes them as Hangar documents: hosted with their write policies, proxies with their remotes, groups with their members, and the import tasks that copy the packages. Proxies can keep pulling through the old server while the move runs. <a href="docs/guides/migrate/">Move to Hangar</a>, or <a href="pricing/#services">have us do it</a>.</p>
       </div>
     </div>
-    <p class="after reveal">Next: create a repository and point a client at it, in the <a href="docs/guides/getting-started/">getting started guide</a>.</p>
+    </div>
+    <p class="after reveal">Next: create a repository and point a client at it, in the <a href="docs/guides/getting-started/">getting started guide</a>. Releases are signed with cosign and come with SBOMs and SLSA provenance: <a href="docs/deploy/verify-release/">verify a release</a>.</p>
   </section>
 
-  <section class="sec wrap">
+  <section class="sec wrap" id="services">
+    <div class="strip reveal">
+      <div>
+        <h2>Need hands for the move, or a support contract?</h2>
+        <p>Fixed-price migration from Nexus, Artifactory, Harbor or GitLab, production setup, and support plans with response times. The software stays the same for everyone.</p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-dark" href="pricing/">View pricing &amp; support</a>
+        <a class="btn btn-light" href="pricing/#contact">Contact us</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-tight wrap">
     <div class="final reveal">
       <h2>Replace a heavy registry with one Go binary.</h2>
       <p>Open source under Apache-2.0. Install in a minute, or try the real UI first.</p>
@@ -391,9 +478,9 @@ hangar apply -f nexus-move/repositories.yaml      # review it first</pre><button
 
 <footer class="wrap foot">
   <span>Hangar Registry · Apache-2.0 · v0.14.2</span>
-  <nav aria-label="Footer"><a href="docs/">Docs</a><a href="docs/guides/api/">API</a><a href="docs/deploy/verify-release/">Verify a release</a><a href="docs/changelog/">Changelog</a><a href="https://github.com/ismoilovdevml/hangar/discussions">Discussions</a><a href="https://github.com/ismoilovdevml/hangar">GitHub</a></nav>
+  <nav aria-label="Footer"><a href="pricing/">Pricing</a><a href="docs/">Docs</a><a href="docs/guides/api/">API</a><a href="docs/deploy/verify-release/">Verify a release</a><a href="docs/changelog/">Changelog</a><a href="https://github.com/ismoilovdevml/hangar/issues">Issues</a><a href="https://github.com/ismoilovdevml/hangar">GitHub</a></nav>
 </footer>
 
-<script src="assets/site.js?v=2450fc1f06"></script>
+<script src="assets/site.js?v=a176f1a312"></script>
 </body>
 </html>

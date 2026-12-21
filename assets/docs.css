@@ -12,7 +12,7 @@
   --accent: #2F6A8A; --warn: #9A6A0E; --warn-bg: #FBF5E6; --bad: #A33A26; --bad-bg: #FBEDE9; --ok: #1E6B4A; --ok-bg: #EBF5EF;
   --font: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  color-scheme: light dark;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 80px; }
@@ -193,6 +193,7 @@ html[data-theme="dark"] .code { border-color: #323741; box-shadow: none; }
 /* Dark: follows the system setting. */
 /* Dark: only when chosen with the sun/moon button (html[data-theme="dark"]). */
 html[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0E1217; --soft: #161B22; --line: #262E38; --ink: #ECEFF3; --ink-2: #B3BCC6; --ink-3: #9AA5B1;
   --accent: #7FB6D6; --warn: #E3B66B; --warn-bg: #2A2316; --bad: #F08F7B; --bad-bg: #2C1A17; --ok: #7CCBA2; --ok-bg: #14251D;
   --card: #12171D; --on-ink: #0E1217; --glass: 14,18,23; --underline: #4A535D; --line-hover: #3A4450; --mark: #5A4A12; --shot: #1A222C;

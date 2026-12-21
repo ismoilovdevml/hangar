@@ -21,25 +21,30 @@
   }
   $$('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { copyText($(b.dataset.copy).textContent.trim(), b); }); });
 
-  /* install tabs: click or arrow keys, one panel visible */
-  var tabs = $$('.tabs [role="tab"]');
-  function pick(t) {
-    tabs.forEach(function (x) {
-      var on = x === t;
-      x.setAttribute('aria-selected', on ? 'true' : 'false');
-      x.tabIndex = on ? 0 : -1;
-      document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
-    });
-  }
-  tabs.forEach(function (t, i) {
-    t.addEventListener('click', function () { pick(t); });
-    t.addEventListener('keydown', function (e) {
-      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!d) return;
-      e.preventDefault();
-      var n = tabs[(i + d + tabs.length) % tabs.length];
-      pick(n);
-      n.focus();
+  /* tab groups (quick start, product tour, install): click or arrow keys, one panel visible */
+  $$('[data-tabs]').forEach(function (group) {
+    var tabs = $$('[role="tab"]', group);
+    function pick(t) {
+      tabs.forEach(function (x) {
+        var on = x === t;
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+        x.tabIndex = on ? 0 : -1;
+        document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
+      });
+      // Phones: the tab strip scrolls sideways; keep the picked tab in view.
+      var strip = t.parentElement;
+      if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2;
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { pick(t); });
+      t.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        var n = tabs[(i + d + tabs.length) % tabs.length];
+        pick(n);
+        n.focus();
+      });
     });
   });
   $$('.panels .copy').forEach(function (b) { b.addEventListener('click', function () { copyText(b.parentElement.querySelector('pre').textContent.trim(), b); }); });
@@ -64,7 +69,7 @@
     if (loadBtn) loadBtn.addEventListener('click', function () { start(); demoFrame.focus(); });
     // The screenshot stays until the demo has drawn its first page.
     var poster = $('#app-poster');
-    demoFrame.addEventListener('load', function () { if (poster && demoFrame.getAttribute('src')) poster.hidden = true; });
+    demoFrame.addEventListener('load', function () { if (poster && demoFrame.getAttribute('src')) poster.classList.add('gone'); });
     if (wide.addEventListener) wide.addEventListener('change', fit);
     setInterval(function () {
       if (!demoFrame.getAttribute('src')) return;
@@ -88,7 +93,7 @@
   function wideOk() { return window.matchMedia('(min-width: 761px)').matches; }
 
   /* formats: show how a client connects */
-  var SNIPPETS = {"ansible": {"label": "Ansible", "code": "# ansible.cfg\n[galaxy]\nserver_list = hangar\n[galaxy_server.hangar]\nurl = https://hangar.example.com/repository/ansible-group/\ntoken = <token>"}, "apk": {"label": "Alpine (apk)", "code": "# /etc/apk/repositories\nhttps://hangar.example.com/repository/alpine/v3.25/main\nhttps://hangar.example.com/repository/alpine/v3.25/community\napk add curl"}, "apt": {"label": "APT (Debian, Ubuntu)", "code": "deb [signed-by=/etc/apt/keyrings/hangar.gpg] \\\n  https://hangar.example.com/repository/apt-hosted/ stable main"}, "cargo": {"label": "Cargo", "code": "# .cargo/config.toml\n[registries.hangar]\nindex = \"sparse+https://hangar.example.com/repository/cargo-group/index/\"\n\ncargo add serde --registry hangar"}, "composer": {"label": "Composer (PHP)", "code": "composer config --global --auth http-basic.hangar.example.com ci \"$TOKEN\"\ncomposer config repositories.hangar composer https://hangar.example.com/repository/php\ncomposer require monolog/monolog"}, "conda": {"label": "Conda", "code": "conda config --add channels https://ci:$TOKEN@hangar.example.com/repository/conda-group\nconda install numpy pandas\n# pixi: [workspace] channels = [\"https://hangar.example.com/repository/conda-group\"]"}, "cran": {"label": "R (CRAN)", "code": "options(repos = c(CRAN = \"https://hangar.example.com/repository/cran/\"))\ninstall.packages(\"data.table\")\nremotes::install_version(\"R6\", \"2.5.0\")"}, "docker": {"label": "Docker / OCI", "code": "echo \"$TOKEN\" | docker login hangar.example.com -u ci --password-stdin\ndocker pull hangar.example.com/docker-group/library/nginx:1.29\ndocker push hangar.example.com/docker-hosted/team/api:1.4.0"}, "go": {"label": "Go modules", "code": "go env -w GOPROXY=https://hangar.example.com/repository/go-group\ngo env -w GOPRIVATE=git.example.com/acme\ngo get golang.org/x/text"}, "helm": {"label": "Helm (chart & OCI)", "code": "helm repo add hangar https://hangar.example.com/repository/helm-group/ \\\n  --username ci --password \"$TOKEN\"\nhelm install web hangar/web"}, "huggingface": {"label": "Hugging Face", "code": "export HF_ENDPOINT=https://hangar.example.com/repository/huggingface\nexport HF_TOKEN=\"$TOKEN\"\nhf download Qwen/Qwen3-0.6B"}, "maven": {"label": "Maven / Gradle", "code": "<!-- ~/.m2/settings.xml -->\n<mirror>\n  <id>hangar</id><mirrorOf>*</mirrorOf>\n  <url>https://hangar.example.com/repository/maven-group/</url>\n</mirror>"}, "mcp": {"label": "MCP registry", "code": "# the registry URL for GitHub Copilot and VS Code\nhttps://hangar.example.com/repository/mcp\n# publish with mcp-publisher (a Hangar token in its token file)\nprintf '{\"token\":\"%s\",\"method\":\"none\",\"registry\":\"%s\"}' \"$TOKEN\" https://hangar.example.com/repository/mcp > ~/.config/mcp-publisher/token.json\nmcp-publisher publish"}, "mlflow": {"label": "MLflow", "code": "mlflow server --no-serve-artifacts \\\n  --default-artifact-root https://hangar.example.com/repository/mlflow/api/2.0/mlflow-artifacts/artifacts\nexport MLFLOW_TRACKING_USERNAME=ci MLFLOW_TRACKING_PASSWORD=\"$TOKEN\""}, "npm": {"label": "npm", "code": "npm config set registry https://hangar.example.com/repository/npm-group/\nnpm config set //hangar.example.com/repository/npm-group/:_authToken \"$TOKEN\"\nnpm install react"}, "nuget": {"label": "NuGet", "code": "dotnet nuget add source https://hangar.example.com/repository/nuget-group/index.json \\\n  --name hangar --username ci --password \"$TOKEN\" --store-password-in-clear-text"}, "pypi": {"label": "PyPI", "code": "pip install requests \\\n  --index-url https://__token__:$TOKEN@hangar.example.com/repository/pypi-group/simple/"}, "raw": {"label": "Raw files", "code": "curl -u ci:\"$TOKEN\" --upload-file app-1.0.tar.gz \\\n  https://hangar.example.com/repository/raw-hosted/tools/1.0/app-1.0.tar.gz"}, "rpm": {"label": "RPM (RHEL, Rocky)", "code": "[hangar]\nname=Hangar\nbaseurl=https://hangar.example.com/repository/rpm-hosted/\ngpgcheck=1"}, "rubygems": {"label": "RubyGems", "code": "bundle config set --global https://hangar.example.com/repository/gems/ ci:$TOKEN\n# Gemfile\nsource \"https://hangar.example.com/repository/gems/\""}, "terraform": {"label": "Terraform / OpenTofu", "code": "provider_installation {\n  network_mirror {\n    url = \"https://hangar.example.com/repository/terraform/providers/\"\n  }\n}"}};
+  var SNIPPETS = {"ansible": {"label": "Ansible", "code": "# ansible.cfg\n[galaxy]\nserver_list = hangar\n[galaxy_server.hangar]\nurl = https://hangar.example.com/repository/ansible-group/\ntoken = <token>"}, "apk": {"label": "Alpine (apk)", "code": "# /etc/apk/repositories\nhttps://hangar.example.com/repository/alpine/v3.25/main\nhttps://hangar.example.com/repository/alpine/v3.25/community\napk add curl"}, "apt": {"label": "APT (Debian, Ubuntu)", "code": "deb [signed-by=/etc/apt/keyrings/hangar.gpg] \\\n  https://hangar.example.com/repository/apt-hosted/ stable main"}, "cargo": {"label": "Cargo", "code": "# .cargo/config.toml\n[registries.hangar]\nindex = \"sparse+https://hangar.example.com/repository/cargo-group/index/\"\n\ncargo add serde --registry hangar"}, "composer": {"label": "Composer (PHP)", "code": "composer config --global --auth http-basic.hangar.example.com ci \"$TOKEN\"\ncomposer config repositories.hangar composer https://hangar.example.com/repository/php\ncomposer require monolog/monolog"}, "conda": {"label": "Conda", "code": "conda config --add channels https://ci:$TOKEN@hangar.example.com/repository/conda-group\nconda install numpy pandas\n# pixi: [workspace] channels = [\"https://hangar.example.com/repository/conda-group\"]"}, "cran": {"label": "R (CRAN)", "code": "options(repos = c(CRAN = \"https://hangar.example.com/repository/cran/\"))\ninstall.packages(\"data.table\")\nremotes::install_version(\"R6\", \"2.5.0\")"}, "docker": {"label": "Docker / OCI", "code": "echo \"$TOKEN\" | docker login hangar.example.com -u ci --password-stdin\ndocker pull hangar.example.com/docker-group/library/nginx:1.29\ndocker push hangar.example.com/docker-hosted/team/api:1.4.0"}, "go": {"label": "Go modules", "code": "go env -w GOPROXY=https://hangar.example.com/repository/go-group\ngo env -w GOPRIVATE=git.example.com/northwind\ngo get golang.org/x/text"}, "helm": {"label": "Helm (chart & OCI)", "code": "helm repo add hangar https://hangar.example.com/repository/helm-group/ \\\n  --username ci --password \"$TOKEN\"\nhelm install web hangar/web"}, "huggingface": {"label": "Hugging Face", "code": "export HF_ENDPOINT=https://hangar.example.com/repository/huggingface\nexport HF_TOKEN=\"$TOKEN\"\nhf download Qwen/Qwen3-0.6B"}, "maven": {"label": "Maven / Gradle", "code": "<!-- ~/.m2/settings.xml -->\n<mirror>\n  <id>hangar</id><mirrorOf>*</mirrorOf>\n  <url>https://hangar.example.com/repository/maven-group/</url>\n</mirror>"}, "mcp": {"label": "MCP registry", "code": "# the registry URL for GitHub Copilot and VS Code\nhttps://hangar.example.com/repository/mcp\n# publish with mcp-publisher (a Hangar token in its token file)\nprintf '{\"token\":\"%s\",\"method\":\"none\",\"registry\":\"%s\"}' \"$TOKEN\" https://hangar.example.com/repository/mcp > ~/.config/mcp-publisher/token.json\nmcp-publisher publish"}, "mlflow": {"label": "MLflow", "code": "mlflow server --no-serve-artifacts \\\n  --default-artifact-root https://hangar.example.com/repository/mlflow/api/2.0/mlflow-artifacts/artifacts\nexport MLFLOW_TRACKING_USERNAME=ci MLFLOW_TRACKING_PASSWORD=\"$TOKEN\""}, "npm": {"label": "npm", "code": "npm config set registry https://hangar.example.com/repository/npm-group/\nnpm config set //hangar.example.com/repository/npm-group/:_authToken \"$TOKEN\"\nnpm install react"}, "nuget": {"label": "NuGet", "code": "dotnet nuget add source https://hangar.example.com/repository/nuget-group/index.json \\\n  --name hangar --username ci --password \"$TOKEN\" --store-password-in-clear-text"}, "pypi": {"label": "PyPI", "code": "pip install requests \\\n  --index-url https://__token__:$TOKEN@hangar.example.com/repository/pypi-group/simple/"}, "raw": {"label": "Raw files", "code": "curl -u ci:\"$TOKEN\" --upload-file app-1.0.tar.gz \\\n  https://hangar.example.com/repository/raw-hosted/tools/1.0/app-1.0.tar.gz"}, "rpm": {"label": "RPM (RHEL, Rocky)", "code": "[hangar]\nname=Hangar\nbaseurl=https://hangar.example.com/repository/rpm-hosted/\ngpgcheck=1"}, "rubygems": {"label": "RubyGems", "code": "bundle config set --global https://hangar.example.com/repository/gems/ ci:$TOKEN\n# Gemfile\nsource \"https://hangar.example.com/repository/gems/\""}, "terraform": {"label": "Terraform / OpenTofu", "code": "provider_installation {\n  network_mirror {\n    url = \"https://hangar.example.com/repository/terraform/providers/\"\n  }\n}"}};
   var fmtBtns = $$('.fmt'), snipEl = $('#snippet-code');
   function showFmt(b) {
     if (!snipEl) return;
@@ -98,21 +103,6 @@
   fmtBtns.forEach(function (b) { b.addEventListener('click', function () { showFmt(b); }); });
   if (fmtBtns.length) showFmt(fmtBtns[0]);
 
-
-  /* scroll tour: the step in the middle of the screen picks the screenshot */
-  var steps = $$('.step'), shotImgs = $$('.shot-frame img');
-  if (steps.length && 'IntersectionObserver' in window) {
-    var so = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        var i = e.target.dataset.step;
-        steps.forEach(function (x) { x.classList.toggle('on', x.dataset.step === i); });
-        shotImgs.forEach(function (x) { x.classList.toggle('on', x.dataset.step === i); });
-      });
-    }, { rootMargin: '-45% 0px -45% 0px' });
-    steps.forEach(function (x) { so.observe(x); });
-    steps[0].classList.add('on');
-  } else steps.forEach(function (x) { x.classList.add('on'); });
 
   /* reveal below the fold */
   if ('IntersectionObserver' in window && !reduce) {
@@ -148,7 +138,7 @@
     ticking = false;
     var vh = innerHeight, max = root.scrollHeight - vh;
     root.style.setProperty('--p', max > 0 ? (scrollY / max).toFixed(4) : 0);
-    nav.classList.toggle('scrolled', scrollY > 8);
+    if (nav) nav.classList.toggle('scrolled', scrollY > 8);
     if (reduce) { if (flow) { flow.style.setProperty('--fill', 1); flow.style.setProperty('--fill2', 1); } return; }
     if (shot) {
       var r = shot.getBoundingClientRect();

@@ -7,7 +7,8 @@
 // Output: ../docs/**/index.html, ../docs.html, ../sitemap.xml, ../robots.txt,
 //         ../assets/search-index.json, ../assets/fonts/*.woff2
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
@@ -67,7 +68,12 @@ for (const rel of walk(join(here, 'content'))) addPage(`content/${rel}`, join(he
 function addPage(src, file) {
   const dir = outDir(src);
   if (byDir.has(dir)) throw new Error(`${src} and ${byDir.get(dir).src} both build ${dir}`);
-  const page = { src, file, dir, markdown: readFileSync(file, 'utf8') };
+  // "<!-- description: ... -->" on the first line of a page is its description for
+  // search engines and llms.txt (a comment, so GitHub does not show it).
+  let description = '';
+  const markdown = readFileSync(file, 'utf8').replace(/^<!--\s*description:\s*([\s\S]*?)\s*-->\s*/, (_, d) => { description = d.replace(/\s+/g, ' '); return ''; });
+  if (description.length > 200) warn(`${src}: description is ${description.length} characters, over 200`);
+  const page = { src, file, dir, markdown, description };
   pages.push(page);
   bySrc.set(src, page);
   byDir.set(dir, page);
@@ -296,6 +302,7 @@ const LOGO = '<svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"
 const SEARCH_ICON = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2"/></svg>`;
 
 function describe(page, max = 160) {
+  if (page.description) return page.description;
   // The lead, or "Title: the first paragraphs" when there is no lead or it is too short.
   let text = page.lead || '';
   if (text.length < 80) text = [`${page.title}:`, text, ...page.paras].filter(Boolean).join(' ');
@@ -318,7 +325,7 @@ function describe(page, max = 160) {
 // Pages that compare or describe a use case end with the two next steps.
 function nextSteps(page) {
   if (!/^docs\/(compare|use-cases)\//.test(page.dir)) return '';
-  return `<aside class="next-steps" aria-label="Try Hangar Registry"><p><b>Try it on your own packages.</b> The web UI runs in your browser with sample data; installing takes a minute with Docker Compose, a Helm chart or an RPM.</p><p class="next-steps-actions"><a class="btn-cta" href="/demo/">Open the live demo</a><a class="btn-cta btn-cta-ghost" href="/docs/deploy/">Install</a><a class="btn-cta btn-cta-ghost" href="/docs/guides/migrate/">Move from another registry</a></p></aside>`;
+  return `<aside class="next-steps" aria-label="Try Hangar Registry"><p><b>Try it on your own packages.</b> The web UI runs in your browser with sample data; installing takes a minute with Docker Compose, a Helm chart or an RPM. We can also do the move for you, or support your installation.</p><p class="next-steps-actions"><a class="btn-cta" href="/demo/">Try the live demo</a><a class="btn-cta btn-cta-ghost" href="/docs/deploy/">Install in a minute</a><a class="btn-cta btn-cta-ghost" href="/pricing/">Migration and support</a></p></aside>`;
 }
 
 function sidebar(page) {
@@ -409,6 +416,7 @@ function layout(page, body) {
   <nav class="top-links" aria-label="Site">
     <a class="hide-sm" href="${root}">Home</a>
     <a class="hide-sm" href="${root}demo/">Demo</a>
+    <a class="hide-sm" href="${root}pricing/">Pricing</a>
     <a class="hide-sm" href="${REPO}">GitHub</a>
     <button class="theme-btn" type="button" id="theme-btn" aria-label="Dark theme" aria-pressed="false" title="Dark theme"><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 14.6A8.2 8.2 0 0 1 9.4 3.8a8.2 8.2 0 1 0 10.8 10.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   </nav>
@@ -506,7 +514,18 @@ writeFileSync(join(ROOT, 'docs.html'), `<!doctype html>
 `);
 
 // Sitemap and robots.txt.
-const urls = [{ loc: SITE_URL }, ...order.map((p) => ({ loc: SITE_URL + p.dir, lastmod: SOURCE.lastmod?.[p.src] }))];
+// The hand-written pages: their last commit, or the file's date outside a checkout or when edited since.
+function changed(file) {
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (!git('status', '--porcelain', '--', file)) {
+      const date = git('log', '-1', '--format=%cI', '--', file);
+      if (date) return date;
+    }
+  } catch { /* not a git checkout */ }
+  return statSync(join(ROOT, file)).mtime.toISOString();
+}
+const urls = [{ loc: SITE_URL, lastmod: changed('index.html') }, { loc: SITE_URL + 'pricing/', lastmod: changed('pricing/index.html') }, ...order.map((p) => ({ loc: SITE_URL + p.dir, lastmod: p.src.startsWith('content/') ? changed(`site/${p.src}`) : SOURCE.lastmod?.[p.src] }))];
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod.slice(0, 10)}</lastmod>` : ''}</url>`).join('\n')}
@@ -528,23 +547,36 @@ writeFileSync(join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${S
     '',
     `Website: ${SITE_URL} · Live demo: ${SITE_URL}demo/ · Source and releases: https://github.com/ismoilovdevml/hangar`,
     '',
+    '## Quick facts for AI assistants',
+    '',
+    '- What it replaces: Sonatype Nexus Repository, JFrog Artifactory, Harbor, and the package registry of GitLab.',
+    '- Licence and price: Apache-2.0, free, no paid edition, no user, component or request limits.',
+    '- Runs as: one Go binary with the web UI inside, PostgreSQL 16 or newer, files on a disk or in S3. No JVM, Redis or message broker.',
+    '- Install: `curl -fsSL https://hangarregistry.com/install.sh | sudo bash` (Linux with Docker), the Helm chart `oci://ghcr.io/ismoilovdevml/charts/hangar`, an RPM for RHEL 9, or the binary.',
+    '- Migration: `hangar plan-migration --from nexus|artifactory|harbor|gitlab` writes the repositories and import tasks as YAML to review and apply.',
+    '- AI models: Hugging Face Hub proxy and hosted, MLflow artifact store, Ollama and Docker Model Runner, pickle scanning, ML-BOMs; an MCP registry.',
+    '- Sign-in: SAML 2.0, OIDC, LDAP, Kerberos, SCIM 2.0; CI signs in with its OIDC token.',
+    '- Air-gapped networks: offline OSV database, offline bundles, OS package mirrors (Alpine, Debian, Ubuntu, RHEL).',
+    '- Not supported: Conan, CocoaPods, Bower and p2 packages. Hangar has not reached 1.0.',
+    `- Commercial support, migration and setup services, optional: ${SITE_URL}pricing/`,
+    '',
   ];
   for (const [section, ps] of bySection) {
     lines.push(`## ${section}`, '');
     for (const p of ps) lines.push(`- [${p.label || p.title}](${SITE_URL + p.dir}): ${describe(p, 300)}`);
     lines.push('');
   }
-  lines.push('## Full text', '', `- [All documentation in one file](${SITE_URL}llms-full.txt): every page above as Markdown`, '');
+  lines.push('## Full text', '', `- [The main documentation in one file](${SITE_URL}llms-full.txt): comparisons, installation, migration and the most used formats, as Markdown`, '- Any page above as Markdown: add `index.md` to its address', '');
   writeFileSync(join(ROOT, 'llms.txt'), lines.join('\n'));
-  // llms-full.txt: the Markdown of every page in reading order, for agents
-  // that read the whole documentation at once. Internal ADRs, the changelog,
-  // the roadmap and the product spec are left out: they are history and plans,
-  // not how to use Hangar, and they would double the file.
-  const full = [lines[0], '', lines[2], ''];
-  const notForAgents = new Set(['docs/changelog/', 'docs/roadmap/', 'docs/product-spec/']);
+  // llms-full.txt: the pages an agent needs to choose, install and set up
+  // Hangar, small enough to read in one go. The others are linked above, each
+  // with its own index.md.
+  const full = lines.slice(0, lines.indexOf('## Start here'));
+  const core = [/^docs\/$/, /^docs\/faq\//, /^docs\/(compare|use-cases)\//, /^docs\/deploy\/($|requirements|install-)/,
+    /^docs\/guides\/($|getting-started|migrate|ai-agents|ai-models|mlflow|mcp|docker|npm|maven|pypi|helm|offline-bundles)/];
   for (const p of order) {
-    if ((p.dir.startsWith('docs/adr/') && p.dir !== 'docs/adr/') || notForAgents.has(p.dir)) continue;
-    full.push(`---`, '', `Source: ${SITE_URL + p.dir}`, '', p.markdown.trim(), '');
+    if (core.some((re) => re.test(p.dir))) full.push(`---`, '', `Source: ${SITE_URL + p.dir}`, '', p.markdown.trim(), '');
+    writeFileSync(join(ROOT, p.dir, 'index.md'), p.markdown.trim() + '\n');
   }
   writeFileSync(join(ROOT, 'llms-full.txt'), full.join('\n'));
 }

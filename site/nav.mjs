@@ -16,6 +16,7 @@ export const SECTIONS = [
     ['docs/compare/nexus.md', 'Nexus alternative'],
     ['docs/compare/artifactory.md', 'Artifactory alternative'],
     ['docs/compare/harbor.md', 'Harbor and more'],
+    ['docs/compare/gitlab.md', 'GitLab package registry'],
     ['docs/use-cases/ai-model-registry.md', 'AI model registry'],
     ['docs/use-cases/air-gapped.md', 'Air-gapped registry'],
     ['docs/guides/ai-agents.md', 'For AI agents'],

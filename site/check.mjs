@@ -57,6 +57,9 @@ for (const file of pages) {
   const robots = meta('meta[name="robots"]');
   const redirectOnly = !doc.querySelector('h1');
 
+  // A page with an unfilled contact must not go live.
+  for (const name of new Set(doc.toString().match(/REPLACE_WITH_[A-Z_]+/g) ?? [])) fail(where, `${name} is not filled in`);
+
   if (doc.querySelector('html')?.getAttribute('lang') !== 'en') fail(where, 'no lang="en"');
   if (!doc.querySelector('title')?.text.trim()) fail(where, 'no <title>');
   for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
@@ -87,7 +90,7 @@ for (const file of pages) {
     ...doc.querySelectorAll('iframe[data-src]').map((f) => f.getAttribute('data-src')),
   ];
   for (const ref of targets) {
-    if (/^(https?:|mailto:|data:)/.test(ref)) continue;
+    if (/^(https?:|mailto:|data:)/.test(ref) || ref.startsWith('REPLACE_WITH_')) continue;
     refs++;
     const [withQuery, hash = ''] = ref.split('#');
     const rawPath = withQuery.split('?')[0]; // ?v=... cache-busting versions
@@ -132,6 +135,7 @@ const locs = [...readFileSync(join(ROOT, 'sitemap.xml'), 'utf8').matchAll(/<loc>
 for (const loc of locs) {
   if (!loc.startsWith(SITE_URL) || !fileFor(loc.slice(SITE_URL.length))) fail('sitemap.xml', `${loc} does not exist`);
 }
+if (!locs.includes(SITE_URL + 'pricing/')) fail('sitemap.xml', 'pricing/ is missing');
 const docsPages = pages.filter((f) => f.startsWith('docs/')).map((f) => SITE_URL + urlPath(f));
 for (const u of docsPages) if (!locs.includes(u)) fail('sitemap.xml', `${u} is missing`);
 if (!readFileSync(join(ROOT, 'robots.txt'), 'utf8').includes(`Sitemap: ${SITE_URL}sitemap.xml`)) fail('robots.txt', 'no Sitemap line');

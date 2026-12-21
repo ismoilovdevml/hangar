@@ -1,3 +1,4 @@
+<!-- description: The Settings page of Hangar: sign-in providers, outbound proxies, storage, nodes, configuration, logs, audit and your own account. -->
 # Settings
 
 Sign-in providers, outbound proxies, this installation and your own account.

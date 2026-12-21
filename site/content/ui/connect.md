@@ -8,7 +8,7 @@ Hangar writes the set-up commands for your package manager. You only add a token
 
 2. **Open Connect a client**
 
-    On the Overview, click **Connect a client**. The dialog has one tab per format on this server (Docker, npm, PyPI, Maven, NuGet, Go, Raw, APT, RPM and so on). Each uses the format's group, or a proxy when there is no group, or else a hosted repository.
+    On the Overview, click **Connect a client**. The dialog has one tab per format on this server (Docker, npm, PyPI, Maven, Hugging Face, MLflow, APT, Alpine and so on). Each uses the format's group, or a proxy when there is no group, or else a hosted repository.
 
     ![Connect a client: the commands for each package manager, with your username filled in.](/assets/img/ui/connect-client.jpg)
 
@@ -22,4 +22,4 @@ Hangar writes the set-up commands for your package manager. You only add a token
 
 [Try it in the demo](/demo/#/)
 
-The format guides explain each client in detail: [Docker & OCI](/docs/guides/docker/), [npm](/docs/guides/npm/), [NuGet](/docs/guides/nuget/), [Maven & Gradle](/docs/guides/maven/), [PyPI](/docs/guides/pypi/), [Go modules](/docs/guides/go/), [Helm charts](/docs/guides/helm/), [Cargo](/docs/guides/cargo/), [APT](/docs/guides/apt/), [RPM](/docs/guides/rpm/), [Raw files](/docs/guides/raw/).
+The format guides explain each client in detail: [Docker & OCI](/docs/guides/docker/), [npm](/docs/guides/npm/), [NuGet](/docs/guides/nuget/), [Maven & Gradle](/docs/guides/maven/), [PyPI](/docs/guides/pypi/), [Go modules](/docs/guides/go/), [Helm charts](/docs/guides/helm/), [Cargo](/docs/guides/cargo/), [APT](/docs/guides/apt/), [RPM](/docs/guides/rpm/), [Alpine](/docs/guides/apk/), [Composer](/docs/guides/composer/), [RubyGems](/docs/guides/rubygems/), [Conda](/docs/guides/conda/), [R (CRAN)](/docs/guides/cran/), [Ansible](/docs/guides/ansible/), [Terraform](/docs/guides/terraform/), [Hugging Face and other AI models](/docs/guides/ai-models/), [MLflow](/docs/guides/mlflow/), [MCP](/docs/guides/mcp/), [Raw files](/docs/guides/raw/).

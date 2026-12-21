@@ -12,7 +12,7 @@ Yes. The `repository_import` task copies your published packages from any regist
 
 ## Does it work without internet?
 
-Yes. Hosted repositories need nothing outside, and a proxy with `offline: true` serves only what it has cached. The install script installs from an internal mirror (`--mirror`) or a copied archive (`--files-from`), and scanning can use mirrored advisory databases.
+Yes. Hosted repositories need nothing outside, and a proxy with `offline: true` serves only what it has cached. The install script installs from an internal mirror (`--mirror`) or a copied archive (`--files-from`), and scanning reads an [offline OSV database](/docs/guides/vulnerabilities/#offline-osv-database) you import. See [Air-gapped registry](/docs/use-cases/air-gapped/).
 
 ## Are there user or storage limits?
 
@@ -26,9 +26,13 @@ PostgreSQL 16 or newer. Hangar applies its own schema migrations. Other database
 
 A search reindex task, and publishing the Terraform provider on the Terraform Registry (the provider itself works from its repository). Everything the enterprise tier of other registries charges for is in: SAML, SCIM and Kerberos sign-in, projects with quotas, four-eyes promotions, signature (cosign, keyless and keyed) and license policies, SBOMs, live blob store moves, edge and disaster recovery replication, and encrypted scheduled database backups. The [roadmap](/docs/roadmap/) lists what is done, partial and planned.
 
-## Can it move from Artifactory, Nexus or Harbor?
+## Can it move from Artifactory, Nexus, Harbor or GitLab?
 
-Yes. `hangar plan-migration --from artifactory|nexus|harbor` reads the old server's repositories and writes the Hangar ones (hosted, proxies, groups) and import tasks that copy the packages. See [Move to Hangar](/docs/guides/migrate/).
+Yes. `hangar plan-migration --from nexus|artifactory|harbor|gitlab` reads the old server's repositories and writes the Hangar ones (hosted, proxies, groups) and import tasks that copy the packages. See [Move to Hangar](/docs/guides/migrate/).
+
+## Is there commercial support?
+
+Yes, and it is optional: support plans with response times, and fixed-price migration, setup and architecture reviews. The software is the same for everyone. See [Pricing and support](/pricing/).
 
 ## How do I report a security issue?
 
