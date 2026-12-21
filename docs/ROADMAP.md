@@ -3,7 +3,7 @@
 Each milestone ends with: green `make test lint e2e`, updated `api/openapi.yaml`,
 a short `docs/changelog.md` entry, and a ticked demo checklist.
 
-Status as of v0.14.2 (2026-12-17) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
+Status as of v0.14.3 (2026-12-21) (see the [changelog](changelog.md)): **done** (shipped and covered by tests),
 **partial** (shipped with the gaps named), **in progress** (being built for
 the next release, not shipped) or **planned** (not implemented; API
 operations for it are marked `x-status: planned` in `api/openapi.yaml` and
@@ -41,6 +41,7 @@ answer 501).
 | v0.14.0 | 2026-12-17 | Alpine, CRAN and MLflow formats (21 in all); offline OSV database; model scanning and SBOMs for MLflow; Apache Ozone; RPM package for RHEL 9; replication bandwidth limits and pause windows; email alerts, audit to SIEM and secrets from Vault; a lakehouse preset. |
 | v0.14.1 | 2026-12-17 | The website moves to hangarregistry.com; comparisons with Nexus, Artifactory and Harbor, use-case pages and a guide for AI agents. |
 | v0.14.2 | 2026-12-17 | The project is named Hangar Registry; the Helm chart is listed on Artifact Hub with a README; the demo opens in the light theme. |
+| v0.14.3 | 2026-12-21 | MLflow runs and models are packages in the browser; a demo with packages of every format; comparison with GitLab and a page on the Nexus Community limits. |
 
 ## v0.2.0 (2026-11-21)
 

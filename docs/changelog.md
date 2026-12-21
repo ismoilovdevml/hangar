@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.14.3 (2026-12-21)
+
+### Fixed
+
+- **MLflow runs and logged models in the package browser.** The tree listed
+  them as plain folders all the way down; they are packages now, as in every
+  other format, and a link to a logged model opens its place in the tree.
+
+### Documentation
+
+- **[Nexus Community Edition limits](compare/nexus-community-edition-limits.md)**:
+  what counts towards the 40,000 components and 100,000 requests a day, a
+  script that shows which repository holds them, and the options.
+- **[Hangar and the GitLab package registry](compare/gitlab.md)** compared, and
+  sign-in and replication in the other comparisons.
+- Support plans and migration help: <https://hangarregistry.com/pricing/>.
+
+### Demo
+
+- Every format has a repository with packages the tree opens; Composer,
+  RubyGems, Go, APT and RPM packages are new, and so are a dataset preview,
+  model lineage and a library built for three Scala versions.
+
+### Build
+
+- The web UI is built with Node.js 26.15.1 (CVE-2026-143945). Hangar's images
+  do not contain Node.js.
+- The Helm chart lists its images for Artifact Hub's security report, and links
+  the changelog and support.
+
 ## v0.14.2 (2026-12-17)
 
 ### Documentation
