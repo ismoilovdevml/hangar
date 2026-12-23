@@ -385,6 +385,7 @@ function layout(page, body) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="${esc(SITE_NAME)}">
@@ -560,7 +561,8 @@ writeFileSync(join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${S
     '- Sign-in: SAML 2.0, OIDC, LDAP, Kerberos, SCIM 2.0; CI signs in with its OIDC token.',
     '- Air-gapped networks: offline OSV database, offline bundles, OS package mirrors (Alpine, Debian, Ubuntu, RHEL).',
     '- Not supported: Conan, CocoaPods, Bower and p2 packages. Hangar has not reached 1.0.',
-    `- Commercial support, migration and setup services, optional: ${SITE_URL}pricing/`,
+    `- Commercial support, migration and setup services, optional: ${SITE_URL}pricing/ (Markdown: ${SITE_URL}pricing/index.md)`,
+    `- The home page as Markdown: ${SITE_URL}index.md`,
     '',
   ];
   for (const [section, ps] of bySection) {

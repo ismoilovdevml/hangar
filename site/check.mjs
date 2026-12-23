@@ -86,7 +86,7 @@ for (const file of pages) {
   const targets = [
     ...doc.querySelectorAll('a[href]').map((a) => a.getAttribute('href')),
     ...doc.querySelectorAll('img[src], script[src]').map((e) => e.getAttribute('src')),
-    ...doc.querySelectorAll('link[href]').filter((l) => /stylesheet|preload|icon/.test(l.getAttribute('rel'))).map((l) => l.getAttribute('href')),
+    ...doc.querySelectorAll('link[href]').filter((l) => /stylesheet|preload|icon|alternate/.test(l.getAttribute('rel'))).map((l) => l.getAttribute('href')),
     ...doc.querySelectorAll('iframe[data-src]').map((f) => f.getAttribute('data-src')),
   ];
   for (const ref of targets) {
