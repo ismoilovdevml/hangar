@@ -1,1 +1,0 @@
-import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{Uo as t}from"./index-D8B02ifu.js";var n=e(t(),1);function r(e){let[t,r]=(0,n.useState)(e),[i,a]=(0,n.useState)(e);return e!==i&&(a(e),e&&r(!0)),{open:t,onToggle:e=>r(e.currentTarget.open)}}export{r as t};

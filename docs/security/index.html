@@ -8,6 +8,7 @@
 <title>Security · Hangar Registry docs</title>
 <meta name="description" content="How Hangar protects the artifacts, credentials and accounts it holds, what an operator must configure, and how to report a vulnerability (SECURITY.md).">
 <link rel="canonical" href="https://hangarregistry.com/docs/security/">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar Registry">
@@ -204,6 +205,29 @@ address share the budget, so one job with a wrong or empty token can make
 the other jobs on that runner fail with 429; fix the job's token, or raise
 <code>security.rate_limit.failed_auth</code> for such networks.</li>
 </ul>
+<h2 id="two-factor-sign-in">Two-factor sign-in<a class="anchor" href="#two-factor-sign-in" aria-label="Link to this section">#</a></h2>
+<p>Local and LDAP users can turn on time-based one-time passwords (RFC 6238,
+HMAC-SHA1, six digits, 30-second steps, one step of clock drift either way);
+<code>auth.mfa.require</code> (<code>none</code>, <code>admins</code>, <code>all</code>) makes it mandatory. See
+<a href="../guides/access/#two-factor-sign-in">Two-factor sign-in</a> and
+<a href="../adr/0012-two-factor-sign-in/">ADR 0012</a>.</p>
+<ul>
+<li>The password is checked first, so the answer to a wrong password is the
+same for accounts with and without the factor. Only after a correct
+password does the server answer <code>mfa_required</code>.</li>
+<li>A wrong code counts towards the sign-in lockout like a wrong password, and
+the address's count ends only when password and code are both right.</li>
+<li>A code is accepted once: the last accepted 30-second step is stored and a
+code must be for a later step, checked and recorded in one statement, so
+two requests with the same code (on any nodes) cannot both sign in.
+Recovery codes are single use the same way.</li>
+<li>With the factor on, the password is refused as HTTP Basic credentials on
+API and package requests and at the registry token endpoint, and a
+registry token that began with a password is not renewed. Access tokens
+keep working.</li>
+<li>Codes, secrets and recovery codes never appear in logs, audit details or
+answers other than the one that creates them.</li>
+</ul>
 <h2 id="how-secrets-and-tokens-are-stored">How secrets and tokens are stored<a class="anchor" href="#how-secrets-and-tokens-are-stored" aria-label="Link to this section">#</a></h2>
 <div class="tbl-wrap"><table class="tbl">
 <thead>
@@ -240,6 +264,14 @@ the other jobs on that runner fail with 429; fix the job's token, or raise
 <tr>
 <td>Repository signing keys, import task source credentials</td>
 <td>Sealed in <code>signing_keys.private_key</code> / <code>tasks.config</code></td>
+</tr>
+<tr>
+<td>Two-factor sign-in secrets</td>
+<td>Sealed in <code>users.mfa_secret</code>, bound to the user's row</td>
+</tr>
+<tr>
+<td>Recovery codes</td>
+<td>SHA-256 of each code (about 49 bits of randomness each) in <code>mfa_recovery_codes</code></td>
 </tr>
 <tr>
 <td>Server-level secrets (<code>storage.s3.secret_access_key</code>, <code>http.proxy_password</code>, <code>docker.token_key</code>, <code>security.secret_key</code>)</td>
@@ -370,6 +402,12 @@ account on every request. When a leaked password must stop working
 immediately, disable the account until the TTL has passed, or set
 <code>basic_cache_ttl</code> to a negative value (every Basic request then pays
 for an argon2 check). Tokens are never cached this way.</p>
+</li>
+<li>
+<p>[ ] Turn on two-factor sign-in for the break-glass administrator, or set
+<code>auth.mfa.require: admins</code> (needs <code>security.secret_key</code>). Keep their
+recovery codes offline; <code>hangar admin mfa reset</code> on a node is the last
+way back in.</p>
 </li>
 <li>
 <p>[ ] Give CI tokens the narrowest scopes (<code>repo:&lt;name&gt;:write</code>) and an
@@ -604,7 +642,7 @@ remote, not to redirect targets.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../guides/api/" rel="prev"><small>Previous</small><b>REST API</b></a><a class="next" href="../operations/monitoring/" rel="next"><small>Next</small><b>Monitoring</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#threat-model-summary">Threat model (summary)</a></li><li class="l2"><a href="#privilege-escalation-model">Privilege escalation model</a></li><li class="l2"><a href="#sign-in-lockout">Sign-in lockout</a></li><li class="l2"><a href="#how-secrets-and-tokens-are-stored">How secrets and tokens are stored</a></li><li class="l3"><a href="#key-rotation">Key rotation</a></li><li class="l3"><a href="#downgrading-to-v01x">Downgrading to v0.1.x</a></li><li class="l2"><a href="#hardening-checklist-for-operators">Hardening checklist for operators</a></li><li class="l3"><a href="#http-hardening-reference">HTTP hardening reference</a></li><li class="l3"><a href="#readme-images">README images</a></li><li class="l2"><a href="#audit-events-to-a-siem">Audit events to a SIEM</a></li><li class="l2"><a href="#security-tests">Security tests</a></li><li class="l2"><a href="#static-analysis">Static analysis</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#threat-model-summary">Threat model (summary)</a></li><li class="l2"><a href="#privilege-escalation-model">Privilege escalation model</a></li><li class="l2"><a href="#sign-in-lockout">Sign-in lockout</a></li><li class="l2"><a href="#two-factor-sign-in">Two-factor sign-in</a></li><li class="l2"><a href="#how-secrets-and-tokens-are-stored">How secrets and tokens are stored</a></li><li class="l3"><a href="#key-rotation">Key rotation</a></li><li class="l3"><a href="#downgrading-to-v01x">Downgrading to v0.1.x</a></li><li class="l2"><a href="#hardening-checklist-for-operators">Hardening checklist for operators</a></li><li class="l3"><a href="#http-hardening-reference">HTTP hardening reference</a></li><li class="l3"><a href="#readme-images">README images</a></li><li class="l2"><a href="#audit-events-to-a-siem">Audit events to a SIEM</a></li><li class="l2"><a href="#security-tests">Security tests</a></li><li class="l2"><a href="#static-analysis">Static analysis</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

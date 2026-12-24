@@ -17,5 +17,6 @@ Changing a decided part of the stack requires a new record.
 | [0009](0009-rest-api-conventions.md) | REST API conventions | Accepted |
 | [0010](0010-context-bound-sealed-secrets.md) | Sealed secrets bound to their row and field (hgs2) | Accepted |
 | [0011](0011-postgresql-events-and-jobs.md) | PostgreSQL for events and jobs; NATS removed | Accepted |
+| [0012](0012-two-factor-sign-in.md) | Two-factor sign-in with TOTP | Accepted |
 
 Template: copy the newest record, bump the number, keep it short.

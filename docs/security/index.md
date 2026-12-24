@@ -99,6 +99,30 @@ not changed; review group members after upgrading (see the changelog).
   the other jobs on that runner fail with 429; fix the job's token, or raise
   `security.rate_limit.failed_auth` for such networks.
 
+## Two-factor sign-in
+
+Local and LDAP users can turn on time-based one-time passwords (RFC 6238,
+HMAC-SHA1, six digits, 30-second steps, one step of clock drift either way);
+`auth.mfa.require` (`none`, `admins`, `all`) makes it mandatory. See
+[Two-factor sign-in](guides/access.md#two-factor-sign-in) and
+[ADR 0012](adr/0012-two-factor-sign-in.md).
+
+- The password is checked first, so the answer to a wrong password is the
+  same for accounts with and without the factor. Only after a correct
+  password does the server answer `mfa_required`.
+- A wrong code counts towards the sign-in lockout like a wrong password, and
+  the address's count ends only when password and code are both right.
+- A code is accepted once: the last accepted 30-second step is stored and a
+  code must be for a later step, checked and recorded in one statement, so
+  two requests with the same code (on any nodes) cannot both sign in.
+  Recovery codes are single use the same way.
+- With the factor on, the password is refused as HTTP Basic credentials on
+  API and package requests and at the registry token endpoint, and a
+  registry token that began with a password is not renewed. Access tokens
+  keep working.
+- Codes, secrets and recovery codes never appear in logs, audit details or
+  answers other than the one that creates them.
+
 ## How secrets and tokens are stored
 
 | Secret | Stored as |
@@ -110,6 +134,8 @@ not changed; review group members after upgrading (see the changelog).
 | S3 secret key and session token of blob stores | Sealed in `blob_stores.config` (`secret_access_key_sealed`) |
 | OIDC client secret, LDAP bind password, outbound proxy passwords | Sealed in `settings` / `outbound_proxies` |
 | Repository signing keys, import task source credentials | Sealed in `signing_keys.private_key` / `tasks.config` |
+| Two-factor sign-in secrets | Sealed in `users.mfa_secret`, bound to the user's row |
+| Recovery codes | SHA-256 of each code (about 49 bits of randomness each) in `mfa_recovery_codes` |
 | Server-level secrets (`storage.s3.secret_access_key`, `http.proxy_password`, `docker.token_key`, `security.secret_key`) | Not stored; read from the environment |
 
 **Envelope encryption** (`internal/secrets`). Each value gets a fresh
@@ -225,6 +251,10 @@ every change made since.
       immediately, disable the account until the TTL has passed, or set
       `basic_cache_ttl` to a negative value (every Basic request then pays
       for an argon2 check). Tokens are never cached this way.
+- [ ] Turn on two-factor sign-in for the break-glass administrator, or set
+      `auth.mfa.require: admins` (needs `security.secret_key`). Keep their
+      recovery codes offline; `hangar admin mfa reset` on a node is the last
+      way back in.
 - [ ] Give CI tokens the narrowest scopes (`repo:<name>:write`) and an
       expiry; prefer service accounts over personal tokens.
 - [ ] Leave `anonymous_read` off except for repositories that are meant to

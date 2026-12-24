@@ -1,5 +1,49 @@
 # Changelog
 
+## v0.15.0 (2026-12-24)
+
+### Security
+
+- **Two-factor sign-in (TOTP).** Local and LDAP users can add an
+  authenticator app and ten recovery codes (**My account → Two-factor
+  sign-in**). Sign-in asks for the code after the password; a wrong code
+  counts towards the lockout, and every code works once, also across nodes.
+  OIDC, SAML and Kerberos sign-ins are not asked. `auth.mfa.require`
+  (`none`, `admins`, `all`) makes it mandatory, a users administrator can turn
+  it off for someone, and `hangar admin mfa reset --username` does it on a
+  node ([two-factor sign-in](guides/access.md#two-factor-sign-in),
+  [ADR 0012](adr/0012-two-factor-sign-in.md)).
+- **Security Auditor and Security Officer**, two new built-in roles. The
+  auditor reads repositories, findings, the audit log, people, roles, token
+  metadata and settings, and changes nothing; the officer adds triage:
+  waivers, assignment, scans and the advisory database. A custom role with
+  one of these names is left as it is.
+- **Security posture** (`/security`, `GET /security/posture`): one page with
+  what needs attention: repositories that do not scan, quarantine, check
+  licenses or signatures; open critical findings in packages downloaded in
+  the last 30 days; waivers that end soon; the advisory database; sign-in
+  methods and the password policy; audit events to a SIEM and backups.
+
+### Web UI
+
+- MLflow repositories offer the pickle policy. The package page shows the
+  model scan of each MLflow file, with the files that are unsafe to load, and
+  the libraries shaded into Maven fat JARs (`model_scan` on
+  `GET /components/{id}/assets`).
+- **Vulnerabilities → Advisory database** lists, imports and deletes the
+  offline OSV datasets.
+- **System → About** shows Kerberos sign-in, audit events to a SIEM (sent and
+  dropped) and Vault, to settings administrators.
+- Docker repositories edit the Sigstore trusted root of keyless policies.
+
+### Changed
+
+- **With two-factor sign-in on, a password no longer works as HTTP Basic
+  credentials** (API, package clients, `docker login`): use an access token.
+  Nothing changes for users who do not turn it on.
+- `hangar login --username` signs in with a password (and the code) and
+  saves an access token; signing in with a token works as before.
+
 ## v0.14.3 (2026-12-21)
 
 ### Fixed

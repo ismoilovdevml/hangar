@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem('hangar-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<script>if (location.hostname === 'ismoilovdevml.github.io') location.replace('https://hangarregistry.com' + location.pathname.replace(/^\/hangar/, '') + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>0012. Two-factor sign-in with TOTP · Hangar Registry docs</title>
+<meta name="description" content="0012. Two-factor sign-in with TOTP: Date: 2026-12-24 · Status: Accepted Local accounts sign in with a password alone.">
+<link rel="canonical" href="https://hangarregistry.com/docs/adr/0012-two-factor-sign-in/">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Hangar Registry">
+<meta property="og:title" content="0012. Two-factor sign-in with TOTP">
+<meta property="og:description" content="0012. Two-factor sign-in with TOTP: Date: 2026-12-24 · Status: Accepted Local accounts sign in with a password alone.">
+<meta property="og:url" content="https://hangarregistry.com/docs/adr/0012-two-factor-sign-in/">
+<meta property="og:image" content="https://hangarregistry.com/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hangar, the self-hosted registry for twenty-one package formats, AI models and MCP servers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="0012. Two-factor sign-in with TOTP">
+<meta name="twitter:description" content="0012. Two-factor sign-in with TOTP: Date: 2026-12-24 · Status: Accepted Local accounts sign in with a password alone.">
+<meta name="twitter:image" content="https://hangarregistry.com/assets/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M8 24V13l8-5 8 5v11' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="../../../assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/docs.css?v=ab95ba14bd">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hangar Registry","item":"https://hangarregistry.com/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://hangarregistry.com/docs/"},{"@type":"ListItem","position":3,"name":"0012. Two-factor sign-in with TOTP","item":"https://hangarregistry.com/docs/adr/0012-two-factor-sign-in/"}]}</script>
+<script src="../../../assets/docs-ui.js?v=ab95ba14bd" defer></script>
+</head>
+<body data-root="../../../">
+<a class="skip" href="#article">Skip to content</a>
+<header class="top">
+  <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="side">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <a class="brand" href="../../../"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#111"/><path d="M8 24V13l8-5 8 5v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg> Hangar <small>Docs</small></a>
+  <button class="search-btn" type="button" id="search-btn" aria-haspopup="dialog">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2"/></svg><span>Search docs</span><kbd>⌘K</kbd>
+  </button>
+  <nav class="top-links" aria-label="Site">
+    <a class="hide-sm" href="../../../">Home</a>
+    <a class="hide-sm" href="../../../demo/">Demo</a>
+    <a class="hide-sm" href="../../../pricing/">Pricing</a>
+    <a class="hide-sm" href="https://github.com/ismoilovdevml/hangar">GitHub</a>
+    <button class="theme-btn" type="button" id="theme-btn" aria-label="Dark theme" aria-pressed="false" title="Dark theme"><svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 14.6A8.2 8.2 0 0 1 9.4 3.8a8.2 8.2 0 1 0 10.8 10.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  </nav>
+</header>
+<div class="layout">
+  <nav class="side" id="side" aria-label="Documentation">
+<p class="side-h">Start here</p><ul><li><a href="../../">Introduction</a></li><li><a href="../../guides/getting-started/">Getting started</a></li><li><a href="../../guides/">Concepts and guides</a></li><li><a href="../../faq/">FAQ</a></li></ul>
+<p class="side-h">Compare and use cases</p><ul><li><a href="../../compare/">Hangar vs Nexus, Artifactory, Harbor</a></li><li><a href="../../compare/nexus/">Nexus alternative</a></li><li><a href="../../compare/nexus-community-edition-limits/">Nexus Community limits</a></li><li><a href="../../compare/artifactory/">Artifactory alternative</a></li><li><a href="../../compare/harbor/">Harbor and more</a></li><li><a href="../../compare/gitlab/">GitLab package registry</a></li><li><a href="../../use-cases/ai-model-registry/">AI model registry</a></li><li><a href="../../use-cases/air-gapped/">Air-gapped registry</a></li><li><a href="../../guides/ai-agents/">For AI agents</a></li></ul>
+<p class="side-h">Install and run</p><ul><li><a href="../../deploy/">Deploying Hangar</a></li><li><a href="../../deploy/requirements/">Requirements and sizing</a></li><li><a href="../../deploy/install-compose/">Docker Compose</a></li><li><a href="../../deploy/install-helm/">Helm (Kubernetes)</a></li><li><a href="../../deploy/install-binary/">Binary and systemd</a></li><li><a href="../../deploy/install-rpm/">RPM package (RHEL 9)</a></li><li><a href="../../deploy/reverse-proxy/">TLS and reverse proxies</a></li><li><a href="../../deploy/corporate-proxy/">Corporate HTTP proxy</a></li><li><a href="../../deploy/first-admin/">First administrator</a></li><li><a href="../../deploy/backup-restore/">Backup and restore</a></li><li><a href="../../deploy/upgrade/">Upgrades</a></li><li><a href="../../deploy/verify-release/">Verify a release</a></li><li><a href="../../deploy/high-availability/">High availability</a></li><li><a href="../../deploy/disaster-recovery/">Disaster recovery</a></li><li><a href="../../deploy/troubleshooting/">Troubleshooting</a></li></ul>
+<p class="side-h">Using the UI</p><ul><li><a href="../../ui/">The web UI</a></li><li><a href="../../ui/repositories/">Repositories</a></li><li><a href="../../ui/packages/">Packages &amp; search</a></li><li><a href="../../ui/connect/">Connect a client</a></li><li><a href="../../ui/vulnerabilities/">Vulnerabilities</a></li><li><a href="../../ui/access/">Access &amp; tokens</a></li><li><a href="../../ui/tasks/">Scheduled tasks</a></li><li><a href="../../ui/blob-stores/">Blob stores</a></li><li><a href="../../ui/system/">Status, logs &amp; audit</a></li><li><a href="../../ui/settings/">Settings</a></li></ul>
+<p class="side-h">Package formats</p><ul><li><a href="../../guides/docker/">Docker &amp; OCI</a></li><li><a href="../../guides/npm/">npm, pnpm, yarn</a></li><li><a href="../../guides/maven/">Maven &amp; Gradle</a></li><li><a href="../../guides/pypi/">PyPI</a></li><li><a href="../../guides/nuget/">NuGet</a></li><li><a href="../../guides/go/">Go modules</a></li><li><a href="../../guides/helm/">Helm charts</a></li><li><a href="../../guides/cargo/">Cargo</a></li><li><a href="../../guides/composer/">Composer (PHP)</a></li><li><a href="../../guides/rubygems/">RubyGems</a></li><li><a href="../../guides/mcp/">MCP registry</a></li><li><a href="../../guides/ansible/">Ansible</a></li><li><a href="../../guides/terraform/">Terraform &amp; OpenTofu</a></li><li><a href="../../guides/ai-models/">AI models</a></li><li><a href="../../guides/mlflow/">MLflow</a></li><li><a href="../../guides/conda/">Conda</a></li><li><a href="../../guides/cran/">R (CRAN)</a></li><li><a href="../../guides/apt/">APT</a></li><li><a href="../../guides/rpm/">RPM</a></li><li><a href="../../guides/apk/">Alpine (apk)</a></li><li><a href="../../guides/raw/">Raw files</a></li></ul>
+<p class="side-h">Guides</p><ul><li><a href="../../guides/migrate/">Move to Hangar</a></li><li><a href="../../guides/ci/">CI integration</a></li><li><a href="../../guides/ci-oidc/">CI trusted publishing (OIDC)</a></li><li><a href="../../guides/config-as-code/">Configuration as code</a></li><li><a href="../../guides/webhooks/">Webhooks</a></li><li><a href="../../guides/access/">Access management</a></li><li><a href="../../guides/projects/">Projects and teams</a></li><li><a href="../../guides/sso/">Single sign-on</a></li><li><a href="../../guides/routing-rules/">Routing rules</a></li><li><a href="../../guides/vulnerabilities/">Vulnerability scanning</a></li><li><a href="../../guides/promotion/">Promotion</a></li><li><a href="../../guides/signature-policy/">Signature policies</a></li><li><a href="../../guides/license-policy/">License policies</a></li><li><a href="../../guides/offline-bundles/">Offline bundles</a></li><li><a href="../../guides/cli/">Command line</a></li><li><a href="../../guides/api/">REST API</a></li></ul>
+<p class="side-h">Operations</p><ul><li><a href="../../security/">Security</a></li><li><a href="../../operations/monitoring/">Monitoring</a></li><li><a href="../../operations/runbooks/">Alert runbooks</a></li><li><a href="../../operations/performance/">Performance</a></li><li><a href="../../guides/move-blob-store/">Move to another blob store</a></li></ul>
+<p class="side-h">Project</p><ul><li><a href="../../architecture/">Architecture</a></li><li><a href="../../formats/">Format protocols</a></li><li><a href="../" aria-current="page">Decision records</a></li><li><a href="../../product-spec/">Product specification</a></li><li><a href="../../design-system/">Design system</a></li><li><a href="../../roadmap/">Roadmap</a></li><li><a href="../../changelog/">Changelog</a></li></ul>
+  </nav>
+  <div class="scrim" id="scrim"></div>
+  <main class="content">
+    <article class="article" id="article">
+      <p class="crumb">Project › <a href="../">Decision records</a></p>
+      <h1>0012. Two-factor sign-in with TOTP</h1>
+<p class="lead">Date: 2026-12-24 · Status: Accepted</p>
+<h2 id="context">Context<a class="anchor" href="#context" aria-label="Link to this section">#</a></h2>
+<p>Local accounts sign in with a password alone. That includes the first
+administrator, the account that still works when single sign-on is down
+(the break-glass account), and LDAP users on servers without SSO. Banks,
+telecoms and ISO 27001 or PCI DSS audits ask for a second factor on exactly
+those accounts. People who sign in through OIDC, SAML or Kerberos already get
+their identity provider's second factor, and Hangar should not ask again.</p>
+<p>Package clients and CI use access tokens, but a local or LDAP password is
+also accepted as the HTTP Basic password of API and package requests
+(<code>MethodBasic</code>). A second factor on the web form alone would leave that door
+open.</p>
+<h2 id="decision">Decision<a class="anchor" href="#decision" aria-label="Link to this section">#</a></h2>
+<p><strong>Factor.</strong> Time-based one-time passwords (RFC 6238): HMAC-SHA1, six digits,
+30-second steps, one step of clock drift either way. Every authenticator app
+supports these parameters. Hangar implements the check itself (about forty
+lines with <code>crypto/hmac</code>); no new module.</p>
+<p><strong>Who.</strong> Local and LDAP users, the accounts that sign in with a password.
+OIDC, SAML and Kerberos sign-ins are not asked for a code. Service accounts
+and access tokens are not affected.</p>
+<p><strong>Enrolment</strong> (<code>/me/mfa</code>, the signed-in user only):</p>
+<ul>
+<li><code>POST /me/mfa/totp</code> creates a pending secret (20 random bytes) and answers
+with the secret in base32, the <code>otpauth://</code> URI and the URI as a QR code in
+SVG, drawn by the server with <code>rsc.io/qr</code> (BSD-3-Clause, no dependencies of
+its own), so the web UI needs no QR library.</li>
+<li><code>POST /me/mfa/totp/confirm</code> with a code from the app turns it on and answers
+with ten recovery codes, shown once. Other sessions of the user are
+revoked, as after a password change.</li>
+<li><code>POST /me/mfa/recovery-codes</code> with a current code replaces the recovery
+codes. <code>DELETE /me/mfa</code> with the password and a current code turns the
+factor off, unless the policy below requires it.</li>
+</ul>
+<p><strong>Sign-in.</strong> <code>LoginRequest</code> gains <code>otp</code>. A user with the factor on who sends
+no <code>otp</code> gets 401 with code <code>mfa_required</code> and no session; the client asks for
+the code and sends the password again with it. A wrong code is 401
+<code>mfa_invalid</code> and counts as a failed sign-in for the lockout, like a wrong
+password. <code>otp</code> also takes an unused recovery code, which is then spent. The
+CLI's <code>hangar login</code> asks for the code when the server answers
+<code>mfa_required</code>.</p>
+<p><strong>Passwords elsewhere.</strong> For a user with the factor on, a password in HTTP
+Basic is refused (401, &quot;use an access token&quot;), on the API, on package
+requests and on the registry token endpoint. Access tokens keep working.</p>
+<p><strong>Replay.</strong> The last accepted time step is stored per user and a code is
+accepted only for a later step (<code>UPDATE … WHERE mfa_last_step &lt; $step</code>), so
+one code cannot be used twice, also across nodes.</p>
+<p><strong>Storage.</strong> <code>users.mfa_secret</code> sealed with the server's secret key, bound to
+the row and field (ADR 0010); <code>users.mfa_enabled_at</code>, <code>users.mfa_last_step</code>;
+table <code>mfa_recovery_codes (user_id, hash, used_at)</code> with the SHA-256 of each
+code (ten random characters from the password alphabet without look-alikes,
+about 50 bits each, so a plain hash is enough).</p>
+<p><strong>Policy.</strong> <code>auth.mfa.require</code>: <code>none</code> (default), <code>admins</code> (accounts that hold
+<code>system:*:*</code> or <code>system:users:admin</code>) or <code>all</code> (every local and LDAP user).
+A required user without the factor gets a session restricted like a forced
+password change: only the session, the enrolment endpoints and sign-out
+answer, and the web UI opens the set-up page.</p>
+<p><strong>Lost device.</strong> A users administrator can turn off another user's factor
+(<code>DELETE /users/{id}/mfa</code>), which also revokes that user's sessions. When the
+only administrator is locked out, <code>hangar admin mfa reset --username &lt;name&gt;</code>
+on the server does the same with database access, as <code>hangar admin bootstrap</code>
+does today.</p>
+<p><strong>Audit.</strong> <code>mfa.enable</code>, <code>mfa.disable</code>, <code>mfa.reset</code> (with the administrator),
+<code>mfa.recovery_codes</code>, <code>mfa.recovery_used</code>, and <code>login.failed</code> with method
+<code>mfa</code>.</p>
+<p><strong>Web UI.</strong> My account gets a two-factor section: set-up with the QR code and
+the key to type, confirmation, the recovery codes with copy and download, turn
+off and new recovery codes. The sign-in page asks for the code as a second
+step. The users list shows who has the factor on, and a users administrator
+can turn it off for someone.</p>
+<h2 id="implementation-notes">Implementation notes<a class="anchor" href="#implementation-notes" aria-label="Link to this section">#</a></h2>
+<p>Decided while implementing, within the record above:</p>
+<ul>
+<li><strong>Sessions remember single sign-on.</strong> <code>sessions.single_sign_on</code> marks a
+session started by OIDC, SAML or Kerberos. Sessions did not record how
+they began, and a Kerberos session of an LDAP user must not be limited by
+the policy.</li>
+<li><strong>One device at a time.</strong> <code>POST /me/mfa/totp</code> answers 409 while the factor
+is on; a new phone means turning it off and setting it up again. A user
+the policy covers cannot turn it off, so a phone change needs a recovery
+code to sign in and an administrator's reset, or the old phone.</li>
+<li><strong>Recovery codes</strong> use the lower-case letters and digits of the password
+alphabet (30 characters, about 49 bits per code), spelt <code>xxxxx-xxxxx</code>; case,
+spaces and dashes are ignored when typed. <code>DELETE /me/mfa</code> takes a current
+code or a recovery code; <code>POST /me/mfa/recovery-codes</code> only a current code.</li>
+<li><strong>Error codes.</strong> Sign-in: 401 <code>mfa_required</code>, 401 <code>mfa_invalid</code> (with
+<code>attempts_left</code> like a wrong password). A password as Basic credentials of
+an account with the factor on: 401 <code>token_required</code>. A wrong code to the
+set-up, new recovery codes or turning off: 400 <code>mfa_invalid</code> (a 401 there
+would read as &quot;signed out&quot;). The limited session: 403 <code>mfa_setup_required</code>.</li>
+<li><strong>Registry token renewal.</strong> A registry token that began with a password is
+not renewed once the factor is on, and not for a user the policy limits.</li>
+<li><strong>Admins</strong> for the policy are users whose roles grant <code>admin</code> on
+<code>system:users</code> (<code>system:users:admin</code>, <code>system:users:*</code>, <code>system:*:*</code>).</li>
+<li><strong>Key rotation.</strong> The secrets sweep and <code>hangar admin rotate-secrets</code>
+re-wrap <code>users.mfa_secret</code> with the other sealed values.</li>
+<li><strong><code>hangar login</code></strong> took only tokens. It gained <code>--username</code> (with
+<code>--password-stdin</code>, <code>--otp</code>, <code>--realm</code>): it signs in, asks for the code
+when the server answers <code>mfa_required</code>, creates a personal access token
+with the session's privileges and signs the session out.</li>
+</ul>
+<h2 id="consequences">Consequences<a class="anchor" href="#consequences" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The break-glass account can meet an audit's second-factor rule without an
+external service.</li>
+<li>Scripts that used a password for HTTP Basic stop working for users who turn
+the factor on; they need an access token. The release notes say so.</li>
+<li>Losing both the device and the recovery codes needs an administrator, or
+shell access to a node for the last administrator.</li>
+<li>When <code>auth.mfa.require</code> starts to cover a user who has no factor yet,
+whoever signs in with that user's password first sets it up (trust on
+first use). Turn the policy on soon after creating accounts, or have the
+users set it up before.</li>
+<li>WebAuthn and passkeys are not part of this record; they can be added as a
+second factor type later with the same sign-in step.</li>
+</ul>
+
+      
+      <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/adr/0012-two-factor-sign-in.md"><code>docs/adr/0012-two-factor-sign-in.md</code></a> on main · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/adr/0012-two-factor-sign-in.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
+      <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../0011-postgresql-events-and-jobs/" rel="prev"><small>Previous</small><b>0011. PostgreSQL for events and jobs; NATS removed</b></a><a class="next" href="../../product-spec/" rel="next"><small>Next</small><b>Product specification</b></a></nav>
+    </article>
+  </main>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#context">Context</a></li><li class="l2"><a href="#decision">Decision</a></li><li class="l2"><a href="#implementation-notes">Implementation notes</a></li><li class="l2"><a href="#consequences">Consequences</a></li></ul></aside>
+</div>
+<div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
+  <div class="search-box">
+    <label>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2"/></svg>
+      <span class="sr-only">Search the docs</span>
+      <input id="search-input" type="search" placeholder="Search: proxy, OIDC, npm, backup…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="results" aria-autocomplete="list">
+      <kbd>Esc</kbd>
+    </label>
+    <ul class="results" id="results" role="listbox" aria-label="Results"></ul>
+  </div>
+</div>
+</body>
+</html>

@@ -10,7 +10,7 @@ the REST API (`api/openapi.yaml`, tag `access`).
 |---|---|
 | Member | A person. Local members sign in with a password; members from OIDC, LDAP or SAML are created at first sign-in and their profile is managed by the provider. |
 | Service account | A non-human identity for CI and automation. It has no password and authenticates only with tokens that an administrator creates. |
-| Role | A named set of privileges. Built-in: **Admin**, **Publisher**, **Reader**, **CI deployer**. Custom roles can be created, edited and deleted. |
+| Role | A named set of privileges. Built-in: **Admin**, **Publisher**, **Reader**, **CI deployer**, **Security Auditor**, **Security Officer**. Custom roles can be created, edited and deleted. |
 | Privilege | `repo:<pattern>:<action>` or `system:<area>:<action>`; `system:*` is everything administrative. |
 | Personal access token | A secret (`hgr_…`) that acts for its owner, limited to its **scopes** and always expiring. |
 | Session | A browser sign-in (cookie). Listed with address, browser and last activity; can be ended. |
@@ -43,6 +43,20 @@ anonymous access.
 | Publisher | `repo:*:read`, `repo:*:write` |
 | Reader | `repo:*:read` |
 | CI deployer | `repo:*:read`, `repo:*:write`, `repo:*:delete` |
+| Security Auditor | `repo:*:read`, `system:security:read`, `system:audit:read`, `system:users:read`, `system:tokens:read`, `system:settings:read`, `system:cluster:read` |
+| Security Officer | `repo:*:read`, `system:security:admin`, `system:audit:read`, `system:users:read`, `system:tokens:read`, `system:settings:read`, `system:cluster:read` |
+
+**Security Auditor** is for an InfoSec or audit team: it reads every
+repository, package, SBOM and finding, the fix plan, the advisory database,
+the security posture, the audit log, people, roles and tokens (never their
+secrets), the settings and the system status, and changes nothing.
+**Security Officer** adds triage: it waives findings and revokes waivers
+(which releases or re-quarantines the versions they hold back), assigns
+findings, scans on demand and imports offline advisory datasets. Neither can
+publish, delete or reconfigure repositories, approve a promotion (that needs
+`write` on the target repository), manage people or tokens, or change
+settings. Turning on a repository's quarantine or license policy is a
+repository setting, so it stays with the repository's administrators.
 
 Built-in roles cannot be changed or deleted. At least one enabled member
 always keeps **Admin**: the last one cannot be disabled, deleted or demoted.
@@ -210,6 +224,74 @@ Open it from the avatar menu or from **Settings → My account** (`/account`).
   (15 minutes at most by default); personal access tokens keep working. Token-authenticated requests cannot change passwords.
 - **Signed-in devices** — `GET /me/sessions`; end one
   (`DELETE /me/sessions/{sid}`) or all others (`DELETE /me/sessions`).
+- **Two-factor sign-in** — see below.
+
+## Two-factor sign-in
+
+Local and LDAP users can add a second factor to their password: an
+authenticator app (Google Authenticator, Microsoft Authenticator, 1Password,
+Bitwarden, FreeOTP, …) that shows a new six-digit code every 30 seconds
+(TOTP, RFC 6238). Single sign-on accounts (OIDC, SAML) and Kerberos sign-ins
+are never asked for a code: the identity provider handles the second factor.
+The server needs `security.secret_key`; the secrets are sealed with it.
+
+**Set it up** on **My account → Two-factor sign-in**:
+
+1. **Set up** shows a QR code and the key to type by hand. Scan it with the
+   app (`POST /me/mfa/totp`).
+2. Type the code the app shows (`POST /me/mfa/totp/confirm`). Two-factor
+   sign-in is on.
+3. Save the ten **recovery codes** (copy or download them as a `.txt` file).
+   They are shown once. Each one signs you in once in place of a code, for
+   when your phone is not at hand.
+
+Turning it on signs you out of every other browser. From then on the sign-in
+page asks for the code after the password; **Use a recovery code** takes a
+recovery code instead. A wrong code counts towards the lockout like a wrong
+password, and a code works once. **New recovery codes** (with a current code)
+replaces the old ones; **Turn off** needs your password and a code.
+
+**Scripts and package clients must use access tokens.** With two-factor
+sign-in on, your password no longer works as HTTP Basic credentials: API
+calls, `docker login`, Maven, pip, npm and the registry token endpoint answer
+401 with "use an access token instead of the password". Create a token under
+**My account → Tokens** before you turn it on, and put it where the password
+was. `hangar login --username NAME` asks for the code and saves a new token.
+
+**Require it** with `auth.mfa.require`:
+
+| Value | Who must set it up |
+|---|---|
+| `none` (default) | Nobody; each user decides. |
+| `admins` | Users who may administer users: `system:users:admin` through their roles (the built-in Admin role, `system:*:*`). |
+| `all` | Every local and LDAP user. |
+
+A user the policy covers who has not set it up yet signs in to a session
+that can only set it up: the web UI opens the set-up page, and the API
+answers 403 `mfa_setup_required` to everything but `GET /auth/session`,
+`POST /me/mfa/totp`, `POST /me/mfa/totp/confirm` and `POST /auth/logout`.
+Their access tokens keep working. They cannot turn it off. Sessions opened
+before the upgrade that added two-factor sign-in do not record how they
+started, so an LDAP user's Kerberos session from then is treated as a
+password session: after turning the policy on, such users sign in once more.
+
+**Clocks.** Codes are computed from the time, so the server's and the phone's
+clocks must agree within about a minute (one 30-second step either way is
+accepted). Nothing else is needed: the server checks codes itself, also on a
+network without internet access. Keep the Hangar nodes on the network's time
+source (`chronyd` on RHEL and Rocky; `chronyc tracking` shows the offset).
+When every code is refused, check the clocks first.
+
+**Lost device.** Sign in with a recovery code, turn two-factor sign-in off and
+set it up again on the new phone. Without recovery codes, a users
+administrator turns it off for you: **Access → Members → Turn off two-factor**
+(`DELETE /users/{id}/mfa`, needs `system:users:admin`), which also ends every
+session of that user. When the only administrator is locked out, run this on
+a node, with database access:
+
+```sh
+hangar admin mfa reset --username admin
+```
 
 ## Audit
 
@@ -227,6 +309,7 @@ latest of them and links to the full log:
 | Tokens | `token.create`, `token.rotate`, `token.revoke`, `token.issue` |
 | Roles | `role.create`, `role.update`, `role.delete`, `role.bind`, `role.unbind` |
 | Sessions | `session.revoke`, `session.revoke_all` |
+| Two-factor sign-in | `mfa.enable`, `mfa.disable`, `mfa.reset` (with the administrator in `reset_by`), `mfa.recovery_codes`, `mfa.recovery_used`; a wrong code is `auth.login.failed` with method `mfa` |
 
 Export any category as CSV or JSON (`GET /audit/export?format=csv&action=user.*`).
 
@@ -247,6 +330,8 @@ auth:
   session:
     ttl: 12h
     remember_ttl: 720h
+  mfa:
+    require: none                # none, admins or all; see Two-factor sign-in
 ```
 
 Sign-in with an OIDC provider or LDAP / Active Directory is configured under
@@ -258,7 +343,8 @@ Sign-in with an OIDC provider or LDAP / Active Directory is configured under
   `hangar admin bootstrap` (see `hangar admin --help`); it only acts when no
   enabled administrator exists. `hangar admin reset-password --user NAME`
   gives a local user a one-time password they must replace at the next
-  sign-in.
+  sign-in. `hangar admin mfa reset --username NAME` turns off a user's
+  two-factor sign-in.
 - **Require password change** (member actions) makes a local member set a new
   password before they can do anything else; it is audited as
   `user.password.require_change`. Their access tokens keep working.

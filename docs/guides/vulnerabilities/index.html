@@ -8,6 +8,7 @@
 <title>Vulnerability scanning · Hangar Registry docs</title>
 <meta name="description" content="How Hangar scans packages with OSV and images with Trivy, also offline: what is checked and when, fix plans, quarantine, waivers and alerts.">
 <link rel="canonical" href="https://hangarregistry.com/docs/guides/vulnerabilities/">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar Registry">
@@ -665,6 +666,31 @@ are never lifted by the scanner. Every change is audited
 <p>Who sees what: findings follow repository read access. Scanning a version
 or a repository on demand needs <code>system:security:write</code> or write access to
 the repository.</p>
+<h2 id="security-posture">Security posture<a class="anchor" href="#security-posture" aria-label="Link to this section">#</a></h2>
+<p><em>Security → Security posture</em> (<code>/security</code>, <code>system:security:read</code>) answers
+how protected the registry is in one page, for a security review or a CISO.
+A headline names the most serious gap (scanning turned off, critical findings
+in versions downloaded within the in-use window, repositories that serve
+packages nobody scanned), then five areas say in words what is in order and
+what needs attention, each linking to where it is changed:</p>
+<ul>
+<li><strong>Repositories</strong>: of the hosted and proxy repositories, how many scan new
+packages, block versions with a critical finding, have a license policy,
+serve signed Docker images only, need a second approval to promote into
+them and keep published versions from being replaced.</li>
+<li><strong>Findings</strong>: open critical and high findings, those in use, waivers and
+how many end within 14 days, versions blocked from download.</li>
+<li><strong>Scanning</strong>: whether scanning is on, where advisories come from (the OSV
+API, or the offline database and its latest import), whether images are
+scanned, scan coverage.</li>
+<li><strong>Sign-in</strong>: single sign-on and directory providers, SCIM, the local
+password rules and lockout.</li>
+<li><strong>Audit and recovery</strong>: whether audit events reach a SIEM (and how many
+this node dropped), the scheduled database backups and the last one.</li>
+</ul>
+<p>Counts cover the repositories the caller may read. The page reports only
+what the server knows; the address of the SIEM stays with settings
+administrators (<em>System → About</em>).</p>
 <h2 id="api">API<a class="anchor" href="#api" aria-label="Link to this section">#</a></h2>
 <div class="tbl-wrap"><table class="tbl">
 <thead>
@@ -746,6 +772,10 @@ the repository.</p>
 <td><code>GET /api/v1/scanning/status</code></td>
 <td>Source, rescan interval, coverage, and image scanning (<code>images</code>: Trivy version, database date)</td>
 </tr>
+<tr>
+<td><code>GET /api/v1/security/posture</code></td>
+<td>The <a href="#security-posture">security posture</a> in counts</td>
+</tr>
 </tbody>
 </table></div>
 <p>Examples:</p>
@@ -793,7 +823,7 @@ not what it depends on.</li>
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../routing-rules/" rel="prev"><small>Previous</small><b>Routing rules</b></a><a class="next" href="../promotion/" rel="next"><small>Next</small><b>Promotion</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#how-it-works">How it works</a></li><li class="l3"><a href="#apt-and-rpm-distribution-releases">APT and RPM: distribution releases</a></li><li class="l3"><a href="#severity">Severity</a></li><li class="l3"><a href="#fixed-in">Fixed in</a></li><li class="l2"><a href="#the-fix-plan">The fix plan</a></li><li class="l3"><a href="#who-pulls-a-package">Who pulls a package</a></li><li class="l3"><a href="#assigning">Assigning</a></li><li class="l2"><a href="#configuration">Configuration</a></li><li class="l3"><a href="#offline-osv-database">Offline OSV database</a></li><li class="l2"><a href="#container-images">Container images</a></li><li class="l3"><a href="#fixing-an-image">Fixing an image</a></li><li class="l3"><a href="#design-how-hangar-talks-to-trivy">Design: how Hangar talks to Trivy</a></li><li class="l3"><a href="#setting-it-up">Setting it up</a></li><li class="l3"><a href="#corporate-proxy-and-offline-databases">Corporate proxy and offline databases</a></li><li class="l3"><a href="#troubleshooting-images">Troubleshooting images</a></li><li class="l2"><a href="#sboms">SBOMs</a></li><li class="l2"><a href="#blast-radius-which-images-contain-a-version">Blast radius: which images contain a version</a></li><li class="l2"><a href="#findings-waivers-and-quarantine">Findings, waivers and quarantine</a></li><li class="l2"><a href="#api">API</a></li><li class="l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="l2"><a href="#not-covered-yet">Not covered yet</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#how-it-works">How it works</a></li><li class="l3"><a href="#apt-and-rpm-distribution-releases">APT and RPM: distribution releases</a></li><li class="l3"><a href="#severity">Severity</a></li><li class="l3"><a href="#fixed-in">Fixed in</a></li><li class="l2"><a href="#the-fix-plan">The fix plan</a></li><li class="l3"><a href="#who-pulls-a-package">Who pulls a package</a></li><li class="l3"><a href="#assigning">Assigning</a></li><li class="l2"><a href="#configuration">Configuration</a></li><li class="l3"><a href="#offline-osv-database">Offline OSV database</a></li><li class="l2"><a href="#container-images">Container images</a></li><li class="l3"><a href="#fixing-an-image">Fixing an image</a></li><li class="l3"><a href="#design-how-hangar-talks-to-trivy">Design: how Hangar talks to Trivy</a></li><li class="l3"><a href="#setting-it-up">Setting it up</a></li><li class="l3"><a href="#corporate-proxy-and-offline-databases">Corporate proxy and offline databases</a></li><li class="l3"><a href="#troubleshooting-images">Troubleshooting images</a></li><li class="l2"><a href="#sboms">SBOMs</a></li><li class="l2"><a href="#blast-radius-which-images-contain-a-version">Blast radius: which images contain a version</a></li><li class="l2"><a href="#findings-waivers-and-quarantine">Findings, waivers and quarantine</a></li><li class="l2"><a href="#security-posture">Security posture</a></li><li class="l2"><a href="#api">API</a></li><li class="l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="l2"><a href="#not-covered-yet">Not covered yet</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

@@ -8,6 +8,7 @@
 <title>Access management · Hangar Registry docs</title>
 <meta name="description" content="How people, service accounts, roles, tokens and sessions work in Hangar, and how to operate them from the web UI (Access, Audit log…">
 <link rel="canonical" href="https://hangarregistry.com/docs/guides/access/">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar Registry">
@@ -84,7 +85,7 @@ the REST API (<code>api/openapi.yaml</code>, tag <code>access</code>).</p>
 </tr>
 <tr>
 <td>Role</td>
-<td>A named set of privileges. Built-in: <strong>Admin</strong>, <strong>Publisher</strong>, <strong>Reader</strong>, <strong>CI deployer</strong>. Custom roles can be created, edited and deleted.</td>
+<td>A named set of privileges. Built-in: <strong>Admin</strong>, <strong>Publisher</strong>, <strong>Reader</strong>, <strong>CI deployer</strong>, <strong>Security Auditor</strong>, <strong>Security Officer</strong>. Custom roles can be created, edited and deleted.</td>
 </tr>
 <tr>
 <td>Privilege</td>
@@ -141,8 +142,27 @@ anonymous access.</p>
 <td>CI deployer</td>
 <td><code>repo:*:read</code>, <code>repo:*:write</code>, <code>repo:*:delete</code></td>
 </tr>
+<tr>
+<td>Security Auditor</td>
+<td><code>repo:*:read</code>, <code>system:security:read</code>, <code>system:audit:read</code>, <code>system:users:read</code>, <code>system:tokens:read</code>, <code>system:settings:read</code>, <code>system:cluster:read</code></td>
+</tr>
+<tr>
+<td>Security Officer</td>
+<td><code>repo:*:read</code>, <code>system:security:admin</code>, <code>system:audit:read</code>, <code>system:users:read</code>, <code>system:tokens:read</code>, <code>system:settings:read</code>, <code>system:cluster:read</code></td>
+</tr>
 </tbody>
 </table></div>
+<p><strong>Security Auditor</strong> is for an InfoSec or audit team: it reads every
+repository, package, SBOM and finding, the fix plan, the advisory database,
+the security posture, the audit log, people, roles and tokens (never their
+secrets), the settings and the system status, and changes nothing.
+<strong>Security Officer</strong> adds triage: it waives findings and revokes waivers
+(which releases or re-quarantines the versions they hold back), assigns
+findings, scans on demand and imports offline advisory datasets. Neither can
+publish, delete or reconfigure repositories, approve a promotion (that needs
+<code>write</code> on the target repository), manage people or tokens, or change
+settings. Turning on a repository's quarantine or license policy is a
+repository setting, so it stays with the repository's administrators.</p>
 <p>Built-in roles cannot be changed or deleted. At least one enabled member
 always keeps <strong>Admin</strong>: the last one cannot be disabled, deleted or demoted.</p>
 <h2 id="members">Members<a class="anchor" href="#members" aria-label="Link to this section">#</a></h2>
@@ -327,7 +347,80 @@ session ends; registry logins already issued stay valid until they expire
 (15 minutes at most by default); personal access tokens keep working. Token-authenticated requests cannot change passwords.</li>
 <li><strong>Signed-in devices</strong> — <code>GET /me/sessions</code>; end one
 (<code>DELETE /me/sessions/{sid}</code>) or all others (<code>DELETE /me/sessions</code>).</li>
+<li><strong>Two-factor sign-in</strong> — see below.</li>
 </ul>
+<h2 id="two-factor-sign-in">Two-factor sign-in<a class="anchor" href="#two-factor-sign-in" aria-label="Link to this section">#</a></h2>
+<p>Local and LDAP users can add a second factor to their password: an
+authenticator app (Google Authenticator, Microsoft Authenticator, 1Password,
+Bitwarden, FreeOTP, …) that shows a new six-digit code every 30 seconds
+(TOTP, RFC 6238). Single sign-on accounts (OIDC, SAML) and Kerberos sign-ins
+are never asked for a code: the identity provider handles the second factor.
+The server needs <code>security.secret_key</code>; the secrets are sealed with it.</p>
+<p><strong>Set it up</strong> on <strong>My account → Two-factor sign-in</strong>:</p>
+<ol>
+<li><strong>Set up</strong> shows a QR code and the key to type by hand. Scan it with the
+app (<code>POST /me/mfa/totp</code>).</li>
+<li>Type the code the app shows (<code>POST /me/mfa/totp/confirm</code>). Two-factor
+sign-in is on.</li>
+<li>Save the ten <strong>recovery codes</strong> (copy or download them as a <code>.txt</code> file).
+They are shown once. Each one signs you in once in place of a code, for
+when your phone is not at hand.</li>
+</ol>
+<p>Turning it on signs you out of every other browser. From then on the sign-in
+page asks for the code after the password; <strong>Use a recovery code</strong> takes a
+recovery code instead. A wrong code counts towards the lockout like a wrong
+password, and a code works once. <strong>New recovery codes</strong> (with a current code)
+replaces the old ones; <strong>Turn off</strong> needs your password and a code.</p>
+<p><strong>Scripts and package clients must use access tokens.</strong> With two-factor
+sign-in on, your password no longer works as HTTP Basic credentials: API
+calls, <code>docker login</code>, Maven, pip, npm and the registry token endpoint answer
+401 with &quot;use an access token instead of the password&quot;. Create a token under
+<strong>My account → Tokens</strong> before you turn it on, and put it where the password
+was. <code>hangar login --username NAME</code> asks for the code and saves a new token.</p>
+<p><strong>Require it</strong> with <code>auth.mfa.require</code>:</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead>
+<tr>
+<th>Value</th>
+<th>Who must set it up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>none</code> (default)</td>
+<td>Nobody; each user decides.</td>
+</tr>
+<tr>
+<td><code>admins</code></td>
+<td>Users who may administer users: <code>system:users:admin</code> through their roles (the built-in Admin role, <code>system:*:*</code>).</td>
+</tr>
+<tr>
+<td><code>all</code></td>
+<td>Every local and LDAP user.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A user the policy covers who has not set it up yet signs in to a session
+that can only set it up: the web UI opens the set-up page, and the API
+answers 403 <code>mfa_setup_required</code> to everything but <code>GET /auth/session</code>,
+<code>POST /me/mfa/totp</code>, <code>POST /me/mfa/totp/confirm</code> and <code>POST /auth/logout</code>.
+Their access tokens keep working. They cannot turn it off. Sessions opened
+before the upgrade that added two-factor sign-in do not record how they
+started, so an LDAP user's Kerberos session from then is treated as a
+password session: after turning the policy on, such users sign in once more.</p>
+<p><strong>Clocks.</strong> Codes are computed from the time, so the server's and the phone's
+clocks must agree within about a minute (one 30-second step either way is
+accepted). Nothing else is needed: the server checks codes itself, also on a
+network without internet access. Keep the Hangar nodes on the network's time
+source (<code>chronyd</code> on RHEL and Rocky; <code>chronyc tracking</code> shows the offset).
+When every code is refused, check the clocks first.</p>
+<p><strong>Lost device.</strong> Sign in with a recovery code, turn two-factor sign-in off and
+set it up again on the new phone. Without recovery codes, a users
+administrator turns it off for you: <strong>Access → Members → Turn off two-factor</strong>
+(<code>DELETE /users/{id}/mfa</code>, needs <code>system:users:admin</code>), which also ends every
+session of that user. When the only administrator is locked out, run this on
+a node, with database access:</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code>hangar admin mfa reset --username admin</code></pre></div>
 <h2 id="audit">Audit<a class="anchor" href="#audit" aria-label="Link to this section">#</a></h2>
 <p>Every change above is written to the audit log with the actor, client address
 and outcome, and every refused attempt is recorded with outcome <code>denied</code>.
@@ -363,6 +456,10 @@ latest of them and links to the full log:</p>
 <td>Sessions</td>
 <td><code>session.revoke</code>, <code>session.revoke_all</code></td>
 </tr>
+<tr>
+<td>Two-factor sign-in</td>
+<td><code>mfa.enable</code>, <code>mfa.disable</code>, <code>mfa.reset</code> (with the administrator in <code>reset_by</code>), <code>mfa.recovery_codes</code>, <code>mfa.recovery_used</code>; a wrong code is <code>auth.login.failed</code> with method <code>mfa</code></td>
+</tr>
 </tbody>
 </table></div>
 <p>Export any category as CSV or JSON (<code>GET /audit/export?format=csv&amp;action=user.*</code>).</p>
@@ -380,7 +477,9 @@ latest of them and links to the full log:</p>
     <span class="hljs-attr">max_delay:</span> <span class="hljs-string">4s</span>                <span class="hljs-comment"># longest wait</span>
   <span class="hljs-attr">session:</span>
     <span class="hljs-attr">ttl:</span> <span class="hljs-string">12h</span>
-    <span class="hljs-attr">remember_ttl:</span> <span class="hljs-string">720h</span></code></pre></div>
+    <span class="hljs-attr">remember_ttl:</span> <span class="hljs-string">720h</span>
+  <span class="hljs-attr">mfa:</span>
+    <span class="hljs-attr">require:</span> <span class="hljs-string">none</span>                <span class="hljs-comment"># none, admins or all; see Two-factor sign-in</span></code></pre></div>
 <p>Sign-in with an OIDC provider or LDAP / Active Directory is configured under
 <code>auth.oidc</code> and <code>auth.ldap</code>; see <a href="../sso/">Single sign-on</a>.</p>
 <h2 id="operational-notes">Operational notes<a class="anchor" href="#operational-notes" aria-label="Link to this section">#</a></h2>
@@ -389,7 +488,8 @@ latest of them and links to the full log:</p>
 <code>hangar admin bootstrap</code> (see <code>hangar admin --help</code>); it only acts when no
 enabled administrator exists. <code>hangar admin reset-password --user NAME</code>
 gives a local user a one-time password they must replace at the next
-sign-in.</li>
+sign-in. <code>hangar admin mfa reset --username NAME</code> turns off a user's
+two-factor sign-in.</li>
 <li><strong>Require password change</strong> (member actions) makes a local member set a new
 password before they can do anything else; it is audited as
 <code>user.password.require_change</code>. Their access tokens keep working.</li>
@@ -414,7 +514,7 @@ public proxies (dependency confusion); changes are audited as
       <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../webhooks/" rel="prev"><small>Previous</small><b>Webhooks</b></a><a class="next" href="../projects/" rel="next"><small>Next</small><b>Projects and teams</b></a></nav>
     </article>
   </main>
-  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#model">Model</a></li><li class="l3"><a href="#built-in-roles">Built-in roles</a></li><li class="l2"><a href="#members">Members</a></li><li class="l3"><a href="#delegating-administration">Delegating administration</a></li><li class="l2"><a href="#service-accounts">Service accounts</a></li><li class="l2"><a href="#personal-access-tokens">Personal access tokens</a></li><li class="l2"><a href="#roles-and-permissions">Roles and permissions</a></li><li class="l3"><a href="#effective-permissions">Effective permissions</a></li><li class="l2"><a href="#my-account">My account</a></li><li class="l2"><a href="#audit">Audit</a></li><li class="l2"><a href="#configuration">Configuration</a></li><li class="l2"><a href="#operational-notes">Operational notes</a></li><li class="l2"><a href="#related">Related</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#model">Model</a></li><li class="l3"><a href="#built-in-roles">Built-in roles</a></li><li class="l2"><a href="#members">Members</a></li><li class="l3"><a href="#delegating-administration">Delegating administration</a></li><li class="l2"><a href="#service-accounts">Service accounts</a></li><li class="l2"><a href="#personal-access-tokens">Personal access tokens</a></li><li class="l2"><a href="#roles-and-permissions">Roles and permissions</a></li><li class="l3"><a href="#effective-permissions">Effective permissions</a></li><li class="l2"><a href="#my-account">My account</a></li><li class="l2"><a href="#two-factor-sign-in">Two-factor sign-in</a></li><li class="l2"><a href="#audit">Audit</a></li><li class="l2"><a href="#configuration">Configuration</a></li><li class="l2"><a href="#operational-notes">Operational notes</a></li><li class="l2"><a href="#related">Related</a></li></ul></aside>
 </div>
 <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search the docs">
   <div class="search-box">

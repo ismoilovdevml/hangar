@@ -8,6 +8,7 @@
 <title>The hangar command line · Hangar Registry docs</title>
 <meta name="description" content="The hangar binary is the server and also a client of a running server's REST API.">
 <link rel="canonical" href="https://hangarregistry.com/docs/guides/cli/">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar Registry">
@@ -84,6 +85,14 @@ readable by you only; <code>$HANGAR_CREDENTIALS</code> names another file. Every
 then uses them when <code>--server</code>/<code>$HANGAR_URL</code> and <code>$HANGAR_TOKEN</code>/<code>--token-file</code>
 are not given. A token from the environment wins over the saved one.
 <code>hangar logout</code> deletes the file.</p>
+<p>You can also sign in with your password. The CLI then creates a personal
+access token with your current privileges (30 days; <code>--expires</code> changes it),
+signs the session out and saves the token; the password is not saved:</p>
+<div class="code"><div class="code-head"><span>shell</span><button class="code-copy" type="button">Copy</button></div><pre tabindex="0" data-lang="sh"><code>hangar login --server https://hangar.example.com --username alice</code></pre></div>
+<p>It asks for the password, and for the code when two-factor sign-in is on.
+In scripts, pass the password (and, if asked, the code on the next line) on
+standard input with <code>--password-stdin</code>, or the code with <code>--otp</code>;
+<code>--realm ldap</code> signs in a directory user.</p>
 <h2 id="commands">Commands<a class="anchor" href="#commands" aria-label="Link to this section">#</a></h2>
 <div class="tbl-wrap"><table class="tbl">
 <thead>

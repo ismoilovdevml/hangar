@@ -36,7 +36,7 @@
   "applicationCategory": "DeveloperApplication",
   "applicationSubCategory": "Package registry",
   "operatingSystem": "Linux",
-  "softwareVersion": "0.14.3",
+  "softwareVersion": "0.15.0",
   "url": "https://hangarregistry.com/",
   "downloadUrl": "https://github.com/ismoilovdevml/hangar/releases/latest",
   "softwareHelp": { "@type": "CreativeWork", "url": "https://hangarregistry.com/docs/" },
@@ -133,7 +133,7 @@
   <div class="wrap wrap-wide nav-in">
     <a class="brand" href="#top">
       <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#111"/><path d="M8 24V13l8-5 8 5v11" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
-      <span>Hangar<span class="brand-long"> Registry</span></span> <span class="ver">v0.14</span>
+      <span>Hangar<span class="brand-long"> Registry</span></span> <span class="ver">v0.15</span>
     </a>
     <nav class="links" aria-label="Main">
       <a class="hide-sm" href="#solutions">Solutions</a>
@@ -163,7 +163,7 @@
       </div>
       <div class="cmd" role="tabpanel" id="qp-compose" aria-labelledby="qt-compose"><code id="q-compose">curl -fsSL https://hangarregistry.com/install.sh | sudo bash</code><button class="copy" type="button" data-copy="#q-compose">Copy</button></div>
       <div class="cmd" role="tabpanel" id="qp-helm" aria-labelledby="qt-helm" hidden><code id="q-helm">helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar -n hangar --create-namespace -f values.yaml</code><button class="copy" type="button" data-copy="#q-helm">Copy</button></div>
-      <div class="cmd" role="tabpanel" id="qp-rpm" aria-labelledby="qt-rpm" hidden><code id="q-rpm">sudo dnf install https://github.com/ismoilovdevml/hangar/releases/download/v0.14.3/hangar-0.14.3-1.x86_64.rpm</code><button class="copy" type="button" data-copy="#q-rpm">Copy</button></div>
+      <div class="cmd" role="tabpanel" id="qp-rpm" aria-labelledby="qt-rpm" hidden><code id="q-rpm">sudo dnf install https://github.com/ismoilovdevml/hangar/releases/download/v0.15.0/hangar-0.15.0-1.x86_64.rpm</code><button class="copy" type="button" data-copy="#q-rpm">Copy</button></div>
     </div>
     <div class="actions reveal">
       <a class="btn btn-dark" href="#demo">Try the live demo</a>
@@ -396,7 +396,7 @@ services:
       interval: 5s
       retries: 20
   hangar:
-    image: ghcr.io/ismoilovdevml/hangar:0.14.3
+    image: ghcr.io/ismoilovdevml/hangar:0.15.0
     depends_on:
       postgres: { condition: service_healthy }
     environment:
@@ -416,12 +416,12 @@ docker compose logs hangar | grep -A4 'first administrator'</pre><button class="
         <p class="after">For a Linux host with Docker and the Compose plugin. It asks for a data directory and an optional domain, generates every secret, starts Hangar and PostgreSQL, and prints the URL (<code>http://&lt;host-ip&gt;:8080</code> without a domain), the user <code>admin</code> and a one-time password. Re-run it to upgrade. Flags, TLS and unattended installs: <a href="docs/deploy/install-compose/">Install with Docker Compose</a>.</p>
       </div>
       <div role="tabpanel" id="panel-helm" aria-labelledby="tab-helm" data-panel="helm" hidden>
-        <div class="code"><pre tabindex="0">helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar --version 0.14.3 \
+        <div class="code"><pre tabindex="0">helm install hangar oci://ghcr.io/ismoilovdevml/charts/hangar --version 0.15.0 \
   --namespace hangar --create-namespace -f values.yaml</pre><button class="copy" type="button">Copy</button></div>
         <p class="after">Two or more replicas against your PostgreSQL 16+ and S3 bucket. <code>values.yaml</code> holds the public URL, the database and storage secrets and the ingress; the <a href="docs/deploy/install-helm/">Helm guide</a> has a complete example and every option. The chart is signed and listed on <a href="https://artifacthub.io/packages/helm/hangar-registry/hangar">Artifact Hub</a>.</p>
       </div>
       <div role="tabpanel" id="panel-rpm" aria-labelledby="tab-rpm" data-panel="rpm" hidden>
-        <div class="code"><pre tabindex="0">version=0.14.3
+        <div class="code"><pre tabindex="0">version=0.15.0
 base=https://github.com/ismoilovdevml/hangar/releases/download/v$version
 curl -fsSLO "$base/hangar-$version-1.x86_64.rpm"
 curl -fsSLO "$base/SHA256SUMS"
@@ -430,7 +430,7 @@ sudo dnf install ./hangar-$version-1.x86_64.rpm</pre><button class="copy" type="
         <p class="after">For RHEL, Rocky Linux, AlmaLinux and Oracle Linux 9, also without internet access: copy the file over and install it. It brings a hardened systemd unit and generates the keys; set <code>HANGAR_DATABASE_URL</code> in <code>/etc/hangar/hangar.env</code> and start the service. <a href="docs/deploy/install-rpm/">Install the RPM package</a>.</p>
       </div>
       <div role="tabpanel" id="panel-binary" aria-labelledby="tab-binary" data-panel="binary" hidden>
-        <div class="code"><pre tabindex="0">version=0.14.3
+        <div class="code"><pre tabindex="0">version=0.15.0
 base=https://github.com/ismoilovdevml/hangar/releases/download/v$version
 curl -fsSLO "$base/hangar-linux-amd64"
 curl -fsSLO "$base/SHA256SUMS"
@@ -478,7 +478,7 @@ hangar apply -f move/repositories.yaml      # review it first</pre><button class
 </main>
 
 <footer class="wrap foot">
-  <span>Hangar Registry · Apache-2.0 · v0.14.3</span>
+  <span>Hangar Registry · Apache-2.0 · v0.15.0</span>
   <nav aria-label="Footer"><a href="pricing/">Pricing</a><a href="docs/">Docs</a><a href="docs/guides/api/">API</a><a href="docs/deploy/verify-release/">Verify a release</a><a href="docs/changelog/">Changelog</a><a href="https://github.com/ismoilovdevml/hangar/issues">Issues</a><a href="https://github.com/ismoilovdevml/hangar">GitHub</a></nav>
 </footer>
 

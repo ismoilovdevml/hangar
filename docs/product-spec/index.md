@@ -88,7 +88,7 @@ This is the product design. Parts marked *(planned)* are not built yet; the
 - Members table: avatar, name/email, role, source (OIDC/AD/local/token), tokens, last active.
 - Sign-in providers status; the latest access events, linking to the Audit log.
 - Audit log (one page, `/audit`): filters by actor, action, target, outcome and time range; access events in plain words; export (CSV/NDJSON, also streamed to syslog/webhook).
-- Roles = sets of privileges (`repo:<pattern>:read|write|delete|admin`, `system:*`); built-ins Admin, Publisher, Reader, CI deployer. Group→role mapping for OIDC/LDAP.
+- Roles = sets of privileges (`repo:<pattern>:read|write|delete|admin`, `system:*`); built-ins Admin, Publisher, Reader, CI deployer, Security Auditor, Security Officer. Group→role mapping for OIDC/LDAP.
 - Tokens: scoped to repos + actions, expiry required, shown once.
 
 ## 11 · Scheduled tasks (`Tasks`)

@@ -8,6 +8,7 @@
 <title>Hangar — product specification · Hangar Registry docs</title>
 <meta name="description" content="Hangar — product specification: Every number shown in the UI comes from the API. This is the product design.">
 <link rel="canonical" href="https://hangarregistry.com/docs/product-spec/">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar Registry">
@@ -197,7 +198,7 @@ critical findings, expiring tokens, a missing or failed database backup, scannin
 <li>Members table: avatar, name/email, role, source (OIDC/AD/local/token), tokens, last active.</li>
 <li>Sign-in providers status; the latest access events, linking to the Audit log.</li>
 <li>Audit log (one page, <code>/audit</code>): filters by actor, action, target, outcome and time range; access events in plain words; export (CSV/NDJSON, also streamed to syslog/webhook).</li>
-<li>Roles = sets of privileges (<code>repo:&lt;pattern&gt;:read|write|delete|admin</code>, <code>system:*</code>); built-ins Admin, Publisher, Reader, CI deployer. Group→role mapping for OIDC/LDAP.</li>
+<li>Roles = sets of privileges (<code>repo:&lt;pattern&gt;:read|write|delete|admin</code>, <code>system:*</code>); built-ins Admin, Publisher, Reader, CI deployer, Security Auditor, Security Officer. Group→role mapping for OIDC/LDAP.</li>
 <li>Tokens: scoped to repos + actions, expiry required, shown once.</li>
 </ul>
 <h2 id="11--scheduled-tasks-tasks">11 · Scheduled tasks (<code>Tasks</code>)<a class="anchor" href="#11--scheduled-tasks-tasks" aria-label="Link to this section">#</a></h2>
@@ -226,7 +227,7 @@ dependency health, configuration) are built. Replication below is <em>planned</e
 
       
       <p class="edit-row">Source: <a href="https://github.com/ismoilovdevml/hangar/blob/main/docs/PRODUCT_SPEC.md"><code>docs/PRODUCT_SPEC.md</code></a> on main · <a href="https://github.com/ismoilovdevml/hangar/edit/main/docs/PRODUCT_SPEC.md">Edit this page</a> · <a href="https://github.com/ismoilovdevml/hangar/issues/new">Report a problem</a></p>
-      <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../adr/0011-postgresql-events-and-jobs/" rel="prev"><small>Previous</small><b>0011. PostgreSQL for events and jobs; NATS removed</b></a><a class="next" href="../design-system/" rel="next"><small>Next</small><b>Design system</b></a></nav>
+      <nav class="pager" aria-label="Previous and next page"><a class="prev" href="../adr/0012-two-factor-sign-in/" rel="prev"><small>Previous</small><b>0012. Two-factor sign-in with TOTP</b></a><a class="next" href="../design-system/" rel="next"><small>Next</small><b>Design system</b></a></nav>
     </article>
   </main>
   <aside class="toc" aria-label="On this page"><p class="toc-h">On this page</p><ul><li class="l2"><a href="#concepts">Concepts</a></li><li class="l2"><a href="#01--sign-in-login">01 · Sign in (Login)</a></li><li class="l2"><a href="#02--overview-main">02 · Overview (Main)</a></li><li class="l2"><a href="#03--repositories">03 · Repositories</a></li><li class="l2"><a href="#04--new-repository-repocreate">04 · New repository (RepoCreate)</a></li><li class="l2"><a href="#05--package-detail-browse">05 · Package detail (Browse)</a></li><li class="l2"><a href="#06--search">06 · Search</a></li><li class="l2"><a href="#07--blob-stores-blobstores">07 · Blob stores (BlobStores)</a></li><li class="l2"><a href="#08--cleanup-policies-cleanup">08 · Cleanup policies (Cleanup)</a></li><li class="l2"><a href="#09--vulnerabilities-scanning">09 · Vulnerabilities (Scanning)</a></li><li class="l2"><a href="#10--access-access-and-audit-log-audit-log">10 · Access (Access) and Audit log (Audit log)</a></li><li class="l2"><a href="#11--scheduled-tasks-tasks">11 · Scheduled tasks (Tasks)</a></li><li class="l2"><a href="#12--system-system-status-nodes-logs-about">12 · System (System): Status, Nodes, Logs, About</a></li><li class="l2"><a href="#global">Global</a></li></ul></aside>

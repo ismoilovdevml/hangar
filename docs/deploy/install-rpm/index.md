@@ -13,7 +13,7 @@ PostgreSQL 16 or newer runs elsewhere or on the same host
 ## Install
 
 ```bash
-version=0.14.3
+version=0.15.0
 curl -fsSLO "https://github.com/ismoilovdevml/hangar/releases/download/v$version/hangar-$version-1.x86_64.rpm"
 curl -fsSLO "https://github.com/ismoilovdevml/hangar/releases/download/v$version/SHA256SUMS"
 sha256sum -c --ignore-missing SHA256SUMS

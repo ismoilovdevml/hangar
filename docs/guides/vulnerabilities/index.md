@@ -542,6 +542,33 @@ Who sees what: findings follow repository read access. Scanning a version
 or a repository on demand needs `system:security:write` or write access to
 the repository.
 
+## Security posture
+
+*Security → Security posture* (`/security`, `system:security:read`) answers
+how protected the registry is in one page, for a security review or a CISO.
+A headline names the most serious gap (scanning turned off, critical findings
+in versions downloaded within the in-use window, repositories that serve
+packages nobody scanned), then five areas say in words what is in order and
+what needs attention, each linking to where it is changed:
+
+- **Repositories**: of the hosted and proxy repositories, how many scan new
+  packages, block versions with a critical finding, have a license policy,
+  serve signed Docker images only, need a second approval to promote into
+  them and keep published versions from being replaced.
+- **Findings**: open critical and high findings, those in use, waivers and
+  how many end within 14 days, versions blocked from download.
+- **Scanning**: whether scanning is on, where advisories come from (the OSV
+  API, or the offline database and its latest import), whether images are
+  scanned, scan coverage.
+- **Sign-in**: single sign-on and directory providers, SCIM, the local
+  password rules and lockout.
+- **Audit and recovery**: whether audit events reach a SIEM (and how many
+  this node dropped), the scheduled database backups and the last one.
+
+Counts cover the repositories the caller may read. The page reports only
+what the server knows; the address of the SIEM stays with settings
+administrators (*System → About*).
+
 ## API
 
 | Call | Purpose |
@@ -564,6 +591,7 @@ the repository.
 | `POST /api/v1/components/{id}:scan` | Scan one version now |
 | `POST /api/v1/repositories/{name}:scan` | Queue a scan of a repository |
 | `GET /api/v1/scanning/status` | Source, rescan interval, coverage, and image scanning (`images`: Trivy version, database date) |
+| `GET /api/v1/security/posture` | The [security posture](#security-posture) in counts |
 
 Examples:
 

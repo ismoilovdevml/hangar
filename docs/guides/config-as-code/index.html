@@ -8,6 +8,7 @@
 <title>Configuration as code · Hangar Registry docs</title>
 <meta name="description" content="hangar apply, hangar diff and hangar export manage a Hangar server's configuration from YAML files kept in Git: repositories (hosted, proxy and group…">
 <link rel="canonical" href="https://hangarregistry.com/docs/guides/config-as-code/">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hangar Registry">
@@ -360,7 +361,7 @@ entrypoint, so run it as a command rather than as a job image (or put the
           [ &quot;${{ github.event_name }}&quot; = push ] &amp;&amp; cmd=apply
           docker run --rm -v &quot;$PWD/hangar:/hangar:ro&quot; \
             -e HANGAR_URL -e HANGAR_TOKEN -e NPM_TOKEN -e HANGAR_S3_SECRET \
-            ghcr.io/ismoilovdevml/hangar:0.14.3 \
+            ghcr.io/ismoilovdevml/hangar:0.15.0 \
             $cmd -f /hangar -R --apply-set platform --prune || test $? -eq 2 -a $cmd = diff</span></code></pre></div>
 <p>In GitLab CI the same <code>docker run</code> works in a job with Docker access. Pass
 every variable a <code>valueFrom: {env: ...}</code> names into the container (<code>-e</code>), and
