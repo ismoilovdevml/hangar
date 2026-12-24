@@ -45,6 +45,17 @@ type Principal struct {
 	// password that must be replaced first. Such a principal is authorized
 	// for nothing; only the password change itself is open to it.
 	PasswordChangeRequired bool `json:"-"`
+	// MFASetupRequired marks a user who signed in with a password while
+	// auth.mfa.require asks them for a second factor they have not set up.
+	// Such a principal is authorized for nothing; only the set-up is open
+	// to it.
+	MFASetupRequired bool `json:"-"`
+}
+
+// Restricted reports whether p may only finish a required step (a password
+// change or the set-up of two-factor sign-in) before anything else.
+func (p *Principal) Restricted() bool {
+	return p != nil && (p.PasswordChangeRequired || p.MFASetupRequired)
 }
 
 // Anonymous returns the principal for requests without credentials.

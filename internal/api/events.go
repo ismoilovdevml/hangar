@@ -354,7 +354,7 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 			return
 		case <-recheck:
 			p, err := a.Revalidate(ctx)
-			if err != nil || p.IsAnonymous() || p.PasswordChangeRequired {
+			if err != nil || p.IsAnonymous() || p.Restricted() {
 				return
 			}
 			authz.ctx = core.WithPrincipal(ctx, p)

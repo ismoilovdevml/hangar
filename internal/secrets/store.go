@@ -54,8 +54,8 @@ type Report struct {
 
 // Sweep walks every stored secret (repositories.config, blob_stores.config,
 // the source credentials of import tasks, the sign-in settings, the outbound
-// proxy passwords, the repository signing keys and the webhook signing
-// secrets) in one transaction,
+// proxy passwords, the repository signing keys, the webhook signing
+// secrets and the two-factor sign-in secrets of users) in one transaction,
 // sealing plaintext values with the primary key, upgrading legacy hgs1 values
 // to hgs2 bound to their row and field, and, with Rewrap, re-wrapping values
 // sealed with previous keys. It is idempotent and safe to run on several
@@ -161,18 +161,30 @@ func Sweep(ctx context.Context, pool *pgxpool.Pool, k *Keyring, opts SweepOption
 			func(doc map[string]any, where, key string) (bool, error) {
 				return mapFields(doc, visit(where, func(string) Context { return WebhookContext(key) }), "", "secret")
 			}},
+		{"users", `SELECT id::text, username, jsonb_build_object('mfa_secret', mfa_secret) FROM users
+			WHERE mfa_secret IS NOT NULL ORDER BY username FOR UPDATE`,
+			`UPDATE users SET mfa_secret = $2::jsonb ->> 'mfa_secret' WHERE id = $1::uuid`,
+			func(doc map[string]any, where, key string) (bool, error) {
+				return mapFields(doc, visit(where, func(string) Context { return UserMFAContext(key) }), "", "mfa_secret")
+			}},
 		{"tasks", `SELECT id::text, name, config FROM tasks WHERE config ? 'source' OR config ? 'inventory' ORDER BY name FOR UPDATE`,
 			`UPDATE tasks SET config = $2 WHERE id = $1`,
 			func(doc map[string]any, where, key string) (bool, error) {
 				return mapTaskDoc(doc, visit(where, func(f string) Context { return TaskContext(key, f) }))
 			}},
 	}
-	// Tables of later migrations are skipped when absent (schemas migrated in part).
-	optional := map[string]bool{"signing_keys": true, "webhooks": true}
+	// Tables and columns of later migrations are skipped when absent
+	// (schemas migrated in part).
+	optional := map[string]string{
+		"signing_keys": `SELECT to_regclass('signing_keys') IS NOT NULL`,
+		"webhooks":     `SELECT to_regclass('webhooks') IS NOT NULL`,
+		"users": `SELECT EXISTS (SELECT 1 FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'mfa_secret')`,
+	}
 	for _, t := range tables {
-		if optional[t.table] {
+		if q, ok := optional[t.table]; ok {
 			var present bool
-			if err := tx.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, t.table).Scan(&present); err != nil {
+			if err := tx.QueryRow(ctx, q).Scan(&present); err != nil {
 				return rep, fmt.Errorf("secrets sweep: %s: %w", t.table, err)
 			}
 			if !present {

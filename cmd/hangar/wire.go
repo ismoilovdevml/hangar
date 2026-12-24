@@ -150,9 +150,15 @@ func openAuth(cfg config.Config, pool *pgxpool.Pool, bus core.EventBus, metrics 
 		}
 		dir = d
 	}
+	// The same keyring openSecrets opens: it seals the two-factor secrets.
+	keyring, err := cfg.Security.Keyring()
+	if err != nil {
+		closeAudit(auditLog, log)
+		return nil, nil, err
+	}
 	authSvc, err := auth.New(pool, auth.Options{
 		Config: cfg.Auth, Audit: observability.ObserveAuth(auditLog, metrics), Events: bus, Directory: dir, Logger: log,
-		InitialPasswordFile: cfg.Bootstrap.InitialPasswordFile,
+		InitialPasswordFile: cfg.Bootstrap.InitialPasswordFile, Keyring: keyring,
 	})
 	if err != nil {
 		closeAudit(auditLog, log)

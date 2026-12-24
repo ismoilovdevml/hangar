@@ -258,6 +258,9 @@ export interface paths {
          * Current user and organization
          * @description With `password_change_required` the session is limited to this call,
          *     `PUT /me/password` and `POST /auth/logout` until the password is changed.
+         *     With `mfa_setup_required` it is limited to this call, `POST /me/mfa/totp`,
+         *     `POST /me/mfa/totp/confirm` and `POST /auth/logout` until two-factor
+         *     sign-in is set up.
          */
         get: operations["getSession"];
         put?: never;
@@ -408,6 +411,104 @@ export interface paths {
          */
         put: operations["changeMyPassword"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Turn off your two-factor sign-in
+         * @description Needs your password and a current code (or an unused recovery code); wrong
+         *     ones count towards the lockout. Refused (403) while `auth.mfa.require`
+         *     covers your account (`mfa.required`). Not available to token-authenticated
+         *     requests. Audited as `mfa.disable`.
+         */
+        delete: operations["disableMyMFA"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/mfa/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start setting up an authenticator app
+         * @description Local and LDAP users. Creates a new random secret, stored sealed as pending
+         *     (replacing any earlier pending one), and answers with it in base32, as an
+         *     `otpauth://` URI and as that URI in a QR code (SVG). The app then shows
+         *     six-digit codes; `POST /me/mfa/totp/confirm` with one turns two-factor sign-in
+         *     on. A pending secret signs nobody in. Refused with 409 while two-factor
+         *     sign-in is on (turn it off first), and with 400 for single sign-on accounts
+         *     or when the server has no `security.secret_key`. Not available to
+         *     token-authenticated requests. Open to a session limited by `mfa_setup_required`.
+         */
+        post: operations["startMyTOTP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/mfa/totp/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn on two-factor sign-in with a code from the app
+         * @description The code must come from the app given the pending secret (one 30-second step of
+         *     clock drift is accepted either way). Answers with ten recovery codes, shown
+         *     only here: each signs in once in place of a code. Every other session of yours
+         *     ends and short-lived session tokens are revoked; access tokens keep working,
+         *     but your password no longer works as HTTP Basic credentials. The session making
+         *     the request is replaced by a new one (new cookie and CSRF token). Audited as
+         *     `mfa.enable`. Open to a session limited by `mfa_setup_required`.
+         */
+        post: operations["confirmMyTOTP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace your recovery codes
+         * @description Needs a current code from the app (not a recovery code); a wrong one counts
+         *     towards the lockout. The old recovery codes stop working. Audited as
+         *     `mfa.recovery_codes`.
+         */
+        post: operations["newMyRecoveryCodes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2111,6 +2212,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{id}/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Turn off another user's two-factor sign-in (lost device)
+         * @description Needs `system:users:admin` and every privilege of the user. Removes the
+         *     authenticator secret and the recovery codes and ends every session of the
+         *     user; their access tokens keep working. Not for yourself (use
+         *     `DELETE /me/mfa`). Audited as `mfa.reset` with the administrator in
+         *     `reset_by`. On a server whose only administrator is locked out,
+         *     `hangar admin mfa reset --username NAME` does the same with database access.
+         */
+        delete: operations["resetUserMFA"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/{id}/require-password-change": {
         parameters: {
             query?: never;
@@ -3230,8 +3358,10 @@ export interface components {
     schemas: {
         Error: {
             /**
-             * @description Machine-readable code, e.g. `invalid_argument` (400), `unauthenticated` (401),
-             *     `forbidden`, `read_only_token` or `password_change_required` (403),
+             * @description Machine-readable code, e.g. `invalid_argument` or `mfa_invalid` (400),
+             *     `unauthenticated`, `mfa_required`, `mfa_invalid` or `token_required` (401),
+             *     `forbidden`, `read_only_token`, `password_change_required` or
+             *     `mfa_setup_required` (403),
              *     `not_found` (404), `conflict` (409), `locked` (423), `rate_limited` (429),
              *     `internal` (500), `not_implemented` (501)
              */
@@ -3358,6 +3488,13 @@ export interface components {
             remember: boolean;
             /** @enum {string} */
             realm: "local" | "ldap";
+            /**
+             * @description The second factor of an account with two-factor sign-in on: the six-digit
+             *     code from the authenticator app, or an unused recovery code (`xxxxx-xxxxx`;
+             *     case, spaces and dashes do not matter). Send it with the password after
+             *     the server answered `mfa_required`. Ignored for accounts without it.
+             */
+            otp?: string;
         };
         User: {
             id: string;
@@ -3403,6 +3540,15 @@ export interface components {
              *     `POST /auth/logout` answer; `privileges` is empty.
              */
             password_change_required?: boolean;
+            /**
+             * @description `auth.mfa.require` covers the user, who signed in with a password and has not
+             *     set up two-factor sign-in. Until `POST /me/mfa/totp/confirm` succeeds only
+             *     `GET /auth/session` (or `GET /me`), `POST /me/mfa/totp`, `POST /me/mfa/totp/confirm` and
+             *     `POST /auth/logout` answer; `privileges` is empty. False while
+             *     `password_change_required` is true (the password comes first).
+             */
+            mfa_setup_required?: boolean;
+            mfa?: components["schemas"]["MFAStatus"];
             password_policy?: components["schemas"]["PasswordPolicy"];
             /** @description The token this request authenticated with; absent for browser sessions and passwords */
             token?: components["schemas"]["CurrentToken"];
@@ -5806,6 +5952,8 @@ export interface components {
             password_set?: boolean;
             /** @description The user has to set a new password before doing anything else */
             must_change_password?: boolean;
+            /** @description The user has two-factor sign-in on */
+            mfa_enabled?: boolean;
             created_at?: components["schemas"]["Timestamp"];
         };
         MemberInput: {
@@ -6411,6 +6559,54 @@ export interface components {
             /** Format: password */
             new_password: string;
         };
+        /** @description Two-factor sign-in of the caller's account */
+        MFAStatus: {
+            /**
+             * @description The account can use two-factor sign-in: a local or LDAP user on a server
+             *     with `security.secret_key`. Single sign-on accounts get the second factor
+             *     from their identity provider.
+             */
+            available: boolean;
+            enabled: boolean;
+            /** Format: date-time */
+            enabled_at: string | null;
+            /** @description `auth.mfa.require` covers the account: it cannot be turned off */
+            required: boolean;
+            /** @description Unused recovery codes (0 while off) */
+            recovery_codes_left: number;
+        };
+        /** @description A pending authenticator app secret, shown only once */
+        TOTPSetup: {
+            /** @description The key in base32 without padding, for typing into the app */
+            secret: string;
+            /** @description `otpauth://totp/...` URI (issuer Hangar, the account with this server's host) */
+            uri: string;
+            /** @description The URI as a QR code, an SVG document */
+            qr_svg: string;
+            issuer: string;
+            account: string;
+            /** @description 6 */
+            digits: number;
+            /** @description Seconds per code (30) */
+            period: number;
+        };
+        MFACode: {
+            /** @description The six-digit code from the authenticator app */
+            code: string;
+        };
+        MFADisable: {
+            /** Format: password */
+            password: string;
+            /** @description A current code from the app, or an unused recovery code */
+            code: string;
+        };
+        RecoveryCodes: {
+            /**
+             * @description Ten single-use codes (`xxxxx-xxxxx`), shown only here. Each signs in once in
+             *     place of a code from the app. Only their SHA-256 is stored.
+             */
+            recovery_codes: string[];
+        };
         PasswordReset: {
             /** Format: password */
             password: string;
@@ -6702,7 +6898,10 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Missing privilege, or (code `password_change_required`) the password must be changed first */
+        /**
+         * @description Missing privilege, or (code `password_change_required`) the password must be changed
+         *     first, or (code `mfa_setup_required`) two-factor sign-in must be set up first
+         */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -6819,10 +7018,16 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             /**
-             * @description Wrong username or password. With lockout on, `details.attempts_left` says how many
-             *     more failures this address may have for the username typed before it is locked out
-             *     for `details.lockout_seconds`; the answer is the same whether or not the username
-             *     belongs to an account.
+             * @description Wrong username or password (code `unauthenticated`). With lockout on,
+             *     `details.attempts_left` says how many more failures this address may have for the
+             *     username typed before it is locked out for `details.lockout_seconds`; the answer is
+             *     the same whether or not the username belongs to an account.
+             *
+             *     The password was right but the account has two-factor sign-in on: code
+             *     `mfa_required` when `otp` was empty (no session is started; send the password
+             *     again with the code), `mfa_invalid` when the code was wrong, already used or a
+             *     spent recovery code. A wrong code counts towards the lockout like a wrong password
+             *     and carries the same `details`.
              */
             401: {
                 headers: {
@@ -7299,6 +7504,156 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             /** @description Account locked after repeated wrong passwords */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    disableMyMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFADisable"];
+            };
+        };
+        responses: {
+            /** @description Turned off */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Wrong password (`invalid_argument`), wrong code (`mfa_invalid`), or two-factor
+             *     sign-in is off
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Locked after repeated wrong passwords or codes */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startMyTOTP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pending secret, shown only here */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TOTPSetup"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    confirmMyTOTP: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFACode"];
+            };
+        };
+        responses: {
+            /** @description On; `Set-Cookie` carries the new session */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Wrong code (`mfa_invalid`), or no set-up was started */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    newMyRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MFACode"];
+            };
+        };
+        responses: {
+            /** @description The new recovery codes, shown only here */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            /** @description Wrong code (`mfa_invalid`), or two-factor sign-in is off */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Locked after repeated wrong codes */
             423: {
                 headers: {
                     [name: string]: unknown;
@@ -10370,6 +10725,40 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    resetUserMFA: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user, with `mfa_enabled` false */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description Two-factor sign-in is not on for the user, or the user is you */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

@@ -4,8 +4,13 @@ package authtest
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha1" //nolint:gosec // G505: RFC 6238 is HMAC-SHA1
+	"encoding/base32"
+	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 	"io/fs"
 	"net/url"
 	"os"
@@ -25,6 +30,7 @@ import (
 	"github.com/ismoilovdevml/hangar/internal/core"
 	"github.com/ismoilovdevml/hangar/internal/core/coretest"
 	"github.com/ismoilovdevml/hangar/internal/db"
+	"github.com/ismoilovdevml/hangar/internal/secrets"
 )
 
 // EnvDatabaseURL names the PostgreSQL used by integration tests.
@@ -35,7 +41,7 @@ var FastArgon2 = auth.Argon2Params{Memory: 1024, Iterations: 1, Parallelism: 1, 
 
 // Migrations returns the base schema (00001-00006) and the auth ranges
 // (00020-00029, 00040-00049, 00080-00089, 00200-00209, 00210-00219, 00266,
-// 00290-00294, 00330-00339, 00350-00359, 00370, 00590) plus the run-time settings (00090-00099, 00490), so these
+// 00290-00294, 00330-00339, 00350-00359, 00370, 00590, 00600) plus the run-time settings (00090-00099, 00490), so these
 // tests do not depend on unrelated migrations.
 func Migrations(t testing.TB) fs.FS {
 	t.Helper()
@@ -61,7 +67,7 @@ func Migrations(t testing.TB) fs.FS {
 
 func authMigration(n int) bool {
 	return n <= 6 || (n >= 20 && n <= 29) || (n >= 40 && n <= 49) || (n >= 80 && n <= 99) || (n >= 200 && n <= 219) || n == 266 ||
-		(n >= 290 && n <= 294) || (n >= 330 && n <= 339) || (n >= 350 && n <= 359) || n == 370 || n == 490 || n == 500 || n == 275 || n == 510 || n == 590
+		(n >= 290 && n <= 294) || (n >= 330 && n <= 339) || (n >= 350 && n <= 359) || n == 370 || n == 490 || n == 500 || n == 275 || n == 510 || n == 590 || n == 600
 }
 
 // Pool connects to a fresh schema (dropped at cleanup). If migrate is true
@@ -192,6 +198,24 @@ func WithKeytab(kt *keytab.Keytab) Option {
 	return func(o *auth.Options) { o.Keytab = kt }
 }
 
+// WithKeyring sets the keyring that seals two-factor secrets (nil: none,
+// so two-factor sign-in cannot be set up).
+func WithKeyring(k *secrets.Keyring) Option {
+	return func(o *auth.Options) { o.Keyring = k }
+}
+
+// TestKeyring returns a keyring with a random key.
+func TestKeyring(t testing.TB) *secrets.Keyring {
+	t.Helper()
+	var key [secrets.KeySize]byte
+	_, _ = rand.Read(key[:])
+	k, err := secrets.NewKeyring(hex.EncodeToString(key[:]), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return k
+}
+
 // WithInitialPasswordFile sets the first administrator's password file.
 func WithInitialPasswordFile(path string) Option {
 	return func(o *auth.Options) { o.InitialPasswordFile = path }
@@ -212,7 +236,7 @@ func NewOnPool(t testing.TB, pool *pgxpool.Pool, cfg auth.Config, clock *Clock, 
 		cfg.Argon2 = FastArgon2
 	}
 	e := &Env{Pool: pool, Audit: coretest.NewAuditLog(), Repos: coretest.NewRepositories(), Clock: clock, Waits: &Waits{}}
-	o := auth.Options{Config: cfg, Audit: e.Audit, Repos: e.Repos, Now: clock.Now, Sleep: e.Waits.Sleep}
+	o := auth.Options{Config: cfg, Audit: e.Audit, Repos: e.Repos, Now: clock.Now, Sleep: e.Waits.Sleep, Keyring: TestKeyring(t)}
 	for _, opt := range opts {
 		opt(&o)
 	}
@@ -251,4 +275,38 @@ func (e *Env) As(t testing.TB, username, password string) context.Context {
 		t.Fatalf("authenticate %s: %v", username, err)
 	}
 	return core.WithPrincipal(ctx, p)
+}
+
+// TOTP is the code of the base32 secret at at (RFC 6238: HMAC-SHA1, six
+// digits, 30-second steps), computed independently of package auth.
+func TOTP(t testing.TB, secret string, at time.Time) string {
+	t.Helper()
+	key, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)
+	if err != nil {
+		t.Fatalf("totp secret: %v", err)
+	}
+	var msg [8]byte
+	binary.BigEndian.PutUint64(msg[:], uint64(at.Unix()/30)) //nolint:gosec // G115: test clock after 1970
+	m := hmac.New(sha1.New, key)
+	m.Write(msg[:])
+	sum := m.Sum(nil)
+	off := sum[len(sum)-1] & 0x0f
+	return fmt.Sprintf("%06d", (binary.BigEndian.Uint32(sum[off:off+4])&0x7fffffff)%1_000_000)
+}
+
+// EnableMFA turns on two-factor sign-in for the user ctx acts as and
+// returns the secret and the recovery codes. The clock then moves to the
+// next 30-second step, so the next code is not the one just used.
+func (e *Env) EnableMFA(t testing.TB, ctx context.Context) (string, []string) {
+	t.Helper()
+	setup, err := e.Svc.StartTOTP(ctx, "hangar.test")
+	if err != nil {
+		t.Fatalf("start totp: %v", err)
+	}
+	codes, err := e.Svc.ConfirmTOTP(ctx, TOTP(t, setup.Secret, e.Clock.Now()), "")
+	if err != nil {
+		t.Fatalf("confirm totp: %v", err)
+	}
+	e.Clock.Advance(30 * time.Second)
+	return setup.Secret, codes
 }

@@ -1,4 +1,4 @@
-import { ApiRequestError, PASSWORD_CHANGE_REQUIRED } from '../api/client';
+import { ApiRequestError, MFA_SETUP_REQUIRED, PASSWORD_CHANGE_REQUIRED } from '../api/client';
 
 /**
  * Turns failures into words for people. The API answers `{code, message}`;
@@ -132,6 +132,9 @@ export function errorText(err: unknown, { action, status }: ErrorTextOptions = {
     if (own) return own;
     if (err.code === PASSWORD_CHANGE_REQUIRED) {
       return 'Set a new password first: tokens and other changes are blocked until this account’s password is changed (My account → Password).';
+    }
+    if (err.code === MFA_SETUP_REQUIRED) {
+      return 'Set up two-factor sign-in first: everything else is blocked until this account has it.';
     }
     if (err.status === 403 && err.code !== 'csrf_failed' && err.code !== 'read_only_token') {
       return `You do not have permission to ${action ?? 'do this'}.`;

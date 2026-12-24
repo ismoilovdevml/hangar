@@ -30,6 +30,9 @@ const adminUsage = `usage:
         give a local user a new one-time password, print it once and make
         them set their own at the next sign-in; clears a lockout and ends
         their sessions
+  hangar admin mfa reset --username NAME [--config FILE]
+        turn off two-factor sign-in for a user who lost their device and
+        recovery codes; ends their sessions (their access tokens keep working)
   hangar admin token create --user NAME --name LABEL --scopes LIST [--expires 90d] [--config FILE]
         create a personal access token for NAME and print it once
         LIST is comma-separated, e.g. "repo:*:read,repo:*:write"
@@ -46,6 +49,8 @@ func adminCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return adminBootstrap(args[1:], stdin, stdout, stderr)
 	case len(args) >= 1 && args[0] == "reset-password":
 		return adminResetPassword(args[1:], stdout, stderr)
+	case len(args) >= 2 && args[0] == "mfa" && args[1] == "reset":
+		return adminMFAReset(args[2:], stdout, stderr)
 	case len(args) >= 2 && args[0] == "token" && args[1] == "create":
 		return adminTokenCreate(args[2:], stdout, stderr)
 	case len(args) >= 1 && args[0] == "rotate-secrets":
@@ -138,6 +143,28 @@ func adminResetPassword(args []string, stdout, stderr io.Writer) error {
 		}
 		_, _ = fmt.Fprintf(stderr, "one-time password for %s (shown once; it must be changed at the next sign-in%s):\n", u.Username, note)
 		_, err = fmt.Fprintln(stdout, password)
+		return err
+	})
+}
+
+func adminMFAReset(args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("admin mfa reset", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	username := fs.String("username", "", "user whose two-factor sign-in to turn off (required)")
+	cfg, log, err := loadConfig(fs, args, stderr)
+	if err != nil {
+		return err
+	}
+	if *username == "" {
+		fs.Usage()
+		return errors.New("--username is required")
+	}
+	return withAuth(cfg, log, func(ctx context.Context, svc *auth.Service) error {
+		u, err := svc.ResetMFAByName(ctx, *username)
+		if err != nil {
+			return fmt.Errorf("user %q: %w", *username, err)
+		}
+		_, err = fmt.Fprintf(stdout, "two-factor sign-in of %s is off and their sessions ended; they can set it up again on their account page\n", u.Username)
 		return err
 	})
 }

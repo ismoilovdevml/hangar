@@ -186,6 +186,12 @@ func ReplicationContext(id string) Context {
 	return Context{Table: "replication_targets", Row: id, Field: "token"}
 }
 
+// UserMFAContext is the context of the two-factor sign-in secret of a user
+// (users.mfa_secret); row is the user id.
+func UserMFAContext(id string) Context {
+	return Context{Table: "users", Row: id, Field: "mfa_secret"}
+}
+
 // IsSealed reports whether s has a sealed form, current or legacy (it may
 // still fail to open).
 func IsSealed(s string) bool { return strings.HasPrefix(s, Prefix) || IsLegacy(s) }

@@ -37,9 +37,9 @@ func DownloadSessions(svc *auth.Service) func(http.Handler) http.Handler {
 				return
 			}
 			p, _, err := svc.SessionPrincipal(r.Context(), c.Value)
-			// A user who must change their password downloads nothing
-			// with the session until they have.
-			if err != nil || p.PasswordChangeRequired {
+			// A user who must change their password or set up two-factor
+			// sign-in downloads nothing with the session until they have.
+			if err != nil || p.Restricted() {
 				next.ServeHTTP(w, r)
 				return
 			}

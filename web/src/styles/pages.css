@@ -423,6 +423,7 @@ a.notify-item__link:hover .notify-item__go { opacity: 1; }
 .login__status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--wash); font-size: 13px; color: var(--ink-2); }
 .login-card__note { font-size: 13.5px; color: var(--ink-2); text-align: center; }
 .login-card__hints { display: flex; flex-direction: column; gap: 4px; margin-top: -6px; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); text-align: center; }
+.login-card__steps { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: -6px; font-size: 14px; }
 
 /* ---------- repositories ---------- */
 .count-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--gap); }

@@ -133,6 +133,13 @@ func Register(r chi.Router, svc *auth.Service, opts Options) {
 	r.Delete("/users/{id}/sessions", h.revokeUserSessions)
 	r.Delete("/users/{id}/sessions/{sid}", h.revokeUserSession)
 
+	r.Delete("/users/{id}/mfa", h.resetUserMFA)
+
+	r.Post("/me/mfa/totp", h.startTOTP)
+	r.Post("/me/mfa/totp/confirm", h.confirmTOTP)
+	r.Post("/me/mfa/recovery-codes", h.newRecoveryCodes)
+	r.Delete("/me/mfa", h.disableMFA)
+
 	r.Put("/me/profile", h.updateProfile)
 	r.Put("/me/password", h.changePassword)
 	r.Get("/me/sessions", h.mySessions)
@@ -171,7 +178,9 @@ func authFrom(ctx context.Context) *requestAuth {
 // must carry the CSRF token header and, if the browser sent an Origin, come
 // from this server's origin. A user who must change their password reaches
 // only the routes of passwordChangeRoutes; everything else answers 403
-// password_change_required. Running it twice is harmless.
+// password_change_required. A user who must set up two-factor sign-in
+// reaches only the routes of mfaSetupRoutes; everything else answers 403
+// mfa_setup_required. Running it twice is harmless.
 func Middleware(svc *auth.Service, opts Options) func(http.Handler) http.Handler {
 	h := newHandler(svc, opts)
 	return func(next http.Handler) http.Handler {
@@ -220,11 +229,16 @@ func Middleware(svc *auth.Service, opts Options) func(http.Handler) http.Handler
 					return
 				}
 			}
-			if p.PasswordChangeRequired {
-				switch passwordChangeRoute(r) {
+			if p.Restricted() {
+				routes, code, msg := passwordChangeRoutes, codePasswordChangeRequired,
+					"set a new password before doing anything else (PUT /api/v1/me/password)"
+				if !p.PasswordChangeRequired {
+					routes, code, msg = mfaSetupRoutes, codeMFASetupRequired,
+						"set up two-factor sign-in before doing anything else (POST /api/v1/me/mfa/totp)"
+				}
+				switch restrictedRoute(routes, r) {
 				case routeBlocked:
-					writeErrorBody(w, http.StatusForbidden, codePasswordChangeRequired,
-						"set a new password before doing anything else (PUT /api/v1/me/password)", 0)
+					writeErrorBody(w, http.StatusForbidden, code, msg, 0)
 					return
 				case routePublic:
 					// Open to everyone anyway: answer as for a visitor.
@@ -267,10 +281,24 @@ const challenge = `Bearer realm="Hangar API"`
 // must change their password first.
 const codePasswordChangeRequired = "password_change_required"
 
+// Error codes of two-factor sign-in.
+const (
+	// codeMFASetupRequired: the user must set up two-factor sign-in first.
+	codeMFASetupRequired = "mfa_setup_required"
+	// codeMFARequired: the password was right; send it again with otp.
+	codeMFARequired = "mfa_required"
+	// codeMFAInvalid: the code is wrong, used already or expired.
+	codeMFAInvalid = "mfa_invalid"
+	// codeTokenRequired: a password as HTTP Basic credentials of a user
+	// with two-factor sign-in on.
+	codeTokenRequired = "token_required"
+)
+
 type routeKind int
 
 const (
-	// routeBlocked: answered with 403 password_change_required.
+	// routeBlocked: answered with 403 password_change_required (or
+	// mfa_setup_required).
 	routeBlocked routeKind = iota
 	// routeOwn: served with the restricted principal.
 	routeOwn
@@ -297,13 +325,29 @@ var passwordChangeRoutes = map[string]routeKind{
 	"GET /automation-guide.md": routePublic,
 }
 
-func passwordChangeRoute(r *http.Request) routeKind {
+// mfaSetupRoutes are the API routes a user who must set up two-factor
+// sign-in may call, relative to /api/v1: the session, the set-up, sign-out
+// and the public routes.
+var mfaSetupRoutes = func() map[string]routeKind {
+	m := map[string]routeKind{
+		"POST /me/mfa/totp":         routeOwn,
+		"POST /me/mfa/totp/confirm": routeOwn,
+	}
+	for k, v := range passwordChangeRoutes {
+		if k != "PUT /me/password" {
+			m[k] = v
+		}
+	}
+	return m
+}()
+
+func restrictedRoute(routes map[string]routeKind, r *http.Request) routeKind {
 	path := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, apiPrefix), "/")
 	method := r.Method
 	if method == http.MethodHead {
 		method = http.MethodGet
 	}
-	return passwordChangeRoutes[method+" "+path]
+	return routes[method+" "+path]
 }
 
 // apiPrefix is where the REST API is mounted.
@@ -415,6 +459,12 @@ func (h *handler) writeError(w http.ResponseWriter, r *http.Request, err error) 
 	switch {
 	case errors.Is(err, auth.ErrPasswordChangeRequired):
 		writeErrorBody(w, http.StatusForbidden, codePasswordChangeRequired, err.Error(), 0)
+	case errors.Is(err, auth.ErrMFASetupRequired):
+		writeErrorBody(w, http.StatusForbidden, codeMFASetupRequired, err.Error(), 0)
+	case errors.Is(err, auth.ErrTokenRequired):
+		writeErrorBody(w, http.StatusUnauthorized, codeTokenRequired, core.Message(err), 0)
+	case errors.Is(err, auth.ErrInvalidCode):
+		writeErrorBody(w, http.StatusBadRequest, codeMFAInvalid, core.Message(err), 0)
 	case errors.As(err, &external) && external.Code == auth.CodeAccountDisabled:
 		writeErrorBody(w, http.StatusUnauthorized, "unauthenticated", "invalid username or password", 0)
 	case errors.As(err, &external) && external.Code == auth.CodeAccountConflict:

@@ -36,6 +36,19 @@ then uses them when `--server`/`$HANGAR_URL` and `$HANGAR_TOKEN`/`--token-file`
 are not given. A token from the environment wins over the saved one.
 `hangar logout` deletes the file.
 
+You can also sign in with your password. The CLI then creates a personal
+access token with your current privileges (30 days; `--expires` changes it),
+signs the session out and saves the token; the password is not saved:
+
+```sh
+hangar login --server https://hangar.example.com --username alice
+```
+
+It asks for the password, and for the code when two-factor sign-in is on.
+In scripts, pass the password (and, if asked, the code on the next line) on
+standard input with `--password-stdin`, or the code with `--otp`;
+`--realm ldap` signs in a directory user.
+
 ## Commands
 
 | Command | What it does |

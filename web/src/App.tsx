@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { RouterProvider, useRouterState, type RouterHistory } from '@tanstack/react-router';
-import { setPasswordChangeHandler, setUnauthorizedHandler } from './api/client';
+import { setMfaSetupHandler, setPasswordChangeHandler, setUnauthorizedHandler } from './api/client';
 import { queryKeys } from './api/hooks';
 import type { Session } from './api/types';
 import { requestReauth } from './lib/reauth';
@@ -10,6 +10,9 @@ import { createAppRouter } from './router';
 
 /** Only the demo build (`npm run build:demo`) has the note; the product bundle drops it. */
 const DemoNote = import.meta.env.VITE_DEMO === 'true' ? lazy(() => import('./demo/DemoNote')) : null;
+
+/** Pages of a limited session (a new password or two-factor set-up comes first). */
+const LIMITED_PATHS = ['/change-password', '/setup-two-factor'];
 
 function DocumentTitle() {
   // The page first, then the area it sits in: "Logs · System · Hangar".
@@ -40,7 +43,8 @@ export function App({ queryClient, history }: { queryClient?: QueryClient; histo
         const loc = router.state.location;
         if (loc.pathname === '/login') return;
         const session = qc.getQueryData<Session>(queryKeys.session);
-        if (session && loc.pathname !== '/change-password' && !session.password_change_required && session.auth_method !== 'token') {
+        const limited = session?.password_change_required || session?.mfa_setup_required || LIMITED_PATHS.includes(loc.pathname);
+        if (session && !limited && session.auth_method !== 'token') {
           requestReauth(session.user.username);
           return;
         }
@@ -59,6 +63,19 @@ export function App({ queryClient, history }: { queryClient?: QueryClient; histo
         if (loc.pathname === '/change-password' || loc.pathname === '/login') return;
         void qc.invalidateQueries({ queryKey: queryKeys.session });
         void router.navigate({ to: '/change-password', search: { redirect: loc.href }, replace: true });
+      }),
+    [qc, router],
+  );
+
+  // 403 mfa_setup_required: the server's policy now asks this account for
+  // two-factor sign-in, and it has none yet.
+  useEffect(
+    () =>
+      setMfaSetupHandler(() => {
+        const loc = router.state.location;
+        if (LIMITED_PATHS.includes(loc.pathname) || loc.pathname === '/login') return;
+        void qc.invalidateQueries({ queryKey: queryKeys.session });
+        void router.navigate({ to: '/setup-two-factor', search: { redirect: loc.href }, replace: true });
       }),
     [qc, router],
   );

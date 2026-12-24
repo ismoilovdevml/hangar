@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -15,6 +16,8 @@ import (
 	"strings"
 	"text/tabwriter"
 	"time"
+
+	"golang.org/x/term"
 
 	"github.com/ismoilovdevml/hangar/internal/cac"
 )
@@ -92,8 +95,41 @@ func loginCmd(ctx context.Context, args []string, stdin io.Reader, stdout, stder
 	var r remoteFlags
 	r.register(fs)
 	tokenStdin := fs.Bool("token-stdin", false, "read the token from standard input")
+	username := fs.String("username", "", "sign in with this user's password instead of a token; a personal access token is created and saved")
+	passwordStdin := fs.Bool("password-stdin", false, "with --username: read the password (and, if asked, the two-factor code on the next line) from standard input")
+	otp := fs.String("otp", "", "with --username: the two-factor code, for scripts (asked for when needed otherwise)")
+	realm := fs.String("realm", "local", "with --username: local or ldap")
+	expires := fs.String("expires", "30d", "with --username: lifetime of the token created (Go duration or days)")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *username != "" {
+		if *tokenStdin || r.tokenFile != "" {
+			return errors.New("--username signs in with a password; leave out --token-stdin and --token-file")
+		}
+		ttl, err := parseLifetime(*expires)
+		if err != nil {
+			return fmt.Errorf("--expires: %w", err)
+		}
+		if r.server == "" {
+			r.server = savedCredentials().Server
+		}
+		if r.server == "" {
+			return errors.New("--server (or HANGAR_URL) is required")
+		}
+		l := &passwordLogin{server: r.server, username: *username, realm: *realm, otp: *otp,
+			expires: ttl, timeout: r.timeout, stderr: stderr}
+		if *passwordStdin {
+			l.lines = bufio.NewReader(stdin)
+		} else if f, ok := stdin.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
+			l.terminal = f
+		}
+		user, token, err := l.run(ctx)
+		if err != nil {
+			return err
+		}
+		r.resolved = token
+		return saveLogin(r, user, stdout)
 	}
 	if *tokenStdin {
 		b, err := io.ReadAll(io.LimitReader(stdin, 64<<10))
@@ -115,6 +151,11 @@ func loginCmd(ctx context.Context, args []string, stdin io.Reader, stdout, stder
 	if err := c.Do(ctx, http.MethodGet, "/me", nil, &s); err != nil {
 		return fmt.Errorf("the token was not accepted: %w", err)
 	}
+	return saveLogin(r, s.User.Username, stdout)
+}
+
+// saveLogin saves the server and the token r resolved, private to the user.
+func saveLogin(r remoteFlags, username string, stdout io.Writer) error {
 	p, err := credentialsPath()
 	if err != nil {
 		return err
@@ -122,11 +163,12 @@ func loginCmd(ctx context.Context, args []string, stdin io.Reader, stdout, stder
 	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 		return err
 	}
-	b, _ := json.MarshalIndent(credentials{Server: c.Server(), Token: r.token()}, "", "  ")
+	server := strings.TrimSuffix(strings.TrimRight(r.server, "/"), "/api/v1")
+	b, _ := json.MarshalIndent(credentials{Server: server, Token: r.token()}, "", "  ")
 	if err := os.WriteFile(p, append(b, '\n'), 0o600); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(stdout, "Logged in to %s as %s. Saved to %s.\n", c.Server(), s.User.Username, p)
+	_, err = fmt.Fprintf(stdout, "Logged in to %s as %s. Saved to %s.\n", server, username, p)
 	return err
 }
 

@@ -98,6 +98,7 @@
   --code-control: rgba(255, 255, 255, 0.08);        /* a button on a code block */
   --code-control-hover: rgba(255, 255, 255, 0.16);
   --code-warn: #F0D08E;
+  --qr-bg: #FFFFFF;                                 /* behind a QR code in both themes: phones read dark modules on light */
   --code-error: #F2B0B0;
 
   /* type */

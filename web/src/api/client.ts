@@ -98,6 +98,23 @@ export function setPasswordChangeHandler(fn: (() => void) | null): () => void {
   };
 }
 
+/** Error code of every call made while the signed-in user must set up two-factor sign-in. */
+export const MFA_SETUP_REQUIRED = 'mfa_setup_required';
+
+let onMfaSetupRequired: (() => void) | null = null;
+
+/**
+ * Called when an API call answers 403 `mfa_setup_required` (the server's
+ * policy started to cover this user while the session was open). The app
+ * sends the user to the two-factor set-up page; returns the unregister function.
+ */
+export function setMfaSetupHandler(fn: (() => void) | null): () => void {
+  onMfaSetupRequired = fn;
+  return () => {
+    if (onMfaSetupRequired === fn) onMfaSetupRequired = null;
+  };
+}
+
 /* ---------------------------------------------------------------- fetch */
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -192,6 +209,7 @@ export async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promis
     const err = await toError(res);
     if (err.status === 401 && !init.allowUnauthorized) onUnauthorized?.();
     if (err.status === 403 && err.code === PASSWORD_CHANGE_REQUIRED) onPasswordChangeRequired?.();
+    if (err.status === 403 && err.code === MFA_SETUP_REQUIRED) onMfaSetupRequired?.();
     throw err;
   }
   if (res.status === 204) return undefined as T;

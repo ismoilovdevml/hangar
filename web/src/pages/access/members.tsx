@@ -22,6 +22,7 @@ import {
   useResetPassword,
   useRoles,
   useRequirePasswordChange,
+  useResetUserMfa,
   useSetDisabled,
   useTokens,
   useUnlock,
@@ -122,6 +123,17 @@ export function MembersTab({ kind, filters, onFilters, onOpen }: MembersTabProps
         ),
     },
     { key: 'source', priority: 3, header: 'Source', className: 'muted', cell: (m) => (sa ? 'Token' : (SOURCE_LABEL[m.source] ?? m.source)) },
+    ...(sa
+      ? []
+      : [
+          {
+            key: 'mfa',
+            priority: 2 as const,
+            header: 'Two-factor',
+            className: 'nowrap',
+            cell: (m: Member) => <TwoFactorState member={m} />,
+          },
+        ]),
     {
       key: 'tokens',
       priority: 3,
@@ -548,20 +560,23 @@ interface UserDrawerProps {
   canWrite: boolean;
   canDelete: boolean;
   canManageTokens: boolean;
+  /** system:users:admin: may turn off another user's two-factor sign-in. */
+  canAdmin?: boolean;
   onClose: () => void;
 }
 
 /** Everything about one member or service account: roles, tokens, sessions, effective permissions. */
-export function UserDrawer({ id, canWrite, canDelete, canManageTokens, onClose }: UserDrawerProps) {
+export function UserDrawer({ id, canWrite, canDelete, canManageTokens, canAdmin = false, onClose }: UserDrawerProps) {
   const now = useNow();
   const session = useSession();
   const member = useMember(id);
   const [tab, setTab] = useState<DrawerTab>('overview');
-  const [dialog, setDialog] = useState<'edit' | 'reset' | 'requireChange' | 'delete' | 'disable' | 'endAll' | 'token' | null>(null);
+  const [dialog, setDialog] = useState<'edit' | 'reset' | 'requireChange' | 'resetMfa' | 'delete' | 'disable' | 'endAll' | 'token' | null>(null);
   const [notice, setNotice] = useState('');
   const setDisabled = useSetDisabled();
   const unlock = useUnlock();
   const requireChange = useRequirePasswordChange();
+  const resetMfa = useResetUserMfa();
   const del = useDeleteMember();
   const endAll = useEndUserSessions();
   const m = member.data;
@@ -610,6 +625,11 @@ export function UserDrawer({ id, canWrite, canDelete, canManageTokens, onClose }
               {m.source === 'local' && !sa && !self && m.password_set && !m.must_change_password && (
                 <button type="button" className="button button--secondary button--sm" onClick={() => setDialog('requireChange')}>
                   Require password change
+                </button>
+              )}
+              {canAdmin && !sa && !self && m.mfa_enabled && (
+                <button type="button" className="button button--secondary button--sm" onClick={() => setDialog('resetMfa')}>
+                  Turn off two-factor
                 </button>
               )}
               {!sa && !self && (
@@ -676,6 +696,19 @@ export function UserDrawer({ id, canWrite, canDelete, canManageTokens, onClose }
           is already open. Their access tokens keep working.
         </ConfirmDialog>
       )}
+      {m && dialog === 'resetMfa' && (
+        <ConfirmDialog
+          title={`Turn off two-factor sign-in for ${m.display_name || m.username}?`}
+          confirmLabel="Turn off two-factor"
+          tone="danger"
+          onConfirm={() => resetMfa.mutateAsync(m.id).then(() => setNotice('Two-factor sign-in turned off. They were signed out everywhere.'))}
+          onClose={() => setDialog(null)}
+        >
+          For someone who lost their phone and their recovery codes. Their authenticator app and recovery codes stop working, and they are
+          signed out everywhere; they then sign in with their password alone and can set it up again. Their access tokens keep working. Check
+          who is asking before you do this.
+        </ConfirmDialog>
+      )}
       {m && dialog === 'disable' && (
         <ConfirmDialog
           title={`Disable ${m.display_name || m.username}?`}
@@ -738,6 +771,14 @@ function Overview({ member: m }: { member: Member }) {
       )}
       <dt>Signs in with</dt>
       <dd>{m.kind === 'service_account' ? 'Tokens only' : `${SOURCE_LABEL[m.source] ?? m.source}${m.source === 'local' && !m.password_set ? ' (no password set)' : ''}`}</dd>
+      {m.kind !== 'service_account' && (
+        <>
+          <dt>Two-factor sign-in</dt>
+          <dd>
+            <TwoFactorState member={m} />
+          </dd>
+        </>
+      )}
       <dt>Roles</dt>
       <dd>
         {m.roles.length ? (
@@ -927,6 +968,13 @@ export function PermissionsReport({ id }: { id: string }) {
       ))}
     </div>
   );
+}
+
+/** Two-factor sign-in of a member: on or off for password accounts; single sign-on has its own. */
+function TwoFactorState({ member: m }: { member: Member }) {
+  if (m.mfa_enabled) return <Pill tone="ok">On</Pill>;
+  if (m.source !== 'local' && m.source !== 'ldap') return <span className="meta">Identity provider</span>;
+  return <span className="meta">Off</span>;
 }
 
 /** The member has to set a new password before they can do anything else. */

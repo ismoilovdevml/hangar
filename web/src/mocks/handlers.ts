@@ -5,7 +5,7 @@
  */
 import { delay, http, HttpResponse } from 'msw';
 import type { ApiError, LoginRequest, OverviewRange, Repository, RepositoryInput, RepositoryType } from '../api/types';
-import { accessHandlers, resetAccessState, setMockPassword } from './access';
+import { acceptMockOtp, accessHandlers, mockMfaOn, mockMfaStatus, resetAccessState, setMockPassword } from './access';
 import { catalogHandlers, catalogState, resetCatalogState } from './catalog';
 import { findingsHandlers, findingsState, resetFindingsState } from './findings';
 import * as data from './data';
@@ -33,6 +33,8 @@ function initialState() {
     signedIn: true,
     /** Signed in as "admin" with a password that must be replaced first. */
     passwordChangeRequired: false,
+    /** auth.mfa.require covers the mock user: without two-factor sign-in the session is limited to its set-up. */
+    mfaRequired: false,
     username: data.session.user.username,
     /** Failed sign-ins per lower-cased username; like the server, a lock is per name. */
     failedLogins: {} as Record<string, number>,
@@ -79,6 +81,17 @@ export const mockState = {
   set passwordChangeRequired(v: boolean) {
     state.passwordChangeRequired = v;
   },
+  /** The server's policy asks the mock user for two-factor sign-in (auth.mfa.require). */
+  get mfaRequired() {
+    return state.mfaRequired;
+  },
+  set mfaRequired(v: boolean) {
+    state.mfaRequired = v;
+  },
+  /** The session is limited to setting up two-factor sign-in. */
+  get mfaSetupRequired() {
+    return mfaSetupRequired();
+  },
   get repositories(): readonly Repository[] {
     return state.repositories;
   },
@@ -91,6 +104,13 @@ const unauthenticated = () => error(401, { code: 'unauthenticated', message: 'no
 
 /** Routes a user who must change their password may still call. */
 const PASSWORD_CHANGE_ROUTES = new Set(['GET /auth/session', 'PUT /me/password', 'POST /auth/logout']);
+/** Routes a user who must set up two-factor sign-in may still call. */
+const MFA_SETUP_ROUTES = new Set(['GET /auth/session', 'POST /me/mfa/totp', 'POST /me/mfa/totp/confirm', 'POST /auth/logout']);
+
+/** The password comes first, as on the server. */
+function mfaSetupRequired(): boolean {
+  return state.mfaRequired && !state.passwordChangeRequired && !mockMfaOn();
+}
 
 /** Session check plus the CSRF rule the real middleware applies to mutating requests. */
 function guard(request: Request, mutating = false): Response | null {
@@ -102,6 +122,12 @@ function guard(request: Request, mutating = false): Response | null {
     const path = new URL(request.url).pathname.replace(/^\/api\/v1/, '');
     if (!PASSWORD_CHANGE_ROUTES.has(`${request.method} ${path}`)) {
       return error(403, { code: 'password_change_required', message: 'set a new password before doing anything else (PUT /api/v1/me/password)' });
+    }
+  }
+  if (mfaSetupRequired()) {
+    const path = new URL(request.url).pathname.replace(/^\/api\/v1/, '');
+    if (!MFA_SETUP_ROUTES.has(`${request.method} ${path}`)) {
+      return error(403, { code: 'mfa_setup_required', message: 'set up two-factor sign-in before doing anything else (POST /api/v1/me/mfa/totp)' });
     }
   }
   return null;
@@ -123,15 +149,22 @@ function sessionBody() {
             token_warnings: [],
           }
         : data.session;
-  return state.passwordChangeRequired ? { ...base, privileges: [], token_warnings: [], password_change_required: true } : base;
+  const withMfa = { ...base, mfa: mockMfaStatus(state.mfaRequired), mfa_setup_required: mfaSetupRequired() };
+  if (state.passwordChangeRequired) return { ...withMfa, privileges: [], token_warnings: [], password_change_required: true };
+  return withMfa.mfa_setup_required ? { ...withMfa, privileges: [], token_warnings: [] } : withMfa;
+}
+
+/** A new session cookie and CSRF token, as after a sign-in. */
+function newSession() {
+  state.sessions++;
+  state.csrf = `mock-csrf-${state.sessions}`;
+  return { [CSRF_HEADER]: state.csrf, 'Set-Cookie': `hangar_csrf=${state.csrf}; Path=/; SameSite=Lax` };
 }
 
 /** PUT /me/password succeeded: the session is re-issued without limits. */
 function passwordChanged() {
   state.passwordChangeRequired = false;
-  state.sessions++;
-  state.csrf = `mock-csrf-${state.sessions}`;
-  return { [CSRF_HEADER]: state.csrf, 'Set-Cookie': `hangar_csrf=${state.csrf}; Path=/; SameSite=Lax` };
+  return newSession();
 }
 
 const RANGES: OverviewRange[] = ['1h', 'today', '7d', '30d'];
@@ -260,6 +293,21 @@ export const handlers = [
         details: { attempts_left: MAX_FAILED_LOGINS - failed, lockout_seconds: LOCK_SECONDS },
       });
     }
+    // The password was right. With two-factor sign-in on, the code comes next.
+    if (mockMfaOn()) {
+      if (!body.otp) return error(401, { code: 'mfa_required', message: 'enter the code from your authenticator app, or a recovery code' });
+      if (!acceptMockOtp(body.otp)) {
+        const failed = (state.failedLogins[name] = (state.failedLogins[name] ?? 0) + 1);
+        if (failed >= MAX_FAILED_LOGINS) {
+          return error(
+            423,
+            { code: 'locked', message: 'too many failed sign-ins from this address; try again later', retry_after: LOCK_SECONDS },
+            { 'Retry-After': String(LOCK_SECONDS) },
+          );
+        }
+        return error(401, { code: 'mfa_invalid', message: 'the code is not valid', details: { attempts_left: MAX_FAILED_LOGINS - failed, lockout_seconds: LOCK_SECONDS } });
+      }
+    }
     delete state.failedLogins[name];
     state.signedIn = true;
     state.sessions++;
@@ -267,6 +315,8 @@ export const handlers = [
     state.username = body.username;
     // "admin" plays the generated first administrator: its password must be replaced.
     state.passwordChangeRequired = body.username === 'admin';
+    // "mfa-required" plays a user whom auth.mfa.require covers: two-factor sign-in must be set up first.
+    if (body.username === 'mfa-required') state.mfaRequired = true;
     if (state.passwordChangeRequired) setMockPassword(body.password);
     return HttpResponse.json(sessionBody(), {
       headers: { [CSRF_HEADER]: state.csrf, 'Set-Cookie': `hangar_csrf=${state.csrf}; Path=/; SameSite=Lax` },
@@ -432,7 +482,12 @@ export const handlers = [
   ...opsHandlers(guard),
   ...systemHandlers(guard),
 
-  ...accessHandlers(guard, passwordChanged),
+  ...accessHandlers(guard, passwordChanged, {
+    username: () => sessionBody().user.username,
+    privileges: () => sessionBody().privileges ?? [],
+    mfaRequired: () => state.mfaRequired,
+    replaced: newSession,
+  }),
 
   http.get(api('/events'), ({ request }) =>
     guard(request) ??

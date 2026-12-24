@@ -39,6 +39,9 @@ type User struct {
 	// MustChangePassword: the local user has to set a new password before
 	// anything else (first sign-in, one-time password, administrator request).
 	MustChangePassword bool `json:"must_change_password"`
+	// MFAEnabledAt is when the user turned on two-factor sign-in; nil
+	// while it is off (a pending set-up does not count).
+	MFAEnabledAt *time.Time `json:"mfa_enabled_at,omitempty"`
 
 	passwordHash string
 	failedLogins int
@@ -52,13 +55,13 @@ const userCols = `u.id::text, u.username, u.kind, coalesce(u.email, ''), u.displ
 	          WHERE b.user_id = u.id AND b.subject_kind = 'user'), '{}'),
 	(SELECT count(*) FROM tokens t WHERE t.user_id = u.id AND t.kind = 'personal'
 	   AND t.revoked_at IS NULL AND t.expires_at > now()),
-	u.must_change_password`
+	u.must_change_password, u.mfa_enabled_at`
 
 func scanUser(row pgx.Row, extra ...any) (*User, error) {
 	u := &User{}
 	dest := append([]any{&u.ID, &u.Username, &u.Kind, &u.Email, &u.DisplayName, &u.Source,
 		&u.Disabled, &u.LockedUntil, &u.passwordHash, &u.failedLogins, &u.LastActiveAt,
-		&u.CreatedAt, &u.UpdatedAt, &u.Description, &u.Roles, &u.TokenCount, &u.MustChangePassword}, extra...)
+		&u.CreatedAt, &u.UpdatedAt, &u.Description, &u.Roles, &u.TokenCount, &u.MustChangePassword, &u.MFAEnabledAt}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, err
 	}

@@ -29,6 +29,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/ismoilovdevml/hangar/internal/core"
+	"github.com/ismoilovdevml/hangar/internal/secrets"
 )
 
 // Audit actions recorded by this package.
@@ -55,6 +56,16 @@ const (
 	AuditRoleCreate      = "role.create"
 	AuditRoleUpdate      = "role.update"
 	AuditRoleDelete      = "role.delete"
+)
+
+// Audit actions of two-factor sign-in (ADR 0012). Codes, secrets and
+// recovery codes are never part of their details.
+const (
+	AuditMFAEnable        = "mfa.enable"
+	AuditMFADisable       = "mfa.disable"
+	AuditMFAReset         = "mfa.reset"
+	AuditMFARecoveryCodes = "mfa.recovery_codes"
+	AuditMFARecoveryUsed  = "mfa.recovery_used"
 )
 
 // Audit actions of the required password change.
@@ -91,6 +102,9 @@ type Options struct {
 	// Keytab replaces auth.kerberos.keytab's file (tests); Config.Kerberos
 	// still sets the rest.
 	Keytab *keytab.Keytab
+	// Keyring seals the two-factor sign-in secrets (security.secret_key).
+	// Without one, two-factor sign-in cannot be set up.
+	Keyring *secrets.Keyring
 }
 
 // Service is the authentication and authorization core. It implements
@@ -117,6 +131,9 @@ type Service struct {
 	authz     *Authorizer
 
 	initialPasswordFile string
+
+	// keyring seals users.mfa_secret; nil without security.secret_key.
+	keyring *secrets.Keyring
 
 	basicKey []byte
 	basic    *ttlCache[[32]byte, basicEntry] // HMAC(username, password) -> user
@@ -163,6 +180,7 @@ func New(pool *pgxpool.Pool, opts Options) (*Service, error) {
 		hasher: NewHasher(cfg.Argon2, cfg.MaxConcurrentHashes),
 
 		initialPasswordFile: opts.InitialPasswordFile,
+		keyring:             opts.Keyring,
 		tokenUsage:          map[string]tokenUse{},
 		userUsage:           map[string]time.Time{},
 		stop:                make(chan struct{}),

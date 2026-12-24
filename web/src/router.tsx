@@ -16,6 +16,7 @@ import { AppShell } from './components/AppShell';
 import { isRange } from './lib/format';
 import { LoginPage } from './pages/LoginPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
+import { SetupTwoFactorPage } from './pages/SetupTwoFactorPage';
 import { safeRedirect } from './lib/redirect';
 import { GATES, passes, type Gate } from './lib/gates';
 import { DocsShell } from './pages/apidocs/DocsShell';
@@ -134,6 +135,28 @@ const changePasswordRoute = createRoute({
   component: ChangePasswordPage,
 });
 
+/** A user whom the server's policy asks for two-factor sign-in sees only this page until it is set up. */
+const setupTwoFactorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/setup-two-factor',
+  staticData: { title: 'Set up two-factor sign-in' },
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({ redirect: str(s.redirect) }),
+  beforeLoad: async ({ context, location, search }) => {
+    let session;
+    try {
+      session = await context.queryClient.fetchQuery(sessionQuery);
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 401) {
+        throw redirect({ to: '/login', search: { redirect: search.redirect ?? location.href } });
+      }
+      throw err;
+    }
+    if (session.password_change_required) throw redirect({ to: '/change-password', search: { redirect: search.redirect }, replace: true });
+    if (!session.mfa_setup_required) throw redirect({ href: safeRedirect(search.redirect), replace: true });
+  },
+  component: SetupTwoFactorPage,
+});
+
 /** Public pages that use the app shell when signed in and stand alone otherwise. */
 const docsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -165,6 +188,9 @@ const appRoute = createRoute({
     }
     if (session.password_change_required) {
       throw redirect({ to: '/change-password', search: { redirect: location.href } });
+    }
+    if (session.mfa_setup_required) {
+      throw redirect({ to: '/setup-two-factor', search: { redirect: location.href } });
     }
   },
   component: AppShell,
@@ -497,6 +523,7 @@ const settingsSystemAliasRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   changePasswordRoute,
+  setupTwoFactorRoute,
   docsRoute.addChildren([apiDocsRoute]),
   appRoute.addChildren([
     overviewRoute,

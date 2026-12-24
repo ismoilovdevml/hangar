@@ -857,6 +857,9 @@ func (c *Config) Validate() error {
 	if err := c.Auth.WithDefaults().Validate(); err != nil {
 		errs = append(errs, err)
 	}
+	if r := c.Auth.MFA.Require; r != "" && r != auth.MFARequireNone && c.Security.SecretKey == "" {
+		errs = append(errs, fmt.Errorf("auth.mfa.require %q needs security.secret_key (HANGAR_SECRET_KEY): the second-factor secrets are sealed with it", r))
+	}
 	if (c.Bootstrap.AdminUser == "") != (c.Bootstrap.AdminPassword == "") {
 		errs = append(errs, errors.New("bootstrap.admin_user and bootstrap.admin_password must be set together"))
 	}

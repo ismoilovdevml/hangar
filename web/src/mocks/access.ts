@@ -5,8 +5,22 @@
 import { http, HttpResponse } from 'msw';
 import type { ApiError } from '../api/types';
 import { recordMockAudit } from './ops';
-import { parsePrivilege, privilegeAllows } from '../lib/privileges';
-import type { AuditEvent, EffectivePermissions, Member, MemberInput, Role, RoleInput, SessionInfo, Token, TokenCreated, TokenInput, TokenRotateInput } from '../pages/access/api';
+import { allows, parsePrivilege, privilegeAllows } from '../lib/privileges';
+import type {
+  AuditEvent,
+  EffectivePermissions,
+  Member,
+  MemberInput,
+  MFAStatus,
+  Role,
+  RoleInput,
+  SessionInfo,
+  Token,
+  TokenCreated,
+  TokenInput,
+  TokenRotateInput,
+  TOTPSetup,
+} from '../pages/access/api';
 
 const api = (path: string) => `*/api/v1${path}`;
 const DAY = 86_400_000;
@@ -31,18 +45,19 @@ function seed() {
     description: '',
     password_set: m.kind !== 'service_account',
     must_change_password: false,
+    mfa_enabled: false,
     created_at: iso(-200 * DAY),
     ...m,
   });
   const users: Member[] = [
     member({ id: ME, username: 'd.ismoilov', display_name: 'Dilshod Ismoilov', email: 'd.ismoilov@acme.example', roles: ['Admin'], last_active_at: iso(0) }),
     member({ id: 'u_02', username: 'j.karimov', display_name: 'Jasur Karimov', email: 'jasur@acme.example', source: 'oidc', roles: ['Publisher'], last_active_at: iso(-4 * 60_000) }),
-    member({ id: 'u_03', username: 'm.nazarova', display_name: 'Malika Nazarova', email: 'malika@acme.example', source: 'ldap', roles: ['Publisher'], last_active_at: iso(-3_600_000) }),
+    member({ id: 'u_03', username: 'm.nazarova', display_name: 'Malika Nazarova', email: 'malika@acme.example', source: 'ldap', roles: ['Publisher'], last_active_at: iso(-3_600_000), mfa_enabled: true }),
     member({ id: 'u_04', username: 'gitea-runner', kind: 'service_account', description: 'Gitea Actions runners', roles: ['CI deployer'], last_active_at: iso(-12_000) }),
     member({ id: 'u_05', username: 'argo-cd', kind: 'service_account', description: 'Argo CD image updater', roles: ['Reader'], last_active_at: iso(-17 * 60_000) }),
     member({ id: 'u_06', username: 's.aliyev', display_name: 'Sardor Aliyev', email: 'sardor@acme.example', source: 'ldap', roles: ['Reader'], last_active_at: iso(-DAY) }),
     member({ id: 'u_07', username: 'n.tursunova', display_name: 'Nodira Tursunova', email: 'nodira@acme.example', source: 'oidc', roles: ['Admin'], last_active_at: iso(-2 * DAY) }),
-    member({ id: 'u_08', username: 'break-glass-1', display_name: 'break-glass-1', roles: ['Admin'], last_active_at: iso(-94 * DAY), must_change_password: true }),
+    member({ id: 'u_08', username: 'break-glass-1', display_name: 'break-glass-1', roles: ['Admin'], last_active_at: iso(-94 * DAY), must_change_password: true, mfa_enabled: true }),
     member({ id: 'u_09', username: 'b.yusupov', display_name: 'Bekzod Yusupov', email: 'bekzod@acme.example', roles: ['Reader'], locked_until: iso(10 * 60_000) }),
   ];
   const roles: Role[] = [
@@ -96,7 +111,9 @@ function seed() {
     u_02: [{ id: 's_3', created_at: iso(-3_600_000), last_seen_at: iso(-4 * 60_000), expires_at: iso(11 * 3_600_000), ip: '10.4.7.33', user_agent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0', remember: false, current: false }],
   };
   const audit: AuditEvent[] = [];
-  return { users, roles, tokens, sessions, audit, nextId: 100, password: 'password1234' };
+  /** Two-factor sign-in of the signed-in mock user: a pending key while set-up runs, the unused recovery codes once on. */
+  const mfa = { enabledAt: null as string | null, pending: null as string | null, recovery: [] as string[] };
+  return { users, roles, tokens, sessions, audit, mfa, nextId: 100, password: 'password1234' };
 }
 
 let st = seed();
@@ -110,8 +127,93 @@ export function setMockPassword(password: string): void {
   st.password = password;
 }
 
+/* ---------------------------------------------------------------- two-factor sign-in */
+
+/**
+ * The mock accepts any six digits as a code from the app except this one,
+ * which plays a wrong or expired code (as the password "wrong" does).
+ */
+export const MOCK_WRONG_OTP = '000000';
+
+const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+/** Recovery code characters: the password alphabet without look-alikes. */
+const RECOVERY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+const pick = (alphabet: string, n: number) => Array.from({ length: n }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');
+
+function newRecoveryCodes(): string[] {
+  return Array.from({ length: 10 }, () => `${pick(RECOVERY_ALPHABET, 5)}-${pick(RECOVERY_ALPHABET, 5)}`);
+}
+
+/** "AB-cd 12" -> "abcd12": case, spaces and dashes do not matter, as on the server. */
+const normalizeCode = (code: string) => code.toLowerCase().replace(/[\s-]/g, '');
+
+/**
+ * A stand-in for the server's QR code: a 25x25 grid with the three finder
+ * squares and modules derived from the key. It looks like a QR code but does
+ * not scan; the key next to it is what a tester types.
+ */
+function placeholderQr(secret: string): string {
+  const n = 25;
+  const dark = (x: number, y: number) => {
+    for (const [fx, fy] of [[0, 0], [n - 7, 0], [0, n - 7]] as const) {
+      const dx = x - fx;
+      const dy = y - fy;
+      if (dx >= 0 && dx < 7 && dy >= 0 && dy < 7) return dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
+      if (dx >= -1 && dx <= 7 && dy >= -1 && dy <= 7) return false;
+    }
+    const c = secret.charCodeAt((x * 7 + y * 13) % secret.length);
+    return ((c * (x + 3) + y * 5) & 3) === 0 || ((x ^ y ^ c) & 5) === 1;
+  };
+  let path = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (dark(x, y)) path += `M${x + 2} ${y + 2}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+}
+
+/** Two-factor sign-in is on for the mock user. */
+export function mockMfaOn(): boolean {
+  return st.mfa.enabledAt !== null;
+}
+
+/** Session.mfa of the mock user; `required` is the policy (auth.mfa.require) of handlers.ts. */
+export function mockMfaStatus(required: boolean): MFAStatus {
+  return { available: true, enabled: mockMfaOn(), enabled_at: st.mfa.enabledAt, required, recovery_codes_left: st.mfa.recovery.length };
+}
+
+/**
+ * Checks the second factor of a sign-in: any six digits but MOCK_WRONG_OTP,
+ * or an unused recovery code, which is then spent.
+ */
+export function acceptMockOtp(otp: string): boolean {
+  if (/^\d{6}$/.test(otp.trim())) return otp.trim() !== MOCK_WRONG_OTP;
+  const code = normalizeCode(otp);
+  const i = st.mfa.recovery.findIndex((c) => normalizeCode(c) === code);
+  if (i < 0) return false;
+  st.mfa.recovery.splice(i, 1);
+  record('mfa.recovery_used', 'user:d.ismoilov', { left: st.mfa.recovery.length });
+  return true;
+}
+
+/** Turns two-factor sign-in on for the mock user (tests); returns the recovery codes. */
+export function enableMockMfa(): string[] {
+  st.mfa = { enabledAt: iso(-30 * DAY), pending: null, recovery: newRecoveryCodes() };
+  setMeMfa(true);
+  return [...st.mfa.recovery];
+}
+
+function setMeMfa(on: boolean) {
+  const me = st.users.find((u) => u.id === ME);
+  if (me) me.mfa_enabled = on;
+}
+
+const validAppCode = (code: string | undefined) => /^\d{6}$/.test(code ?? '') && code !== MOCK_WRONG_OTP;
+const mfaInvalid = () => error(400, { code: 'mfa_invalid', message: 'the code is not valid; check that the time on your device is right and try the next code' });
+
 /** Test helpers. */
 export const accessState = {
+  get mfa() {
+    return { enabledAt: st.mfa.enabledAt, pending: st.mfa.pending, recoveryCodes: [...st.mfa.recovery] };
+  },
   get users(): readonly Member[] {
     return st.users;
   },
@@ -176,7 +278,20 @@ function enabledAdmins(exceptId: string) {
 
 const PRIV_RE = /^(repo|system):[^:]+:(read|write|delete|admin|\*)$|^system:\*$/;
 
-export function accessHandlers(guard: Guard, onPasswordChanged: () => Record<string, string> = () => ({})) {
+/** What the access mocks need from the session in handlers.ts. */
+export interface AccessSession {
+  /** The signed-in username (for the authenticator app's account name). */
+  username: () => string;
+  privileges: () => string[];
+  /** auth.mfa.require covers the mock user. */
+  mfaRequired: () => boolean;
+  /** The session was replaced (new cookie and CSRF token): the headers of the answer. */
+  replaced: () => Record<string, string>;
+}
+
+const NO_SESSION: AccessSession = { username: () => 'd.ismoilov', privileges: () => ['system:*'], mfaRequired: () => false, replaced: () => ({}) };
+
+export function accessHandlers(guard: Guard, onPasswordChanged: () => Record<string, string> = () => ({}), me: AccessSession = NO_SESSION) {
   const findUser = (id: string) => st.users.find((u) => u.id === id);
   return [
     http.get(api('/users'), ({ request }) => {
@@ -368,6 +483,81 @@ export function accessHandlers(guard: Guard, onPasswordChanged: () => Record<str
       st.sessions[ME] = (st.sessions[ME] ?? []).filter((s) => s.current);
       record('user.password', 'user:d.ismoilov', { self: true });
       return new HttpResponse(null, { status: 204, headers: onPasswordChanged() });
+    }),
+    http.post(api('/me/mfa/totp'), ({ request }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      if (mockMfaOn()) return error(409, { code: 'conflict', message: 'two-factor sign-in is on; turn it off first' });
+      const secret = pick(BASE32, 32);
+      st.mfa.pending = secret;
+      const account = `${me.username()}@pkg.acme.io`;
+      const setup: TOTPSetup = {
+        secret,
+        uri: `otpauth://totp/Hangar:${encodeURIComponent(account)}?secret=${secret}&issuer=Hangar&algorithm=SHA1&digits=6&period=30`,
+        qr_svg: placeholderQr(secret),
+        issuer: 'Hangar',
+        account,
+        digits: 6,
+        period: 30,
+      };
+      return HttpResponse.json(setup, { status: 201 });
+    }),
+    http.post(api('/me/mfa/totp/confirm'), async ({ request }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      const { code } = (await request.json()) as { code?: string };
+      if (!code) return invalid('code is required');
+      if (!st.mfa.pending) return invalid('start setting up two-factor sign-in first (POST /api/v1/me/mfa/totp)');
+      if (!validAppCode(code)) return mfaInvalid();
+      st.mfa = { enabledAt: new Date().toISOString(), pending: null, recovery: newRecoveryCodes() };
+      setMeMfa(true);
+      // Every other session ends; this one is replaced.
+      st.sessions[ME] = (st.sessions[ME] ?? []).filter((s) => s.current);
+      record('mfa.enable', `user:${me.username()}`);
+      return HttpResponse.json({ recovery_codes: [...st.mfa.recovery] }, { headers: me.replaced() });
+    }),
+    http.post(api('/me/mfa/recovery-codes'), async ({ request }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      const { code } = (await request.json()) as { code?: string };
+      if (!code) return invalid('code is required');
+      if (!mockMfaOn()) return invalid('two-factor sign-in is off');
+      if (!validAppCode(code)) return mfaInvalid();
+      st.mfa.recovery = newRecoveryCodes();
+      record('mfa.recovery_codes', `user:${me.username()}`);
+      return HttpResponse.json({ recovery_codes: [...st.mfa.recovery] });
+    }),
+    http.delete(api('/me/mfa'), async ({ request }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      const body = (await request.json()) as { password?: string; code?: string };
+      if (!body.password || !body.code) return invalid('password and code are required');
+      if (!mockMfaOn()) return invalid('two-factor sign-in is off');
+      if (me.mfaRequired()) {
+        return error(403, { code: 'forbidden', message: 'this server requires two-factor sign-in for your account (auth.mfa.require); it cannot be turned off' });
+      }
+      // Any password but "wrong", as at sign-in.
+      if (body.password === 'wrong') return invalid('the current password is incorrect');
+      const code = body.code.trim();
+      const recovery = st.mfa.recovery.some((c) => normalizeCode(c) === normalizeCode(code));
+      if (!validAppCode(code) && !recovery) return mfaInvalid();
+      st.mfa = { enabledAt: null, pending: null, recovery: [] };
+      setMeMfa(false);
+      record('mfa.disable', `user:${me.username()}`);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.delete(api('/users/:id/mfa'), ({ request, params }) => {
+      const denied = guard(request, true);
+      if (denied) return denied;
+      if (!allows(me.privileges(), 'system', 'users', 'admin')) return error(403, { code: 'forbidden', message: 'missing privilege system:users:admin' });
+      const u = findUser(String(params.id));
+      if (!u) return notFound('user');
+      if (u.id === ME) return invalid('turn off your own two-factor sign-in on your account page (DELETE /api/v1/me/mfa)');
+      if (!u.mfa_enabled) return invalid(`two-factor sign-in is off for user "${u.username}"`);
+      u.mfa_enabled = false;
+      delete st.sessions[u.id];
+      record('mfa.reset', `user:${u.username}`, { reset_by: me.username() });
+      return HttpResponse.json(u);
     }),
     http.get(api('/me/sessions'), ({ request }) => guard(request) ?? HttpResponse.json({ items: st.sessions[ME] ?? [] })),
     http.delete(api('/me/sessions'), ({ request }) => {

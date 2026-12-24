@@ -227,6 +227,13 @@ auth:
     duration: 15m
     slowdown_after: 10
     max_delay: 4s
+  # Two-factor sign-in (TOTP authenticator apps) for local and LDAP users.
+  # require: none (each user decides), admins (users who may administer
+  # users must set it up) or all. A user it covers who has not set it up
+  # gets a session that can only set it up. Needs security.secret_key.
+  # Single sign-on (OIDC, SAML, Kerberos) is never asked for a code.
+  mfa:
+    require: none
   # Browser sessions.
   session:
     ttl: 12h

@@ -523,6 +523,20 @@
             "max_token_lifetime": {
               "$ref": "#/definitions/duration"
             },
+            "mfa": {
+              "type": "object",
+              "properties": {
+                "require": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "admins",
+                    "all"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
             "oidc": {
               "type": "object",
               "properties": {

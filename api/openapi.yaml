@@ -24,6 +24,14 @@ info:
       `PUT /me/password` and `POST /auth/logout` (plus the endpoints open to
       everyone, served as for a visitor). Every other call answers 403 with
       code `password_change_required`. Their access tokens are not affected.
+    - Two-factor sign-in (TOTP): `POST /auth/login` of an account with it on
+      answers 401 `mfa_required` until the code comes with the password in
+      `otp`. Such a password is refused as HTTP Basic credentials (401
+      `token_required`): scripts use access tokens. When `auth.mfa.require`
+      covers a user who has not set it up, their password sign-ins may only
+      call `GET /auth/session` (or `GET /me`), `POST /me/mfa/totp`,
+      `POST /me/mfa/totp/confirm` and `POST /auth/logout`; every other call
+      answers 403 `mfa_setup_required`.
     - `GET /auth/session` (or `GET /me`) tells the caller what it may do: its
       effective privileges and, for tokens, the scopes, restrictions and expiry.
     - Requests are rate-limited per client address; a 429 answer carries
@@ -124,10 +132,16 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401":
           description: |
-            Wrong username or password. With lockout on, `details.attempts_left` says how many
-            more failures this address may have for the username typed before it is locked out
-            for `details.lockout_seconds`; the answer is the same whether or not the username
-            belongs to an account.
+            Wrong username or password (code `unauthenticated`). With lockout on,
+            `details.attempts_left` says how many more failures this address may have for the
+            username typed before it is locked out for `details.lockout_seconds`; the answer is
+            the same whether or not the username belongs to an account.
+
+            The password was right but the account has two-factor sign-in on: code
+            `mfa_required` when `otp` was empty (no session is started; send the password
+            again with the code), `mfa_invalid` when the code was wrong, already used or a
+            spent recovery code. A wrong code counts towards the lockout like a wrong password
+            and carries the same `details`.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -379,6 +393,9 @@ paths:
       description: |
         With `password_change_required` the session is limited to this call,
         `PUT /me/password` and `POST /auth/logout` until the password is changed.
+        With `mfa_setup_required` it is limited to this call, `POST /me/mfa/totp`,
+        `POST /me/mfa/totp/confirm` and `POST /auth/logout` until two-factor
+        sign-in is set up.
       responses:
         "200":
           description: Active session
@@ -515,6 +532,128 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "423":
           description: Account locked after repeated wrong passwords
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /me/mfa:
+    delete:
+      tags: [access]
+      operationId: disableMyMFA
+      summary: Turn off your two-factor sign-in
+      description: |
+        Needs your password and a current code (or an unused recovery code); wrong
+        ones count towards the lockout. Refused (403) while `auth.mfa.require`
+        covers your account (`mfa.required`). Not available to token-authenticated
+        requests. Audited as `mfa.disable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MFADisable" }
+      responses:
+        "204": { description: Turned off }
+        "400":
+          description: |
+            Wrong password (`invalid_argument`), wrong code (`mfa_invalid`), or two-factor
+            sign-in is off
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "423":
+          description: Locked after repeated wrong passwords or codes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /me/mfa/totp:
+    post:
+      tags: [access]
+      operationId: startMyTOTP
+      summary: Start setting up an authenticator app
+      description: |
+        Local and LDAP users. Creates a new random secret, stored sealed as pending
+        (replacing any earlier pending one), and answers with it in base32, as an
+        `otpauth://` URI and as that URI in a QR code (SVG). The app then shows
+        six-digit codes; `POST /me/mfa/totp/confirm` with one turns two-factor sign-in
+        on. A pending secret signs nobody in. Refused with 409 while two-factor
+        sign-in is on (turn it off first), and with 400 for single sign-on accounts
+        or when the server has no `security.secret_key`. Not available to
+        token-authenticated requests. Open to a session limited by `mfa_setup_required`.
+      responses:
+        "201":
+          description: The pending secret, shown only here
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TOTPSetup" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /me/mfa/totp/confirm:
+    post:
+      tags: [access]
+      operationId: confirmMyTOTP
+      summary: Turn on two-factor sign-in with a code from the app
+      description: |
+        The code must come from the app given the pending secret (one 30-second step of
+        clock drift is accepted either way). Answers with ten recovery codes, shown
+        only here: each signs in once in place of a code. Every other session of yours
+        ends and short-lived session tokens are revoked; access tokens keep working,
+        but your password no longer works as HTTP Basic credentials. The session making
+        the request is replaced by a new one (new cookie and CSRF token). Audited as
+        `mfa.enable`. Open to a session limited by `mfa_setup_required`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MFACode" }
+      responses:
+        "200":
+          description: On; `Set-Cookie` carries the new session
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecoveryCodes" }
+        "400":
+          description: Wrong code (`mfa_invalid`), or no set-up was started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /me/mfa/recovery-codes:
+    post:
+      tags: [access]
+      operationId: newMyRecoveryCodes
+      summary: Replace your recovery codes
+      description: |
+        Needs a current code from the app (not a recovery code); a wrong one counts
+        towards the lockout. The old recovery codes stop working. Audited as
+        `mfa.recovery_codes`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MFACode" }
+      responses:
+        "200":
+          description: The new recovery codes, shown only here
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecoveryCodes" }
+        "400":
+          description: Wrong code (`mfa_invalid`), or two-factor sign-in is off
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "423":
+          description: Locked after repeated wrong codes
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -2975,6 +3114,34 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /users/{id}/mfa:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [access]
+      operationId: resetUserMFA
+      summary: Turn off another user's two-factor sign-in (lost device)
+      description: |
+        Needs `system:users:admin` and every privilege of the user. Removes the
+        authenticator secret and the recovery codes and ends every session of the
+        user; their access tokens keep working. Not for yourself (use
+        `DELETE /me/mfa`). Audited as `mfa.reset` with the administrator in
+        `reset_by`. On a server whose only administrator is locked out,
+        `hangar admin mfa reset --username NAME` does the same with database access.
+      responses:
+        "200":
+          description: The user, with `mfa_enabled` false
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Member" }
+        "400":
+          description: Two-factor sign-in is not on for the user, or the user is you
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /users/{id}/require-password-change:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -4551,7 +4718,9 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
-      description: Missing privilege, or (code `password_change_required`) the password must be changed first
+      description: |
+        Missing privilege, or (code `password_change_required`) the password must be changed
+        first, or (code `mfa_setup_required`) two-factor sign-in must be set up first
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -4588,8 +4757,10 @@ components:
         code:
           type: string
           description: |
-            Machine-readable code, e.g. `invalid_argument` (400), `unauthenticated` (401),
-            `forbidden`, `read_only_token` or `password_change_required` (403),
+            Machine-readable code, e.g. `invalid_argument` or `mfa_invalid` (400),
+            `unauthenticated`, `mfa_required`, `mfa_invalid` or `token_required` (401),
+            `forbidden`, `read_only_token`, `password_change_required` or
+            `mfa_setup_required` (403),
             `not_found` (404), `conflict` (409), `locked` (423), `rate_limited` (429),
             `internal` (500), `not_implemented` (501)
         message: { type: string }
@@ -4727,6 +4898,15 @@ components:
         password: { type: string, format: password, writeOnly: true }
         remember: { type: boolean }
         realm: { type: string, enum: [local, ldap] }
+        otp:
+          type: string
+          writeOnly: true
+          maxLength: 64
+          description: |
+            The second factor of an account with two-factor sign-in on: the six-digit
+            code from the authenticator app, or an unused recovery code (`xxxxx-xxxxx`;
+            case, spaces and dashes do not matter). Send it with the password after
+            the server answered `mfa_required`. Ignored for accounts without it.
     User:
       type: object
       required: [id, username, display_name, email]
@@ -4780,6 +4960,15 @@ components:
             one-time password, administrator request). Until `PUT /me/password`
             succeeds only `GET /auth/session`, `PUT /me/password` and
             `POST /auth/logout` answer; `privileges` is empty.
+        mfa_setup_required:
+          type: boolean
+          description: |
+            `auth.mfa.require` covers the user, who signed in with a password and has not
+            set up two-factor sign-in. Until `POST /me/mfa/totp/confirm` succeeds only
+            `GET /auth/session` (or `GET /me`), `POST /me/mfa/totp`, `POST /me/mfa/totp/confirm` and
+            `POST /auth/logout` answer; `privileges` is empty. False while
+            `password_change_required` is true (the password comes first).
+        mfa: { $ref: "#/components/schemas/MFAStatus" }
         password_policy: { $ref: "#/components/schemas/PasswordPolicy" }
         token:
           description: The token this request authenticated with; absent for browser sessions and passwords
@@ -7792,6 +7981,9 @@ components:
         must_change_password:
           type: boolean
           description: The user has to set a new password before doing anything else
+        mfa_enabled:
+          type: boolean
+          description: The user has two-factor sign-in on
         created_at: { $ref: "#/components/schemas/Timestamp" }
     MemberInput:
       type: object
@@ -8547,6 +8739,70 @@ components:
       properties:
         current_password: { type: string, format: password, writeOnly: true }
         new_password: { type: string, format: password, writeOnly: true }
+    MFAStatus:
+      type: object
+      description: Two-factor sign-in of the caller's account
+      required: [available, enabled, enabled_at, required, recovery_codes_left]
+      properties:
+        available:
+          type: boolean
+          description: |
+            The account can use two-factor sign-in: a local or LDAP user on a server
+            with `security.secret_key`. Single sign-on accounts get the second factor
+            from their identity provider.
+        enabled: { type: boolean }
+        enabled_at: { type: [string, "null"], format: date-time }
+        required:
+          type: boolean
+          description: "`auth.mfa.require` covers the account: it cannot be turned off"
+        recovery_codes_left:
+          type: integer
+          description: Unused recovery codes (0 while off)
+    TOTPSetup:
+      type: object
+      description: A pending authenticator app secret, shown only once
+      required: [secret, uri, qr_svg, issuer, account, digits, period]
+      properties:
+        secret:
+          type: string
+          description: The key in base32 without padding, for typing into the app
+        uri:
+          type: string
+          description: "`otpauth://totp/...` URI (issuer Hangar, the account with this server's host)"
+        qr_svg:
+          type: string
+          description: The URI as a QR code, an SVG document
+        issuer: { type: string }
+        account: { type: string }
+        digits: { type: integer, description: "6" }
+        period: { type: integer, description: Seconds per code (30) }
+    MFACode:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          writeOnly: true
+          description: The six-digit code from the authenticator app
+    MFADisable:
+      type: object
+      required: [password, code]
+      properties:
+        password: { type: string, format: password, writeOnly: true }
+        code:
+          type: string
+          writeOnly: true
+          description: A current code from the app, or an unused recovery code
+    RecoveryCodes:
+      type: object
+      required: [recovery_codes]
+      properties:
+        recovery_codes:
+          type: array
+          description: |
+            Ten single-use codes (`xxxxx-xxxxx`), shown only here. Each signs in once in
+            place of a code from the app. Only their SHA-256 is stored.
+          items: { type: string }
     PasswordReset:
       type: object
       required: [password]

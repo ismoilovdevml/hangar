@@ -151,3 +151,32 @@ select.input--sm { padding-right: 32px; background-position: right 10px center; 
 }
 .perm-list__toggle { align-self: flex-start; margin-top: 8px; }
 .perm-list__all { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+
+/* ---------- two-factor sign-in (My account, the set-up page) ---------- */
+.login-card--wide { max-width: 480px; }
+.mfa-setup { display: flex; flex-direction: column; gap: 18px; min-width: 0; container-type: inline-size; }
+.mfa-step { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mfa-step__title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.mfa-step__number {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--lake-soft); color: var(--lake-ink); font-size: 12px; font-weight: 700;
+}
+.mfa-scan { display: flex; gap: 18px; align-items: flex-start; min-width: 0; }
+/* A QR code needs a light background and a quiet zone, also in the dark theme. */
+.mfa-qr { flex: none; display: block; padding: 8px; border-radius: var(--r-control); background: var(--qr-bg); border: 1px solid var(--track); line-height: 0; }
+.mfa-qr img { display: block; width: 168px; height: 168px; image-rendering: pixelated; }
+.mfa-scan__key { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.mfa-scan__key .meta { margin: 0; }
+.mfa-key__value { font-size: 14px; letter-spacing: .04em; word-spacing: .2em; overflow-wrap: normal; word-break: keep-all; }
+.input.mfa-code { max-width: 12em; font-size: 18px; letter-spacing: .2em; }
+@container (max-width: 440px) {
+  .mfa-scan { flex-direction: column; align-items: center; }
+  .mfa-scan__key { align-self: stretch; }
+}
+.mfa-codes { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mfa-codes__list {
+  list-style: none; margin: 0; padding: 12px 14px; display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 6px 28px;
+  justify-content: start; border-radius: var(--r-control); background: var(--code-bg); color: var(--code-ink);
+  font-family: var(--font-mono); font-size: 14.5px; font-variant-ligatures: none; user-select: all;
+}
+.mfa-codes__actions { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -24,8 +24,8 @@ func (s *Service) Issue(ctx context.Context, p *core.Principal, req core.TokenRe
 	if p.IsAnonymous() || !core.IsUUID(p.ID) {
 		return "", time.Time{}, fmt.Errorf("issue token: %w", core.ErrUnauthenticated)
 	}
-	if p.PasswordChangeRequired {
-		return "", time.Time{}, ErrPasswordChangeRequired
+	if err := restrictedErr(p); err != nil {
+		return "", time.Time{}, err
 	}
 	ttl := req.TTL
 	if ttl <= 0 {
@@ -139,6 +139,9 @@ func (s *Service) planToken(ctx context.Context, in TokenInput) (*tokenPlan, err
 	p := core.PrincipalFrom(ctx)
 	if p.IsAnonymous() || !core.IsUUID(p.ID) {
 		return nil, fmt.Errorf("create token: %w", core.ErrUnauthenticated)
+	}
+	if err := restrictedErr(p); err != nil {
+		return nil, err
 	}
 	// Checked against the account, not the principal: a token or the CLI
 	// acting for a user who must change their password may not mint one.

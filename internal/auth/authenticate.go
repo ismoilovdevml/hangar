@@ -74,20 +74,24 @@ func (s *Service) badCredentials(attempts int) error {
 // username/password give the owner's principal with roles filled in. Wrong,
 // expired or revoked credentials return ErrUnauthenticated and are audited;
 // a locked account returns *LockedError. A correct password of a user who
-// must change it returns ErrPasswordChangeRequired: package clients cannot
-// use it until it is replaced.
+// must change it returns ErrPasswordChangeRequired, and of a user who must
+// set up two-factor sign-in ErrMFASetupRequired: package clients cannot use
+// it until that is done. The password of a user with two-factor sign-in on
+// returns ErrTokenRequired.
 func (s *Service) Authenticate(ctx context.Context, c core.Credentials) (*core.Principal, error) {
 	p, err := s.AuthenticateRequest(ctx, c)
-	if err == nil && p.PasswordChangeRequired {
-		return nil, ErrPasswordChangeRequired
+	if err == nil {
+		if rerr := restrictedErr(p); rerr != nil {
+			return nil, rerr
+		}
 	}
 	return p, err
 }
 
 // AuthenticateRequest is Authenticate for the REST API: a user who must
-// change their password gets a principal with PasswordChangeRequired set
-// instead of an error, so the API can let it reach the password change and
-// nothing else.
+// change their password, or set up two-factor sign-in, gets a principal with
+// PasswordChangeRequired or MFASetupRequired set instead of an error, so the
+// API can let it reach that step and nothing else.
 func (s *Service) AuthenticateRequest(ctx context.Context, c core.Credentials) (*core.Principal, error) {
 	switch {
 	case c.Empty():
@@ -105,31 +109,33 @@ func (s *Service) AuthenticateRequest(ctx context.Context, c core.Credentials) (
 		if err != nil {
 			return nil, err
 		}
-		return u.principal(u.Source), nil
+		p := u.principal(u.Source)
+		if err := s.applyMFAPolicy(ctx, u, p); err != nil {
+			return nil, err
+		}
+		return p, nil
 	}
 }
 
 // Login verifies a username and password for an interactive sign-in and
-// audits the outcome. It never uses the Basic-auth cache.
+// audits the outcome. It never uses the Basic-auth cache. An account with
+// two-factor sign-in on answers ErrMFARequired; see LoginWithCode.
 func (s *Service) Login(ctx context.Context, username, password string) (*core.Principal, error) {
-	u, err := s.verifyPassword(ctx, username, password, MethodLogin)
-	if err != nil {
-		return nil, err
-	}
-	p := u.principal(SourceLocal)
-	s.record(core.WithPrincipal(ctx, p), core.AuditEvent{
-		Action: AuditLogin, Target: "user:" + u.Username, Details: map[string]any{"method": MethodLogin},
-	})
-	return p, nil
+	return s.LoginWithCode(ctx, username, password, "")
 }
 
 // checkPassword is verifyPassword, or verifyLDAP for directory users, with
-// the Basic-auth cache in front.
+// the Basic-auth cache in front. A correct password of a user with
+// two-factor sign-in on returns ErrTokenRequired: such a password is no
+// credential for HTTP Basic.
 func (s *Service) checkPassword(ctx context.Context, username, password, method string) (*User, error) {
 	key := s.basicKeyFor(username, password)
 	if e, ok := s.basic.get(key); ok {
 		u, err := s.userByID(ctx, s.pool, e.userID)
 		if err == nil && u.Username == username && u.passwordHash == e.passwordHash && !u.Disabled && !u.lockedAt(s.now()) {
+			if u.MFAEnabledAt != nil {
+				return nil, s.refusePassword(ctx, u, method, nil)
+			}
 			s.noteUserActive(u.ID)
 			return u, nil
 		}
@@ -143,22 +149,52 @@ func (s *Service) checkPassword(ctx context.Context, username, password, method 
 		if err != nil {
 			return nil, err
 		}
-		var u *User
+		var (
+			u     *User
+			login *core.AuditEvent
+		)
 		if ldap {
-			u, err = s.verifyLDAP(ctx, username, password, method)
+			u, login, err = s.verifyLDAP(ctx, username, password, method)
 		} else {
 			u, err = s.verifyPassword(ctx, username, password, method)
 		}
 		if err != nil {
 			return nil, err
 		}
+		// Remembered either way: a refusal from the cache costs no hash.
 		s.basic.set(key, basicEntry{userID: u.ID, passwordHash: u.passwordHash})
+		if u.MFAEnabledAt != nil {
+			return nil, s.refusePassword(ctx, u, method, login)
+		}
+		if login != nil {
+			s.record(core.WithPrincipal(ctx, u.principal(u.Source)), *login)
+		}
 		return u, nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	return v.(*User), nil
+}
+
+// refusePassword audits a correct password of u, who has two-factor
+// sign-in on, sent as HTTP Basic credentials, and returns ErrTokenRequired.
+// login is a pending sign-in record whose details (roles synced from the
+// directory) are kept.
+func (s *Service) refusePassword(ctx context.Context, u *User, method string, login *core.AuditEvent) error {
+	details := map[string]any{"method": method, "reason": "token_required"}
+	if login != nil {
+		for _, k := range []string{"roles_added", "roles_removed"} {
+			if v, ok := login.Details[k]; ok {
+				details[k] = v
+			}
+		}
+	}
+	s.record(ctx, core.AuditEvent{
+		Actor: auditName(u.Username), Action: AuditLoginFailed, Target: "user:" + u.Username,
+		Outcome: core.OutcomeDenied, Details: details,
+	})
+	return ErrTokenRequired
 }
 
 // verifyPassword checks a local user's password with lockout accounting.
@@ -242,13 +278,18 @@ func (s *Service) verifyPassword(ctx context.Context, username, password, method
 		}
 		return nil, s.badCredentials(attempts)
 	}
-	if err := s.noteSignInSuccess(ctx, u); err != nil {
-		return nil, err
-	}
 	if rehash {
 		s.rehash(ctx, u, password)
 	}
-	s.noteUserActive(u.ID)
+	// With a second factor the sign-in is not done yet: the failure count
+	// of the address ends only when the code is right too, so codes cannot
+	// be guessed after the password without being counted.
+	if u.MFAEnabledAt == nil {
+		if err := s.noteSignInSuccess(ctx, u); err != nil {
+			return nil, err
+		}
+		s.noteUserActive(u.ID)
+	}
 	return u, nil
 }
 
@@ -350,8 +391,9 @@ func (s *Service) tokenPrincipal(ctx context.Context, cond string, arg any) (*co
 // ReloadPrincipal rebuilds a principal that authenticated earlier from the
 // database, as it would authenticate now: the token it used must still be
 // live (not revoked or expired, its address restrictions met), the account
-// must exist and be enabled and must not be waiting for a password change,
-// and roles are the current ones. The registry token service calls it
+// must exist and be enabled and must not be waiting for a password change
+// or the set-up of two-factor sign-in, a password sign-in no longer counts
+// once two-factor sign-in is on, and roles are the current ones. The registry token service calls it
 // before renewing a registry token, so disabling a user, revoking a token or
 // removing a role ends registry access at the latest when the current token
 // expires. A refusal is audited and returns ErrUnauthenticated.
@@ -397,12 +439,24 @@ func (s *Service) ReloadPrincipal(ctx context.Context, p *core.Principal) (*core
 		return fail("disabled")
 	case u.MustChangePassword:
 		return fail("password_change_required")
+	case p.Source != SourceKerberos && u.MFAEnabledAt != nil:
+		// It began with a password, before the second factor was on.
+		return fail("token_required")
 	}
 	source := p.Source
 	if source == "" || source == SourceToken {
 		source = u.Source
 	}
-	return u.principal(source), nil
+	np := u.principal(source)
+	if source != SourceKerberos {
+		if err := s.applyMFAPolicy(ctx, u, np); err != nil {
+			return nil, err
+		}
+		if np.MFASetupRequired {
+			return fail("mfa_setup_required")
+		}
+	}
+	return np, nil
 }
 
 // auditName bounds attacker-supplied usernames written to the audit log.

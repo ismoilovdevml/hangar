@@ -61,6 +61,9 @@ type loginRequest struct {
 	Password string `json:"password"`
 	Remember bool   `json:"remember"`
 	Realm    string `json:"realm"`
+	// OTP is the second factor of an account with two-factor sign-in on:
+	// a code from the authenticator app or an unused recovery code.
+	OTP string `json:"otp"`
 }
 
 func (h *handler) login(w http.ResponseWriter, r *http.Request) {
@@ -101,13 +104,31 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	}
 	var p *core.Principal
 	var err error
+	if len(req.OTP) > 64 {
+		writeErrorBody(w, http.StatusBadRequest, "invalid_argument", "otp is too long", 0)
+		return
+	}
 	if req.Realm == "ldap" {
-		p, err = h.svc.LoginLDAP(ctx, req.Username, req.Password)
+		p, err = h.svc.LoginLDAPWithCode(ctx, req.Username, req.Password, req.OTP)
 	} else {
-		p, err = h.svc.Login(ctx, req.Username, req.Password)
+		p, err = h.svc.LoginWithCode(ctx, req.Username, req.Password, req.OTP)
 	}
 	if err != nil {
 		var locked *auth.LockedError
+		var badCode *auth.MFAInvalidError
+		switch {
+		case errors.Is(err, auth.ErrMFARequired):
+			// The password was right: no session until the code comes too.
+			writeErrorBody(w, http.StatusUnauthorized, codeMFARequired, "enter the code from your authenticator app, or a recovery code", 0)
+			return
+		case errors.As(err, &badCode):
+			body := apiError{Code: codeMFAInvalid, Message: "the code is not valid"}
+			if badCode.Lockout {
+				body.Details = map[string]any{"attempts_left": badCode.Left, "lockout_seconds": int(badCode.LockFor / time.Second)}
+			}
+			writeJSON(w, http.StatusUnauthorized, body)
+			return
+		}
 		if errors.Is(err, core.ErrUnauthenticated) && !errors.As(err, &locked) {
 			body := apiError{Code: "unauthenticated", Message: "invalid username or password"}
 			// The same for every name, existing or not: it counts this
@@ -231,8 +252,13 @@ type sessionBody struct {
 	TokenWarnings []*auth.TokenInfo `json:"token_warnings"`
 	// PasswordChangeRequired: only GET /auth/session, PUT /me/password and
 	// POST /auth/logout answer until the password is changed.
-	PasswordChangeRequired bool           `json:"password_change_required"`
-	PasswordPolicy         passwordPolicy `json:"password_policy"`
+	PasswordChangeRequired bool `json:"password_change_required"`
+	// MFASetupRequired: only GET /auth/session, the set-up of two-factor
+	// sign-in (POST /me/mfa/totp and /me/mfa/totp/confirm) and POST
+	// /auth/logout answer until it is set up.
+	MFASetupRequired bool            `json:"mfa_setup_required"`
+	MFA              *auth.MFAStatus `json:"mfa"`
+	PasswordPolicy   passwordPolicy  `json:"password_policy"`
 	// Token is the token the request authenticated with, if any.
 	Token *auth.CurrentToken `json:"token,omitempty"`
 }
@@ -269,7 +295,7 @@ func (h *handler) writeSession(w http.ResponseWriter, r *http.Request, p *core.P
 		return
 	}
 	warnings := []*auth.TokenInfo{}
-	if !p.PasswordChangeRequired {
+	if !p.Restricted() {
 		if warnings, err = h.svc.TokenWarnings(ctx); err != nil {
 			h.writeError(w, r, err)
 			return
@@ -292,6 +318,11 @@ func (h *handler) writeSession(w http.ResponseWriter, r *http.Request, p *core.P
 	if u, err := h.svc.GetUserByName(ctx, p.Name); err == nil {
 		source = u.Source
 	}
+	mfa, err := h.svc.MFAStatusOf(ctx, p)
+	if err != nil {
+		h.writeError(w, r, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, sessionBody{
 		User: sessionUser{
 			ID: p.ID, Username: p.Name, DisplayName: display, Email: p.Email,
@@ -307,6 +338,8 @@ func (h *handler) writeSession(w http.ResponseWriter, r *http.Request, p *core.P
 		},
 		TokenWarnings:          nonNil(warnings),
 		PasswordChangeRequired: p.PasswordChangeRequired,
+		MFASetupRequired:       p.MFASetupRequired && !p.PasswordChangeRequired,
+		MFA:                    mfa,
 		PasswordPolicy: passwordPolicy{
 			MinLength: h.cfg.Password.MinLength, MaxLength: h.cfg.Password.MaxLength,
 			MinClasses: h.cfg.Password.MinClasses, AllowUsername: h.cfg.Password.AllowUsername, AllowWeak: h.cfg.Password.AllowWeak,
@@ -437,8 +470,10 @@ type member struct {
 	PasswordSet  bool       `json:"password_set"`
 	// MustChangePassword: the user has to set a new password at the next
 	// sign-in (or request) before anything else.
-	MustChangePassword bool      `json:"must_change_password"`
-	CreatedAt          time.Time `json:"created_at"`
+	MustChangePassword bool `json:"must_change_password"`
+	// MFAEnabled: the user has two-factor sign-in on.
+	MFAEnabled bool      `json:"mfa_enabled"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 func toMember(u *auth.User, now time.Time) member {
@@ -446,7 +481,7 @@ func toMember(u *auth.User, now time.Time) member {
 		ID: u.ID, Username: u.Username, Kind: u.Kind, DisplayName: u.DisplayName, Description: u.Description,
 		Source: u.Source, Roles: nonNil(u.Roles), TokenCount: u.TokenCount, Disabled: u.Disabled,
 		LastActiveAt: u.LastActiveAt, PasswordSet: u.PasswordSet, MustChangePassword: u.MustChangePassword,
-		CreatedAt: u.CreatedAt,
+		MFAEnabled: u.MFAEnabledAt != nil, CreatedAt: u.CreatedAt,
 	}
 	if u.Email != "" {
 		m.Email = &u.Email

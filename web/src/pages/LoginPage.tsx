@@ -83,6 +83,11 @@ export function LoginPage() {
               <p>For CI jobs and package clients, use an access token from My account instead of a password.</p>
             </div>
           }
+          codeFooter={
+            <div className="login-card__hints">
+              <p>Lost your phone and your recovery codes? Ask an administrator to turn off two-factor sign-in for your account.</p>
+            </div>
+          }
         />
       </main>
 

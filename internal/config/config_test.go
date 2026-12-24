@@ -431,3 +431,37 @@ func TestBracketIPv6Host(t *testing.T) {
 		t.Fatalf("node_url = %q", cfg.Server.NodeURL)
 	}
 }
+
+func TestMFARequireSetting(t *testing.T) {
+	key := strings.Repeat("ab", 32)
+	for _, tt := range []struct {
+		require, key, wantErr string
+	}{
+		{require: ""},
+		{require: "none"},
+		{require: "admins", key: key},
+		{require: "all", key: key},
+		{require: "admins", wantErr: "needs security.secret_key"},
+		{require: "everyone", key: key, wantErr: "auth.mfa.require"},
+	} {
+		c := Default()
+		c.Database.URL = "postgres://x/y"
+		c.Server.DevMode = true
+		c.Auth.MFA.Require, c.Security.SecretKey = tt.require, tt.key
+		err := c.Validate()
+		switch {
+		case tt.wantErr == "" && err != nil:
+			t.Errorf("%q: Validate: %v", tt.require, err)
+		case tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)):
+			t.Errorf("%q: Validate = %v, want an error about %s", tt.require, err, tt.wantErr)
+		}
+	}
+	t.Setenv("HANGAR_CONFIG", "")
+	t.Setenv("HANGAR_DATABASE_URL", "postgres://x/y")
+	t.Setenv("HANGAR_SECRET_KEY", key)
+	t.Setenv("HANGAR_AUTH_MFA_REQUIRE", "admins")
+	cfg, err := Load("")
+	if err != nil || cfg.Auth.MFA.Require != "admins" {
+		t.Fatalf("env: %q, %v", cfg.Auth.MFA.Require, err)
+	}
+}

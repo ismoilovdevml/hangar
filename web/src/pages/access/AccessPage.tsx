@@ -27,6 +27,7 @@ export function AccessPage() {
     readUsers: allows(privs, 'system', 'users', 'read'),
     writeUsers: allows(privs, 'system', 'users', 'write'),
     deleteUsers: allows(privs, 'system', 'users', 'delete'),
+    adminUsers: allows(privs, 'system', 'users', 'admin'),
     readTokens: allows(privs, 'system', 'tokens', 'read'),
     writeTokens: allows(privs, 'system', 'tokens', 'write'),
     readAudit: allows(privs, 'system', 'audit', 'read'),
@@ -126,6 +127,7 @@ export function AccessPage() {
           id={search.user}
           canWrite={can.writeUsers}
           canDelete={can.deleteUsers}
+          canAdmin={can.adminUsers}
           canManageTokens={can.writeTokens}
           onClose={() => set({ user: undefined })}
         />

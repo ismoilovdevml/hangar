@@ -60,6 +60,29 @@ type Config struct {
 	// CIOIDC tunes the CI OIDC token exchange (trust policies are managed
 	// through the API).
 	CIOIDC CIOIDCConfig `yaml:"ci_oidc"`
+
+	// MFA is two-factor sign-in (TOTP) for local and LDAP users.
+	MFA MFAConfig `yaml:"mfa"`
+}
+
+// Values of MFAConfig.Require.
+const (
+	// MFARequireNone: two-factor sign-in is up to each user.
+	MFARequireNone = "none"
+	// MFARequireAdmins: users who may administer users (system:users:admin,
+	// which system:*:* includes) must set it up.
+	MFARequireAdmins = "admins"
+	// MFARequireAll: every local and LDAP user must set it up.
+	MFARequireAll = "all"
+)
+
+// MFAConfig configures two-factor sign-in (ADR 0012).
+type MFAConfig struct {
+	// Require says who must set up two-factor sign-in: none (the
+	// default), admins or all. A user it covers who has not set it up
+	// signs in to a session that can only set it up. Single sign-on
+	// (OIDC, SAML, Kerberos) is never asked for a code.
+	Require string `yaml:"require"`
 }
 
 // CIOIDCConfig tunes the CI OIDC token exchange.
@@ -232,6 +255,9 @@ func (c Config) WithDefaults() Config {
 	}
 	c.OIDC = c.OIDC.WithDefaults()
 	c.LDAP = c.LDAP.WithDefaults()
+	if c.MFA.Require == "" {
+		c.MFA.Require = MFARequireNone
+	}
 	return c
 }
 
@@ -255,6 +281,8 @@ func (c Config) Validate() error {
 		return fmt.Errorf("auth.session ttl must be positive: %w", core.ErrInvalid)
 	case c.MaxTokenLifetime < time.Hour:
 		return fmt.Errorf("auth.max_token_lifetime %s: must be at least 1h: %w", c.MaxTokenLifetime, core.ErrInvalid)
+	case c.MFA.Require != "" && c.MFA.Require != MFARequireNone && c.MFA.Require != MFARequireAdmins && c.MFA.Require != MFARequireAll:
+		return fmt.Errorf("auth.mfa.require %q: want none, admins or all: %w", c.MFA.Require, core.ErrInvalid)
 	}
 	return c.validateExternal()
 }

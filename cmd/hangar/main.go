@@ -3,7 +3,7 @@
 //	hangar serve   [--config hangar.yaml] [--migrate]
 //	hangar migrate [--config hangar.yaml] up|down|status|version
 //	hangar db      backup|restore [--config hangar.yaml] ...
-//	hangar admin   bootstrap | reset-password | token create ...
+//	hangar admin   bootstrap | reset-password | mfa reset | token create ...
 //	hangar apply   -f FILE|DIR --server URL [--prune --apply-set NAME] [--dry-run]
 //	hangar diff    -f FILE|DIR --server URL
 //	hangar export  --server URL
@@ -40,6 +40,7 @@ Usage:
   hangar admin   bootstrap --username NAME --password-stdin
                                                     create the first administrator
   hangar admin   reset-password --user NAME        print a one-time password for a local user
+  hangar admin   mfa reset --username NAME         turn off a user's two-factor sign-in (lost device)
   hangar admin   token create --user NAME --name LABEL --scopes LIST [--expires 90d]
                                                     create a personal access token
   hangar admin   rotate-secrets [--dry-run] [--downgrade]
@@ -51,6 +52,9 @@ Usage:
                                                     (exit 0 no changes, 2 changes, 1 error)
   hangar export  [--kind LIST] --server URL        write the server's configuration as documents
   hangar login   --server URL [--token-stdin]      check a token and save it with the server
+  hangar login   --server URL --username NAME [--password-stdin] [--otp CODE]
+                                                    sign in with a password (and two-factor code)
+                                                    and save a new access token
   hangar logout                                     forget the saved server and token
   hangar search  QUERY [--limit N] [--json]         find packages (format:npm, repo:NAME, sha256:HEX)
   hangar promote --repository SRC --name NAME --version V --to DST [--namespace NS] [--move] [--max-severity S]

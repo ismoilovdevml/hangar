@@ -21,6 +21,9 @@ type Session struct {
 	Remember  bool
 	CreatedAt time.Time
 	ExpiresAt time.Time
+	// SingleSignOn: the session began with OIDC, SAML or Kerberos, which
+	// auth.mfa.require never restricts.
+	SingleSignOn bool
 }
 
 // ValidCSRF reports whether token matches the session's CSRF token (constant time).
@@ -32,7 +35,8 @@ func (s *Session) ValidCSRF(token string) bool {
 const sessionTouchInterval = time.Minute
 
 // CreateSession starts a browser session for p (a user who just signed in)
-// and returns the cookie secret.
+// and returns the cookie secret. A principal from single sign-on (source
+// oidc, saml or kerberos) starts a single sign-on session.
 func (s *Service) CreateSession(ctx context.Context, p *core.Principal, remember bool) (string, *Session, error) {
 	if p.IsAnonymous() || !core.IsUUID(p.ID) {
 		return "", nil, fmt.Errorf("create session: %w", core.ErrUnauthenticated)
@@ -55,11 +59,12 @@ func (s *Service) CreateSession(ctx context.Context, p *core.Principal, remember
 		ip = &a
 	}
 	now := s.now()
-	sess := &Session{UserID: p.ID, CSRFToken: csrf, Remember: remember, ExpiresAt: now.Add(ttl).UTC().Truncate(time.Microsecond)}
+	sso := p.Source == SourceOIDC || p.Source == SourceSAML || p.Source == SourceKerberos
+	sess := &Session{UserID: p.ID, CSRFToken: csrf, Remember: remember, ExpiresAt: now.Add(ttl).UTC().Truncate(time.Microsecond), SingleSignOn: sso}
 	err = s.pool.QueryRow(ctx, `
-		INSERT INTO sessions (hash, user_id, csrf_token, remember, ip, user_agent, created_at, last_seen_at, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8) RETURNING id::text, created_at`,
-		hashSecret(secret), p.ID, csrf, remember, ip, truncate(info.UserAgent, 512), now, sess.ExpiresAt,
+		INSERT INTO sessions (hash, user_id, csrf_token, remember, ip, user_agent, created_at, last_seen_at, expires_at, single_sign_on)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9) RETURNING id::text, created_at`,
+		hashSecret(secret), p.ID, csrf, remember, ip, truncate(info.UserAgent, 512), now, sess.ExpiresAt, sso,
 	).Scan(&sess.ID, &sess.CreatedAt)
 	if err != nil {
 		return "", nil, dbErr(err, "create session")
@@ -68,7 +73,9 @@ func (s *Service) CreateSession(ctx context.Context, p *core.Principal, remember
 }
 
 // SessionPrincipal resolves a session cookie to its user. Unknown, expired
-// sessions and disabled users return ErrUnauthenticated.
+// sessions and disabled users return ErrUnauthenticated. A password session
+// of a user whom auth.mfa.require covers and who has no second factor yet
+// is limited to the set-up (Principal.MFASetupRequired).
 func (s *Service) SessionPrincipal(ctx context.Context, secret string) (*core.Principal, *Session, error) {
 	if secret == "" || len(secret) > 128 {
 		return nil, nil, fmt.Errorf("session: %w", core.ErrUnauthenticated)
@@ -77,10 +84,10 @@ func (s *Service) SessionPrincipal(ctx context.Context, secret string) (*core.Pr
 	sess := &Session{}
 	var lastSeen time.Time
 	u, err := scanUser(s.pool.QueryRow(ctx, `
-		SELECT `+userCols+`, se.id::text, se.csrf_token, se.remember, se.created_at, se.expires_at, se.last_seen_at
+		SELECT `+userCols+`, se.id::text, se.csrf_token, se.remember, se.created_at, se.expires_at, se.last_seen_at, se.single_sign_on
 		FROM sessions se JOIN users u ON u.id = se.user_id
 		WHERE se.hash = $1 AND se.expires_at > $2 AND NOT u.disabled`, hashSecret(secret), now),
-		&sess.ID, &sess.CSRFToken, &sess.Remember, &sess.CreatedAt, &sess.ExpiresAt, &lastSeen)
+		&sess.ID, &sess.CSRFToken, &sess.Remember, &sess.CreatedAt, &sess.ExpiresAt, &lastSeen, &sess.SingleSignOn)
 	if err != nil {
 		if err = dbErr(err, "session"); errors.Is(err, core.ErrNotFound) {
 			return nil, nil, fmt.Errorf("session expired or unknown: %w", core.ErrUnauthenticated)
@@ -94,7 +101,13 @@ func (s *Service) SessionPrincipal(ctx context.Context, secret string) (*core.Pr
 		}
 		s.noteUserActive(u.ID)
 	}
-	return u.principal(u.Source), sess, nil
+	p := u.principal(u.Source)
+	if !sess.SingleSignOn {
+		if err := s.applyMFAPolicy(ctx, u, p); err != nil {
+			return nil, nil, err
+		}
+	}
+	return p, sess, nil
 }
 
 // DeleteSession ends the session with this cookie secret (logout).

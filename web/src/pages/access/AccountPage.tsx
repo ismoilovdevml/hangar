@@ -11,6 +11,7 @@ import { DEFAULT_PASSWORD_POLICY, passwordChecks } from '../../lib/passwordPolic
 import { useChangePassword, useEndMyOtherSessions, useEndMySession, useMySessions, useTokens, useUpdateProfile, type SessionInfo } from './api';
 import { PermissionsReport, SessionList } from './members';
 import { expiryText, roleTone, SOURCE_LABEL } from './model';
+import { TwoFactorPanel } from './mfa';
 import { CreateTokenDialog, TokenTable } from './tokens';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Field, FormError, Notice } from './ui';
@@ -21,14 +22,18 @@ export function AccountPage() {
   const session = useSession();
   const s = session.data;
   if (!s) return null;
-  const local = (s.user.source ?? 'local') === 'local' && s.user.kind !== 'service_account';
+  const source = s.user.source ?? 'local';
+  const local = source === 'local' && s.user.kind !== 'service_account';
+  // Single sign-on accounts get their second factor from the identity provider.
+  const twoFactor = s.auth_method !== 'token' && s.user.kind !== 'service_account' && (source === 'local' || source === 'ldap') && !!s.mfa;
   return (
     <div className="screen">
-      <PageHeader title="My account" description="Your profile, password, access tokens and signed-in devices." />
+      <PageHeader title="My account" description="Your profile, password, two-factor sign-in, access tokens and signed-in devices." />
       {s.token_warnings && s.token_warnings.length > 0 && <TokenWarnings />}
       <div className="account-grid">
         <ProfilePanel editable={local && s.auth_method !== 'token'} />
         {local && s.auth_method !== 'token' && <PasswordPanel />}
+        {twoFactor && <TwoFactorPanel />}
       </div>
       <MyTokens />
       {s.auth_method !== 'token' && <MySessions />}

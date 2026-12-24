@@ -53,6 +53,9 @@ export const session: Session = {
   auth_method: 'session',
   token_policy: { max_lifetime: '8784h0m0s', max_lifetime_days: 366, expiry_warning: '336h0m0s' },
   password_change_required: false,
+  // handlers.ts fills these in from the two-factor state of mocks/access.ts.
+  mfa_setup_required: false,
+  mfa: { available: true, enabled: false, enabled_at: null, required: false, recovery_codes_left: 0 },
   password_policy: { min_length: 12, max_length: 256, min_classes: 0, allow_username: false, allow_weak: false },
   token_warnings: [
     {

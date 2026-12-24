@@ -29,6 +29,9 @@ export type AuditEvent = Schemas['AuditEvent'];
 export type AuditEventPage = Schemas['AuditEventPage'];
 export type ProfileInput = Schemas['ProfileInput'];
 export type TokenPolicy = Schemas['TokenPolicy'];
+export type MFAStatus = Schemas['MFAStatus'];
+export type TOTPSetup = Schemas['TOTPSetup'];
+export type RecoveryCodes = Schemas['RecoveryCodes'];
 
 export type UserQuery = NonNullable<operations['listUsers']['parameters']['query']>;
 export type TokenQuery = NonNullable<operations['listTokens']['parameters']['query']>;
@@ -140,6 +143,24 @@ export const useChangePassword = () =>
   useMutate((body: { current_password: string; new_password: string }) =>
     apiFetch<void>('/me/password', { method: 'PUT', body }),
   );
+
+/* ---------------------------------------------------------------- two-factor sign-in */
+
+/** POST /me/mfa/totp: a new pending secret. Nothing changes until it is confirmed. */
+export const useStartTotp = () => useMutation({ mutationFn: () => apiFetch<TOTPSetup>('/me/mfa/totp', { method: 'POST' }) });
+
+/**
+ * POST /me/mfa/totp/confirm: turns two-factor sign-in on. The server ends the
+ * other sessions and answers with a new session cookie and CSRF token, which
+ * the next request reads from the cookie.
+ */
+export const useConfirmTotp = () =>
+  useMutate((code: string) => apiFetch<RecoveryCodes>('/me/mfa/totp/confirm', { method: 'POST', body: { code } }));
+export const useNewRecoveryCodes = () =>
+  useMutate((code: string) => apiFetch<RecoveryCodes>('/me/mfa/recovery-codes', { method: 'POST', body: { code } }));
+export const useDisableMfa = () =>
+  useMutate((body: { password: string; code: string }) => apiFetch<void>('/me/mfa', { method: 'DELETE', body }));
+export const useResetUserMfa = () => useMutate((id: string) => apiFetch<Member>(userPath(id, '/mfa'), { method: 'DELETE' }));
 
 /* ---------------------------------------------------------------- roles */
 

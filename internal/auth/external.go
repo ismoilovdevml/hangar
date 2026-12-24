@@ -113,11 +113,22 @@ func (s *Service) mappingFor(source string) (RoleMapping, error) {
 // external identity is never taken over. method is recorded in the audit
 // log; MethodBasic sign-ins are not audited on success, like local Basic.
 func (s *Service) SignInExternal(ctx context.Context, id ExternalIdentity, method string) (*core.Principal, error) {
+	p, login, err := s.signInExternal(ctx, id, method)
+	if login != nil {
+		s.record(core.WithPrincipal(ctx, p), *login)
+	}
+	return p, err
+}
+
+// signInExternal is SignInExternal returning the sign-in's audit record
+// instead of writing it (nil when there is none), for callers that check a
+// second factor first.
+func (s *Service) signInExternal(ctx context.Context, id ExternalIdentity, method string) (*core.Principal, *core.AuditEvent, error) {
 	m, err := s.mappingFor(id.Source)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	fail := func(err error) (*core.Principal, error) {
+	fail := func(err error) (*core.Principal, *core.AuditEvent, error) {
 		reason := "internal"
 		var xe *ExternalError
 		if errors.As(err, &xe) {
@@ -127,7 +138,7 @@ func (s *Service) SignInExternal(ctx context.Context, id ExternalIdentity, metho
 			Actor: auditName(id.Username), Action: AuditLoginFailed, Target: "user:" + auditName(id.Username),
 			Outcome: core.OutcomeDenied, Details: map[string]any{"method": method, "reason": reason, "source": id.Source},
 		})
-		return nil, err
+		return nil, nil, err
 	}
 	if err := ValidateUsername(id.Username); err != nil {
 		return fail(&ExternalError{Code: CodeInvalidProfile,
@@ -172,24 +183,26 @@ func (s *Service) SignInExternal(ctx context.Context, id ExternalIdentity, metho
 	}
 	u, err := s.userByID(ctx, s.pool, uid)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	p := u.principal(u.Source)
-	actx := core.WithPrincipal(ctx, p)
 	if created {
-		s.record(actx, core.AuditEvent{
+		s.record(core.WithPrincipal(ctx, p), core.AuditEvent{
 			Action: AuditUserCreate, Target: "user:" + u.Username,
 			Details: map[string]any{"id": u.ID, "kind": u.Kind, "source": u.Source, "roles": nonNil(u.Roles), "provisioned": true},
 		})
 	}
+	var login *core.AuditEvent
 	if method != MethodBasic || len(added) > 0 || len(removed) > 0 {
-		s.record(actx, core.AuditEvent{
+		login = &core.AuditEvent{
 			Action: AuditLogin, Target: "user:" + u.Username,
 			Details: map[string]any{"method": method, "roles_added": nonNil(added), "roles_removed": nonNil(removed)},
-		})
+		}
 	}
-	s.noteUserActive(u.ID)
-	return p, nil
+	if u.MFAEnabledAt == nil {
+		s.noteUserActive(u.ID)
+	}
+	return p, login, nil
 }
 
 // linkExternal finds or creates the user for id inside tx and updates its
@@ -387,20 +400,50 @@ func (s *Service) syncMappedRoles(ctx context.Context, tx pgx.Tx, uid, source st
 
 // LoginLDAP verifies a username and password against the directory for an
 // interactive sign-in (realm "ldap"), with the lockout of local accounts
-// applied to users who signed in before.
+// applied to users who signed in before. A directory user with two-factor
+// sign-in on answers ErrMFARequired; see LoginLDAPWithCode.
 func (s *Service) LoginLDAP(ctx context.Context, username, password string) (*core.Principal, error) {
-	u, err := s.verifyLDAP(ctx, username, password, MethodLDAP)
+	return s.LoginLDAPWithCode(ctx, username, password, "")
+}
+
+// LoginLDAPWithCode is LoginLDAP with the second factor of a directory user
+// who turned it on (see LoginWithCode). The directory checks the password
+// first; the sign-in is audited once the code is right too.
+func (s *Service) LoginLDAPWithCode(ctx context.Context, username, password, otp string) (*core.Principal, error) {
+	u, login, err := s.verifyLDAP(ctx, username, password, MethodLDAP)
 	if err != nil {
 		return nil, err
 	}
-	return u.principal(u.Source), nil
+	var extra map[string]any
+	if login != nil {
+		extra = map[string]any{"roles_added": login.Details["roles_added"], "roles_removed": login.Details["roles_removed"]}
+	}
+	via, err := s.passSecondFactor(ctx, u, username, otp, MethodLDAP, extra)
+	if err != nil {
+		return nil, err
+	}
+	p := u.principal(u.Source)
+	if err := s.applyMFAPolicy(ctx, u, p); err != nil {
+		return nil, err
+	}
+	if login != nil {
+		if via != "" {
+			login.Details["second_factor"] = via
+		}
+		s.record(core.WithPrincipal(ctx, p), *login)
+	}
+	return p, nil
 }
 
 // verifyLDAP authenticates against the directory and admits the identity.
-func (s *Service) verifyLDAP(ctx context.Context, username, password, method string) (*User, error) {
+// It returns the sign-in's audit record for the caller to write once any
+// second factor is met (nil when there is none to write). With a second
+// factor on, the failure count of the address is left for the caller to
+// end.
+func (s *Service) verifyLDAP(ctx context.Context, username, password, method string) (*User, *core.AuditEvent, error) {
 	dir := s.Directory()
 	if dir == nil {
-		return nil, fmt.Errorf("LDAP sign-in is not enabled: %w", core.ErrInvalid)
+		return nil, nil, fmt.Errorf("LDAP sign-in is not enabled: %w", core.ErrInvalid)
 	}
 	fail := func(reason string, details map[string]any) {
 		if details == nil {
@@ -416,12 +459,12 @@ func (s *Service) verifyLDAP(ctx context.Context, username, password, method str
 	// directories accept for any DN.
 	if username == "" || password == "" || len(username) > 256 || len(password) > 4096 {
 		fail("malformed", nil)
-		return nil, errBadCredentials
+		return nil, nil, errBadCredentials
 	}
 	known, err := scanUser(s.pool.QueryRow(ctx, `SELECT `+userCols+` FROM users u
 		WHERE lower(u.username) = lower($1) AND u.source = 'ldap' ORDER BY u.username = $1 DESC LIMIT 1`, username))
 	if err = dbErr(err, "user"); err != nil && !errors.Is(err, core.ErrNotFound) {
-		return nil, err
+		return nil, nil, err
 	}
 	if err != nil {
 		known = nil
@@ -433,21 +476,21 @@ func (s *Service) verifyLDAP(ctx context.Context, username, password, method str
 		if errors.As(err, &locked) {
 			fail("locked", map[string]any{"locked_until": locked.Until.UTC()})
 		}
-		return nil, err
+		return nil, nil, err
 	}
 	if known != nil && known.Disabled {
 		fail("disabled", nil)
-		return nil, errBadCredentials
+		return nil, nil, errBadCredentials
 	}
 	if err := s.waitSignIn(ctx, username); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	id, err := dir.Authenticate(ctx, username, password)
 	if err != nil {
 		if !errors.Is(err, core.ErrUnauthenticated) {
 			s.log.WarnContext(ctx, "auth: LDAP directory error", "error", err)
 			fail("directory_error", nil)
-			return nil, fmt.Errorf("%w: %w", ErrDirectoryUnavailable, err)
+			return nil, nil, fmt.Errorf("%w: %w", ErrDirectoryUnavailable, err)
 		}
 		knownID, reason := "", "bad_credentials"
 		if known != nil {
@@ -455,7 +498,7 @@ func (s *Service) verifyLDAP(ctx context.Context, username, password, method str
 		}
 		attempts, lockedUntil, lerr := s.noteSignInFailure(ctx, username, knownID)
 		if lerr != nil {
-			return nil, lerr
+			return nil, nil, lerr
 		}
 		details := map[string]any{"attempts": attempts}
 		if lockedUntil != nil {
@@ -463,21 +506,25 @@ func (s *Service) verifyLDAP(ctx context.Context, username, password, method str
 		}
 		fail(reason, details)
 		if lockedUntil != nil {
-			return nil, &LockedError{Until: *lockedUntil}
+			return nil, nil, &LockedError{Until: *lockedUntil}
 		}
-		return nil, errBadCredentials
+		return nil, nil, errBadCredentials
 	}
 	id.Source = SourceLDAP
-	p, err := s.SignInExternal(ctx, *id, method)
+	p, login, err := s.signInExternal(ctx, *id, method)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if known != nil && known.ID == p.ID {
+	u, err := s.userByID(ctx, s.pool, p.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if known != nil && known.ID == p.ID && u.MFAEnabledAt == nil {
 		if err := s.noteSignInSuccess(ctx, known); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
-	return s.userByID(ctx, s.pool, p.ID)
+	return u, login, nil
 }
 
 // useLDAP reports whether Basic credentials for username go to the

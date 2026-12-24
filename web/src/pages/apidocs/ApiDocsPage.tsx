@@ -62,7 +62,7 @@ export function ApiDocsPage() {
   const session = useQuery(sessionQuery);
   const status = useSystemStatus();
   const base = serverBaseUrl(status.data?.base_url, window.location.origin);
-  const signedIn = !!session.data && !session.data.password_change_required;
+  const signedIn = !!session.data && !session.data.password_change_required && !session.data.mfa_setup_required;
   const [q, setQ] = useState('');
   const [chosenMode, setMode] = useState<AuthMode | null>(null);
   const [token, setToken] = useState('');

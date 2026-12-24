@@ -339,3 +339,25 @@ export function nameList(names: readonly string[], shown = 3): string {
   if (names.length <= shown) return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
   return `${names.slice(0, shown).join(', ')} and ${names.length - shown} more`;
 }
+
+/* ---------------------------------------------------------------- two-factor sign-in */
+
+/** An authenticator key in groups of four, for typing into an app. */
+export function groupKey(secret: string): string {
+  return secret.match(/.{1,4}/g)?.join(' ') ?? secret;
+}
+
+/** The text file a user keeps their recovery codes in. */
+export function recoveryCodesFile(codes: string[], account: string, now = new Date()): string {
+  return [
+    'Hangar recovery codes',
+    `Account: ${account}`,
+    `Created: ${now.toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+    '',
+    'Each code signs you in once in place of a code from your authenticator app.',
+    'Keep them somewhere safe, apart from your phone. New codes replace these.',
+    '',
+    ...codes,
+    '',
+  ].join('\n');
+}

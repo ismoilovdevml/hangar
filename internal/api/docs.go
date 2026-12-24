@@ -223,6 +223,12 @@ const automationGuide = "# Hangar automation guide\n\n" +
 	"cookies or CSRF. On the server, `hangar admin token create --user admin --name ci\n" +
 	"--scopes 'system:*' --expires 90d` prints a token without signing in, and\n" +
 	"`hangar admin reset-password --user NAME` prints a new one-time password.\n\n" +
+	"### Two-factor sign-in\n\n" +
+	"For an account with two-factor sign-in on, `POST /auth/login` answers 401\n" +
+	"`mfa_required` until the six-digit code comes with the password in `otp`, and\n" +
+	"the password is refused as Basic credentials (401 `token_required`). Scripts\n" +
+	"use an access token; `hangar login --username NAME` asks for the code and\n" +
+	"saves one.\n\n" +
 	"## Errors\n\n" +
 	"Every non-2xx answer has the same body:\n\n" +
 	"```json\n{\"code\": \"not_found\", \"message\": \"repository \\\"npm-x\\\": not found\", \"retry_after\": 0}\n```\n\n" +
@@ -230,6 +236,7 @@ const automationGuide = "# Hangar automation guide\n\n" +
 	"| --- | --- | --- |\n" +
 	"| 400 | `invalid_argument` | The request is malformed; `message` says what to fix. |\n" +
 	"| 401 | `unauthenticated` | Missing, wrong, expired or revoked token. |\n" +
+	"| 401 | `mfa_required`, `mfa_invalid`, `token_required` | Two-factor sign-in: send the code, or use a token. |\n" +
 	"| 403 | `forbidden`, `read_only_token` | Authenticated, but not allowed. |\n" +
 	"| 404 | `not_found` | No such resource, or not visible to the caller. |\n" +
 	"| 409 | `conflict`, `in_use` | Already exists, or still referenced. |\n" +
