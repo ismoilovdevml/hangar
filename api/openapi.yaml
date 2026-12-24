@@ -4880,6 +4880,44 @@ components:
           type: array
           description: Checks that are not healthy and silent nodes, worst first; signed-in callers only
           items: { $ref: "#/components/schemas/SystemCheckState" }
+        integrations: { $ref: "#/components/schemas/SecurityIntegrations" }
+
+    SecurityIntegrations:
+      type: object
+      description: >-
+        Kerberos sign-in, the audit syslog forwarder and Vault as the
+        answering node started with them; for `system:settings:admin` only.
+        No keytab, token or secret path is reported.
+      required: [kerberos, syslog, vault]
+      properties:
+        kerberos:
+          type: object
+          required: [enabled, realms]
+          properties:
+            enabled: { type: boolean, description: auth.kerberos.enabled }
+            service_principal: { type: string, description: "The keytab entry used (HTTP/host); absent uses the ticket's service name", examples: [HTTP/hangar.example.com] }
+            realms:
+              type: array
+              description: Client realms accepted; empty accepts any the keytab is trusted by
+              items: { type: string }
+        syslog:
+          type: object
+          required: [enabled, sent, dropped]
+          properties:
+            enabled: { type: boolean, description: audit.syslog.address is set }
+            address: { type: string, description: The receiver as host:port, examples: ["siem.example.com:6514"] }
+            protocol: { type: string, enum: [udp, tcp, tls] }
+            sent: { type: integer, format: int64, description: Audit events forwarded since this node started }
+            dropped: { type: integer, format: int64, description: Events not forwarded because the queue was full (the database keeps them) }
+        vault:
+          type: object
+          required: [enabled, settings]
+          properties:
+            enabled: { type: boolean, description: vault.address is set }
+            address: { type: string, description: The Vault server, without credentials }
+            auth_method: { type: string, enum: [token, approle, kubernetes] }
+            settings: { type: integer, description: Settings Vault provides (vault.secrets) }
+            read_at: { type: string, format: date-time, description: When this node read them; a failed read stops the server from starting }
 
     SystemCheckState:
       type: object
@@ -6272,6 +6310,30 @@ components:
         download_url: { type: string }
         created_at: { $ref: "#/components/schemas/Timestamp" }
         last_downloaded_at: { type: [string, "null"], format: date-time }
+        model_scan: { $ref: "#/components/schemas/ModelScan" }
+    ModelScan:
+      type: object
+      description: >-
+        What the scan of a model file found when it was stored (MLflow:
+        pickles, joblib, PyTorch and Keras checkpoints, ONNX models, chat
+        templates). The file is unsafe to load when `unsafe` or `hazards`
+        is not empty; the component lists such files in its `unsafe_files`
+        attribute.
+      required: [pickle, imports, unsafe, hazards]
+      properties:
+        pickle: { type: boolean, description: The file holds a Python pickle stream }
+        imports:
+          type: array
+          description: The module.name pairs the pickle imports, sorted
+          items: { type: string }
+        unsafe:
+          type: array
+          description: Imports beyond what tensors and arrays need (loading the file runs them), and what kept the scan from finishing
+          items: { type: string }
+        hazards:
+          type: array
+          description: What makes a file without code unsafe to load, each phrased to follow "a model file that"
+          items: { type: string }
     AssetPage:
       type: object
       required: [items]

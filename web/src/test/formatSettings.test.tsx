@@ -47,10 +47,11 @@ describe('format settings in the repository form', () => {
     ['docker', 'hosted', ['Cosign public keys']],
     ['docker', 'proxy', ['Cosign public keys', 'Mirrors']],
     ['docker', 'group', []],
+    ['mlflow', 'hosted', ['Pickle files']],
   ])('%s %s shows %j', async (format, type, labels) => {
     renderApp(`/repositories/new?format=${format}&type=${type}`);
     const step = await screen.findByRole('region', { name: /Settings/ });
-    const all = ['Architectures', 'Sign with', 'Repodata depth', 'Checksum databases', 'Checksum requests go', 'Crate download URL', 'Chart hosts', 'Archive hosts', 'Gem hosts', 'Remote signing keys', 'Cosign public keys', 'Mirrors'];
+    const all = ['Architectures', 'Sign with', 'Repodata depth', 'Checksum databases', 'Checksum requests go', 'Crate download URL', 'Chart hosts', 'Archive hosts', 'Gem hosts', 'Remote signing keys', 'Cosign public keys', 'Mirrors', 'Pickle files'];
     for (const l of all) {
       const re = new RegExp(`^${l}`);
       if (labels.includes(l)) expect(within(step).getByLabelText(re)).toBeInTheDocument();
@@ -118,6 +119,81 @@ describe('format settings in the repository form', () => {
         ],
       },
     });
+  });
+
+  it('creates a docker repository with the trusted root of a private Sigstore, checked as JSON', async () => {
+    const posts = capture('POST', /^\/api\/v1\/repositories$/);
+    const user = userEvent.setup({ delay: null });
+    renderApp('/repositories/new?format=docker&type=hosted');
+    const root = await screen.findByLabelText(/^Sigstore trusted root/);
+    await user.click(root);
+    await user.paste('{"mediaType": "application/vnd.dev.sigstore.trustedroot+json;version=0.1"');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    expect(root).toHaveAccessibleDescription(/This is not valid JSON/);
+    expect(posts).toHaveLength(0);
+    await user.clear(root);
+    await user.click(root);
+    const json = '{"mediaType": "application/vnd.dev.sigstore.trustedroot+json;version=0.1", "tlogs": []}';
+    await user.paste(json);
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    // A trusted root is only used for keyless signers.
+    expect(root).toHaveAccessibleDescription(/only used for keyless signers/);
+    const signers = screen.getByLabelText(/^Keyless signers/);
+    await user.click(signers);
+    await user.paste('https://fulcio.sigstore.acme.example ci@acme.example');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect((posts[0] as RepositoryInput).config.format).toEqual({
+      signature_policy: { enforce: false, identities: [{ issuer: 'https://fulcio.sigstore.acme.example', subject: 'ci@acme.example' }], trusted_root: json },
+    });
+  });
+
+  it('shows the server’s refusal of a trusted root at the field', async () => {
+    server.use(
+      http.post('*/api/v1/repositories', () =>
+        HttpResponse.json(
+          { code: 'invalid_argument', message: 'repository "docker-signed": signature_policy: trusted_root: not a Sigstore trusted root (trusted_root.json): no tlogs' },
+          { status: 400 },
+        ),
+      ),
+    );
+    const user = userEvent.setup({ delay: null });
+    renderApp('/repositories/new?format=docker&type=hosted');
+    const signers = await screen.findByLabelText(/^Keyless signers/);
+    await user.click(signers);
+    await user.paste('https://fulcio.sigstore.acme.example ci@acme.example');
+    const root = screen.getByLabelText(/^Sigstore trusted root/);
+    await user.click(root);
+    await user.paste('{}');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    expect(await screen.findByText(/Not a Sigstore trusted root/)).toBeInTheDocument();
+    expect(root).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('creates an MLflow repository that refuses unsafe pickles', async () => {
+    const posts = capture('POST', /^\/api\/v1\/repositories$/);
+    const user = userEvent.setup();
+    renderApp('/repositories/new?format=mlflow&type=hosted');
+    const pickle = await screen.findByLabelText('Pickle files');
+    expect(pickle).toHaveAccessibleDescription(/Scikit-learn and other models saved as pickles/);
+    await choose(user, pickle, 'scan');
+    expect(pickle).toHaveTextContent('Refuse unsafe ones');
+    expect(screen.getByRole('button', { name: 'Copy repository configuration as YAML' }).parentElement).toHaveTextContent('pickle: scan');
+    await user.click(screen.getByRole('button', { name: 'Create repository' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect((posts[0] as RepositoryInput).config.format).toEqual({ pickle: 'scan' });
+  });
+
+  it('changes the pickle policy of an MLflow repository on its settings page', async () => {
+    const puts = capture('PUT', /^\/api\/v1\/repositories\/mlflow-artifacts$/);
+    const user = userEvent.setup();
+    renderApp('/repositories/mlflow-artifacts/settings');
+    const pickle = await screen.findByLabelText('Pickle files');
+    expect(pickle).toHaveTextContent('Accept them');
+    await choose(user, pickle, 'deny');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('button', { name: 'Saved' })).toBeDisabled();
+    expect((puts[0] as RepositoryInput).config.format).toEqual({ pickle: 'deny' });
   });
 
   it('creates an APT repository with architectures and the shared key, refusing "all"', async () => {

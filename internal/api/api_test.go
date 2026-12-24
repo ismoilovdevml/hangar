@@ -332,6 +332,49 @@ func TestComponentAssetsAndDelete(t *testing.T) {
 	f.expect("alice", "DELETE", "/api/v1/components/"+c.ID, nil, 404)
 }
 
+// A model file's scan result, kept on the asset when it was stored, is
+// listed with the file: what its pickle imports and what of that runs code.
+func TestComponentAssetsModelScan(t *testing.T) {
+	f := newFixture(t)
+	npmHosted, _, _ := f.seedRepos()
+	ctx := core.WithPrincipal(coretest.AsUser(context.Background(), "admin"), &core.Principal{Name: "admin", Kind: core.PrincipalUser})
+	d, _, err := f.env.Blob.Put(ctx, strings.NewReader("pickle"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, _, err := f.env.Components.Publish(ctx, npmHosted, core.PublishRequest{Component: &core.Component{Name: "model", Version: "1"},
+		Assets: []*core.Asset{
+			{Path: "model/1/model.pkl", BlobDigest: d, Size: 6, Attributes: map[string]any{"modelscan": map[string]any{
+				"pickle": true, "imports": []any{"numpy.ndarray", "posix.system"}, "unsafe": []any{"posix.system"}, "hazards": []string{}}}},
+			{Path: "model/1/MLmodel", BlobDigest: d, Size: 6},
+		}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var assets page[assetJSON]
+	body := f.expect("alice", "GET", "/api/v1/components/"+c.ID+"/assets", nil, 200)
+	_ = json.Unmarshal(body, &assets)
+	if len(assets.Items) != 2 {
+		t.Fatalf("assets = %s", body)
+	}
+	for _, a := range assets.Items {
+		switch a.Path {
+		case "model/1/model.pkl":
+			s := a.ModelScan
+			if s == nil || !s.Pickle || len(s.Imports) != 2 || len(s.Unsafe) != 1 || s.Unsafe[0] != "posix.system" || s.Hazards == nil {
+				t.Errorf("model.pkl scan = %+v", s)
+			}
+		default:
+			if a.ModelScan != nil {
+				t.Errorf("%s has a scan: %+v", a.Path, a.ModelScan)
+			}
+		}
+	}
+	if !strings.Contains(string(body), `"hazards":[]`) {
+		t.Errorf("no hazards is not an empty list: %s", body)
+	}
+}
+
 func TestUpstreamHealthAndEndpoints(t *testing.T) {
 	f := newFixture(t)
 	f.seedRepos()

@@ -43,6 +43,7 @@ export const GATES = {
   logs: systemGate('cluster', 'admin', 'system logs'),
   settings: systemGate('settings', 'read', 'these settings'),
   webhooks: systemGate('webhooks', 'read', 'webhooks'),
+  advisoryDatabase: systemGate('security', 'read', 'the advisory database'),
   createRepository: {
     what: 'creating repositories',
     privilege: 'system:repos:admin',

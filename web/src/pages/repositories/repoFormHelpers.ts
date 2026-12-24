@@ -11,7 +11,7 @@ export const errorId = (f: RepoFormField) => `repo-${f}-error`;
 export const FIELD_ORDER: RepoFormField[] = [
   'format', 'type', 'name', 'blobStore', 'remoteUrl', 'metadataTtl', 'contentTtl', 'negativeTtl',
   'authUsername', 'authPassword', 'authHeader', 'authToken', 'proxyName', 'proxyUrl', 'caBundle', 'members', 'writeMember', 'quotaGiB',
-  'relatedHosts', 'licenseDeny', 'licenseAllow', 'distro', 'aptArchitectures', 'rpmRepodataDepth', 'goSumdbs', 'cargoDownloadUrl', 'remoteKeys', 'dockerSignatureKeys', 'dockerMirrors',
+  'relatedHosts', 'licenseDeny', 'licenseAllow', 'distro', 'aptArchitectures', 'rpmRepodataDepth', 'goSumdbs', 'cargoDownloadUrl', 'remoteKeys', 'dockerSignatureKeys', 'dockerSignatureIdentities', 'dockerTrustedRoot', 'dockerMirrors',
 ];
 
 /** Focuses the first field with an error; returns whether there was one. */
@@ -47,6 +47,8 @@ export function serverFieldErrors(err: unknown): RepoFormErrors {
   }
   const keys = /remote_keys(?:\[\d+\])?:?\s*(.+)$/.exec(msg);
   if (keys) return { remoteKeys: cleanServerMessage(keys[1]!) };
+  const root = /trusted_root:\s*(.+)$/.exec(msg);
+  if (root) return { dockerTrustedRoot: cleanServerMessage(root[1]!) };
   const remote = /remote[ _]url\b[^:]*:\s*(.+)$/i.exec(msg);
   if (remote) return { remoteUrl: cleanServerMessage(remote[1]!) };
   if (/blob[ _]store/i.test(msg)) return { blobStore: cleanServerMessage(msg.replace(/^repository "[^"]*":\s*/, '')) };

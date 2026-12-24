@@ -155,3 +155,15 @@
 .data-preview__table th { position: sticky; top: 0; background: var(--surface-solid); color: var(--ink-strong); font-weight: 600; }
 .data-preview__type { display: block; font-weight: 400; color: var(--ink-3); }
 .data-preview__null { color: var(--ink-3); font-style: italic; }
+
+/* ---------- model scan and embedded libraries (side panels) ---------- */
+.file-findings { display: flex; flex-direction: column; gap: 12px; }
+.file-findings > p { margin: 0; }
+.file-findings__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 13px; overflow-wrap: anywhere; }
+.file-findings__item { display: flex; flex-direction: column; gap: 4px; }
+.file-findings__name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+.file-findings__imports summary { cursor: pointer; font-size: 12px; color: var(--ink-2); }
+.file-findings__imports ul { margin: 6px 0 0; padding-left: 16px; display: grid; gap: 2px; font-size: 12px; }
+.file-findings__lib { display: flex; justify-content: space-between; gap: 8px; }
+.file-findings__lib > .meta { flex: none; white-space: nowrap; }
+.file-findings .link-button { align-self: flex-start; }

@@ -15,6 +15,7 @@ import { resetSettingsState, settingsHandlers } from './settings';
 import { routingHandlers } from './routing';
 import { resetSigningState, signingHandlers } from './signing';
 import { resetTrustPoliciesState, trustPoliciesHandlers } from './trustPolicies';
+import { osvHandlers, resetOsvState } from './osv';
 import { projectsHandlers, resetProjectsState } from './projects';
 import { resetWebhooksState, webhooksHandlers } from './webhooks';
 import { openAPIHandlers } from './openapi';
@@ -55,6 +56,7 @@ export function resetMockState(): void {
   resetSigningState();
   resetWebhooksState();
   resetTrustPoliciesState();
+  resetOsvState();
   resetProjectsState();
   resetReplicationTargets();
 }
@@ -196,6 +198,7 @@ export const handlers = [
   ...signingHandlers(guard, () => state.repositories),
   ...webhooksHandlers(guard, () => sessionBody().privileges ?? []),
   ...trustPoliciesHandlers(guard, () => sessionBody().privileges ?? []),
+  ...osvHandlers(guard, () => sessionBody().privileges ?? []),
   ...projectsHandlers(
     guard,
     () => sessionBody().privileges ?? [],
@@ -208,7 +211,12 @@ export const handlers = [
     (name) => state.repositories.find((r) => r.name === name)?.format,
   ),
 
-  http.get(api('/system/status'), () => HttpResponse.json(mockSystemStatus(data.systemStatus))),
+  // Integrations are reported to system:settings:admin only, as by the server.
+  http.get(api('/system/status'), () => {
+    const status = mockSystemStatus(data.systemStatus);
+    const admin = state.signedIn && allows(sessionBody().privileges, 'system', 'settings', 'admin');
+    return HttpResponse.json(admin ? { ...status, integrations: data.integrations } : status);
+  }),
   http.get(api('/formats'), () => HttpResponse.json({ items: data.formats.map((name) => ({ name })) })),
 
   http.get(api('/auth/session'), () =>

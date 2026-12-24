@@ -48,6 +48,8 @@ import { imageWhere, packageAt, scannable } from '../../lib/vulnerabilities';
 import { Fact } from './AssetDetail';
 import { ModelCard } from './ModelCard';
 import { ModelLineagePanel } from './ModelLineage';
+import { EmbeddedLibrariesPanel, ModelScanPanel } from './FileFindings';
+import { fileName, scanVerdict, unsafeFiles } from '../../lib/modelScan';
 import { DataPreviewDialog, previewable } from './DataPreview';
 import { isGGUF, modelOf } from '../../lib/models';
 import { dateTime, deleteMessage, shortDigest } from './detailUtil';
@@ -194,6 +196,7 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
 
   const description = info.data?.description || (typeof c.attributes?.description === 'string' ? c.attributes.description : '');
   const model = modelOf(c);
+  const unsafe = unsafeFiles(c);
   const download = mainAsset(flatItems(assets.data));
   const saveSbom = () => {
     setSbomBusy(true);
@@ -228,6 +231,12 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
             </p>
             {c.format === 'maven' && <ScalaBuilds repo={c.repository} namespace={c.namespace} name={c.name} />}
             {c.quarantined && c.quarantine_reason && <p className="form-error">Quarantined: {c.quarantine_reason}</p>}
+            {unsafe.length > 0 && (
+              <p className="form-error">
+                Unsafe to load: {unsafe.length === 1 ? fileName(unsafe[0]!) : `${unsafe.length} files`} {unsafe.length === 1 ? 'runs' : 'run'} code when loaded. See
+                Model scan.
+              </p>
+            )}
             {scan.isError && (
               <p className="form-error" role="alert">
                 {errorText(scan.error, { action: 'scan this package' })}
@@ -301,6 +310,8 @@ export function PackageDetail({ id, versions }: PackageDetailProps) {
       <div className="pkg-layout__side">
         <VersionCard c={c} newest={newest} cached={cached} totalDownloads={totalDownloads} info={info.data} infoPending={info.isPending && !info.isError} findings={findings.data?.items} now={now} />
         {model && <ModelCard model={model} />}
+        {c.format === 'mlflow' && <ModelScanPanel c={c} />}
+        {c.format === 'maven' && <EmbeddedLibrariesPanel c={c} />}
         {c.format === 'huggingface' && <ModelLineagePanel componentId={c.id} />}
         <Panel title="Set me up" titleId="setup-title" className="pkg-setup">
           {repo.data ? (
@@ -812,6 +823,11 @@ function FilesTable({ c, now }: { c: ComponentDetail; now: Date }) {
             <span className="facts__mono">{a.path}</span>
           )}
           <span className="meta">
+            {a.model_scan && scanVerdict(a.model_scan).unsafe && (
+              <>
+                <Pill tone="bad">Unsafe to load</Pill>{' '}
+              </>
+            )}
             {a.content_type}
             {!c.quarantined && previewable(a.path) && (
               <>

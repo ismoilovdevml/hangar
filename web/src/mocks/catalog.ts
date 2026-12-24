@@ -47,6 +47,35 @@ interface Seed {
 
 const ci = (n: number): PublishedComponent['publisher'] => ({ kind: 'ci', display_name: `CI · build ${n}` });
 
+/** The libraries sbt-assembly shaded into spark-etl_2.13 (attribute embedded, group:artifact:version). */
+const SPARK_ETL_EMBEDDED = [
+  'com.fasterxml.jackson.core:jackson-databind:2.18.2',
+  'com.github.scopt:scopt_2.13:4.1.0',
+  'com.google.guava:guava:33.4.0-jre',
+  'com.typesafe:config:1.4.3',
+  'io.circe:circe-core_2.13:0.14.10',
+  'io.circe:circe-parser_2.13:0.14.10',
+  'org.apache.commons:commons-text:1.13.0',
+  'org.slf4j:slf4j-api:2.0.16',
+  'org.typelevel:cats-core_2.13:2.12.0',
+  'org.yaml:snakeyaml:2.3',
+];
+
+/** What the upload scan found in the demo MLflow model's pickle (asset attribute modelscan). */
+const MLFLOW_SCAN = {
+  pickle: true,
+  imports: [
+    'numpy._core.multiarray._reconstruct',
+    'numpy.dtype',
+    'numpy.ndarray',
+    'sklearn.ensemble._forest.RandomForestClassifier',
+    'sklearn.tree._classes.DecisionTreeClassifier',
+    'sklearn.tree._tree.Tree',
+  ],
+  unsafe: ['sklearn.ensemble._forest.RandomForestClassifier', 'sklearn.tree._classes.DecisionTreeClassifier', 'sklearn.tree._tree.Tree'],
+  hazards: [],
+};
+
 const SEEDS: Seed[] = [
   { id: 'c_8812', repo: 'docker-prod', format: 'docker', name: 'payments-api', version: '2.14.0', daysAgo: 0, size: 186e6, downloads: 12408, by: ci(8812),
     extra: { signed: true, platforms: ['linux/amd64', 'linux/arm64'], base_image: 'distroless/java21', source_url: 'https://git.acme.io/payments/commit/7c1e9a2', downloads_30d: 12408, last_downloaded_by: 'k8s-prod' } },
@@ -60,8 +89,9 @@ const SEEDS: Seed[] = [
   { id: 'c_ledger', repo: 'maven-releases', format: 'maven', ns: 'com.acme', name: 'ledger-core', version: '7.0.0', daysAgo: 3, size: 2.4e6, downloads: 9000, by: { kind: 'user', display_name: 'Jasur Karimov' },
     scan: { state: 'quarantined', critical: 1, high: 0, medium: 0, low: 0 }, extra: { quarantined: true } },
   // A Scala library: the artifact name carries the Scala version (sbt's %%).
+  // An assembly (fat) JAR: the libraries shaded into it are listed and scanned too.
   { id: 'c_scala_etl', repo: 'maven-releases', format: 'maven', ns: 'com.acme.data', name: 'spark-etl_2.13', version: '1.6.0', daysAgo: 2, size: 1.1e6, downloads: 310, by: ci(6240),
-    extra: { license: 'Apache-2.0', attributes: { description: 'Shared Spark transformations for the nightly jobs', license: 'Apache-2.0' } } },
+    extra: { license: 'Apache-2.0', attributes: { description: 'Shared Spark transformations for the nightly jobs', license: 'Apache-2.0', embedded: SPARK_ETL_EMBEDDED } } },
   { id: 'c_scala_etl_212', repo: 'maven-releases', format: 'maven', ns: 'com.acme.data', name: 'spark-etl_2.12', version: '1.6.0', daysAgo: 2, size: 1.1e6, downloads: 140, by: ci(6240),
     extra: { license: 'Apache-2.0', attributes: { description: 'Shared Spark transformations for the nightly jobs', license: 'Apache-2.0' } } },
   { id: 'c_scala_etl_3', repo: 'maven-releases', format: 'maven', ns: 'com.acme.data', name: 'spark-etl_3', version: '1.6.0', daysAgo: 2, size: 1.0e6, downloads: 26, by: ci(6240),
@@ -89,8 +119,10 @@ const SEEDS: Seed[] = [
   { id: 'c_ollama', repo: 'models-oci', format: 'docker', ns: 'library', name: 'qwen2.5', version: '0.5b', daysAgo: 5, size: 398e6, downloads: 410, by: { kind: 'user', display_name: 'Malika Yusupova' },
     scan: noAdvisories('docker'),
     extra: { attributes: { model: { runtime: 'ollama', format: 'gguf', name: 'qwen2.5', family: 'qwen2', architecture: 'qwen2', parameters: '494.03M', quantization: 'Q4_K_M', context_length: 32768, weights_bytes: 397_808_192, weight_files: 1 } } } },
+  // Its model.pkl imports more than tensors need (see MLFLOW_SCAN): unsafe to load.
   { id: 'c_mlflow', repo: 'mlflow-artifacts', format: 'mlflow', ns: '4', name: 'm-7c1e9a20b4d84f0e', version: '', daysAgo: 1, size: 212e6, downloads: 38, by: { kind: 'user', display_name: 'Jasur Karimov' },
-    scan: noAdvisories('mlflow'), extra: { attributes: { kind: 'model', experiment: '4', python_requirements: ['scikit-learn==1.6.1', 'pandas==2.2.3'] } } },
+    scan: noAdvisories('mlflow'),
+    extra: { attributes: { kind: 'model', experiment: '4', python_requirements: ['scikit-learn==1.6.1', 'pandas==2.2.3'], unsafe_files: ['4/models/m-7c1e9a20b4d84f0e/artifacts/model.pkl'] } } },
   // Packages from the other formats.
   { id: 'c_mcp', repo: 'mcp-servers', format: 'mcp', ns: 'io.github.acme', name: 'jira-mcp', version: '1.3.0', daysAgo: 6, size: 64_000, downloads: 212, by: ci(6110),
     scan: noAdvisories('mcp'), extra: { attributes: { description: 'Jira issues and sprints for coding agents' } } },
@@ -271,6 +303,8 @@ function previewOf(path: string): DataPreview | undefined {
   return key ? { ...PREVIEWS[key]!, path } : undefined;
 }
 
+const unsafeFilesOf = (c: ComponentDetail): unknown[] => (Array.isArray(c.attributes?.unsafe_files) ? c.attributes.unsafe_files : []);
+
 function assetsFor(c: ComponentDetail): Asset[] {
   const created = c.published_at;
   if (c.format === 'docker') {
@@ -288,6 +322,25 @@ function assetsFor(c: ComponentDetail): Asset[] {
   }
   const file = packageFile(c);
   const sha = c.checksums.sha256 ?? hex(c.id);
+  if (c.format === 'mlflow') {
+    // A logged model: its MLmodel, environment and the pickled model, scanned on upload.
+    const dir = file.slice(0, file.lastIndexOf('/') + 1);
+    const small: [string, number][] = [['MLmodel', 512], ['conda.yaml', 268], ['python_env.yaml', 122], ['requirements.txt', 96]];
+    const files: [string, number][] = [...small, ['model.pkl', c.size_bytes - small.reduce((n, [, size]) => n + size, 0)]];
+    return files.map(([name, size], i) => ({
+      id: `${c.id}_a${i}`,
+      path: `${dir}${name}`,
+      kind: 'content',
+      blob_digest: `sha256:${hex(`${c.id}${name}`)}`,
+      content_type: name === 'model.pkl' ? 'application/octet-stream' : 'text/plain',
+      size_bytes: size,
+      checksums: { sha256: hex(`${c.id}${name}`) },
+      download_url: `${BASE_URL}/repository/${c.repository}/${dir}${name}`,
+      created_at: created,
+      last_downloaded_at: c.last_downloaded_at ?? null,
+      ...(name === 'model.pkl' && unsafeFilesOf(c).length ? { model_scan: MLFLOW_SCAN } : {}),
+    }));
+  }
   if (c.format === 'huggingface') {
     return hubFiles(c).map(([path, size], i) => ({
       id: `${c.id}_a${i}`,

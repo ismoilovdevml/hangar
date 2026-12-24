@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeVault serves KV v2 at secret/, KV v1 at kv/, AppRole and Kubernetes
@@ -97,6 +98,9 @@ func TestApplyVault(t *testing.T) {
 				cfg.SMTP.Password != "mail-from-vault" || cfg.SMTP.Port != 2525 {
 				t.Errorf("cfg: db %q, key %q, smtp %q %d", cfg.Database.URL, cfg.Security.SecretKey, cfg.SMTP.Password, cfg.SMTP.Port)
 			}
+			if time.Since(cfg.Vault.ReadAt) > time.Minute {
+				t.Errorf("read at = %v, want now", cfg.Vault.ReadAt)
+			}
 		})
 	}
 
@@ -120,6 +124,9 @@ func TestApplyVault(t *testing.T) {
 		cfg.Vault = c.v
 		if err := ApplyVault(context.Background(), &cfg); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v", c.name, err)
+		}
+		if !cfg.Vault.ReadAt.IsZero() {
+			t.Errorf("%s: a failed read set read at %v", c.name, cfg.Vault.ReadAt)
 		}
 	}
 	cfg := Default()

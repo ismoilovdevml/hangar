@@ -48,6 +48,8 @@ type Vault struct {
 	// "secret/data/hangar#database_url" reads the field database_url of the
 	// KV v2 secret hangar in the mount secret (KV v1: secret/hangar#...).
 	Secrets map[string]string `yaml:"secrets"`
+	// ReadAt is when ApplyVault last read the secrets (not a setting).
+	ReadAt time.Time `yaml:"-"`
 }
 
 const defaultJWTFile = "/var/run/secrets/kubernetes.io/serviceaccount/token"
@@ -119,7 +121,11 @@ func ApplyVault(ctx context.Context, cfg *Config) error {
 			}
 		}
 	}
-	return errors.Join(errs...)
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	cfg.Vault.ReadAt = time.Now()
+	return nil
 }
 
 func vaultString(v any) (string, bool) {

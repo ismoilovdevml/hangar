@@ -57,6 +57,7 @@ const AuthenticationPage = lazyRouteComponent(() => import('./pages/settings/Aut
 const ProxiesPage = lazyRouteComponent(() => import('./pages/settings/ProxiesPage'), 'ProxiesPage');
 const WebhooksPage = lazyRouteComponent(() => import('./pages/settings/WebhooksPage'), 'WebhooksPage');
 const TrustPoliciesPage = lazyRouteComponent(() => import('./pages/settings/TrustPoliciesPage'), 'TrustPoliciesPage');
+const AdvisoryDatabasePage = lazyRouteComponent(() => import('./pages/vulnerabilities/AdvisoryDatabasePage'), 'AdvisoryDatabasePage');
 const ProjectsPage = lazyRouteComponent(() => import('./pages/projects/ProjectsPage'), 'ProjectsPage');
 const TaskDetailPage = lazyRouteComponent(() => import('./pages/tasks/TaskDetailPage'), 'TaskDetailPage');
 const TasksPage = lazyRouteComponent(() => import('./pages/tasks/TasksPage'), 'TasksPage');
@@ -521,6 +522,7 @@ const routeTree = rootRoute.addChildren([
     auditRoute,
     settingsRoute,
     page('/projects', 'Projects', ProjectsPage),
+    page('/vulnerabilities/database', 'Advisory database', AdvisoryDatabasePage, false, GATES.advisoryDatabase),
     page('/settings/authentication', 'Authentication', AuthenticationPage, true, GATES.settings),
     page('/settings/proxies', 'Proxies', ProxiesPage, true, GATES.settings),
     page('/settings/webhooks', 'Webhooks', WebhooksPage, true, GATES.webhooks),

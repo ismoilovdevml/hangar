@@ -90,6 +90,44 @@ type assetJSON struct {
 	DownloadURL      string            `json:"download_url,omitempty"`
 	CreatedAt        time.Time         `json:"created_at"`
 	LastDownloadedAt *time.Time        `json:"last_downloaded_at"`
+	ModelScan        *modelScanJSON    `json:"model_scan,omitempty"`
+}
+
+// modelScanJSON is schema ModelScan: what the scan of a model file found
+// when it was stored (the asset attribute "modelscan", MLflow).
+type modelScanJSON struct {
+	Pickle  bool     `json:"pickle"`
+	Imports []string `json:"imports"`
+	Unsafe  []string `json:"unsafe"`
+	Hazards []string `json:"hazards"`
+}
+
+// assetModelScan reads the "modelscan" attribute of an asset; nil when the
+// file was not scanned.
+func assetModelScan(attrs map[string]any) *modelScanJSON {
+	m, ok := attrs["modelscan"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	out := &modelScanJSON{Imports: attrStrings(m, "imports"), Unsafe: attrStrings(m, "unsafe"), Hazards: attrStrings(m, "hazards")}
+	out.Pickle, _ = m["pickle"].(bool)
+	return out
+}
+
+// attrStrings reads a list of strings, as stored ([]any) or built ([]string).
+func attrStrings(m map[string]any, k string) []string {
+	out := []string{}
+	switch l := m[k].(type) {
+	case []string:
+		out = append(out, l...)
+	case []any:
+		for _, x := range l {
+			if s, ok := x.(string); ok {
+				out = append(out, s)
+			}
+		}
+	}
+	return out
 }
 
 func attrString(m map[string]any, k string) string {
@@ -284,7 +322,8 @@ func (a *API) listComponentAssets(w http.ResponseWriter, r *http.Request) {
 	items := make([]assetJSON, 0, len(p.Items))
 	for _, as := range p.Items {
 		j := assetJSON{ID: as.ID, Path: as.Path, Kind: as.Kind, BlobDigest: as.BlobDigest, ContentType: as.ContentType,
-			SizeBytes: as.Size, Checksums: as.Checksums, CreatedAt: as.CreatedAt.UTC(), LastDownloadedAt: as.LastDownloadedAt}
+			SizeBytes: as.Size, Checksums: as.Checksums, CreatedAt: as.CreatedAt.UTC(), LastDownloadedAt: as.LastDownloadedAt,
+			ModelScan: assetModelScan(as.Attributes)}
 		if repo.Format != "docker" {
 			j.DownloadURL = a.baseURL() + "/repository/" + repo.Name + "/" + as.Path
 		}

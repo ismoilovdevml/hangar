@@ -170,6 +170,9 @@ type API struct {
 	Bundles Bundles
 	// Replication serves /replication/targets; nil answers 501.
 	Replication Replication
+	// Integrations reports Kerberos, the audit syslog forwarder and Vault
+	// in /system/status for system:settings:admin; nil leaves them out.
+	Integrations func() Integrations
 	// AuthMiddleware authenticates every /api/v1 request (session cookie,
 	// CSRF, Bearer/Basic) and stores the principal with core.WithPrincipal.
 	// When nil, only Basic/Bearer credentials are accepted, via Deps.Auth.
@@ -396,6 +399,8 @@ type systemStatus struct {
 	// Problems are the checks that are not healthy, worst first; signed-in
 	// callers only, with the detail for system:cluster:read.
 	Problems []sysmon.CheckState `json:"problems,omitempty"`
+	// Integrations are for system:settings:admin only.
+	Integrations *Integrations `json:"integrations,omitempty"`
 }
 
 // summaryState maps a System status level to SystemStatus.state.
@@ -488,6 +493,13 @@ func (a *API) systemStatus(w http.ResponseWriter, r *http.Request) {
 		default:
 			st.State, st.Message = "degraded", "Degraded: "+strings.Join(failing, ", ")
 		}
+	}
+	if a.Integrations != nil && a.authorize(r.Context(), core.ActionAdmin, core.SystemResource(core.SystemSettings)) == nil {
+		in := a.Integrations()
+		if in.Kerberos.Realms == nil {
+			in.Kerberos.Realms = []string{}
+		}
+		st.Integrations = &in
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	WriteJSON(w, http.StatusOK, st)

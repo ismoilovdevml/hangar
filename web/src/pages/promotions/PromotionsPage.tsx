@@ -48,14 +48,22 @@ export function PromotionsPage() {
   const confirmDecision = () => {
     if (!deciding) return;
     const { p, approve } = deciding;
+    // Rejecting one's own request withdraws it.
+    const own = !approve && p.requested_by === me;
     decide.mutate(
       { id: p.id, approve, note: note.trim() },
       {
         onSuccess: () => {
           setDeciding(null);
-          toast(approve ? `Promoted ${coords(p)} to ${p.to}.` : `Rejected the promotion of ${coords(p)}.`);
+          toast(
+            approve
+              ? `Promoted ${coords(p)} to ${p.to}.`
+              : own
+                ? `Withdrew your request to promote ${coords(p)} to ${p.to}.`
+                : `Rejected the promotion of ${coords(p)}.`,
+          );
         },
-        onError: (e) => toast(errorText(e, { action: approve ? 'approve it' : 'reject it' })),
+        onError: (e) => toast(errorText(e, { action: approve ? 'approve it' : own ? 'withdraw it' : 'reject it' })),
       },
     );
   };
@@ -177,7 +185,8 @@ export function PromotionsPage() {
           </p>
           <div className="field">
             <label className="field__label" htmlFor="promo-decision-note">
-              Note for {deciding.p.requested_by} <span className="field__optional">optional</span>
+              {!deciding.approve && deciding.p.requested_by === me ? 'Why you withdraw it' : `Note for ${deciding.p.requested_by}`}{' '}
+              <span className="field__optional">optional</span>
             </label>
             <textarea id="promo-decision-note" className="input" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>

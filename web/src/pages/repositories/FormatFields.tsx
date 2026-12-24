@@ -39,6 +39,13 @@ const PICKLE: { value: PicklePolicy; label: string; hint: string }[] = [
   { value: 'deny', label: 'Refuse them', hint: 'safetensors, GGUF and other formats without code only' },
 ];
 
+/** MLflow checks files on upload: every one is scanned, and the policy decides which uploads are refused. */
+const MLFLOW_PICKLE: { value: PicklePolicy; label: string; hint: string }[] = [
+  { value: 'allow', label: 'Accept them', hint: 'Scanned; unsafe ones are marked on the package' },
+  { value: 'scan', label: 'Refuse unsafe ones', hint: 'Refuse pickles that import more than tensors need' },
+  { value: 'deny', label: 'Refuse them', hint: 'safetensors, ONNX and other formats without code only' },
+];
+
 const describedBy = (field: RepoFormField, errors: RepoFormErrors, hint: string) => (errors[field] ? errorId(field) : hint);
 
 /** What the related hosts of a proxy are for, per format. */
@@ -262,19 +269,27 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
 
       {keys.includes('pickle') && (
         <div className="field">
-          <label htmlFor="repo-hfPickle" className="field__label">Pickle files</label>
+          <label htmlFor="repo-modelPickle" className="field__label">Pickle files</label>
           <Select<PicklePolicy>
-            id="repo-hfPickle"
-            value={form.hfPickle}
-            options={PICKLE}
-            onChange={(v) => set('hfPickle', v)}
-            aria-describedby="repo-hfPickle-hint"
+            id="repo-modelPickle"
+            value={form.modelPickle}
+            options={form.format === 'mlflow' ? MLFLOW_PICKLE : PICKLE}
+            onChange={(v) => set('modelPickle', v)}
+            aria-describedby="repo-modelPickle-hint"
           />
-          <span id="repo-hfPickle-hint" className="field__hint">
-            .bin, .pt, .ckpt and .pkl checkpoints, and Keras models with Lambda layers, run code when loaded.
-            Scan and deny also refuse ONNX models that read files outside their folder and chat templates that
-            reach Python internals.
-          </span>
+          {form.format === 'mlflow' ? (
+            <span id="repo-modelPickle-hint" className="field__hint">
+              Pickles, joblib files, PyTorch checkpoints and Keras models with Lambda layers run code when loaded. Every upload is scanned and
+              what it imports is kept on the file. Scikit-learn and other models saved as pickles import more than tensors need, so the
+              stricter choices refuse them too. Both also refuse ONNX models that read files outside their folder.
+            </span>
+          ) : (
+            <span id="repo-modelPickle-hint" className="field__hint">
+              .bin, .pt, .ckpt and .pkl checkpoints, and Keras models with Lambda layers, run code when loaded.
+              Scan and deny also refuse ONNX models that read files outside their folder and chat templates that
+              reach Python internals.
+            </span>
+          )}
         </div>
       )}
 
@@ -431,6 +446,25 @@ export function FormatSettings({ form, set, errors, blur }: { form: RepoForm; se
             workflow URL or an email). Start either with <code className="inline-code">~</code> for a regular expression. Signatures must be logged in Rekor
           </span>
           <FieldError field="dockerSignatureIdentities" errors={errors} />
+          <label htmlFor={fieldId('dockerTrustedRoot')} className="field__label">
+            Sigstore trusted root <span className="field__optional">optional</span>
+          </label>
+          <textarea
+            className="input input--mono textarea"
+            rows={4}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder='{"mediaType": "application/vnd.dev.sigstore.trustedroot+json;version=0.1", …}'
+            value={form.dockerTrustedRoot}
+            onChange={(e) => set('dockerTrustedRoot', e.target.value)}
+            onBlur={blur('dockerTrustedRoot')}
+            {...invalidProps('dockerTrustedRoot', errors, 'repo-dockerTrustedRoot-hint')}
+          />
+          <span id="repo-dockerTrustedRoot-hint" className="field__hint">
+            For keyless signers of a private Sigstore: paste its <code className="inline-code">trusted_root.json</code> (Fulcio, Rekor and CT log keys). Empty uses
+            the public Sigstore, read through TUF
+          </span>
+          <FieldError field="dockerTrustedRoot" errors={errors} />
         </div>
       )}
 

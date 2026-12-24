@@ -78,7 +78,7 @@ function formatFields(fmt: Record<string, unknown>): Partial<RepoForm> {
     // Absent means the default database; an empty list means off.
     goSumdbs: strings(fmt.sumdbs) ?? [...GO_DEFAULT_SUMDBS],
     goSumdbVia: fmt.sumdb_via === 'remote' ? 'remote' : 'database',
-    hfPickle: fmt.pickle === 'scan' || fmt.pickle === 'deny' ? fmt.pickle : 'allow',
+    modelPickle: fmt.pickle === 'scan' || fmt.pickle === 'deny' ? fmt.pickle : 'allow',
     hfDenyRemoteCode: fmt.remote_code === 'deny',
     hfDenyGated: fmt.gated === 'deny',
     cargoDownloadUrl: typeof fmt.download_url === 'string' ? fmt.download_url : '',

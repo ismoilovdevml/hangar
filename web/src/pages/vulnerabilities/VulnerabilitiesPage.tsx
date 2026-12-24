@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiRequestError } from '../../api/client';
 import {
@@ -69,6 +69,11 @@ function ScanState({ status, canRescan, canFollow }: { status?: ScanningStatus; 
         )}
         {!running && run?.state === 'stalled' && ` · the last rescan stopped at ${run.done} of ${run.total}`}
       </span>
+      {canFollow && status.enabled && (
+        <Link to="/vulnerabilities/database" className="vhead__meta">
+          Advisory database
+        </Link>
+      )}
       {canRescan && status.enabled && (
         <button
           type="button"

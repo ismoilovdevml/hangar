@@ -204,6 +204,7 @@ describe('administrator', () => {
       'Blob stores',
       'Cleanup policies',
       'Vulnerabilities',
+      'Advisory database',
       'Access',
       'Projects',
       'Audit log',

@@ -26,7 +26,7 @@ import type {
   Session,
   UpstreamHealth,
 } from '../api/types';
-import type { SystemStatusDetail } from '../api/opsTypes';
+import type { SecurityIntegrations, SystemStatusDetail } from '../api/opsTypes';
 import { SCANNED_COMPONENTS, seedFindings } from './findings';
 import { HANGAR_VERSION } from './version';
 
@@ -87,6 +87,17 @@ export const systemStatus: SystemStatusDetail = {
     { name: 'database', status: 'ok', latency_ms: 2 },
     { name: 'eventbus', status: 'ok', latency_ms: 1 },
   ],
+};
+
+/**
+ * Kerberos, the audit syslog forwarder and Vault (SystemStatus.integrations,
+ * system:settings:admin only). Kerberos is off, as in authProviders; Vault
+ * was read when the server started.
+ */
+export const integrations: SecurityIntegrations = {
+  kerberos: { enabled: false, realms: [] },
+  syslog: { enabled: true, address: 'siem.acme.io:6514', protocol: 'tls', sent: 18_342, dropped: 0 },
+  vault: { enabled: true, address: 'https://vault.acme.io:8200', auth_method: 'kubernetes', settings: 4, read_at: new Date(Date.now() - systemStatus.uptime_seconds! * 1000).toISOString() },
 };
 
 export const authProviders: AuthProviders = {

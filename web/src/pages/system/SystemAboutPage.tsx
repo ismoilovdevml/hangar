@@ -3,7 +3,7 @@ import { versionText } from '../../lib/format';
 import { LEVEL_TONE, useSystemHealth } from '../../api/health';
 import { useSystemStatus } from '../../api/hooks';
 import { useCanSystem } from '../../api/ops';
-import type { DependencyStatus, SystemStatusDetail } from '../../api/opsTypes';
+import type { DependencyStatus, SecurityIntegrations, SystemStatusDetail } from '../../api/opsTypes';
 import { CopyButton } from '../../components/CopyButton';
 import { DataTable, type Column } from '../../components/DataTable';
 import { ErrorNote } from '../../components/ErrorNote';
@@ -49,6 +49,126 @@ function ConfigPanel() {
         </a>
       </p>
     </Panel>
+  );
+}
+
+function OnOff({ on }: { on: boolean }) {
+  return <StatusDot tone={on ? 'ok' : 'neutral'} label={on ? 'On' : 'Off'} />;
+}
+
+/**
+ * Kerberos sign-in, the audit forwarder to a SIEM and Vault, as this node
+ * started with them (hangar.yaml). Shown to system:settings:admin, the only
+ * callers the server reports them to.
+ */
+function IntegrationsPanel({ integrations: i }: { integrations: SecurityIntegrations }) {
+  const { kerberos: k, syslog: s, vault: v } = i;
+  return (
+    <section className="system-integrations" aria-labelledby="integrations-title">
+      <h2 className="section-label" id="integrations-title">
+        Security integrations
+      </h2>
+      <div className="system-grid system-grid--3">
+        <Panel title="Kerberos sign-in" titleId="kerberos-title">
+          <dl className="facts facts--stack">
+            <div>
+              <dt>State</dt>
+              <dd>
+                <OnOff on={k.enabled} />
+              </dd>
+            </div>
+            {k.enabled && (
+              <>
+                <div>
+                  <dt>Service principal</dt>
+                  <dd className="facts__mono">{k.service_principal || <span className="meta">From the ticket</span>}</dd>
+                </div>
+                <div>
+                  <dt>Realms</dt>
+                  <dd>{k.realms.length ? k.realms.join(', ') : <span className="meta">Any the keytab trusts</span>}</dd>
+                </div>
+              </>
+            )}
+          </dl>
+          {!k.enabled && <p className="meta">Set auth.kerberos to let domain-joined browsers sign in with their ticket.</p>}
+        </Panel>
+        <Panel title="Audit events to a SIEM" titleId="syslog-title">
+          <dl className="facts facts--stack">
+            <div>
+              <dt>State</dt>
+              <dd>
+                <OnOff on={s.enabled} />
+              </dd>
+            </div>
+            {s.enabled && (
+              <>
+                <div>
+                  <dt>Receiver</dt>
+                  <dd className="facts__mono">
+                    {s.address}
+                    {s.protocol && <span className="meta"> · {s.protocol.toUpperCase()}</span>}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Since this node started</dt>
+                  <dd>
+                    {s.sent.toLocaleString('en-US')} sent
+                    {s.dropped > 0 ? (
+                      <span className="system-integrations__warn">
+                        {' · '}
+                        {s.dropped.toLocaleString('en-US')} dropped: the queue was full and the SIEM missed them (the audit log has them)
+                      </span>
+                    ) : (
+                      <span className="meta"> · none dropped</span>
+                    )}
+                  </dd>
+                </div>
+              </>
+            )}
+          </dl>
+          {!s.enabled && <p className="meta">Set audit.syslog.address to forward every audit event as it is recorded.</p>}
+        </Panel>
+        <Panel title="Vault" titleId="vault-title">
+          <dl className="facts facts--stack">
+            <div>
+              <dt>State</dt>
+              <dd>
+                <OnOff on={v.enabled} />
+              </dd>
+            </div>
+            {v.enabled && (
+              <>
+                <div>
+                  <dt>Address</dt>
+                  <dd className="facts__mono">{v.address}</dd>
+                </div>
+                <div>
+                  <dt>Sign-in</dt>
+                  <dd>{v.auth_method ?? 'token'}</dd>
+                </div>
+                <div>
+                  <dt>Settings read</dt>
+                  <dd>
+                    {v.settings}
+                    {v.read_at && (
+                      <span className="meta">
+                        {' · '}
+                        <Time value={v.read_at} mode="relative" inline />
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              </>
+            )}
+          </dl>
+          {v.enabled ? (
+            <p className="meta">Read when the server starts; a failed read stops the start.</p>
+          ) : (
+            <p className="meta">Set vault.address to read secrets such as database.url from Vault at start.</p>
+          )}
+        </Panel>
+      </div>
+    </section>
   );
 }
 
@@ -165,6 +285,8 @@ export function SystemAboutPage() {
         </Panel>
       </div>
 
+
+      {sys?.integrations && <IntegrationsPanel integrations={sys.integrations} />}
 
       {canReadSettings && <ConfigPanel />}
     </>

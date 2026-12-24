@@ -6,10 +6,16 @@ describe('sidebar', () => {
     expect(NAV.map((s) => [s.title, s.items.map((i) => i.label)])).toEqual([
       ['Registry', ['Overview', 'Packages', 'Search', 'Repositories', 'Promotions']],
       ['Storage', ['Blob stores', 'Cleanup policies']],
-      ['Security', ['Vulnerabilities', 'Access', 'Projects', 'Audit log']],
+      ['Security', ['Vulnerabilities', 'Advisory database', 'Access', 'Projects', 'Audit log']],
       ['Operations', ['Scheduled tasks', 'System']],
       ['Settings', ['Authentication', 'Proxies', 'Webhooks', 'CI trust']],
     ]);
+  });
+
+  it('shows the advisory database to who may read the security settings', () => {
+    const security = (p: string[]) => visibleNav(p).find((s) => s.title === 'Security')?.items.map((i) => i.label);
+    expect(security(['repo:*:read', 'system:security:read'])).toEqual(['Vulnerabilities', 'Advisory database', 'Projects']);
+    expect(security(['repo:*:read'])).toEqual(['Vulnerabilities', 'Projects']);
   });
 
   it('shows webhooks to who may read them, without the other settings', () => {
@@ -38,6 +44,8 @@ describe('sidebar', () => {
     ['/settings/webhooks', '/settings/webhooks'],
     ['/settings/trust-policies', '/settings/trust-policies'],
     ['/audit', '/audit'],
+    ['/vulnerabilities', '/vulnerabilities'],
+    ['/vulnerabilities/database', '/vulnerabilities/database'],
   ])('lights up the right entry on %s', (path, to) => {
     expect(activeNav(path)).toBe(to);
   });

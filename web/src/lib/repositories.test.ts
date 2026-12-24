@@ -83,7 +83,7 @@ describe('YAML preview', () => {
   it('sends a Hugging Face pickle policy other than the default', () => {
     const f: RepoForm = { ...initialRepoForm('huggingface'), name: 'hf', type: 'proxy', remoteUrl: 'https://huggingface.co', blobStore: 'fs-local' };
     expect(toRepositoryInput(f).config.format).toBeUndefined();
-    expect(toRepositoryInput({ ...f, hfPickle: 'scan' }).config.format).toEqual({ pickle: 'scan' });
+    expect(toRepositoryInput({ ...f, modelPickle: 'scan' }).config.format).toEqual({ pickle: 'scan' });
     expect(toRepositoryInput({ ...f, hfDenyRemoteCode: true }).config.format).toEqual({ remote_code: 'deny' });
     expect(toRepositoryInput({ ...f, hfDenyGated: true, licenseCommercialOnly: true }).config).toMatchObject({ format: { gated: 'deny' }, license_policy: { commercial_only: true } });
   });

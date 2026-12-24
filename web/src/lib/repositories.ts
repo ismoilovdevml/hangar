@@ -200,8 +200,8 @@ export interface RepoForm {
   goSumdbs: string[];
   /** Go proxy: where checksum database requests are forwarded. */
   goSumdbVia: SumdbVia;
-  /** Hugging Face pickle policy (config.format.pickle). */
-  hfPickle: PicklePolicy;
+  /** Hugging Face and MLflow: model files that run code when loaded (config.format.pickle). */
+  modelPickle: PicklePolicy;
   /** Hugging Face: refuse Python files trust_remote_code would run (config.format.remote_code). */
   hfDenyRemoteCode: boolean;
   /** Hugging Face: refuse gated models (config.format.gated). */
@@ -216,7 +216,7 @@ export interface RepoForm {
   dockerSignatureKeys: string;
   /** Docker hosted/proxy: keyless signers, one per line: the OIDC issuer, a space, the certificate identity; ~ marks a regular expression (signature_policy.identities). */
   dockerSignatureIdentities: string;
-  /** Docker hosted/proxy: a custom Sigstore trusted_root.json, kept as stored (the form does not edit it). */
+  /** Docker hosted/proxy: a custom Sigstore trusted_root.json for keyless signers, as pasted (signature_policy.trusted_root); empty = the public Sigstore. */
   dockerTrustedRoot: string;
   /** Docker proxy: registries asked when the remote is rate limited or down (config.format.mirrors). */
   dockerMirrors: string[];
@@ -254,6 +254,7 @@ export function formatSettingKeys(format: Format | undefined, type: RepositoryTy
   if (format === 'docker' && type === 'proxy') return ['signature_policy', 'mirrors'];
   if (format === 'docker' && type === 'hosted') return ['signature_policy'];
   if (format === 'huggingface') return ['pickle', 'remote_code', 'gated'];
+  if (format === 'mlflow') return ['pickle'];
   return [];
 }
 
@@ -346,7 +347,7 @@ export function initialRepoForm(format?: Format, type?: RepositoryType): RepoFor
     mavenSnapshotRemoveOnRelease: false,
     goSumdbs: [...GO_DEFAULT_SUMDBS],
     goSumdbVia: 'database',
-    hfPickle: 'allow',
+    modelPickle: 'allow',
     hfDenyRemoteCode: false,
     hfDenyGated: false,
     cargoDownloadUrl: '',
@@ -396,6 +397,7 @@ export type RepoFormField =
   | 'remoteKeys'
   | 'dockerSignatureKeys'
   | 'dockerSignatureIdentities'
+  | 'dockerTrustedRoot'
   | 'dockerMirrors'
   | 'distro';
 
@@ -567,6 +569,8 @@ export function validateRepoForm(
     const msg = signatureKeysError(f.dockerSignatureKeys, f.dockerEnforceSignatures && !(ids.identities.length > 0));
     if (msg) e.dockerSignatureKeys = msg;
     if (ids.error) e.dockerSignatureIdentities = ids.error;
+    const root = trustedRootError(f.dockerTrustedRoot, ids.identities.length > 0);
+    if (root) e.dockerTrustedRoot = root;
   }
   if (keys.includes('mirrors') && f.dockerMirrors.some((m) => !/^https?:\/\/[^/@\s?#]+(\/[^\s?#@]*)?$/.test(m))) {
     e.dockerMirrors = 'Use registry URLs such as https://mirror.gcr.io (no credentials).';
@@ -619,7 +623,7 @@ export function formatSettings(f: RepoForm): Record<string, unknown> {
   if (keys.includes('snapshot_remove_on_release') && f.mavenSnapshotRemoveOnRelease) out.snapshot_remove_on_release = true;
   if (keys.includes('sumdbs') && JSON.stringify(f.goSumdbs) !== JSON.stringify(GO_DEFAULT_SUMDBS)) out.sumdbs = [...f.goSumdbs];
   if (keys.includes('sumdb_via') && f.goSumdbVia === 'remote') out.sumdb_via = 'remote';
-  if (keys.includes('pickle') && f.hfPickle !== 'allow') out.pickle = f.hfPickle;
+  if (keys.includes('pickle') && f.modelPickle !== 'allow') out.pickle = f.modelPickle;
   if (keys.includes('remote_code') && f.hfDenyRemoteCode) out.remote_code = 'deny';
   if (keys.includes('gated') && f.hfDenyGated) out.gated = 'deny';
   if (keys.includes('download_url') && f.cargoDownloadUrl.trim()) out.download_url = f.cargoDownloadUrl.trim();
@@ -659,6 +663,25 @@ export function signatureKeysError(text: string, enforce: boolean): string | nul
   const { blocks, stray } = pemPublicKeys(text);
   if (stray) return 'Paste PEM public keys (-----BEGIN PUBLIC KEY----- … -----END PUBLIC KEY-----), as in cosign.pub.';
   if (enforce && blocks.length === 0) return 'Add the public key that signs your images (cosign.pub), or a keyless signer.';
+  return null;
+}
+
+/**
+ * What is wrong with a pasted Sigstore trusted_root.json; null when it is
+ * empty or a JSON object. The server checks it is a trusted root. It is only
+ * used for keyless signers, so it needs at least one.
+ */
+export function trustedRootError(text: string, hasSigners: boolean): string | null {
+  const t = text.trim();
+  if (!t) return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(t);
+  } catch {
+    return 'This is not valid JSON. Paste the whole trusted_root.json file.';
+  }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return 'Paste the trusted_root.json file: a JSON object.';
+  if (!hasSigners) return 'A trusted root is only used for keyless signers. Add a signer above, or clear this field.';
   return null;
 }
 

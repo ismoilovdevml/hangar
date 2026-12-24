@@ -212,3 +212,10 @@
   .vsum { grid-template-columns: minmax(0, 1fr); }
   .vsum__severities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- advisory database (offline OSV) ---------- */
+.advisory-db__source { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.advisory-db__source p { margin: 0; }
+.advisory-db__import { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px 18px; align-items: start; }
+.advisory-db__actions, .advisory-db__import > .form-error { grid-column: 1 / -1; }
+.advisory-db__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

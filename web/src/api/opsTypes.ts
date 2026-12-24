@@ -77,6 +77,7 @@ export type ListAuditQuery = NonNullable<operations['listAuditEvents']['paramete
 
 export type BuildInfo = Schemas['BuildInfo'];
 export type DependencyStatus = Schemas['DependencyStatus'];
+export type SecurityIntegrations = Schemas['SecurityIntegrations'];
 export type ClusterNode = Schemas['Node'];
 export type ClusterStatus = Schemas['ClusterStatus'];
 

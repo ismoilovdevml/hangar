@@ -416,3 +416,54 @@ describe('system area', () => {
     server.events.removeAllListeners();
   });
 });
+
+describe('security integrations on About', () => {
+  it('shows Kerberos, the SIEM forwarder and Vault to a settings administrator', async () => {
+    renderApp('/system/about');
+    const siem = await screen.findByRole('region', { name: 'Audit events to a SIEM' });
+    expect(within(siem).getByText('On')).toBeInTheDocument();
+    expect(within(siem).getByText('siem.acme.io:6514')).toBeInTheDocument();
+    expect(within(siem).getByText(/18,342 sent/)).toBeInTheDocument();
+    expect(within(siem).getByText(/none dropped/)).toBeInTheDocument();
+    const vault = screen.getByRole('region', { name: 'Vault' });
+    expect(within(vault).getByText('https://vault.acme.io:8200')).toBeInTheDocument();
+    expect(within(vault).getByText('kubernetes')).toBeInTheDocument();
+    const kerberos = screen.getByRole('region', { name: 'Kerberos sign-in' });
+    expect(within(kerberos).getByText('Off')).toBeInTheDocument();
+    expect(within(kerberos).getByText(/Set auth\.kerberos/)).toBeInTheDocument();
+  });
+
+  it('says in words when the SIEM missed events, and lists the Kerberos realms', async () => {
+    server.use(
+      http.get('*/api/v1/system/status', () =>
+        HttpResponse.json({
+          state: 'ok', message: 'All systems normal', version: '1.0.0', instance_name: 'acme', nodes_up: 1, nodes_total: 1,
+          integrations: {
+            kerberos: { enabled: true, service_principal: 'HTTP/pkg.acme.io', realms: ['CORP.ACME.IO'] },
+            syslog: { enabled: true, address: 'siem:514', protocol: 'udp', sent: 10, dropped: 2 },
+            vault: { enabled: false, settings: 0 },
+          },
+        }),
+      ),
+    );
+    renderApp('/system/about');
+    const siem = await screen.findByRole('region', { name: 'Audit events to a SIEM' });
+    expect(within(siem).getByText(/2 dropped: the queue was full and the SIEM missed them/)).toBeInTheDocument();
+    const kerberos = screen.getByRole('region', { name: 'Kerberos sign-in' });
+    expect(within(kerberos).getByText('HTTP/pkg.acme.io')).toBeInTheDocument();
+    expect(within(kerberos).getByText('CORP.ACME.IO')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Vault' })).getByText('Off')).toBeInTheDocument();
+  });
+
+  it('shows nothing when the server leaves them out (not a settings administrator)', async () => {
+    withPrivileges(['repo:*:read']);
+    server.use(
+      http.get('*/api/v1/system/status', () =>
+        HttpResponse.json({ state: 'ok', message: 'All systems normal', version: '1.0.0', instance_name: 'acme', nodes_up: 1, nodes_total: 1 }),
+      ),
+    );
+    renderApp('/system/about');
+    expect(await screen.findByRole('region', { name: 'Endpoints' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Security integrations' })).not.toBeInTheDocument();
+  });
+});

@@ -192,3 +192,61 @@ func TestSystemNodesQuietWhenClientLeaves(t *testing.T) {
 		t.Fatalf("database failure logged %+v", p.Items)
 	}
 }
+
+// Kerberos, the audit syslog forwarder and Vault are reported to
+// system:settings:admin only; the status everyone reads leaves them out.
+func TestSystemStatusIntegrations(t *testing.T) {
+	f, _ := monitorFixture(t)
+	read := time.Date(2026, 12, 24, 8, 0, 0, 0, time.UTC)
+	f.api.Integrations = func() Integrations {
+		return Integrations{
+			Kerberos: KerberosStatus{Enabled: true, ServicePrincipal: "HTTP/hangar.example.com"},
+			Syslog:   SyslogStatus{Enabled: true, Address: "siem.example.com:6514", Protocol: "tls", Sent: 42, Dropped: 3},
+			Vault:    VaultStatus{Enabled: true, Address: "https://vault.example.com:8200", AuthMethod: "approle", Settings: 2, ReadAt: &read},
+		}
+	}
+	for _, who := range []string{"", "alice", "viewer"} {
+		body := f.expect(who, "GET", "/api/v1/system/status", nil, 200)
+		if strings.Contains(string(body), "integrations") || strings.Contains(string(body), "siem.example.com") {
+			t.Errorf("%q sees the integrations: %s", who, body)
+		}
+	}
+	var st systemStatus
+	body := f.expect("admin", "GET", "/api/v1/system/status", nil, 200)
+	_ = json.Unmarshal(body, &st)
+	in := st.Integrations
+	if in == nil || !in.Kerberos.Enabled || in.Kerberos.ServicePrincipal != "HTTP/hangar.example.com" || in.Kerberos.Realms == nil ||
+		in.Syslog.Protocol != "tls" || in.Syslog.Sent != 42 || in.Syslog.Dropped != 3 ||
+		in.Vault.AuthMethod != "approle" || in.Vault.Settings != 2 || in.Vault.ReadAt == nil || !in.Vault.ReadAt.Equal(read) {
+		t.Fatalf("admin integrations = %s", body)
+	}
+	if !strings.Contains(string(body), `"realms":[]`) {
+		t.Errorf("no realms is not an empty list: %s", body)
+	}
+
+	// Without the reporter the section is left out for everyone.
+	f.api.Integrations = nil
+	if body := f.expect("admin", "GET", "/api/v1/system/status", nil, 200); strings.Contains(string(body), "integrations") {
+		t.Errorf("integrations without a reporter: %s", body)
+	}
+}
+
+func TestSyslogTargetAndVaultAddress(t *testing.T) {
+	for in, want := range map[string][2]string{
+		"udp://siem:514":          {"udp", "siem:514"},
+		"tls://siem.example:6514": {"tls", "siem.example:6514"},
+		"http://siem:514":         {"", ""},
+		"siem:514":                {"", ""},
+	} {
+		proto, host, _ := SyslogTarget(in)
+		if proto != want[0] || host != want[1] {
+			t.Errorf("SyslogTarget(%q) = %q %q, want %q", in, proto, host, want)
+		}
+	}
+	if got := VaultAddress("https://user:pw@vault.example.com:8200/?x=1#f"); got != "https://vault.example.com:8200/" {
+		t.Errorf("VaultAddress = %q", got)
+	}
+	if got := VaultAddress("not a url"); got != "" {
+		t.Errorf("VaultAddress(bad) = %q", got)
+	}
+}

@@ -31,6 +31,7 @@ export type AppPath =
   | '/blob-stores'
   | '/cleanup'
   | '/vulnerabilities'
+  | '/vulnerabilities/database'
   | '/access'
   | '/projects'
   | '/audit'
@@ -108,6 +109,13 @@ export const NAV: NavSection[] = [
     title: 'Security',
     items: [
       { to: '/vulnerabilities', label: 'Vulnerabilities', icon: IconShield, keywords: 'cve scanning findings quarantine' },
+      {
+        to: '/vulnerabilities/database',
+        label: 'Advisory database',
+        icon: IconDatabase,
+        keywords: 'osv offline air-gapped advisories import all.zip export vulnerability data',
+        requires: GATES.advisoryDatabase,
+      },
       {
         to: '/access',
         label: 'Access',

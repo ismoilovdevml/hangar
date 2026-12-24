@@ -80,6 +80,7 @@ export type ContainerImage = Schemas['ContainerImage'];
 export type PublishedComponentPage = Schemas['PublishedComponentPage'];
 export type Asset = Schemas['Asset'];
 export type AssetPage = Schemas['AssetPage'];
+export type ModelScan = Schemas['ModelScan'];
 export type Finding = Schemas['Finding'];
 export type FindingPage = Schemas['FindingPage'];
 export type Severity = Schemas['Severity'];

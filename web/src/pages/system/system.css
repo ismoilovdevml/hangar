@@ -172,3 +172,9 @@ button.check__row:hover { background: var(--wash-strong); }
 .replication-target:last-child { border-bottom: 0; }
 .replication-target__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .replication-target__error { margin: 0; color: var(--bad-ink); font-size: 13px; }
+
+/* ---------- About: security integrations ---------- */
+.system-integrations { display: flex; flex-direction: column; gap: 10px; }
+.system-integrations .section-label { margin: 0; }
+.system-grid.system-grid--3 { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.system-integrations__warn { color: var(--bad-ink); font-weight: 600; }
