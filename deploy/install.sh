@@ -57,7 +57,7 @@ upgrade: data, secrets and settings are kept; flags change a setting.
   -y, --yes                do not ask; use flags and defaults
 
 Advanced:
-  --version TAG            release to install, e.g. v0.14.3 (default latest)
+  --version TAG            release to install, e.g. v0.15.0 (default latest)
   --bind ADDR              host address the port is published on (default
                            127.0.0.1 with caddy, else 0.0.0.0)
   --trusted-proxies CIDRS  your reverse proxy's addresses, comma-separated

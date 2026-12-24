@@ -8,8 +8,8 @@ description: >-
   repositories, with vulnerability scanning, SBOMs and policies, behind one
   stateless, horizontally scalable server.
 type: application
-version: 0.14.3
-appVersion: "0.14.3"
+version: 0.15.0
+appVersion: "0.15.0"
 kubeVersion: ">=1.27.0-0"
 home: https://hangarregistry.com
 icon: https://hangarregistry.com/assets/img/logo.svg
@@ -84,12 +84,12 @@ annotations:
   # cannot find them itself). check-chart-version.sh keeps the tags in step.
   artifacthub.io/images: |
     - name: hangar
-      image: ghcr.io/ismoilovdevml/hangar:0.14.3
+      image: ghcr.io/ismoilovdevml/hangar:0.15.0
       platforms:
         - linux/amd64
         - linux/arm64
     - name: hangar-scanner
-      image: ghcr.io/ismoilovdevml/hangar-scanner:0.14.3
+      image: ghcr.io/ismoilovdevml/hangar-scanner:0.15.0
     - name: trivy
       image: aquasec/trivy:0.76.2
   artifacthub.io/links: |
