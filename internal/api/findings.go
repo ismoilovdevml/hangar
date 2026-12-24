@@ -29,6 +29,7 @@ type Scanner interface {
 	QueueRepositoryScan(ctx context.Context, repo *core.Repository) (int, error)
 	Trend(ctx context.Context, repoIDs []string, repository string, days int) ([]scanning.TrendPoint, error)
 	Status(ctx context.Context, repoIDs []string) (*scanning.Status, error)
+	FindingPosture(ctx context.Context, repoIDs []string) (*scanning.FindingPosture, error)
 
 	FixPlan(ctx context.Context, q scanning.FixPlanQuery) (*scanning.FixPlan, error)
 	Pullers(ctx context.Context, f *scanning.Finding, windowDays int) (*scanning.Pullers, error)

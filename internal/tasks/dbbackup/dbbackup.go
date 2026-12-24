@@ -50,8 +50,8 @@ type Config struct {
 	Encrypt *bool `json:"encrypt,omitempty"`
 }
 
-// encrypt reports whether backups of c are encrypted.
-func (c Config) encrypt() bool { return c.Encrypt == nil || *c.Encrypt }
+// Encrypted reports whether backups of c are encrypted.
+func (c Config) Encrypted() bool { return c.Encrypt == nil || *c.Encrypt }
 
 var nameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,62}$`)
 
@@ -193,7 +193,7 @@ func (b *Backup) Run(ctx context.Context, c Config, progress func(float64, strin
 	if repo.Config.AnonymousRead {
 		return nil, fmt.Errorf("repository %s can be read anonymously; backups hold every user and token: %w", repo.Name, core.ErrInvalid)
 	}
-	if c.encrypt() && len(b.secret) == 0 {
+	if c.Encrypted() && len(b.secret) == 0 {
 		return nil, fmt.Errorf("encrypted backups need security.secret_key; set it, or encrypt: false: %w", core.ErrInvalid)
 	}
 	tmp, err := os.CreateTemp("", "hangar-db-*.tar.gz")
@@ -204,7 +204,7 @@ func (b *Backup) Run(ctx context.Context, c Config, progress func(float64, strin
 	progress(0.05, "Reading the database")
 	var w io.Writer = tmp
 	var sealer io.WriteCloser
-	if c.encrypt() {
+	if c.Encrypted() {
 		if sealer, err = backup.Encrypt(tmp, b.secret); err != nil {
 			return nil, err
 		}
@@ -217,7 +217,7 @@ func (b *Backup) Run(ctx context.Context, c Config, progress func(float64, strin
 	if err != nil {
 		return nil, fmt.Errorf("dump: %w", err)
 	}
-	res := &Result{Tables: len(m.Tables), SchemaVersion: m.SchemaVersion, Encrypted: c.encrypt()}
+	res := &Result{Tables: len(m.Tables), SchemaVersion: m.SchemaVersion, Encrypted: c.Encrypted()}
 	for _, t := range m.Tables {
 		res.Rows += t.Rows
 	}
@@ -235,14 +235,14 @@ func (b *Backup) Run(ctx context.Context, c Config, progress func(float64, strin
 	}
 	name := "hangar-db-" + m.CreatedAt.UTC().Format("20060102T150405Z") + ".tar.gz"
 	ct := "application/gzip"
-	if c.encrypt() {
+	if c.Encrypted() {
 		name += ".enc"
 		ct = "application/octet-stream"
 	}
 	res.Path, res.Bytes = Dir+"/"+name, n
 	if _, _, err := b.comps.Publish(ctx, repo, core.PublishRequest{
 		Component: &core.Component{Namespace: Dir, Name: name, Attributes: map[string]any{
-			"schema_version": m.SchemaVersion, "tables": len(m.Tables), "rows": res.Rows, "hangar": b.version, "encrypted": c.encrypt()}},
+			"schema_version": m.SchemaVersion, "tables": len(m.Tables), "rows": res.Rows, "hangar": b.version, "encrypted": c.Encrypted()}},
 		Assets: []*core.Asset{{Path: res.Path, Kind: core.AssetContent, BlobDigest: d, Size: n,
 			ContentType: ct, Checksums: map[string]string{"sha256": d.Hex()}}},
 	}); err != nil {

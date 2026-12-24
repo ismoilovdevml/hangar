@@ -10,7 +10,7 @@ the REST API (`api/openapi.yaml`, tag `access`).
 |---|---|
 | Member | A person. Local members sign in with a password; members from OIDC, LDAP or SAML are created at first sign-in and their profile is managed by the provider. |
 | Service account | A non-human identity for CI and automation. It has no password and authenticates only with tokens that an administrator creates. |
-| Role | A named set of privileges. Built-in: **Admin**, **Publisher**, **Reader**, **CI deployer**. Custom roles can be created, edited and deleted. |
+| Role | A named set of privileges. Built-in: **Admin**, **Publisher**, **Reader**, **CI deployer**, **Security Auditor**, **Security Officer**. Custom roles can be created, edited and deleted. |
 | Privilege | `repo:<pattern>:<action>` or `system:<area>:<action>`; `system:*` is everything administrative. |
 | Personal access token | A secret (`hgr_…`) that acts for its owner, limited to its **scopes** and always expiring. |
 | Session | A browser sign-in (cookie). Listed with address, browser and last activity; can be ended. |
@@ -43,6 +43,20 @@ anonymous access.
 | Publisher | `repo:*:read`, `repo:*:write` |
 | Reader | `repo:*:read` |
 | CI deployer | `repo:*:read`, `repo:*:write`, `repo:*:delete` |
+| Security Auditor | `repo:*:read`, `system:security:read`, `system:audit:read`, `system:users:read`, `system:tokens:read`, `system:settings:read`, `system:cluster:read` |
+| Security Officer | `repo:*:read`, `system:security:admin`, `system:audit:read`, `system:users:read`, `system:tokens:read`, `system:settings:read`, `system:cluster:read` |
+
+**Security Auditor** is for an InfoSec or audit team: it reads every
+repository, package, SBOM and finding, the fix plan, the advisory database,
+the security posture, the audit log, people, roles and tokens (never their
+secrets), the settings and the system status, and changes nothing.
+**Security Officer** adds triage: it waives findings and revokes waivers
+(which releases or re-quarantines the versions they hold back), assigns
+findings, scans on demand and imports offline advisory datasets. Neither can
+publish, delete or reconfigure repositories, approve a promotion (that needs
+`write` on the target repository), manage people or tokens, or change
+settings. Turning on a repository's quarantine or license policy is a
+repository setting, so it stays with the repository's administrators.
 
 Built-in roles cannot be changed or deleted. At least one enabled member
 always keeps **Admin**: the last one cannot be disabled, deleted or demoted.

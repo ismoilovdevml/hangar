@@ -1604,6 +1604,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/security/posture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How protected the registry is, in counts
+         * @description One answer for a security review: the policies of the hosted and proxy repositories, the open critical and high findings and how many of them are in versions downloaded within `scanning.in_use_window`, waivers about to expire, where the scanner reads advisories, the sign-in methods in effect, whether audit events are forwarded to a SIEM and whether the database is backed up on a schedule. Counts cover the repositories the caller may read. Requires `system:security:read` (or `:write`).
+         */
+        get: operations["getSecurityPosture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cleanup-policies": {
         parameters: {
             query?: never;
@@ -4925,6 +4945,109 @@ export interface components {
             days: number;
             items: components["schemas"]["FindingTrendPoint"][];
         };
+        SecurityPosture: {
+            /** Format: date-time */
+            generated_at: string;
+            /** @description The readable hosted and proxy repositories (groups serve their members' content and have no policies of their own). */
+            repositories: {
+                total: number;
+                /** @description Of a format the scanner reads (APT and RPM once their distribution release is known; docker with image scanning) */
+                scannable: number;
+                /** @description Scannable repositories that scan every new package */
+                scan_on_arrival: number;
+                /** @description Scannable repositories that block versions with critical findings */
+                quarantine_critical: number;
+                /** @description Repositories with a license policy */
+                license_policy: number;
+                docker: number;
+                /** @description Docker repositories that serve signed images only */
+                signature_policy: number;
+                hosted: number;
+                /** @description Hosted repositories where a promotion needs a second person */
+                promotion_approval: number;
+                /** @description Hosted repositories where a published version cannot be replaced (write policy allow_once or deny) */
+                immutable: number;
+                /** @description Scannable repositories that do not scan new packages, by name (at most 50) */
+                not_scanning: string[];
+            };
+            findings: {
+                /** @description Open or assigned critical findings */
+                critical: number;
+                /** @description Open or assigned high findings */
+                high: number;
+                /** @description Of the critical ones */
+                critical_in_use: number;
+                high_in_use: number;
+                /** @description scanning.in_use_window in days, as the fix plan's in_use */
+                in_use_days: number;
+                /** @description Findings under a waiver */
+                waived: number;
+                /** @description Waivers that end within waiver_expiry_days; their findings count as open again */
+                waivers_expiring: number;
+                waiver_expiry_days: number;
+                /** @description Versions blocked from download by a vulnerability or a license policy */
+                quarantined: number;
+            };
+            scanning: {
+                /** @description scanning.enabled */
+                enabled: boolean;
+                /**
+                 * @description Where advisories come from: the OSV API or the imported offline database (scanning.osv.source)
+                 * @enum {string}
+                 */
+                source: "api" | "offline";
+                /** @description Offline OSV datasets imported */
+                datasets: number;
+                /**
+                 * Format: date-time
+                 * @description The latest dataset import
+                 */
+                newest_import_at: string | null;
+                /** @description Container images are scanned (scanner.trivy_url) */
+                image_scanning: boolean;
+                coverage: components["schemas"]["ScanCoverage"];
+            };
+            sign_in: {
+                local: boolean;
+                oidc: boolean;
+                ldap: boolean;
+                saml: boolean;
+                kerberos: boolean;
+                /** @description SCIM provisioning */
+                scim: boolean;
+                /** @description auth.password.min_length */
+                password_min_length: number;
+                /** @description false when auth.password.allow_weak is set */
+                guessable_passwords_refused: boolean;
+                /** @description Failed sign-ins from one address that lock a username out; 0: lockout is off */
+                lockout_attempts: number;
+            };
+            audit: {
+                /** @description Audit events are forwarded to a SIEM (audit.syslog) */
+                syslog: boolean;
+                /** @enum {string} */
+                syslog_protocol?: "udp" | "tcp" | "tls";
+                /** @description Events this node could not forward since it started (the database keeps them) */
+                syslog_dropped: number;
+                /** @description Database backup tasks; null when the server has no scheduled tasks */
+                backups: null | {
+                    /** @description Enabled backup tasks with a schedule */
+                    scheduled: number;
+                    /** @description Of those */
+                    encrypted: number;
+                    /** @description The newest run of any backup task */
+                    last_run: null | {
+                        /** @enum {string} */
+                        status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+                        /**
+                         * Format: date-time
+                         * @description When it finished
+                         */
+                        at: string;
+                    };
+                };
+            };
+        };
         ScanningStatus: {
             enabled: boolean;
             /** @example osv */
@@ -4933,15 +5056,17 @@ export interface components {
             source_url: string;
             rescan_interval: components["schemas"]["Duration"];
             supported_formats: string[];
-            coverage: {
-                scanned: number;
-                failed: number;
-                never: number;
-                unsupported: number;
-                /** Format: date-time */
-                last_scan_at: string | null;
-            };
+            coverage: components["schemas"]["ScanCoverage"];
             images?: components["schemas"]["ImageScanningStatus"];
+        };
+        /** @description The components of the readable repositories by scan state */
+        ScanCoverage: {
+            scanned: number;
+            failed: number;
+            never: number;
+            unsupported: number;
+            /** Format: date-time */
+            last_scan_at: string | null;
         };
         /** @description Container image scanning with Trivy (scanner.trivy_url) */
         ImageScanningStatus: {
@@ -9339,6 +9464,35 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             /** @description Scanning is turned off or not available */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSecurityPosture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The posture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityPosture"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Scanning or the posture is not available on this server */
             501: {
                 headers: {
                     [name: string]: unknown;

@@ -28,7 +28,7 @@ describe('access & audit: members', () => {
     expect((await within(audit).findAllByText(/to m\.nazarova/)).length).toBeGreaterThan(0);
     const tabs = screen.getByRole('navigation', { name: 'Access sections' });
     expect(within(tabs).getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getByRole('link', { name: /^Roles/ })).toHaveTextContent('Roles4');
+    expect(within(tabs).getByRole('link', { name: /^Roles/ })).toHaveTextContent('Roles6');
   });
 
   it('filters by status and role through the URL', async () => {

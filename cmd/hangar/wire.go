@@ -750,6 +750,7 @@ func build(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, metrics *
 		AuthRoutes:     api.RouteFunc(func(r chi.Router) { httpapi.Register(r, authSvc, authOpts) }),
 		ExtraRoutes:    []api.RouteRegistrar{settingsSvc, signer, trust, hooks, osvDB},
 		Integrations:   integrations(cfg, auditLog),
+		Posture:        posture(authSvc, osvDB.Store, offlineOSV),
 	}
 	restAPI.BlobStoreTester = blobStoreTester{keyring: keyring, dialGuard: guard.CheckServiceAddr}
 	// Open event streams end when their session or token stops working.

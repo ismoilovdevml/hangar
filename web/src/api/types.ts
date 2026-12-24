@@ -95,6 +95,7 @@ export type RepositoryScanQueued = Schemas['RepositoryScanQueued'];
 export type FindingTrend = Schemas['FindingTrend'];
 export type FindingTrendPoint = Schemas['FindingTrendPoint'];
 export type ScanningStatus = Schemas['ScanningStatus'];
+export type SecurityPosture = Schemas['SecurityPosture'];
 export type WaiverInput = Schemas['WaiverInput'];
 export type FixPlan = Schemas['FixPlan'];
 export type FixPlanSummary = Schemas['FixPlanSummary'];

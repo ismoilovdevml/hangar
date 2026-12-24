@@ -20,6 +20,7 @@ test('the demo boots signed in and navigates', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Primary' });
   for (const [link, heading, path] of [
     ['Repositories', 'Repositories', 'repositories'],
+    ['Security posture', 'Security posture', 'security'],
     ['Vulnerabilities', 'Vulnerabilities', 'vulnerabilities'],
     ['Scheduled tasks', 'Scheduled tasks', 'tasks'],
   ] as const) {

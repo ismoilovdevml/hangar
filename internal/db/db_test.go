@@ -173,7 +173,7 @@ func checkSchemaBehaviour(t *testing.T, pool *pgxpool.Pool) {
 	}
 	// Built-in roles are seeded.
 	var roles int
-	if err := pool.QueryRow(ctx, "SELECT count(*) FROM roles WHERE builtin").Scan(&roles); err != nil || roles != 4 {
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM roles WHERE builtin").Scan(&roles); err != nil || roles != 6 {
 		t.Errorf("builtin roles = %d (err=%v)", roles, err)
 	}
 	// Repository name rule is enforced by the database too.

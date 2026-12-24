@@ -92,6 +92,10 @@ func (s *fakeScanner) Status(context.Context, []string) (*scanning.Status, error
 	return &scanning.Status{Enabled: true, Source: "osv", Coverage: &scanning.Coverage{}}, nil
 }
 
+func (s *fakeScanner) FindingPosture(context.Context, []string) (*scanning.FindingPosture, error) {
+	return &scanning.FindingPosture{InUseDays: 30, WaiverExpiryDays: 14}, nil
+}
+
 func (s *fakeScanner) FixPlan(_ context.Context, q scanning.FixPlanQuery) (*scanning.FixPlan, error) {
 	s.planQuery = q
 	if q.Tab != "" && q.Tab != scanning.TabInUse && q.Tab != scanning.TabAll && q.Tab != scanning.TabWaived {

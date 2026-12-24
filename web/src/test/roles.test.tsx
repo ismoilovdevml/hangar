@@ -203,6 +203,7 @@ describe('administrator', () => {
       'Promotions',
       'Blob stores',
       'Cleanup policies',
+      'Security posture',
       'Vulnerabilities',
       'Advisory database',
       'Access',

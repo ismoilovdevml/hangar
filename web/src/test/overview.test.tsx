@@ -66,7 +66,7 @@ describe('overview', () => {
     expect(within(storage).getByText('6.14 TiB')).toBeInTheDocument();
     expect(within(storage).getByText('Docker 56% · 21 formats · no quota on fs-local')).toBeInTheDocument();
 
-    const security = card(/^Security/);
+    const security = card(/^Security(?! posture)/);
     expect(security).toHaveAttribute('href', '/vulnerabilities');
     // The one open critical finding the Vulnerabilities page lists, in the package it quarantined.
     expect(within(security).getByText('1 critical')).toBeInTheDocument();

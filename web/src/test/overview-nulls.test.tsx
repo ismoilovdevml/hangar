@@ -57,7 +57,7 @@ describe('overview with metrics the server does not report', () => {
     // The capacity is unknown because one store has no quota: the note names it.
     expect(await within(storage).findByText('Nothing stored yet · no quota on fs-local')).toBeInTheDocument();
 
-    expect(within(screen.getByRole('link', { name: /^Security/ })).getByText('Clean')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /^Security(?! posture)/ })).getByText('Clean')).toBeInTheDocument();
 
     // The store without a quota: the admin is pointed at it.
     const todo = screen.getByRole('region', { name: 'To do' });
@@ -93,7 +93,7 @@ describe('overview with metrics the server does not report', () => {
     const m = overview('today');
     useMetrics({ ...m, issues: { ...m.issues, critical: 0, scanning: { enabled: false, scanned_components: 0, last_scan_at: null } } });
     renderApp('/');
-    const security = await screen.findByRole('link', { name: /^Security/ });
+    const security = await screen.findByRole('link', { name: /^Security(?! posture)/ });
     expect(await within(security).findByText('Scanning off')).toBeInTheDocument();
     expect(within(security).queryByText('Clean')).not.toBeInTheDocument();
     const todo = screen.getByRole('region', { name: 'To do' });

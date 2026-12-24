@@ -1,7 +1,7 @@
 /**
  * Queries and mutations of the Vulnerabilities screen: the fix plan,
- * findings, waivers, assignees, who pulls a package, the scanner status and
- * on-demand scans.
+ * findings, waivers, assignees, who pulls a package, the scanner status,
+ * on-demand scans and the security posture.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiRequestError, apiFetch, buildUrl } from './client';
@@ -22,6 +22,7 @@ import type {
   ScanningStatus,
   ScanResult,
   SearchResult,
+  SecurityPosture,
   Severity,
 } from './types';
 
@@ -35,6 +36,7 @@ export const findingKeys = {
   assignees: (q: string) => ['findings', 'assignees', q] as const,
   rescan: ['findings', 'rescan'] as const,
   trend: (days: number) => ['findings', 'trend', days] as const,
+  posture: ['findings', 'posture'] as const,
 };
 
 /** Query parameters of GET /vulnerabilities/fix-plan. */
@@ -218,6 +220,14 @@ export function useScanningStatus() {
   return useQuery({
     queryKey: findingKeys.status,
     queryFn: ({ signal }) => apiFetch<ScanningStatus>('/scanning/status', { signal }),
+  });
+}
+
+/** GET /security/posture (system:security:read): waivers and scans change it, so it sits under the findings keys. */
+export function useSecurityPosture() {
+  return useQuery({
+    queryKey: findingKeys.posture,
+    queryFn: ({ signal }) => apiFetch<SecurityPosture>('/security/posture', { signal }),
   });
 }
 

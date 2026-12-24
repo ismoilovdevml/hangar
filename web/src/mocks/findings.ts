@@ -182,6 +182,15 @@ export const seedFindings = (now = Date.now()): Finding[] => SEEDS.map((s) => to
 /** Packages with a successful scan: the scanner status and the Overview say the same. */
 export const SCANNED_COMPONENTS = 9;
 
+/** The fix plan's window: a version downloaded within it is in use. */
+export const IN_USE_DAYS = 30;
+
+/** Whether the finding's version was downloaded within the in-use window. */
+export function findingInUse(f: Finding): boolean {
+  const use = f.component ? USAGE[f.component.id] : undefined;
+  return !!use && use.lastDays <= IN_USE_DAYS;
+}
+
 const initialState = () => ({
   findings: seedFindings(),
   enabled: true,
@@ -266,7 +275,7 @@ function buildPlan(list: Finding[], tab: string, now: number): FixPlan {
       waiver_until: f.waiver_until ?? null,
       component_id: f.component!.id,
       repository: f.component!.repository,
-      in_use: !!use && use.lastDays <= 30,
+      in_use: findingInUse(f),
       pulls: use?.pullers.reduce((n, p) => n + p.pulls, 0) ?? 0,
       clients: use?.pullers.length ?? 0,
       package: f.package,
@@ -353,7 +362,7 @@ function buildPlan(list: Finding[], tab: string, now: number): FixPlan {
   return {
     tab: tab as FixPlan['tab'],
     window_days: 7,
-    in_use_days: 30,
+    in_use_days: IN_USE_DAYS,
     pulls_since: new Date(now - 60 * DAY).toISOString().slice(0, 10),
     summary: {
       packages: openPlans.length,
@@ -435,6 +444,21 @@ function trend(list: Finding[], now: number): FindingTrendPoint[] {
       resolved: list.filter((f) => f.resolved_at && Date.parse(f.resolved_at) >= day && Date.parse(f.resolved_at) < next).length,
     };
   });
+}
+
+/** GET /scanning/status of the mock scanner. */
+export function mockScanningStatus(): ScanningStatus {
+  return {
+    enabled: state.enabled,
+    source: 'osv',
+    source_url: 'https://api.osv.dev',
+    rescan_interval: '24h0m0s',
+    supported_formats: state.images ? [...SCANNED_FORMATS, 'docker'] : SCANNED_FORMATS,
+    coverage: { scanned: SCANNED_COMPONENTS, failed: 1, never: 2, unsupported: 6, last_scan_at: new Date(Date.now() - 40 * 60_000).toISOString() },
+    images: state.images
+      ? { enabled: true, scanner: 'trivy', server_url: 'http://trivy:4954', platforms: 'all', version: '0.76.1', db_updated_at: new Date(Date.now() - 5 * 3_600_000).toISOString() }
+      : { enabled: false, scanner: 'trivy' },
+  };
 }
 
 export function findingsHandlers(guard: Guard, readableRepos: () => string[], repoFormat: (name: string) => Format | undefined) {
@@ -659,20 +683,7 @@ export function findingsHandlers(guard: Guard, readableRepos: () => string[], re
 
     http.get(
       api('/scanning/status'),
-      withGuard(() => {
-        const status: ScanningStatus = {
-          enabled: state.enabled,
-          source: 'osv',
-          source_url: 'https://api.osv.dev',
-          rescan_interval: '24h0m0s',
-          supported_formats: state.images ? [...SCANNED_FORMATS, 'docker'] : SCANNED_FORMATS,
-          coverage: { scanned: SCANNED_COMPONENTS, failed: 1, never: 2, unsupported: 6, last_scan_at: new Date(Date.now() - 40 * 60_000).toISOString() },
-          images: state.images
-            ? { enabled: true, scanner: 'trivy', server_url: 'http://trivy:4954', platforms: 'all', version: '0.76.1', db_updated_at: new Date(Date.now() - 5 * 3_600_000).toISOString() }
-            : { enabled: false, scanner: 'trivy' },
-        };
-        return HttpResponse.json(status);
-      }),
+      withGuard(() => HttpResponse.json(mockScanningStatus())),
     ),
 
     http.get(

@@ -50,6 +50,24 @@ function seed() {
     { id: 'r_2', name: 'Publisher', description: 'Read and publish to every repository', builtin: true, privileges: ['repo:*:read', 'repo:*:write'], group_mappings: [], member_count: 0 },
     { id: 'r_3', name: 'Reader', description: 'Read every repository', builtin: true, privileges: ['repo:*:read'], group_mappings: [], member_count: 0 },
     { id: 'r_4', name: 'CI deployer', description: 'Read every repository, publish and delete in hosted repositories', builtin: true, privileges: ['repo:*:delete', 'repo:*:read', 'repo:*:write'], group_mappings: [], member_count: 0 },
+    {
+      id: 'r_5',
+      name: 'Security Auditor',
+      description: 'Read every repository, finding, the audit log, people, roles and settings; change nothing',
+      builtin: true,
+      privileges: ['repo:*:read', 'system:audit:read', 'system:cluster:read', 'system:security:read', 'system:settings:read', 'system:tokens:read', 'system:users:read'],
+      group_mappings: [],
+      member_count: 0,
+    },
+    {
+      id: 'r_6',
+      name: 'Security Officer',
+      description: 'Security Auditor plus triage: waive and assign findings, scan, manage the advisory database',
+      builtin: true,
+      privileges: ['repo:*:read', 'system:audit:read', 'system:cluster:read', 'system:security:admin', 'system:settings:read', 'system:tokens:read', 'system:users:read'],
+      group_mappings: [],
+      member_count: 0,
+    },
   ];
   const token = (t: Partial<Token> & Pick<Token, 'id' | 'name' | 'owner'>): Token => ({
     prefix: `hgr_${t.id.slice(-4)}`,

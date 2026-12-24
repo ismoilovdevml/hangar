@@ -16,6 +16,7 @@ import { routingHandlers } from './routing';
 import { resetSigningState, signingHandlers } from './signing';
 import { resetTrustPoliciesState, trustPoliciesHandlers } from './trustPolicies';
 import { osvHandlers, resetOsvState } from './osv';
+import { postureHandlers } from './posture';
 import { projectsHandlers, resetProjectsState } from './projects';
 import { resetWebhooksState, webhooksHandlers } from './webhooks';
 import { openAPIHandlers } from './openapi';
@@ -199,6 +200,7 @@ export const handlers = [
   ...webhooksHandlers(guard, () => sessionBody().privileges ?? []),
   ...trustPoliciesHandlers(guard, () => sessionBody().privileges ?? []),
   ...osvHandlers(guard, () => sessionBody().privileges ?? []),
+  ...postureHandlers(guard, () => state.repositories, () => sessionBody().privileges ?? []),
   ...projectsHandlers(
     guard,
     () => sessionBody().privileges ?? [],

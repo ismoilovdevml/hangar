@@ -306,6 +306,9 @@ export function repositoryUrl(format: string, name: string): string {
 
 type RepoSeed = [name: string, format: Format, type: RepositoryType, description: string, bytes: number, status?: RepositoryStatus, extra?: Partial<Repository['config']>];
 
+/** The cosign public key models-oci checks images against (a demo key). */
+const MODELS_SIGNING_KEY = '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEq3l8ZbJ1mG2c5Wq3w0v8xH5pLzR3\nN0uYkqk2Vb1c9e7Tq4sXo6aGd1fP2rJm8hWl5yC0nQe3vBf6tDk9sZu1Kg==\n-----END PUBLIC KEY-----\n';
+
 const REPO_SEEDS: RepoSeed[] = [
   ['docker-all', 'docker', 'group', 'Single pull endpoint for every team', 0, 'online', { group: { members: ['docker-prod', 'dockerhub-proxy', 'ghcr-proxy'], write_member: 'docker-prod' } }],
   ['docker-prod', 'docker', 'hosted', 'Release images, immutable tags', 1.84 * TB, 'online', { hosted: { write_policy: 'allow', promotion_approval: true } }],
@@ -319,7 +322,7 @@ const REPO_SEEDS: RepoSeed[] = [
   ['ghcr-proxy', 'docker', 'proxy', '', 64 * GB, 'blocked', { proxy: { remote_url: 'https://ghcr.io', metadata_ttl: '6h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['maven-central', 'maven', 'proxy', '', 512 * GB, 'online', { proxy: { remote_url: 'https://repo1.maven.org/maven2/', metadata_ttl: '24h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['maven-all', 'maven', 'group', 'Releases, snapshots and Central', 0, 'online', { group: { members: ['maven-releases', 'maven-snapshots', 'maven-central'] } }],
-  ['pypi-proxy', 'pypi', 'proxy', '', 118 * GB, 'online', { proxy: { remote_url: 'https://pypi.org', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['pypi-proxy', 'pypi', 'proxy', '', 118 * GB, 'online', { proxy: { remote_url: 'https://pypi.org', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' }, license_policy: { deny: ['AGPL-3.0-only', 'SSPL-1.0'], unknown: 'allow', commercial_only: false } }],
   ['nuget-internal', 'nuget', 'hosted', 'Shared .NET libraries', 7.4 * GB],
   ['raw-artifacts', 'raw', 'hosted', 'Build outputs and installers', 64 * GB],
   ['raw-legacy', 'raw', 'hosted', 'Read-only archive', 210 * GB, 'offline'],
@@ -339,16 +342,16 @@ const REPO_SEEDS: RepoSeed[] = [
   ['playbooks-all', 'ansible', 'group', 'Platform collections and Galaxy', 0, 'online', { group: { members: ['platform-collections', 'public-galaxy'], write_member: 'platform-collections' } }],
   ['python-conda', 'conda', 'hosted', 'PySpark and data science builds', 6.2 * GB],
   ['python-conda-forge', 'conda', 'proxy', '', 74 * GB, 'online', { proxy: { remote_url: 'https://conda.anaconda.org/conda-forge/', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
-  ['huggingface-proxy', 'huggingface', 'proxy', 'huggingface.co models and datasets', 412 * GB, 'online', { proxy: { remote_url: 'https://huggingface.co', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['huggingface-proxy', 'huggingface', 'proxy', 'huggingface.co models and datasets', 412 * GB, 'online', { proxy: { remote_url: 'https://huggingface.co', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' }, license_policy: { commercial_only: true, unknown: 'quarantine' } }],
   ['models-internal', 'huggingface', 'hosted', 'Fine-tuned models of the ML team', 96 * GB],
-  ['models-oci', 'docker', 'hosted', 'Ollama and Docker Model Runner models', 140 * GB],
+  ['models-oci', 'docker', 'hosted', 'Ollama and Docker Model Runner models', 140 * GB, 'online', { format: { signature_policy: { enforce: true, keys: [MODELS_SIGNING_KEY] } } }],
   ['mlflow-artifacts', 'mlflow', 'hosted', 'MLflow runs and registered model versions', 58 * GB],
   ['mcp-servers', 'mcp', 'hosted', 'MCP servers approved for Copilot and VS Code', 0.2 * GB],
   ['alpine-proxy', 'apk', 'proxy', 'Alpine packages for image builds', 18 * GB, 'online', { proxy: { remote_url: 'https://dl-cdn.alpinelinux.org/alpine/', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['cran-proxy', 'cran', 'proxy', '', 9 * GB, 'online', { proxy: { remote_url: 'https://cloud.r-project.org/', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
   ['crates-proxy', 'cargo', 'proxy', '', 6 * GB, 'online', { proxy: { remote_url: 'https://index.crates.io/', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
-  ['packagist-proxy', 'composer', 'proxy', '', 1.6 * GB, 'online', { proxy: { remote_url: 'https://repo.packagist.org', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
-  ['rubygems-proxy', 'rubygems', 'proxy', '', 2.2 * GB, 'online', { proxy: { remote_url: 'https://rubygems.org', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
+  ['packagist-proxy', 'composer', 'proxy', '', 1.6 * GB, 'online', { proxy: { remote_url: 'https://repo.packagist.org', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' }, scan_on_arrival: false }],
+  ['rubygems-proxy', 'rubygems', 'proxy', '', 2.2 * GB, 'online', { proxy: { remote_url: 'https://rubygems.org', metadata_ttl: '30m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' }, scan_on_arrival: false }],
   ['terraform-proxy', 'terraform', 'proxy', 'Providers for Terraform and OpenTofu', 22 * GB, 'online', { proxy: { remote_url: 'https://registry.terraform.io', metadata_ttl: '1h0m0s', content_ttl: '0s', negative_cache_ttl: '10m0s' } }],
 ];
 

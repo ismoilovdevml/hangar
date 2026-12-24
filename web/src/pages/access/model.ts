@@ -178,7 +178,14 @@ export const SOURCE_LABEL: Record<string, string> = {
   saml: 'SAML',
 };
 
-const ROLE_TONE: Record<string, Tone> = { Admin: 'violet', Publisher: 'info', Reader: 'neutral', 'CI deployer': 'peach' };
+const ROLE_TONE: Record<string, Tone> = {
+  Admin: 'violet',
+  Publisher: 'info',
+  Reader: 'neutral',
+  'CI deployer': 'peach',
+  'Security Auditor': 'neutral',
+  'Security Officer': 'ok',
+};
 
 export function roleTone(role: string): Tone {
   return ROLE_TONE[role] ?? 'sage';

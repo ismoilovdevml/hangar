@@ -277,7 +277,7 @@ describe('vulnerabilities', () => {
       }),
     );
     renderApp('/');
-    const card = () => screen.getByRole('link', { name: /^Security/ });
+    const card = () => screen.getByRole('link', { name: /^Security(?! posture)/ });
     await waitFor(() => expect(within(card()).getByText('Not scanned yet')).toBeInTheDocument());
     expect(within(card()).queryByText('Clean')).not.toBeInTheDocument();
     expect(within(card()).getByText('No package has been scanned yet')).toBeInTheDocument();

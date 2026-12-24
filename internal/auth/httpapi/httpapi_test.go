@@ -372,7 +372,7 @@ func TestUsersAPI(t *testing.T) {
 	// Roles.
 	resp, body = c.do(http.MethodGet, "/roles", nil)
 	expect(t, resp, body, http.StatusOK, "")
-	if n := len(body["items"].([]any)); n != 4 {
+	if n := len(body["items"].([]any)); n != 6 {
 		t.Fatalf("roles = %d", n)
 	}
 	resp, body = c.do(http.MethodPost, "/roles", map[string]any{"name": "auditors", "privileges": []string{"system:audit:read"}})

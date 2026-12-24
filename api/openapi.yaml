@@ -2336,6 +2336,29 @@ paths:
               schema: { $ref: "#/components/schemas/RescanStarted" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "501": { description: Scanning is turned off or not available }
+  /security/posture:
+    get:
+      tags: [security]
+      operationId: getSecurityPosture
+      summary: How protected the registry is, in counts
+      description: >-
+        One answer for a security review: the policies of the hosted and
+        proxy repositories, the open critical and high findings and how many
+        of them are in versions downloaded within `scanning.in_use_window`,
+        waivers about to expire, where the scanner reads advisories, the
+        sign-in methods in effect, whether audit events are forwarded to a
+        SIEM and whether the database is backed up on a schedule. Counts
+        cover the repositories the caller may read. Requires
+        `system:security:read` (or `:write`).
+      responses:
+        "200":
+          description: The posture
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityPosture" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "501": { description: Scanning or the posture is not available on this server }
 
   # ---------------------------------------------------------------- cleanup
   /cleanup-policies:
@@ -6781,6 +6804,94 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/FindingTrendPoint" }
+    SecurityPosture:
+      type: object
+      required: [generated_at, repositories, findings, scanning, sign_in, audit]
+      properties:
+        generated_at: { type: string, format: date-time }
+        repositories:
+          type: object
+          description: >-
+            The readable hosted and proxy repositories (groups serve their
+            members' content and have no policies of their own).
+          required: [total, scannable, scan_on_arrival, quarantine_critical, license_policy, docker, signature_policy,
+            hosted, promotion_approval, immutable, not_scanning]
+          properties:
+            total: { type: integer }
+            scannable: { type: integer, description: "Of a format the scanner reads (APT and RPM once their distribution release is known; docker with image scanning)" }
+            scan_on_arrival: { type: integer, description: Scannable repositories that scan every new package }
+            quarantine_critical: { type: integer, description: Scannable repositories that block versions with critical findings }
+            license_policy: { type: integer, description: Repositories with a license policy }
+            docker: { type: integer }
+            signature_policy: { type: integer, description: Docker repositories that serve signed images only }
+            hosted: { type: integer }
+            promotion_approval: { type: integer, description: Hosted repositories where a promotion needs a second person }
+            immutable: { type: integer, description: "Hosted repositories where a published version cannot be replaced (write policy allow_once or deny)" }
+            not_scanning:
+              type: array
+              description: Scannable repositories that do not scan new packages, by name (at most 50)
+              items: { type: string }
+        findings:
+          type: object
+          required: [critical, high, critical_in_use, high_in_use, in_use_days, waived, waivers_expiring, waiver_expiry_days, quarantined]
+          properties:
+            critical: { type: integer, description: Open or assigned critical findings }
+            high: { type: integer, description: Open or assigned high findings }
+            critical_in_use: { type: integer, description: Of the critical ones, in versions downloaded within in_use_days }
+            high_in_use: { type: integer }
+            in_use_days: { type: integer, description: "scanning.in_use_window in days, as the fix plan's in_use" }
+            waived: { type: integer, description: Findings under a waiver }
+            waivers_expiring: { type: integer, description: "Waivers that end within waiver_expiry_days; their findings count as open again" }
+            waiver_expiry_days: { type: integer }
+            quarantined: { type: integer, description: Versions blocked from download by a vulnerability or a license policy }
+        scanning:
+          type: object
+          required: [enabled, source, datasets, newest_import_at, image_scanning, coverage]
+          properties:
+            enabled: { type: boolean, description: scanning.enabled }
+            source: { type: string, enum: [api, offline], description: "Where advisories come from: the OSV API or the imported offline database (scanning.osv.source)" }
+            datasets: { type: integer, description: Offline OSV datasets imported }
+            newest_import_at: { type: [string, "null"], format: date-time, description: The latest dataset import }
+            image_scanning: { type: boolean, description: "Container images are scanned (scanner.trivy_url)" }
+            coverage: { $ref: "#/components/schemas/ScanCoverage" }
+        sign_in:
+          type: object
+          required: [local, oidc, ldap, saml, kerberos, scim, password_min_length, guessable_passwords_refused, lockout_attempts]
+          properties:
+            local: { type: boolean }
+            oidc: { type: boolean }
+            ldap: { type: boolean }
+            saml: { type: boolean }
+            kerberos: { type: boolean }
+            scim: { type: boolean, description: SCIM provisioning }
+            password_min_length: { type: integer, description: auth.password.min_length }
+            guessable_passwords_refused: { type: boolean, description: "false when auth.password.allow_weak is set" }
+            lockout_attempts: { type: integer, description: "Failed sign-ins from one address that lock a username out; 0: lockout is off" }
+        audit:
+          type: object
+          required: [syslog, syslog_dropped, backups]
+          properties:
+            syslog: { type: boolean, description: Audit events are forwarded to a SIEM (audit.syslog) }
+            syslog_protocol: { type: string, enum: [udp, tcp, tls] }
+            syslog_dropped: { type: integer, description: Events this node could not forward since it started (the database keeps them) }
+            backups:
+              description: Database backup tasks; null when the server has no scheduled tasks
+              oneOf:
+                - type: "null"
+                - type: object
+                  required: [scheduled, encrypted, last_run]
+                  properties:
+                    scheduled: { type: integer, description: Enabled backup tasks with a schedule }
+                    encrypted: { type: integer, description: Of those, the ones that encrypt their backups }
+                    last_run:
+                      description: The newest run of any backup task
+                      oneOf:
+                        - type: "null"
+                        - type: object
+                          required: [status, at]
+                          properties:
+                            status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
+                            at: { type: string, format: date-time, description: When it finished, or was queued while it has not }
     ScanningStatus:
       type: object
       required: [enabled, source, source_url, rescan_interval, supported_formats, coverage]
@@ -6792,16 +6903,18 @@ components:
         supported_formats:
           type: array
           items: { type: string }
-        coverage:
-          type: object
-          required: [scanned, failed, never, unsupported, last_scan_at]
-          properties:
-            scanned: { type: integer }
-            failed: { type: integer }
-            never: { type: integer }
-            unsupported: { type: integer }
-            last_scan_at: { type: [string, "null"], format: date-time }
+        coverage: { $ref: "#/components/schemas/ScanCoverage" }
         images: { $ref: "#/components/schemas/ImageScanningStatus" }
+    ScanCoverage:
+      type: object
+      description: The components of the readable repositories by scan state
+      required: [scanned, failed, never, unsupported, last_scan_at]
+      properties:
+        scanned: { type: integer }
+        failed: { type: integer }
+        never: { type: integer }
+        unsupported: { type: integer }
+        last_scan_at: { type: [string, "null"], format: date-time }
     ImageScanningStatus:
       type: object
       description: Container image scanning with Trivy (scanner.trivy_url)

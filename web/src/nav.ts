@@ -19,6 +19,7 @@ import { IconAudit } from './components/opsIcons';
 import { allows } from './lib/privileges';
 import { GATES, passes, type Gate } from './lib/gates';
 import { IconLogs, IconPulse } from './pages/system/icons';
+import { IconGauge } from './pages/security/icons';
 import { IconBadgeCheck, IconLock, IconRoute, IconWebhook } from './pages/settings/icons';
 
 export type AppPath =
@@ -30,6 +31,7 @@ export type AppPath =
   | '/repositories/new'
   | '/blob-stores'
   | '/cleanup'
+  | '/security'
   | '/vulnerabilities'
   | '/vulnerabilities/database'
   | '/access'
@@ -108,6 +110,13 @@ export const NAV: NavSection[] = [
   {
     title: 'Security',
     items: [
+      {
+        to: '/security',
+        label: 'Security posture',
+        icon: IconGauge,
+        keywords: 'ciso overview protection compliance policies risk report summary siem backups sso lockout quarantine',
+        requires: GATES.securityPosture,
+      },
       { to: '/vulnerabilities', label: 'Vulnerabilities', icon: IconShield, keywords: 'cve scanning findings quarantine' },
       {
         to: '/vulnerabilities/database',

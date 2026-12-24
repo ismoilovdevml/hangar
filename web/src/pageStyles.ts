@@ -19,3 +19,4 @@ import './pages/vulnerabilities/vulnerabilities.css';
 import './pages/settings/settings.css';
 import './pages/projects/projects.css';
 import './pages/system/system.css';
+import './pages/security/posture.css';

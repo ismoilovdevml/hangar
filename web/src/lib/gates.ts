@@ -44,6 +44,7 @@ export const GATES = {
   settings: systemGate('settings', 'read', 'these settings'),
   webhooks: systemGate('webhooks', 'read', 'webhooks'),
   advisoryDatabase: systemGate('security', 'read', 'the advisory database'),
+  securityPosture: systemGate('security', 'read', 'the security posture'),
   createRepository: {
     what: 'creating repositories',
     privilege: 'system:repos:admin',

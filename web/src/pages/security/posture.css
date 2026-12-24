@@ -1,0 +1,44 @@
+/* Security › Security posture. The headline reuses .status-hero (system.css). */
+.posture-hero { padding-top: 6px; }
+
+/* Columns, not a grid: the cards differ in height and a grid row would leave holes. */
+.posture__grid { columns: 2 380px; column-gap: var(--gap); }
+.posture-card { gap: 14px; break-inside: avoid; margin-bottom: var(--gap); }
+.posture-card .panel__head .pill { white-space: nowrap; }
+
+.posture-card__facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.posture-fact {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+}
+.posture-fact:first-child { border-top: 0; padding-top: 2px; }
+.posture-fact__mark {
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; margin-top: 1px;
+  background: var(--surface-muted); color: var(--ink-3);
+}
+.posture-fact--ok .posture-fact__mark { background: var(--ok-bg); color: var(--ok-ink); }
+.posture-fact--warn .posture-fact__mark { background: var(--warn-bg); color: var(--warn-ink); }
+.posture-fact--bad .posture-fact__mark { background: var(--bad-bg); color: var(--bad-ink); }
+.posture-fact--info .posture-fact__mark { background: var(--lake-soft); color: var(--lake-ink); }
+.posture-fact__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.posture-fact__body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.posture-fact__label {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  font-size: 13px; font-weight: 600; color: var(--ink-3);
+}
+.posture-fact__label .pill { font-size: 11px; padding: 2px 8px; }
+.posture-fact__value { font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.posture-fact__note { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+
+.posture-card__fix {
+  margin: 0; padding-top: 12px; border-top: 1px solid var(--hairline);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px;
+}
+.posture__footnote { margin: calc(-1 * var(--gap) + 4px) 0 0; }
+
+@media (max-width: 640px) {
+  .posture-hero { padding-top: 0; }
+  .posture-hero .status-hero__title { font-size: 21px; }
+  .posture-card { padding: 18px; }
+}

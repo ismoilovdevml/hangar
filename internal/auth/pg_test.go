@@ -674,7 +674,7 @@ func TestRoles(t *testing.T) {
 		t.Fatalf("after role update: %v", err)
 	}
 	roles, err := e.Svc.ListRoles(admin)
-	if err != nil || len(roles) != 5 || !roles[0].Builtin {
+	if err != nil || len(roles) != 7 || !roles[0].Builtin {
 		t.Fatalf("list roles = %d, %v", len(roles), err)
 	}
 	for _, r := range roles {

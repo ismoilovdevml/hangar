@@ -173,6 +173,9 @@ type API struct {
 	// Integrations reports Kerberos, the audit syslog forwarder and Vault
 	// in /system/status for system:settings:admin; nil leaves them out.
 	Integrations func() Integrations
+	// Posture reports the sign-in settings and the advisory source for
+	// GET /security/posture; nil answers 501.
+	Posture func(ctx context.Context) (*PostureSettings, error)
 	// AuthMiddleware authenticates every /api/v1 request (session cookie,
 	// CSRF, Bearer/Basic) and stores the principal with core.WithPrincipal.
 	// When nil, only Basic/Bearer credentials are accepted, via Deps.Auth.
@@ -323,6 +326,7 @@ func (a *API) Mount(r chi.Router) {
 		r.Get("/vulnerabilities/assignees", a.listAssignees)
 		r.Get("/vulnerabilities/rescan", a.getRescan)
 		r.Post("/vulnerabilities/rescan", a.startRescan)
+		r.Get("/security/posture", a.getSecurityPosture)
 
 		r.Get("/search", a.search)
 		r.Get("/audit", a.listAudit)
